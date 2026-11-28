@@ -76,8 +76,19 @@ function camposTabulados(linha) {
         return limpos.length > 1 ? limpos : null;
     }
     const CELULA_DE_TABELA = 80;
+    const LINHA_QUE_NAO_CONTINUA = /^\s*(?:[>#|\-*+]|\d+[.)]|tabela\b)/i;
     function blocoPareceTabela(bloco) {
         return bloco.every(linha => linha.every(c => c.length <= CELULA_DE_TABELA));
+    }
+    function mesmasColunasDepois(linhas, inicio, colunas) {
+        let brancos = 0;
+        for (let k = inicio; k < linhas.length; k++) {
+            const campos = camposTabulados(linhas[k]);
+            if (campos) return campos.length === colunas;
+            if (linhas[k].trim() !== '') return false;
+            if (++brancos > 1) return false;
+        }
+        return false;
     }
     function expandirTabelasTabuladas(text) {
         const linhas = text.split('\n');
@@ -91,15 +102,32 @@ function camposTabulados(linha) {
         while (i < linhas.length) {
             const cabecalho = camposTabulados(linhas[i]);
             if (!cabecalho) { out.push(linhas[i]); i++; continue; }
+            const porTab = linhas[i].includes('\t');
             const bloco = [cabecalho];
             let j = i + 1;
             while (j < linhas.length) {
                 const campos = camposTabulados(linhas[j]);
-                if (!campos || campos.length !== cabecalho.length) break;
-                bloco.push(campos);
-                j++;
+                if (campos && campos.length === cabecalho.length) {
+                    bloco.push(campos);
+                    j++;
+                    continue;
+                }
+                if (!porTab) break;
+                const bruto = linhas[j].trim();
+                if (!campos && bruto === '' && mesmasColunasDepois(linhas, j + 1, cabecalho.length)) {
+                    j++;
+                    continue;
+                }
+                if (!campos && bruto !== '' && !LINHA_QUE_NAO_CONTINUA.test(bruto)
+                    && mesmasColunasDepois(linhas, j + 1, cabecalho.length)) {
+                    const ultima = bloco[bloco.length - 1];
+                    ultima[ultima.length - 1] = `${ultima[ultima.length - 1]} ${bruto}`.trim();
+                    j++;
+                    continue;
+                }
+                break;
             }
-            if (bloco.length < 2 || !blocoPareceTabela(bloco)) {
+            if (bloco.length < 2 || (!porTab && !blocoPareceTabela(bloco))) {
                 out.push(linhas[i]);
                 i++;
                 continue;
