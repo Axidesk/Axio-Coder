@@ -43,10 +43,6 @@ body.rc-embutido #rc-janela {
     box-shadow: none;
 }
 
-body.rc-embutido #rc-largo {
-    display: none;
-}
-
 #rc-barra {
     height: calc(38px / var(--rc-zoom));
     flex-shrink: 0;

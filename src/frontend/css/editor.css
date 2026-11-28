@@ -911,12 +911,46 @@ body.theme-espacial #editor-view { background: var(--bg-panel); }
 }
 #chat-view { background: var(--bg); }
 #chat-raciocinio {
-    flex-shrink: 0;
-    height: 0;
-    max-height: 60%;
+    position: absolute;
+    left: 50%;
+    bottom: 16px;
+    z-index: 30;
+    width: min(760px, max(380px, 27.1428vw), 72%);
+    min-width: 200px;
+    height: 200px;
+    max-height: 72%;
+    border-radius: 12px;
     overflow: hidden;
     background: var(--bg-panel);
-    transition: height var(--dur-7) var(--ease-fluid);
+    box-shadow: 0 22px 45px -18px rgba(0, 0, 0, 0.75);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateX(-50%) translateY(26px) scale(0.97);
+    transition:
+        opacity var(--dur-3) var(--ease-fluid),
+        transform var(--dur-3) var(--ease-fluid),
+        width var(--dur-5) var(--ease-fluid),
+        height var(--dur-5) var(--ease-fluid),
+        visibility 0s linear var(--dur-3);
+}
+#chat-raciocinio.rc-aceso {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateX(-50%) translateY(0) scale(1);
+    transition:
+        opacity 70ms var(--ease-fluid),
+        transform var(--dur-3) var(--ease-fluid),
+        width var(--dur-5) var(--ease-fluid),
+        height var(--dur-5) var(--ease-fluid),
+        visibility 0s linear 0s;
+}
+#chat-raciocinio.rc-largo {
+    width: calc(100% - 32px);
+}
+#chat-raciocinio.rc-recolhido {
+    width: 200px;
 }
 #chat-raciocinio iframe {
     display: block;

@@ -1,7 +1,7 @@
 import { EVENTOS_DE_FIM, eventoDoRaciocinio } from '/js/raciocinio_evento.js';
 
 const ALTURA_DA_BARRA = 38;
-const ALTURA_ABERTA = 212;
+const ALTURA_ABERTA = 200;
 const LIMITE_DA_FILA = 400;
 
 let caixa = null;
@@ -10,6 +10,7 @@ let lado = null;
 let pronto = false;
 let fila = [];
 let aberto = true;
+let largo = false;
 let visivel = false;
 let turnoAtual = null;
 
@@ -26,7 +27,8 @@ function receber(evento) {
     }
     if (dados.tipo === 'estado') {
         aberto = !dados.recolhido;
-        if (visivel) caixa.style.height = (aberto ? ALTURA_ABERTA : ALTURA_DA_BARRA) + 'px';
+        if (typeof dados.largo === 'boolean') largo = dados.largo;
+        aplicarCaixa();
     }
 }
 
@@ -54,17 +56,27 @@ function pegar() {
     return true;
 }
 
+function aplicarCaixa() {
+    if (!caixa) return;
+    caixa.classList.toggle('rc-recolhido', !aberto);
+    caixa.classList.toggle('rc-largo', largo && aberto);
+    caixa.style.height = (aberto ? ALTURA_ABERTA : ALTURA_DA_BARRA) + 'px';
+}
+
 function mostrar() {
-    if (visivel || !pegar()) return;
+    if (!pegar()) return;
+    const jaEstava = visivel;
     visivel = true;
     if (!quadro.getAttribute('src')) quadro.setAttribute('src', '/raciocinio?embutido=1');
-    caixa.style.height = (aberto ? ALTURA_ABERTA : ALTURA_DA_BARRA) + 'px';
+    aplicarCaixa();
+    caixa.classList.add('rc-aceso');
+    if (!jaEstava) enviar({ tipo: 'abrir' });
 }
 
 function esconder() {
     if (!caixa) return;
     visivel = false;
-    caixa.style.height = '0px';
+    caixa.classList.remove('rc-aceso');
 }
 
 export function esconderRaciocinioDoChat() {
@@ -78,7 +90,6 @@ export function alimentarRaciocinioDoChat(dados) {
         turnoAtual = dados.turn_id;
         enviar({ tipo: 'historico', eventos: [] });
         enviar({ tipo: 'recolha', valor: !aberto });
-        enviar({ tipo: 'abrir' });
         mostrar();
     }
     if (EVENTOS_DE_FIM.has(dados.type)) {

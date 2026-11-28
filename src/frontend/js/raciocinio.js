@@ -32,13 +32,17 @@ function transporteEmbutido() {
         aoRecolha: (fn) => ouvirDoPai('recolha', (dados) => fn(!!dados.valor)),
         aoAnimando: (fn) => ouvirDoPai('animando', (dados) => fn(!!dados.valor)),
         aoSair: (fn) => ouvirDoPai('sair', () => fn()),
-        aoLargo: () => {},
+        aoLargo: (fn) => ouvirDoPai('largo', (dados) => fn(!!dados.valor)),
         aoEscala: () => {},
         alternar: () => {
             definirRecolha(!recolhido);
-            enviarAoPai({ tipo: 'estado', recolhido });
+            enviarAoPai({ tipo: 'estado', recolhido, largo: document.body.classList.contains('rc-largo') });
         },
-        largo: () => {}
+        largo: () => {
+            const alvo = !document.body.classList.contains('rc-largo');
+            definirLargo(alvo);
+            enviarAoPai({ tipo: 'estado', recolhido, largo: alvo });
+        }
     };
 }
 
