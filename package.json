@@ -21,17 +21,17 @@
     "dxf-viewer": "^1.0.51",
     "electron": "^44.4.3",
     "jszip": "^3.10.2",
-    "monaco-editor": "^0.56.0",
-    "pdfjs-dist": "^6.3.289",
-    "socket.io-client": "^4.8.3",
-    "three": "^0.186.0",
-    "web-ifc": "^0.0.77",
+    "monaco-editor": "^0.58.0",
+    "pdfjs-dist": "^6.5.438",
+    "socket.io-client": "^4.8.4",
+    "three": "^0.187.0",
+    "web-ifc": "^0.0.81",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
     "eslint": "^10.16.0",
-    "jscpd": "^5.3.0",
+    "jscpd": "^5.4.3",
     "tailwindcss": "^3.4.17"
   }
 }

@@ -7,6 +7,7 @@ tool_verificar_dependencias traduz esta medicao para o modelo antes de instalar,
 atualizar ou pinar qualquer coisa.
 """
 import os
+import re
 import sys
 import json
 import ast
@@ -15,6 +16,7 @@ import shutil
 import subprocess
 import threading
 import importlib.util
+from importlib.metadata import packages_distributions
 
 import requests
 
@@ -50,6 +52,15 @@ _estado_desatualizados = {"raiz": "", "correndo": False, "ts": 0.0,
                           "pacotes": {}, "versoes": {}, "erro": "", "falha_ts": 0.0,
                           "revalidado_ts": 0.0, "instalado_assinatura": ""}
 _trava_desatualizados = threading.Lock()
+_CACHE_USO = {"raiz": "", "ts": 0.0, "py": {}, "js": {}, "ref": {}, "dev": set()}
+_MODULOS_POR_DISTRIBUICAO = {}
+_TTL_USO = 600
+_PASTAS_FORA_DO_USO = {"node_modules", ".venv", "venv", "__pycache__", ".git", ".axio",
+                       "vendor", "build", "dist", "out", "target", "gerados"}
+_EXTENSOES_FONTE = (".py", ".js", ".mjs")
+_RE_IMPORT_PY = re.compile(r"^[ \t]*(?:from|import)[ \t]+([A-Za-z_][\w.]*)", re.MULTILINE)
+_RE_IMPORT_JS = re.compile(r"""(?:from[ \t]*|require\([ \t]*|import\([ \t]*)['"]([^'"]+)['"]""")
+_RE_REFERENCIA = re.compile(r"""['"]([@A-Za-z0-9][\w@/.\-]*)['"]""")
 
 
 def python_do_projeto(raiz):
@@ -543,12 +554,122 @@ def _nivel_da_subida(info):
         return "minor, salto grande" if salto > 3 else "minor"
     return "patch"
 
-def _linha_pacote(nome, info):
-    """Uma linha por pacote desatualizado: instalada -> ultima, com o nivel da subida."""
+def _somar_imports_py(mapa, caminho, texto):
+    for achado in _RE_IMPORT_PY.finditer(texto):
+        topo = achado.group(1).split(".")[0]
+        if topo:
+            mapa.setdefault(topo, set()).add(caminho)
+
+def _somar_imports_js(mapa, caminho, texto):
+    for achado in _RE_IMPORT_JS.finditer(texto):
+        alvo = achado.group(1)
+        if alvo.startswith(".") or alvo.startswith("/") or alvo.startswith("node:"):
+            continue
+        partes = alvo.split("/")
+        pacote = "/".join(partes[:2]) if alvo.startswith("@") and len(partes) > 1 else partes[0]
+        if pacote:
+            mapa.setdefault(pacote, set()).add(caminho)
+
+def _dev_do_package_json(raiz):
+    try:
+        with open(os.path.join(raiz, "package.json"), "r", encoding="utf-8") as f:
+            dados = json.load(f)
+    except (OSError, ValueError):
+        return set()
+    return set((dados.get("devDependencies") or {}).keys())
+
+def _mapa_de_uso(raiz):
+    """Quantos ficheiros do projeto usam cada pacote - UM varrimento para a lista toda."""
+    agora = time.time()
+    if _CACHE_USO["raiz"] == raiz and (agora - _CACHE_USO["ts"]) < _TTL_USO:
+        return _CACHE_USO
+    py, js, ref = {}, {}, {}
+    for base, pastas, ficheiros in os.walk(raiz):
+        pastas[:] = [p for p in pastas if p not in _PASTAS_FORA_DO_USO and not p.startswith(".")]
+        for f in ficheiros:
+            if not f.endswith(_EXTENSOES_FONTE):
+                continue
+            caminho = os.path.join(base, f)
+            try:
+                with open(caminho, "r", encoding="utf-8", errors="ignore") as fh:
+                    texto = fh.read(400_000)
+            except OSError:
+                continue
+            _somar_referencias(ref, caminho, texto)
+            if f.endswith(".py"):
+                _somar_imports_py(py, caminho, texto)
+            else:
+                _somar_imports_js(js, caminho, texto)
+    _CACHE_USO.update({"raiz": raiz, "ts": agora, "py": py, "js": js, "ref": ref,
+                       "dev": _dev_do_package_json(raiz)})
+    return _CACHE_USO
+
+def _somar_referencias(mapa, caminho, texto):
+    """Qualquer nome de pacote citado entre aspas: cobre import, require, rota e caminho de asset."""
+    for achado in _RE_REFERENCIA.finditer(texto):
+        token = achado.group(1)
+        if len(token) <= 80:
+            mapa.setdefault(token, set()).add(caminho)
+
+def _ficheiros_por_referencia(nome, mapa):
+    ficheiros = set(mapa["ref"].get(nome) or set())
+    prefixo = nome + "/"
+    for token, caminhos in mapa["ref"].items():
+        if token.startswith(prefixo):
+            ficheiros |= caminhos
+    return ficheiros
+
+def _modulos_da_distribuicao(nome):
+    """Modulos que uma distribuicao pip instala (python-dateutil instala `dateutil`)."""
+    global _MODULOS_POR_DISTRIBUICAO
+    if not _MODULOS_POR_DISTRIBUICAO:
+        mapa = {}
+        try:
+            for modulo, distribuicoes in packages_distributions().items():
+                for d in distribuicoes:
+                    mapa.setdefault(normalizar_pacote(d), set()).add(modulo)
+        except Exception:
+            mapa = {}
+        _MODULOS_POR_DISTRIBUICAO = mapa
+    return (_MODULOS_POR_DISTRIBUICAO.get(normalizar_pacote(nome))
+            or {normalizar_pacote(nome).replace("-", "_")})
+
+def _uso_do_pacote(nome, info, mapa):
+    """Onde o pacote e usado: build/dev, importado, referenciado por nome, ou so por outro pacote.
+
+    A ordem importa: um pacote pode ser usado SEM import - o socket.io e o monaco sao
+    servidos por uma rota que le `node_modules`, e o three e o web-ifc entram pelo
+    @thatopen. Sem o passo da referencia citada, esses quatro apareciam como "nao usado"
+    e sugeriam uma remocao que quebrava o visualizador.
+    """
+    gestor = info.get("gestor") or "pip"
+    if gestor == "npm":
+        if nome in mapa["dev"]:
+            return "ferramenta de build/dev"
+        ficheiros = mapa["js"].get(nome) or set()
+        if ficheiros:
+            return f"importado em {len(ficheiros)} ficheiro(s)"
+        ficheiros = _ficheiros_por_referencia(nome, mapa)
+        if ficheiros:
+            return f"referenciado (rota/asset) em {len(ficheiros)} ficheiro(s)"
+        return "so por outro pacote (transitivo/peer)"
+    ficheiros = set()
+    for modulo in _modulos_da_distribuicao(nome):
+        ficheiros |= mapa["py"].get(modulo) or set()
+    if ficheiros:
+        return f"importado em {len(ficheiros)} ficheiro(s)"
+    ficheiros = _ficheiros_por_referencia(nome, mapa)
+    if ficheiros:
+        return f"referenciado por nome em {len(ficheiros)} ficheiro(s)"
+    return "vem de outro pacote (transitivo)"
+
+def _linha_pacote(nome, info, mapa=None):
+    """Uma linha por pacote desatualizado: instalada -> ultima, nivel da subida e onde e usado."""
     nivel = _nivel_da_subida(info)
     etiqueta = f", {nivel}" if nivel else ""
+    uso = f"  [{_uso_do_pacote(nome, info, mapa)}]" if mapa is not None else ""
     return (f"- {nome}: {info.get('atual') or '?'} -> {info.get('ultima') or '?'} "
-            f"({info.get('gestor') or 'pip'}{etiqueta}){_trava_de_pacote(info)}")
+            f"({info.get('gestor') or 'pip'}{etiqueta}){_trava_de_pacote(info)}{uso}")
 
 def _ficha_de_pacote(pacote, pacotes, versoes):
     """Consulta de UM pacote: instalada, ultima publicada e trava, quando existirem."""
@@ -654,12 +775,20 @@ def _texto_dependencias(dados, pacote=""):
     livres = [(nome, info) for nome, info in desatualizados if not info.get("preso")]
     linhas.append(f"Instalados medidos: {len(versoes)} | desatualizados: {len(desatualizados)} "
                   f"({len(livres)} atualizaveis agora, {len(travados)} travados por outro pacote)")
+    raiz = estado.get("pasta_raiz") or ""
+    mapa = _mapa_de_uso(raiz) if raiz and os.path.isdir(raiz) else None
     if livres:
         linhas.append("Atualizaveis (instalar a ultima versao, sem pinar de memoria):")
-        linhas += [_linha_pacote(nome, info) for nome, info in livres[:LIMITE_LISTA_DEPENDENCIAS]]
+        linhas += [_linha_pacote(nome, info, mapa) for nome, info in livres[:LIMITE_LISTA_DEPENDENCIAS]]
     if travados:
         linhas.append("Travados (a ultima versao quebra uma exigencia de outro instalado - NAO force):")
-        linhas += [_linha_pacote(nome, info) for nome, info in travados[:LIMITE_LISTA_DEPENDENCIAS]]
+        linhas += [_linha_pacote(nome, info, mapa) for nome, info in travados[:LIMITE_LISTA_DEPENDENCIAS]]
+    if desatualizados and mapa is not None:
+        linhas.append("A etiqueta entre parenteses retos diz onde o pacote e usado no projeto: "
+                      "'ferramenta de build/dev' (npm devDependency), 'importado em N ficheiro(s)' "
+                      "(o nosso codigo faz import), 'referenciado (rota/asset)' (servido por uma rota "
+                      "ou caminho de build, sem import) ou 'vem de outro pacote' (a subida dele "
+                      "testa-se pelo consumidor, nao por ele).")
     if not desatualizados:
         linhas.append("Nada atras do registo: as dependencias instaladas estao na ultima versao publicada.")
     if situacao == "a_verificar":
