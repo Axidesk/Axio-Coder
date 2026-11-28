@@ -1,0 +1,6 @@
+Segundo arquivo de teste da area de trabalho.
+
+Criado para conferir que o card aparece so na area onde foi criado
+e que a outra area continua limpa.
+
+linha 3 - fim.
