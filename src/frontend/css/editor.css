@@ -263,6 +263,17 @@
 #btn-select-folder.folder-selected:hover {
     color: var(--oliva);
 }
+#btn-dock-right {
+    color: var(--text-suave);
+    transition: color var(--dur-1) var(--ease-fluid);
+}
+#btn-dock-right:hover,
+#btn-dock-right.dock-acesa {
+    color: var(--oliva);
+}
+#btn-dock-right.dock-acesa:hover {
+    color: var(--oliva-hover);
+}
 #editor-panel { display: flex; }
 #editor-panel.dock-bottom { flex-direction: column; }
 #editor-panel.dock-right { flex-direction: row; }

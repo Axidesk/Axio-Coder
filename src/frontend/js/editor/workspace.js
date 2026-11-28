@@ -280,8 +280,8 @@ export function applyDockLayout() {
     applyFilesLayout();
     applyExplorerSize(true);
     if (state.btnDockRight) {
-        state.btnDockRight.classList.toggle('text-[var(--oliva)]', isRight);
-        state.btnDockRight.classList.toggle('text-[var(--text-suave)]', !isRight);
+        state.btnDockRight.classList.toggle('dock-acesa', isRight);
+        state.btnDockRight.setAttribute('aria-pressed', isRight ? 'true' : 'false');
     }
     setTimeout(() => {
         layoutAllEditors();

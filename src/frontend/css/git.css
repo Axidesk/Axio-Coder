@@ -35,6 +35,21 @@
     font-weight: 600;
 }
 
+.git-link {
+    color: var(--text-claro);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+    text-decoration-color: var(--text-mutado);
+    cursor: pointer;
+    transition: color var(--dur-1) var(--ease-fluid), text-decoration-color var(--dur-1) var(--ease-fluid);
+}
+
+.git-link:hover {
+    color: var(--oliva);
+    text-decoration-color: var(--oliva);
+}
+
 .git-titulo-linha {
     display: flex;
     align-items: baseline;

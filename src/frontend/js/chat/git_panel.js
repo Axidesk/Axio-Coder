@@ -186,15 +186,27 @@ const SVG_ETIQUETA = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24
     function htmlSemRepo(motivo) {
         return `<div class="git-painel">
             <div class="git-seccao">
-                <div class="git-seccao-titulo">Repositorio</div>
-                <div class="git-vazio">${escapeHtml(motivo || 'Esta pasta nao e um repositorio git.')}</div>
-                <div class="git-nota">Sem repositorio nao ha commit nem restauro por aqui. Cria um repositorio nesta pasta para usar o painel.</div>
+                <div class="git-seccao-titulo">Repositório</div>
+                <div class="git-vazio">${escapeHtml(motivo || 'Esta pasta não é um repositório git.')}</div>
+                <div class="git-nota">Sem repositório não há commit nem restauro por aqui. Cria um repositório nesta pasta para usar o painel.</div>
             </div>
         </div>`;
     }
+    function identidadeDoRepositorio(estado) {
+        const slug = (estado.slug || '').trim();
+        if (!slug) {
+            return { valor: 'repositório local', ehHtml: false };
+        }
+        const url = `https://github.com/${encodeURI(slug)}`;
+        return {
+            valor: `<a class="git-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" title="Abrir ${escapeHtml(slug)} no navegador">${escapeHtml(slug)}</a>`,
+            ehHtml: true,
+        };
+    }
     function htmlCabecalho(estado, grupo, pendentes, versaoDaTarefa) {
         const ramos = (estado.ramos || []).length || 1;
-        let html = `<div class="git-seccao">${linhaComTitulo('Repositorio', estado.slug || 'repositorio local')}`;
+        const identidade = identidadeDoRepositorio(estado);
+        let html = `<div class="git-seccao">${linhaComTitulo('Repositório', identidade.valor, identidade.ehHtml)}`;
         html += '<div class="git-ramo-linha">';
         html += `<span class="git-chip git-chip-acesa">${SVG_RAMO}`
             + `<span class="git-chip-rotulo">${escapeHtml(estado.branch || 'sem ramo')}</span>`
@@ -356,10 +368,10 @@ const SVG_ETIQUETA = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24
     function htmlDependencias(estado) {
         const manifestos = estado.manifestos || [];
         if (!manifestos.length) return '';
-        let html = '<div class="git-seccao"><div class="git-seccao-titulo">Dependencias</div>';
-        html += `<div class="git-aviso">O manifesto mudou desde o ultimo commit: ${escapeHtml(manifestos.join(', '))}</div>`;
-        html += '<div class="git-nota">O ambiente virtual nao entra no git (tem binarios da maquina). Restaurar codigo antigo pode pedir versoes antigas: compara-se o manifesto antes de instalar.</div>';
-        html += `<div class="git-acoes">${pill('deps', 'Preparar as dependencias')}</div>`;
+        let html = '<div class="git-seccao"><div class="git-seccao-titulo">Dependências</div>';
+        html += `<div class="git-aviso">O manifesto mudou desde o último commit: ${escapeHtml(manifestos.join(', '))}</div>`;
+        html += '<div class="git-nota">O ambiente virtual não entra no git (tem binários da máquina). Restaurar código antigo pode pedir versões antigas: compara-se o manifesto antes de instalar.</div>';
+        html += `<div class="git-acoes">${pill('deps', 'Preparar as dependências')}</div>`;
         html += '<div id="git-comando"></div>';
         html += '</div>';
         return html;
