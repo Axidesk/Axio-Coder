@@ -959,6 +959,15 @@ body.theme-espacial #editor-view { background: var(--bg-panel); }
     border: 0;
     background: transparent;
 }
+#chat-inner-right {
+    transition: opacity var(--dur-5) var(--ease-fluid);
+}
+#chat-view.rc-foco #chat-inner-right {
+    opacity: 0.62;
+}
+#chat-view.rc-foco-largo #chat-inner-right {
+    opacity: 0.38;
+}
 #chat-container-left,
 #chat-container-right,
 #log-list-container {

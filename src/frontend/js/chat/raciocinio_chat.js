@@ -6,6 +6,7 @@ const LIMITE_DA_FILA = 400;
 
 let caixa = null;
 let quadro = null;
+let vista = null;
 let lado = null;
 let pronto = false;
 let fila = [];
@@ -46,6 +47,7 @@ function pegar() {
     if (caixa) return true;
     caixa = document.getElementById('chat-raciocinio');
     quadro = document.getElementById('chat-raciocinio-frame');
+    vista = document.getElementById('chat-view');
     if (!caixa || !quadro) {
         caixa = null;
         quadro = null;
@@ -61,6 +63,14 @@ function aplicarCaixa() {
     caixa.classList.toggle('rc-recolhido', !aberto);
     caixa.classList.toggle('rc-largo', largo && aberto);
     caixa.style.height = (aberto ? ALTURA_ABERTA : ALTURA_DA_BARRA) + 'px';
+    aplicarFoco();
+}
+
+function aplicarFoco() {
+    if (!vista) return;
+    const emFoco = visivel && aberto;
+    vista.classList.toggle('rc-foco', emFoco);
+    vista.classList.toggle('rc-foco-largo', emFoco && largo);
 }
 
 function mostrar() {
@@ -77,6 +87,7 @@ function esconder() {
     if (!caixa) return;
     visivel = false;
     caixa.classList.remove('rc-aceso');
+    aplicarFoco();
 }
 
 export function esconderRaciocinioDoChat() {
