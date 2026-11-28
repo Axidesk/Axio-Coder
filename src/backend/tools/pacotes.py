@@ -61,6 +61,10 @@ _EXTENSOES_FONTE = (".py", ".js", ".mjs")
 _RE_IMPORT_PY = re.compile(r"^[ \t]*(?:from|import)[ \t]+([A-Za-z_][\w.]*)", re.MULTILINE)
 _RE_IMPORT_JS = re.compile(r"""(?:from[ \t]*|require\([ \t]*|import\([ \t]*)['"]([^'"]+)['"]""")
 _RE_REFERENCIA = re.compile(r"""['"]([@A-Za-z0-9][\w@/.\-]*)['"]""")
+_EXIGENCIA_DE_CUDA = {
+    "onnxruntime-gpu": {"a_partir_de": (1, 27, 0), "cuda": 13, "ultima_compativel": "1.26.x"},
+}
+_TETO_DE_CUDA = {"lido": False, "valor": None}
 
 
 def python_do_projeto(raiz):
@@ -214,23 +218,73 @@ def _preso_por(chave, ultima, pedidos):
             return {"dono": dono, "margem": _margem_que_trava(exigencia.specifier, ultima)}
     return None
 
+def _teto_de_cuda():
+    """Major.minor de CUDA que o driver suporta, lido uma vez por processo."""
+    if _TETO_DE_CUDA["lido"]:
+        return _TETO_DE_CUDA["valor"]
+    _TETO_DE_CUDA["lido"] = True
+    try:
+        from src.backend.services.hardware import medir_maquina
+
+        texto = str((medir_maquina() or {}).get("cuda_max") or "")
+    except Exception:
+        texto = ""
+    achado = re.match(r"\s*(\d+)\.(\d+)", texto)
+    _TETO_DE_CUDA["valor"] = (int(achado.group(1)), int(achado.group(2))) if achado else None
+    return _TETO_DE_CUDA["valor"]
+
+
+def _versao_em_tupla(texto):
+    """A versao como tupla comparavel, ou nada quando ilegivel."""
+    achado = re.match(r"\s*(\d+)(?:\.(\d+))?(?:\.(\d+))?", str(texto or ""))
+    if not achado:
+        return None
+    return tuple(int(parte or 0) for parte in achado.groups())
+
+
+def _trava_do_sistema(chave, ultima):
+    """O que impede a subida quando o motivo NAO e outro pacote Python.
+
+    Uma exigencia de CUDA nao aparece em nenhuma Requires-Dist: o wheel novo
+    simplesmente carrega a DLL e falha na hora de usar a placa, caindo para a CPU
+    em silencio. A regra vive aqui, com a versao a partir da qual vale, e e
+    cruzada com o teto que o driver desta maquina suporta (medido no nvidia-smi).
+    """
+    regra = _EXIGENCIA_DE_CUDA.get(chave)
+    if not regra:
+        return None
+    pedida = _versao_em_tupla(ultima)
+    if pedida is None or pedida < regra["a_partir_de"]:
+        return None
+    teto = _teto_de_cuda()
+    if teto is None or teto[0] >= regra["cuda"]:
+        return None
+    inicio = regra["a_partir_de"]
+    return {
+        "dono": "CUDA do driver",
+        "margem": (f"CUDA {regra['cuda']}.x a partir da {inicio[0]}.{inicio[1]} "
+                   f"(este driver suporta {teto[0]}.{teto[1]}; "
+                   f"ultima compativel: {regra['ultima_compativel']})"),
+    }
+
+
 def _marcar_presos(pacotes, restricoes):
-    """Anota cada pacote desatualizado que outro instalado esta a segurar.
+    """Anota cada pacote desatualizado que outro instalado (ou o sistema) esta a segurar.
 
     Saida do PyPI que o dono instalado nao aceita: o painel pinta estes de
     amarelo e mostra a restricao, para o sinal nao se confundir com um pacote
     que o utilizador pode simplesmente atualizar. So o pip entra: as versoes npm
     vem de outro registo e nao se restringem neste formato.
     """
-    if not restricoes:
+    if not pacotes:
         return
-    pedidos = _pedidos_por_pacote(restricoes)
+    pedidos = _pedidos_por_pacote(restricoes) if restricoes else {}
     for chave, info in pacotes.items():
         if info.get("gestor") == "npm":
             continue
         if (info.get("preso") or {}).get("origem") == "nova":
             continue
-        preso = _preso_por(chave, info.get("ultima"), pedidos)
+        preso = _trava_do_sistema(chave, info.get("ultima")) or _preso_por(chave, info.get("ultima"), pedidos)
         if preso:
             info["preso"] = preso
         else:

@@ -110,8 +110,9 @@ nvidia-curand-cu12==10.3.10.19
 nvidia-nvjitlink-cu12==12.9.86
 oauthlib==4.0.1
 omegaconf==2.4.0
-onnxruntime-gpu==1.32.0
-# NAO instalar 'onnxruntime' (CPU): ocupa o mesmo namespace e desfaz a aceleracao. A 1.26.0 e a ultima com CUDA 12.8 (da 1.27 em diante exige driver >= 580).
+onnxruntime-gpu==1.26.0
+# NAO SUBIR: da 1.27 em diante o wheel do PyPI e compilado com CUDA 13 e o driver desta maquina (576.02) so suporta 12.9 - o provider CUDA deixa de carregar (cublasLt64_13.dll em falta) e a IA cai para a CPU em silencio. A 1.26.0 e a ultima com CUDA 12.8.
+# NAO instalar 'onnxruntime' (CPU): ocupa o mesmo namespace e desfaz a aceleracao. Cuidado: o pymupdf 2.2 declara-o como dependencia - instalar ou atualizar esse pacote exige --no-deps.
 
 openai==3.60.0
 opencv-python==5.1.0.95
