@@ -194,6 +194,14 @@ function definirAnimando(valor) {
     document.body.classList.toggle('rc-animando', !!valor);
 }
 
+function semDicaNativa(alvo) {
+    alvo.addEventListener('pointerdown', () => alvo.removeAttribute('title'));
+    alvo.addEventListener('pointerleave', () => {
+        const rotulo = alvo.getAttribute('aria-label');
+        if (rotulo) alvo.title = rotulo;
+    });
+}
+
 function animarEntrada() {
     entradaResolvida = true;
     document.body.classList.remove('rc-saindo');
@@ -210,6 +218,8 @@ function sair() {
 
 botao.addEventListener('click', alternarRecolha);
 botaoLargo.addEventListener('click', alternarLargo);
+semDicaNativa(botao);
+semDicaNativa(botaoLargo);
 registo.addEventListener('scroll', acompanharRolagem, { passive: true });
 registo.addEventListener('wheel', marcarGesto, { passive: true });
 registo.addEventListener('pointerdown', marcarGesto, { passive: true });

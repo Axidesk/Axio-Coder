@@ -9,7 +9,7 @@ let quadro = null;
 let lado = null;
 let pronto = false;
 let fila = [];
-let aberto = true;
+let aberto = false;
 let largo = false;
 let visivel = false;
 let turnoAtual = null;
@@ -88,8 +88,9 @@ export function alimentarRaciocinioDoChat(dados) {
     if (!dados || !dados.type || !pegar()) return;
     if (dados.turn_id && dados.turn_id !== turnoAtual) {
         turnoAtual = dados.turn_id;
+        aberto = false;
         enviar({ tipo: 'historico', eventos: [] });
-        enviar({ tipo: 'recolha', valor: !aberto });
+        enviar({ tipo: 'recolha', valor: true });
         mostrar();
     }
     if (EVENTOS_DE_FIM.has(dados.type)) {

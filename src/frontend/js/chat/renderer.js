@@ -642,6 +642,7 @@ import './busca_chat.js';
         }
         const el = e.target.closest ? e.target.closest('[title]') : null;
         if (!el) return;
+        if (el.tagName === 'IFRAME' || el.tagName === 'OBJECT' || el.tagName === 'EMBED') return;
         if (el.id === 'context-usage') return;
         if (el.closest && el.closest('#inspect-tooltip')) return;
         const txt = el.getAttribute('title');
