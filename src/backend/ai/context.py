@@ -282,7 +282,8 @@ def medir_contexto(extra_texto="", system_text="", ferramentas=None, historico=N
         usado += contar_tokens(extra_texto)
     limite = limite_tokens()
     percent = (usado / limite) * 100 if limite else 0.0
-    acumulado = tokens_historico(estado.get("historico_chat", []))
+    acumulado = estado.get("contexto_absorvido", 0)
+    estado["ultimo_uso_contexto"] = usado
     percent_acumulado = (acumulado / limite) * 100 if limite else 0.0
     if ajustar_teto_automatico(percent):
         limite = limite_tokens()

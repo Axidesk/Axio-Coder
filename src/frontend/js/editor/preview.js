@@ -1,7 +1,7 @@
 import { state } from './state.js';
 import { setView } from './explorer.js';
 import { abreNoViewer, enderecoDoViewer } from './familia_ficheiro.js';
-import { abrirAbaDeFicheiro, abrirAbaWeb, ativarAlvoJaCarregado, definirAoTrocarDeAba, sincronizarEndereco } from './preview_abas.js';
+import { abaAtiva, abrirAbaDeFicheiro, abrirAbaWeb, ativarAlvoJaCarregado, definirAoTrocarDeAba, marcarPreviewSujo, previewPrecisaRecarregar, sincronizarEndereco } from './preview_abas.js';
 import { caminhoRelativoAoProjeto } from './editor.js';
 
 const ESQUEMA_URL = /^[a-z][a-z0-9+.-]*:\/\//i;
@@ -536,6 +536,10 @@ function ligarEventos() {
     });
     window.addEventListener('axio-view-change', (e) => {
         posicionarIconeNaBarra(!!(e.detail && e.detail.view === 'preview'));
+        if (e.detail && e.detail.view === 'preview' && previewPrecisaRecarregar()) {
+            marcarPreviewSujo(false);
+            abrirAba(abaAtiva());
+        }
         agendar(SEGUIR_LAYOUT_MS);
     });
     document.addEventListener('keydown', (e) => {

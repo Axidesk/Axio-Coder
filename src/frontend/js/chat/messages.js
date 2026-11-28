@@ -74,7 +74,7 @@ async function sendMessage() {
             restaurarImagensDoTurno();
             startSSE();
             try {
-                fetch('/api/cancel', { method: 'POST' }).catch(() => {});
+                fetch('/api/cancel', { method: 'POST', __area: state.areaDoTurnoDoEstado || undefined }).catch(() => {});
             } catch (e) { console.error(e); }
             return;
         }
@@ -134,7 +134,6 @@ async function sendMessage() {
 
         state.currentTurnId = Date.now() + '-' + Math.random().toString(36).slice(2);
         state.areaDoTurnoDoEstado = window.__axioAreaAtiva ? window.__axioAreaAtiva() : '';
-        if (window.__axioMarcarAreaDoTurno) window.__axioMarcarAreaDoTurno(state.areaDoTurnoDoEstado);
         const payload = { message: text, mode: state.currentMode, use_deepseek: state.selectedModel === 'deepseek' || state.selectedModel === 'deepseek-v4-pro', ai_model: state.selectedModel, turn_id: state.currentTurnId };
         if (state.attachedImages.length > 0) {
             payload.images = state.attachedImages.map(img => ({ base64: img.base64, name: img.name, mime: img.mime }));
@@ -151,6 +150,7 @@ async function sendMessage() {
             const response = await fetch('/api/chat', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
+                __area: state.areaDoTurnoDoEstado || undefined,
                 body: JSON.stringify(payload)
             });
             if (!response.ok) {
@@ -216,7 +216,6 @@ function startSSE() {
         console.error("EventSource failed:", err);
         state.isGenerating = false;
         state.currentTurnId = null;
-        if (window.__axioSoltarAreaDoTurno) window.__axioSoltarAreaDoTurno(state.areaDoTurnoDoEstado);
         state.areaDoTurnoDoEstado = '';
         resetSendButton();
         setLogsLoading(false);
@@ -433,8 +432,10 @@ async function tratar_context_usage(data) {
     }
     const fmtTok = _fmtTokens;
     if (contextUsageLabel) {
-        let txt = `${fmtTok(data.usado)} / ${fmtTok(data.limite)} (${pct}%)`;
-        if (data.compactacoes > 0) txt += ` · compactou ${data.compactacoes}x`;
+        const usadoDoRotulo = emExecucao ? data.usado : (data.usado_acumulado != null ? data.usado_acumulado : 0);
+        const pctDoRotulo = emExecucao ? pct : Math.max(0, Math.min(100, data.percent_acumulado != null ? data.percent_acumulado : 0));
+        let txt = `${fmtTok(usadoDoRotulo)} / ${fmtTok(data.limite)} (${pctDoRotulo}%)`;
+        if (emExecucao && data.compactacoes > 0) txt += ` · compactou ${data.compactacoes}x`;
         const titulo = emExecucao ? 'Memória usada na sessão' : 'Memória Acumulada';
         contextUsageLabel.innerHTML = '<span class="balao-titulo">' + titulo + ':</span> ' + escapeHtml(txt);
     }
@@ -761,7 +762,7 @@ async function tratar_done(data) {
     _pararPlanoEmCurso(currentPlanContainer);
     state.isGenerating = false;
     state.currentTurnId = null;
-    if (window.__axioSoltarAreaDoTurno) window.__axioSoltarAreaDoTurno(state.areaDoTurnoDoEstado);
+    const areaDoTurno = state.areaDoTurnoDoEstado;
     state.areaDoTurnoDoEstado = '';
     resetSendButton();
     setLogsLoading(false);
@@ -772,11 +773,11 @@ async function tratar_done(data) {
         currentGroupBalloon.titleSpan.className = 'text-[11px] text-[var(--text-mutado)] truncate leading-tight pr-6';
         if (currentGroupBalloon.spinner) currentGroupBalloon.spinner.classList.add('hidden');
     }
-    await saveCurrentTurnSession();
+    await saveCurrentTurnSession(areaDoTurno);
     if (window.pendingContextClear) {
         window.pendingContextClear = false;
         try {
-            await fetch('/api/clear_context', { method: 'POST' });
+            await fetch('/api/clear_context', { method: 'POST', __area: areaDoTurno || undefined });
         } catch (e) { console.error(e); }
     }
 

@@ -27,6 +27,7 @@ import { state } from '../state.js';
             await fetch('/api/checkpoint_state', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
+                __area: window.__axioAreaAtiva ? window.__axioAreaAtiva() : undefined,
                 body: JSON.stringify({ checkpoint_id: state.currentCheckpointId, checkpoint_restored_at: state.checkpointRestoredAt, restores: state.restoreEvents })
             });
         } catch (e) {
@@ -67,7 +68,7 @@ import { state } from '../state.js';
             arquivos: (g.files || []).map(f => ({ name: f.name, deleted: !!f.deleted }))
         };
     }
-    async function saveCurrentTurnSession() {
+    async function saveCurrentTurnSession(area) {
         if (!state.currentTurnLogs.length) return {};
         const payload = {
             summary: state.currentTurnSummary || '',
@@ -77,6 +78,7 @@ import { state } from '../state.js';
             const resp = await fetch('/api/session_log/save', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
+                __area: area || (window.__axioAreaAtiva ? window.__axioAreaAtiva() : undefined),
                 body: JSON.stringify(payload)
             });
             const dados = await resp.json();

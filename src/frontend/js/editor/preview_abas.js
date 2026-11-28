@@ -181,6 +181,46 @@ function pintar() {
     pintarEndereco();
 }
 
+let previewSujo = false;
+
+export function marcarPreviewSujo(valor) {
+    previewSujo = !!valor;
+}
+
+export function previewPrecisaRecarregar() {
+    return previewSujo;
+}
+
+export function fotoDasAbasDoPreview() {
+    return {
+        abas: state.previewAbas.map((aba) => Object.assign({}, aba)),
+        ativa: state.previewAbaAtiva || '',
+        fechadas: state.previewAbasFechadas.map((item) => Object.assign({}, item)),
+        seq: state.previewAbaSeq || 0,
+    };
+}
+
+export function restaurarAbasDoPreview(foto) {
+    if (!foto) {
+        pintar();
+        return abaAtiva();
+    }
+    state.previewAbas = Array.isArray(foto.abas) ? foto.abas.map((aba) => Object.assign({}, aba)) : [];
+    state.previewAbasFechadas = foto && Array.isArray(foto.fechadas) ? foto.fechadas.map((item) => Object.assign({}, item)) : [];
+    if (foto && typeof foto.seq === 'number' && foto.seq > state.previewAbaSeq) state.previewAbaSeq = foto.seq;
+    const desejada = (foto && foto.ativa) || (state.previewAbas[0] ? state.previewAbas[0].id : '');
+    state.previewAbaAtiva = state.previewAbas.some((aba) => aba.id === desejada) ? desejada : '';
+    pintar();
+    previewSujo = true;
+    const aba = abaAtiva();
+    if (!aba) return null;
+    if (state.currentView === 'preview') {
+        previewSujo = false;
+        if (aoTrocarDeAba) aoTrocarDeAba(aba);
+    }
+    return aba;
+}
+
 function focar(id, avisar) {
     const aba = state.previewAbas.find((a) => a.id === id);
     if (!aba) return null;

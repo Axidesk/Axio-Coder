@@ -71,6 +71,8 @@ def set_folder():
         estado["edicoes_rodada"] = []
         estado["memorias_injetadas"] = {}
         estado["compactacoes_contexto"] = 0
+        estado["contexto_absorvido"] = 0
+        estado["ultimo_uso_contexto"] = 0
         parados = 0
         arvore_morta = 0
         sobreviventes = []
@@ -164,6 +166,8 @@ def chat():
         if not tem_studio and not tem_vertex:
             return jsonify({"error": "Defina a chave do modelo nas Configurações."}), 400
 
+    estado["contexto_absorvido"] = estado.get("contexto_absorvido", 0) + estado.get("ultimo_uso_contexto", 0)
+    estado["ultimo_uso_contexto"] = 0
     estado["ultimo_modelo"] = {"use_deepseek": bool(use_deepseek), "ai_model": ai_model}
     chave_ws = chave_do_workspace()
     threading.Thread(target=_correr_loop,
@@ -181,6 +185,8 @@ def clear_context():
     estado["historico_chat"] = []
     estado["memorias_injetadas"] = {}
     estado["compactacoes_contexto"] = 0
+    estado["contexto_absorvido"] = 0
+    estado["ultimo_uso_contexto"] = 0
     medir_contexto()
     return jsonify({"status": "ok"})
 

@@ -45,7 +45,8 @@ function projetoDaArvore() {
 }
 
 function chaveDaLista(caminho) {
-    return projetoDaArvore() + '::' + (caminho || '');
+    const area = window.__axioAreaAtiva ? window.__axioAreaAtiva() : projetoDaArvore();
+    return area + '::' + (caminho || '');
 }
 
 function pedirLista(caminho) {

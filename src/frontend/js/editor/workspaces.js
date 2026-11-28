@@ -1,6 +1,7 @@
 import { state } from './state.js';
 import { state as chatState } from '../chat/state.js';
 import { definirPastaDaArea } from '../chat/files.js';
+import { fotoDasAbasDoPreview, restaurarAbasDoPreview } from './preview_abas.js';
 
 const CABECALHO = 'X-Axio-Workspace';
 const ELEMENTOS_DA_CENA = ['chat-inner-left', 'chat-inner-right', 'current-logs-wrapper', 'history-logs-wrapper', 'files-list-container', 'code-view-container', 'files-list-container-history', 'code-view-container-history', 'term-cards'];
@@ -38,7 +39,6 @@ const cenas = {};
 const pendentes = {};
 let fetchOriginal = null;
 let emTroca = false;
-const areasGerando = new Set();
 
 function basename(caminho) {
     const partes = String(caminho || '').replace(/\\/g, '/').split('/').filter(Boolean);
@@ -186,9 +186,7 @@ function areaDe(chave) {
 }
 
 function donoDoPedido() {
-    if (!areasGerando.size) return ativa;
-    if (areasGerando.has(ativa)) return ativa;
-    return areasGerando.values().next().value;
+    return ativa;
 }
 
 function instalarFetch() {
@@ -343,6 +341,7 @@ function guardarCena(chave) {
         abaAtiva: state.abaAtiva || '',
         atual: state.currentFile || '',
         preview: state.previewTabPath || '',
+        previewAbas: fotoDasAbasDoPreview(),
         colunas2: fotoDasColunas2(),
         logs: Array.isArray(window.sessionLogsData) ? [...window.sessionLogsData] : [],
     };
@@ -385,6 +384,7 @@ function restaurarCena(chave) {
     state.abaAtiva = cena ? cena.abaAtiva : '';
     state.currentFile = cena ? cena.atual : '';
     state.previewTabPath = cena ? (cena.preview || null) : null;
+    restaurarAbasDoPreview(cena ? cena.previewAbas : null);
     aplicarColunas2(cena ? cena.colunas2 : null);
     const wv = window.WorkspaceView;
     if (wv && typeof wv.renderTabs === 'function') wv.renderTabs();
@@ -780,8 +780,6 @@ function iniciar() {
     ligarRascunho();
     window.__axioFiltrarSSE = filtrarSSE;
     window.__axioAreaAtiva = () => ativa;
-    window.__axioMarcarAreaDoTurno = (chave) => { if (chave) areasGerando.add(chave); };
-    window.__axioSoltarAreaDoTurno = (chave) => { if (chave) areasGerando.delete(chave); };
     let tentativas = 0;
     const relogio = setInterval(() => {
         tentativas += 1;
