@@ -9,6 +9,49 @@ import { pontosDeParagem } from './pontos_paragem.js';
 
 let termStatusTimer = null;
 
+const buffersDoTerminal = new Map();
+const LIMITE_BUFFER_TERMINAL = 200000;
+
+function areaDoTerminal() {
+    try {
+        const viva = window.__axioAreaAtiva;
+        const chave = typeof viva === 'function' ? viva() : '';
+        return chave || 'principal';
+    } catch (e) {
+        return 'principal';
+    }
+}
+
+function guardarNoBuffer(chave, texto) {
+    const anterior = buffersDoTerminal.get(chave) || '';
+    let novo = anterior + texto;
+    if (novo.length > LIMITE_BUFFER_TERMINAL) novo = novo.slice(-LIMITE_BUFFER_TERMINAL);
+    buffersDoTerminal.set(chave, novo);
+}
+
+function ptyEmit(evento, dados) {
+    if (!state.termSocket || !state.termSocket.connected) return false;
+    state.termSocket.emit(evento, Object.assign({ workspace: areaDoTerminal() }, dados || {}));
+    return true;
+}
+
+export function mostrarTerminalDaArea(chave) {
+    const area = chave || areaDoTerminal();
+    termClear();
+    const texto = buffersDoTerminal.get(area);
+    if (texto) termWrite(texto);
+}
+
+export function sincronizarTerminalDaArea(chave) {
+    const area = chave || areaDoTerminal();
+    if (buffersDoTerminal.has(area)) return;
+    if (!state.termSocket || !state.termSocket.connected) return;
+    state.termSocket.emit('pty:replay', { workspace: area });
+}
+
+window.__axioMostrarTerminalDaArea = mostrarTerminalDaArea;
+window.__axioSincronizarTerminalDaArea = sincronizarTerminalDaArea;
+
 function marcarAtividadeTerminal() {
     if (state.wsStatus) state.wsStatus.textContent = 'executando...';
     if (termStatusTimer) clearTimeout(termStatusTimer);
@@ -22,9 +65,8 @@ export function appendLine(text, cls) {
     aviso(text == null || text === '' ? ' ' : text, cls);
 }
 export function clearLog() {
-    if (state.termSocket && state.termSocket.connected) {
-        state.termSocket.emit('pty:input', { data: comandoLimparTerminal() + '\n' });
-    }
+    ptyEmit('pty:input', { data: comandoLimparTerminal() + '\n' });
+    buffersDoTerminal.set(areaDoTerminal(), '');
     termClear();
     limparCards();
 }
@@ -39,9 +81,7 @@ function enviarTamanhoPty(cols, rows) {
     termPtyRows = rows;
     if (termPtyTimer) clearTimeout(termPtyTimer);
     termPtyTimer = setTimeout(() => {
-        if (state.termSocket && state.termSocket.connected) {
-            state.termSocket.emit('pty:resize', { cols: cols, rows: rows });
-        }
+        ptyEmit('pty:resize', { cols: cols, rows: rows });
     }, 120);
 }
 
@@ -61,20 +101,30 @@ export function connectTermSocket() {
         termFit();
         loadVenvName();
         loadShellInfo();
-        state.termSocket.emit('pty:replay');
+        ptyEmit('pty:replay');
     });
     state.termSocket.on('pty:output', (msg) => {
         if (!msg || msg.data == null) return;
+        const dono = msg.workspace || 'principal';
+        guardarNoBuffer(dono, msg.data);
+        if (dono !== areaDoTerminal()) return;
         termWrite(msg.data);
         marcarAtividadeTerminal();
     });
     state.termSocket.on('pty:session', (msg) => {
+        const dono = (msg && msg.workspace) || 'principal';
+        buffersDoTerminal.set(dono, '');
+        if (dono !== areaDoTerminal()) return;
         termClear();
         if (msg && msg.shell) aplicarShellAtual(msg.shell);
     });
     state.termSocket.on('pty:replay', (msg) => {
+        const dono = (msg && msg.workspace) || 'principal';
+        const texto = (msg && msg.data) || '';
+        buffersDoTerminal.set(dono, texto.slice(-LIMITE_BUFFER_TERMINAL));
+        if (dono !== areaDoTerminal()) return;
         termClear();
-        if (msg && msg.data) termWrite(msg.data);
+        if (texto) termWrite(texto);
     });
     state.termSocket.on('connect_error', () => {
         state.wsStatus.textContent = 'erro';
@@ -88,7 +138,7 @@ export function runCommand(cmd) {
     const trimmed = cmd.trim();
     const isCd = /^cd\b/i.test(trimmed);
     if (!isCd && state.termSocket && state.termSocket.connected) {
-        state.termSocket.emit('pty:input', { data: cmd + '\n' });
+        ptyEmit('pty:input', { data: cmd + '\n' });
     } else if (!isCd) {
         appendLine('[terminal nao conectado - reinicie o servidor]', 'term-err');
         state.wsStatus.textContent = 'erro';
@@ -161,9 +211,7 @@ function colarNoTerminal() {
     } catch (e) {}
 }
 function interromperShell() {
-    if (state.termSocket && state.termSocket.connected) {
-        state.termSocket.emit('pty:input', { data: '\x03' });
-    }
+    ptyEmit('pty:input', { data: '\x03' });
 }
 function tratarAtalhoTerminal(ev) {
     if (!(ev.ctrlKey || ev.metaKey) || ev.altKey) return;
@@ -321,7 +369,7 @@ export function changeTerminalCwd(pathArg, recarregar = true) {
         }
         if (state.termSocket && state.termSocket.connected) {
             const cdCmd = cdCommandFor(data.cwd);
-            state.termSocket.emit('pty:input', { data: cdCmd + '\n' });
+            ptyEmit('pty:input', { data: cdCmd + '\n' });
         }
         state.currentCwd = data.cwd || '';
         state.currentCwdRel = data.dentro_da_raiz ? (data.relativo === '.' ? '' : (data.relativo || '')) : (data.cwd || '');
@@ -382,7 +430,7 @@ export function setTerminalShell(shell) {
             return;
         }
         if (data && data.atual) state.shellAtual = data.atual;
-        if (state.termSocket) state.termSocket.emit('pty:restart');
+        ptyEmit('pty:restart');
         _renderModoTerminal();
         loadShellInfo();
     }).catch(() => {

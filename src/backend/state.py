@@ -237,6 +237,21 @@ def silenciar_eventos_desta_thread(ativo=True):
     """
     _turn_local.silencioso = bool(ativo)
 
+def dono_do_processo(pid):
+    """A area de trabalho a que um processo pertence, ou "" quando nao e de nenhuma.
+
+    Os leitores de saida correm em threads proprias e nem sempre sabem de que area
+    sao; o pid e a unica marca que atravessa todas elas. Sem isto a saida de um
+    processo de uma area pintava o cartao da outra.
+    """
+    if not pid:
+        return ""
+    with _workspaces_lock:
+        for ws in _workspaces.values():
+            if pid in (ws.dados.get("processos") or {}):
+                return ws.chave
+    return ""
+
 def emit_event(event_type, **kwargs):
     if getattr(_turn_local, "silencioso", False):
         return
@@ -245,9 +260,13 @@ def emit_event(event_type, **kwargs):
     turn_id = getattr(_turn_local, "turn_id", None)
     if turn_id is not None:
         data["turn_id"] = turn_id
-    ws = getattr(_ws_local, "workspace", None)
-    if ws is not None:
-        data["workspace"] = ws.chave
+    dono = dono_do_processo(data.get("pid"))
+    if dono:
+        data["workspace"] = dono
+    else:
+        ws = getattr(_ws_local, "workspace", None)
+        if ws is not None:
+            data["workspace"] = ws.chave
     msg = f"data: {json.dumps(data)}\n\n"
     with _subscribers_lock:
         filas = list(_event_subscribers)

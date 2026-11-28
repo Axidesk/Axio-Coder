@@ -26,6 +26,20 @@ let barraEl = null;
 let pulsoTimer = null;
 let selecionado = null;
 
+function _areaAtual() {
+    try {
+        const viva = window.__axioAreaAtiva;
+        const chave = typeof viva === 'function' ? viva() : '';
+        return chave || 'principal';
+    } catch (e) {
+        return 'principal';
+    }
+}
+
+function _daArea(card) {
+    return !!card && (!card.area || card.area === _areaAtual());
+}
+
 function _zona() {
     if (!zona) {
         zona = document.getElementById('term-cards');
@@ -446,7 +460,8 @@ function _criarCard(pid, comando, sugerido, dica, cwd, rotulo, controles) {
         sugerido: !!sugerido,
         persistente: !!sugerido,
         dica: dica || '',
-        controles: []
+        controles: [],
+        area: _areaAtual()
     };
     cards.set(pid, card);
     if (controles && controles.length) _aplicarControles(card, controles);
@@ -538,6 +553,7 @@ export function marcarDepuracaoTerminada(terminou) {
 
 function _cardEmLancamento(comando) {
     for (const [card, cmd] of lancamentos) {
+        if (!_daArea(card)) continue;
         if (comando && cmd && cmd !== comando) continue;
         return card;
     }
@@ -547,7 +563,7 @@ function _cardEmLancamento(comando) {
 export function cardIniciar(data) {
     if (!data || !data.pid) return null;
     const existente = cards.get(data.pid);
-    if (existente) {
+    if (existente && _daArea(existente)) {
         existente.exitCode = null;
         existente.cwd = data.cwd || existente.cwd;
         if (data.rotulo) existente.nome.textContent = data.rotulo;
@@ -681,7 +697,7 @@ export async function limparCards() {
     await reconciliarCards();
     _soltarSelecao();
     cards.forEach((card) => {
-        if (card.persistente || _estaRodando(card)) return;
+        if (!_daArea(card) || card.persistente || _estaRodando(card)) return;
         _soltarControles(card);
         cards.delete(card.pid);
         card.el.remove();
@@ -724,7 +740,7 @@ export async function reconciliarCards() {
     const ids = new Set(vivos.map((reg) => String(reg.id)));
     let corrigidos = 0;
     cards.forEach((card) => {
-        if (card.sugerido || !_estaRodando(card)) return;
+        if (!_daArea(card) || card.sugerido || !_estaRodando(card)) return;
         if (ids.has(String(card.pid))) return;
         card.exitCode = null;
         _aplicarEstado(card, 'parado');
@@ -735,7 +751,7 @@ export async function reconciliarCards() {
 
 function _removerSugestoes() {
     cards.forEach((card) => {
-        if (!card.persistente || _estaRodando(card)) return;
+        if (!_daArea(card) || !card.persistente || _estaRodando(card)) return;
         if (selecionado === card) _soltarSelecao();
         cards.delete(card.pid);
         card.el.remove();
@@ -778,6 +794,11 @@ document.addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || !selecionado) return;
     _soltarSelecao();
+});
+
+document.addEventListener('workspace:mudou', () => {
+    _soltarSelecao();
+    _atualizarVazio();
 });
 
 function _vigiarAberturaDoTerminal() {

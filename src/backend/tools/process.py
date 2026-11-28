@@ -14,7 +14,7 @@ from src.backend.services import arvore_processos, executaveis
 from src.backend.services.process_manager import montar_env_processo, tokenizar_linha
 from src.backend.services.saida import linhas_com_termo, recortar_linhas
 from src.backend.services.sugestoes import detectar_url_na_saida
-from src.backend.state import emit_event, estado
+from src.backend.state import emit_event, estado, chave_do_workspace, ligar_workspace, desligar_workspace
 from src.backend.tools.registry import register
 
 @register(
@@ -40,10 +40,16 @@ def tool_executar_comando(comando: str, cwd: str = "", tempo=None, caminhos_extr
     return tool_executar_processo(comando, modo="aguardar", timeout=tempo or 30, cwd=cwd,
                                   caminhos_extra=caminhos_extra, filtro=filtro)
 
+_CONTADOR_PROCESSO = 0
+_CONTADOR_PROCESSO_LOCK = threading.Lock()
+
 def id_processo():
-    n = estado.setdefault("_contador_processo", 0) + 1
-    estado["_contador_processo"] = n
-    return f"proc_{n}"
+    """Contador unico do programa, e nao por area: dois cards de areas diferentes
+    com o mesmo pid confundiam-se na janela, que indexa os cards pelo pid."""
+    global _CONTADOR_PROCESSO
+    with _CONTADOR_PROCESSO_LOCK:
+        _CONTADOR_PROCESSO += 1
+        return f"proc_{_CONTADOR_PROCESSO}"
 
 
 SUFIXOS_DE_EXECUTAVEL = (".exe", ".cmd", ".bat")
@@ -948,7 +954,8 @@ def tool_executar_processo(comando: str, modo: str = "aguardar", timeout=None, c
     try:
         if modo == "segundo_plano":
             if _eh_servidor_http(comando) and porta_env:
-                threading.Thread(target=_abrir_quando_pronto, args=(pid, porta_env), daemon=True).start()
+                threading.Thread(target=_na_area, args=(reg["workspace"], _abrir_quando_pronto, pid, porta_env),
+                                 daemon=True).start()
             return (f"PROCESSO INICIADO EM SEGUNDO PLANO (pid={pid}){nota_porta}. "
                     f"Acompanhe em /api/processos e encerre com /api/processo/{pid}/parar.\n{nota_ambiente}")
 
@@ -1033,6 +1040,18 @@ def _filhos_de_pe(alvos, raiz):
         return []
     return _esperar_morrer(pids)
 
+def _na_area(chave, funcao, *args):
+    """Corre uma thread de apoio já presa à área que lançou o processo.
+
+    O leitor da saída vive numa thread própria, e sem esta marca ele lia o estado
+    do workspace principal: um processo de outra área perdia o log e a saída.
+    """
+    ligar_workspace(chave)
+    try:
+        return funcao(*args)
+    finally:
+        desligar_workspace()
+
 def iniciar_processo(comando, cwd=None, porta_env=None, modo="aguardar", acompanhar=False, stdin_pipe=False,
                      caminhos_extra=None, rotulo=None, controles=None, ambiente=None):
     """Abre o comando, registra-o em estado['processos'] e liga o leitor da saida.
@@ -1070,10 +1089,12 @@ def iniciar_processo(comando, cwd=None, porta_env=None, modo="aguardar", acompan
     reg["popen"] = popen
     reg["stdin"] = popen.stdin
     reg["junta"] = juntar_processo_ao_axio(popen.pid)
-    reg["_leitor"] = threading.Thread(target=ler_saida_stream, args=(pid, popen), daemon=True)
+    chave = chave_do_workspace()
+    reg["workspace"] = chave
+    reg["_leitor"] = threading.Thread(target=_na_area, args=(chave, ler_saida_stream, pid, popen), daemon=True)
     reg["_leitor"].start()
     if acompanhar:
-        threading.Thread(target=_monitorar_processo_segundo_plano, args=(pid, popen), daemon=True).start()
+        threading.Thread(target=_na_area, args=(chave, _monitorar_processo_segundo_plano, pid, popen), daemon=True).start()
     return reg
 
 def escrever_stdin_processo(pid, texto, timeout=2.0):

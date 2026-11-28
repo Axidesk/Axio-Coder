@@ -8,7 +8,8 @@ import time
 
 from flask import request
 
-from src.backend.state import estado
+from src.backend.state import (estado, chave_do_workspace, ligar_workspace, desligar_workspace,
+                               CHAVE_DO_PRINCIPAL)
 from src.backend.extensions import socketio
 from src.backend.services.file_service import venv_projeto
 
@@ -88,36 +89,67 @@ def detectar_shell():
             return {"cmd": caminho, "nome": nome}
     return {"cmd": "sh", "nome": "sh"}
 
-_shell_persistido_lido = False
+_shell_do_disco = ""
+_shell_do_disco_lido = False
 
 def carregar_shell_persistido():
     """Restaura no boot o shell escolhido pelo usuario (data/settings.json).
 
     Le o disco uma unica vez por processo: o estado em RAM e reiniciado a cada
     Ctrl+Shift+B, e sem isto a escolha do dropdown voltaria sempre para 'auto'."""
-    global _shell_persistido_lido
-    if _shell_persistido_lido:
-        return estado.get("terminal_shell", "") or ""
-    _shell_persistido_lido = True
+    global _shell_do_disco, _shell_do_disco_lido
     if (estado.get("terminal_shell") or "").strip():
         return estado["terminal_shell"]
-    from src.backend.services.settings import load_settings
-    try:
-        shell = ((load_settings().get("terminal") or {}).get("shell") or "").strip().lower()
-    except Exception:
-        shell = ""
-    if shell and shell_caminho(shell):
-        estado["terminal_shell"] = shell
-    return shell
+    if not _shell_do_disco_lido:
+        _shell_do_disco_lido = True
+        from src.backend.services.settings import load_settings
+        try:
+            _shell_do_disco = ((load_settings().get("terminal") or {}).get("shell") or "").strip().lower()
+        except Exception:
+            _shell_do_disco = ""
+    if _shell_do_disco and shell_caminho(_shell_do_disco):
+        estado["terminal_shell"] = _shell_do_disco
+    return estado.get("terminal_shell", "") or ""
 
-_pty_proc = None
-pty_lock = threading.Lock()
-_pty_pump_started = False
-_pty_dims = (24, 120)
-_pty_hist = deque()
-_pty_hist_len = 0
-_pty_hist_aparado = False
 _LIMITE_HIST_PTY = 200000
+
+class _SessaoPty:
+    """O shell de UMA area de trabalho: o processo, o tamanho e o historico do ecra."""
+
+    def __init__(self):
+        self.proc = None
+        self.dims = (24, 120)
+        self.hist = deque()
+        self.hist_len = 0
+        self.aparado = False
+        self.pump = False
+
+pty_lock = threading.RLock()
+_sessoes_pty = {}
+
+def _sessao_pty(chave=None):
+    chave = chave or chave_do_workspace()
+    with pty_lock:
+        sessao = _sessoes_pty.get(chave)
+        if sessao is None:
+            sessao = _SessaoPty()
+            _sessoes_pty[chave] = sessao
+        return sessao
+
+def _chave_do_evento(data):
+    if isinstance(data, dict):
+        chave = (data.get("workspace") or "").strip()
+        if chave:
+            return chave
+    return chave_do_workspace() or CHAVE_DO_PRINCIPAL
+
+def _na_do_evento(data, acao):
+    chave = _chave_do_evento(data)
+    ligar_workspace(chave)
+    try:
+        return acao(chave)
+    finally:
+        desligar_workspace()
 
 def _pty_env():
     return montar_env_processo(detectar_shell()["cmd"])
@@ -128,8 +160,8 @@ def cwd_atual():
         cwd = estado.get("pasta_raiz") or os.getcwd()
     return os.path.abspath(cwd)
 
-def _pty_spawn_locked():
-    global _pty_proc
+def _pty_spawn_locked(chave):
+    sessao = _sessao_pty(chave)
     from winpty import PtyProcess
     shell = detectar_shell()
     cwd = cwd_atual()
@@ -138,17 +170,17 @@ def _pty_spawn_locked():
         args += ["-NoLogo", "-NoProfile"]
     elif shell["nome"] == "cmd":
         args += ["/Q", "/D"]
-    _pty_proc = PtyProcess.spawn(args, cwd=cwd, env=_pty_env(), dimensions=_pty_dims)
+    sessao.proc = PtyProcess.spawn(args, cwd=cwd, env=_pty_env(), dimensions=sessao.dims)
     from src.backend.tools.process import juntar_processo_ao_axio  # import-local: evita o ciclo services <-> tools
-    juntar_processo_ao_axio(getattr(_pty_proc, "pid", None))
-    _pty_hist_limpar()
-    socketio.emit('pty:session', {'shell': shell['nome']})
-    return _pty_proc
+    juntar_processo_ao_axio(getattr(sessao.proc, "pid", None))
+    _pty_hist_limpar(sessao)
+    socketio.emit('pty:session', {'shell': shell['nome'], 'workspace': chave})
+    return sessao.proc
 
-def pty_kill_locked():
-    global _pty_proc
-    proc = _pty_proc
-    _pty_proc = None
+def pty_kill_locked(chave=None):
+    sessao = _sessao_pty(chave)
+    proc = sessao.proc
+    sessao.proc = None
     if proc is not None:
         try:
             from src.backend.tools.process import fechar_junta  # import-local: evita o ciclo services <-> tools
@@ -164,17 +196,19 @@ def pty_kill_locked():
         except Exception:
             pass
 
-def _pty_pump():
-    global _pty_proc
+def _pty_pump(chave):
+    ligar_workspace(chave)
     while True:
+        sessao = _sessao_pty(chave)
         with pty_lock:
-            proc = _pty_proc
+            proc = sessao.proc
             if proc is None or not proc.isalive():
-                pty_kill_locked()
+                pty_kill_locked(chave)
                 try:
-                    proc = _pty_spawn_locked()
+                    proc = _pty_spawn_locked(chave)
                 except Exception as e:
-                    socketio.emit('pty:output', {'data': '\r\n\x1b[31m[erro ao iniciar shell: %s]\x1b[0m\r\n' % e})
+                    socketio.emit('pty:output', {'data': '\r\n\x1b[31m[erro ao iniciar shell: %s]\x1b[0m\r\n' % e,
+                                                 'workspace': chave})
                     time.sleep(1.0)
                     continue
         try:
@@ -183,41 +217,40 @@ def _pty_pump():
                 data = data.decode('utf-8', errors='replace')
             if data:
                 with pty_lock:
-                    _pty_hist_append(data)
-                socketio.emit('pty:output', {'data': data})
+                    _pty_hist_append(sessao, data)
+                socketio.emit('pty:output', {'data': data, 'workspace': chave})
         except EOFError:
             with pty_lock:
-                pty_kill_locked()
+                pty_kill_locked(chave)
             time.sleep(0.3)
         except Exception:
             time.sleep(0.2)
 
-def _pty_ensure_pump():
-    global _pty_pump_started
-    if _pty_pump_started:
+def _pty_ensure_pump(chave=None):
+    chave = chave or chave_do_workspace()
+    sessao = _sessao_pty(chave)
+    if sessao.pump:
         return
-    _pty_pump_started = True
-    threading.Thread(target=_pty_pump, daemon=True).start()
+    sessao.pump = True
+    threading.Thread(target=_pty_pump, args=(chave,), daemon=True).start()
 
-def _pty_hist_limpar():
-    global _pty_hist_len, _pty_hist_aparado
-    _pty_hist.clear()
-    _pty_hist_len = 0
-    _pty_hist_aparado = False
+def _pty_hist_limpar(sessao):
+    sessao.hist.clear()
+    sessao.hist_len = 0
+    sessao.aparado = False
 
-def _pty_hist_append(data):
-    global _pty_hist_len, _pty_hist_aparado
-    _pty_hist.append(data)
-    _pty_hist_len += len(data)
-    while _pty_hist_len > _LIMITE_HIST_PTY and len(_pty_hist) > 1:
-        _pty_hist_len -= len(_pty_hist.popleft())
-        _pty_hist_aparado = True
+def _pty_hist_append(sessao, data):
+    sessao.hist.append(data)
+    sessao.hist_len += len(data)
+    while sessao.hist_len > _LIMITE_HIST_PTY and len(sessao.hist) > 1:
+        sessao.hist_len -= len(sessao.hist.popleft())
+        sessao.aparado = True
 
-def _pty_hist_texto():
-    if not _pty_hist:
+def _pty_hist_texto(sessao):
+    if not sessao.hist:
         return ''
-    texto = ''.join(_pty_hist)
-    if _pty_hist_aparado:
+    texto = ''.join(sessao.hist)
+    if sessao.aparado:
         corte = texto.find('\n')
         if corte != -1:
             texto = texto[corte + 1:]
@@ -225,27 +258,29 @@ def _pty_hist_texto():
 
 @socketio.on('connect')
 def _pty_on_connect():
-    _pty_ensure_pump()
+    return None
 
 @socketio.on('pty:input')
 def _pty_on_input(data):
     d = (data or {}).get('data') if isinstance(data, dict) else data
     if not d:
         return
-    _pty_ensure_pump()
-    if os.name == 'nt':
-        d = d.replace('\n', '\r')
-    with pty_lock:
-        proc = _pty_proc
-    if proc is not None:
-        try:
-            proc.write(d)
-        except Exception:
-            pass
+
+    def escrever(chave):
+        _pty_ensure_pump(chave)
+        texto = d.replace('\n', '\r') if os.name == 'nt' else d
+        with pty_lock:
+            proc = _sessao_pty(chave).proc
+        if proc is not None:
+            try:
+                proc.write(texto)
+            except Exception:
+                pass
+
+    _na_do_evento(data, escrever)
 
 @socketio.on('pty:resize')
 def _pty_on_resize(data):
-    global _pty_dims
     d = data if isinstance(data, dict) else {}
     try:
         cols = int(d.get('cols') or 0)
@@ -254,28 +289,39 @@ def _pty_on_resize(data):
         return
     if not (20 <= cols <= 1000 and 2 <= rows <= 500):
         return
-    _pty_dims = (rows, cols)
-    with pty_lock:
-        proc = _pty_proc
-    if proc is None:
-        return
-    try:
-        proc.setwinsize(rows, cols)
-    except Exception as e:
-        print(f"[pty] setwinsize falhou: {e}")
+
+    def dimensionar(chave):
+        sessao = _sessao_pty(chave)
+        sessao.dims = (rows, cols)
+        with pty_lock:
+            proc = sessao.proc
+        if proc is None:
+            return
+        try:
+            proc.setwinsize(rows, cols)
+        except Exception as e:
+            print(f"[pty] setwinsize falhou: {e}")
+
+    _na_do_evento(data, dimensionar)
 
 @socketio.on('pty:restart')
-def _pty_on_restart():
-    _pty_ensure_pump()
-    with pty_lock:
-        pty_kill_locked()
+def _pty_on_restart(data=None):
+    def reiniciar(chave):
+        _pty_ensure_pump(chave)
+        with pty_lock:
+            pty_kill_locked(chave)
+
+    _na_do_evento(data, reiniciar)
 
 @socketio.on('pty:replay')
-def _pty_on_replay():
-    _pty_ensure_pump()
-    with pty_lock:
-        texto = _pty_hist_texto()
-    socketio.emit('pty:replay', {'data': texto}, to=request.sid)
+def _pty_on_replay(data=None):
+    def repetir(chave):
+        _pty_ensure_pump(chave)
+        with pty_lock:
+            texto = _pty_hist_texto(_sessao_pty(chave))
+        socketio.emit('pty:replay', {'data': texto, 'workspace': chave}, to=request.sid)
+
+    _na_do_evento(data, repetir)
 def montar_env_processo(comando, porta_env=None, caminhos_extra=None, ambiente=None):
     """Ambiente do processo: o venv do projeto mais as pastas que tenham de vir a frente.
 

@@ -3,14 +3,13 @@ import { state as chatState } from '../chat/state.js';
 import { definirPastaDaArea } from '../chat/files.js';
 
 const CABECALHO = 'X-Axio-Workspace';
-const ELEMENTOS_DA_CENA = ['chat-inner-left', 'chat-inner-right', 'current-logs-wrapper', 'history-logs-wrapper', 'files-list-container', 'code-view-container', 'files-list-container-history', 'code-view-container-history'];
+const ELEMENTOS_DA_CENA = ['chat-inner-left', 'chat-inner-right', 'current-logs-wrapper', 'history-logs-wrapper', 'files-list-container', 'code-view-container', 'files-list-container-history', 'code-view-container-history', 'term-cards'];
 const ELEMENTOS_DE_ESTADO = ['lbl-status', 'lbl-executing', 'lbl-metrics', 'btn-send', 'col-3-title', 'col-3-title-history'];
 const TITULOS_DE_ARQUIVO = ['col-3-title', 'col-3-title-history'];
 const TEXTO_INICIAL_DOS_TITULOS = {};
 const COLUNAS_2 = ['panel-col-2', 'panel-col-2-history'];
 const TIPOS_GLOBAIS = new Set([
-    'files_changed', 'process_started', 'process_output', 'process_finished',
-    'debug_stop', 'debug_estado', 'debug_fim', 'despertar', 'envio',
+    'files_changed', 'debug_stop', 'debug_estado', 'debug_fim', 'despertar', 'envio',
 ]);
 const CHAVE_GUARDADA = 'axio-workspaces';
 const PRINCIPAL = 'principal';
@@ -371,6 +370,10 @@ function restaurarCena(chave) {
         else delete statusEl.dataset.antesBloqueio;
     }
     window.sessionLogsData = cena && cena.logs ? [...cena.logs] : [];
+    const mostrarTerminal = window.__axioMostrarTerminalDaArea;
+    if (typeof mostrarTerminal === 'function') mostrarTerminal(chave);
+    const sincronizarTerminal = window.__axioSincronizarTerminalDaArea;
+    if (typeof sincronizarTerminal === 'function') sincronizarTerminal(chave);
     const entrada = campoDeEntrada();
     const area = areaDe(chave);
     const rascunho = cena ? (cena.texto || '') : (area ? (area.rascunho || '') : '');
@@ -446,6 +449,9 @@ function aplicarArea(chave) {
     restaurarCena(chave);
     filtrarSSE(chatState.eventSource);
     document.dispatchEvent(new CustomEvent('workspace:mudou', { detail: { chave } }));
+    if (window.WorkspaceView && typeof window.WorkspaceView.fitTerminal === 'function') {
+        requestAnimationFrame(() => window.WorkspaceView.fitTerminal());
+    }
     despacharPendentes(chave);
     atualizarAreaEmSegundoPlano(chave);
 }
