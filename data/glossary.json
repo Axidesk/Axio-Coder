@@ -942,10 +942,10 @@
       "descricao": "Gate que diz se a pasta de projeto aberta E a raiz do proprio Axio (compara pasta_raiz com APP_ROOT em normcase). O bloco injetado e _bloco_modo_projeto (ai/instructions.py). Em MODO OUTRO PROJETO as ferramentas do agente (src/backend, src/frontend, data) ficam fora do alcance de escrita e a regra 26 suspende-se: nao se edita codigo do Axio nem se promete melhoria. O atrito NAO se perde: o radar continua a medir e o que ele apanha, mais as linhas 'AUTO-MELHORIA (adiada): ...' que eu escrevo na resposta, vai para o caderno LEGIVEL APP_ROOT/gerados/coder/auto-melhoria/pendentes.md (ai/atrito.py:_registar_no_caderno, gravado no fim da rodada por fechar_rodada(texto_final) via _anotar_melhorias). O caderno e injetado ao abrir a pasta do Axio e depois fica uma linha por rodada ate ficar vazio (_bloco_pendentes); ao_abrir_projeto reabre a janela quando a pasta muda sem reiniciar o backend. O projeto do utilizador nao recebe ficheiro nenhum.",
       "localizacao": {
         "arquivo": "src/backend/state.py",
-        "linha": 364,
+        "linha": 365,
         "conferido": [
-          1795896932.62,
-          11875
+          1795903960.636,
+          11909
         ]
       }
     },
@@ -1089,8 +1089,8 @@
         "arquivo": "src/backend/routes/chat.py",
         "linha": 41,
         "conferido": [
-          1795818474.354,
-          9319
+          1795904065.12,
+          9631
         ]
       }
     },
@@ -2374,10 +2374,10 @@
       "descricao": "Ferramenta que tira um print do ecra e o entrega ao agente como imagem (ImageGrab, com o processo declarado consciente de DPI para nao sair esticado). Grava o PNG em .axio/prints em resolucao cheia (maximo 50 ficheiros). O TETO DE RESOLUCAO E DA API: ela reduz toda a imagem a ~800x800 px equivalentes (640 000 px, teto de 384 tokens), logo um ecra 4K chega como 1066x600 e o texto pequeno desaparece. Para ler: (a) regiao estreita abaixo de ~640 000 px chega 1:1; (b) detalhe='tiles' parte a captura em pedacos de ate 1024x625 px que chegam TODOS 1:1. 'ecra' aceita 'principal', 'todos' ou o NUMERO de um monitor, e o retorno declara sempre o mapa dos ecras (numero, tamanho, posicao) - num PC com ecras de tamanhos diferentes, 'todos' inclui faixas pretas que se pagam em pedacos vazios. Captura so o que esta VISIVEL: janela tapada ou minimizada nao aparece.",
       "localizacao": {
         "arquivo": "src/backend/tools/vision.py",
-        "linha": 264,
+        "linha": 265,
         "conferido": [
-          1795900589.457,
-          33113
+          1795903373.113,
+          36104
         ]
       }
     },
@@ -2419,10 +2419,10 @@
       "descricao": "Ferramenta que abre uma imagem que esta no projeto (png, jpg, gif, webp, bmp, ico) e a entrega ao agente como imagem, para ele olhar para um icone, um esquema ou um diagrama. Formato que a API nao aceita e convertido automaticamente para PNG (so a fonte que ja e JPEG continua JPEG). NAO confundir com 'print' (tool_capturar_print), que captura o ecra.",
       "localizacao": {
         "arquivo": "src/backend/tools/vision.py",
-        "linha": 411,
+        "linha": 417,
         "conferido": [
-          1795900589.457,
-          33113
+          1795903373.113,
+          36104
         ]
       }
     },
@@ -2561,10 +2561,10 @@
       "descricao": "Servidor HTTP efemero que o processo principal do Electron abre em 127.0.0.1 no arranque (src/preview-cdp.js:iniciarPonte), com token aleatorio por sessao e so a aceitar pedidos de casa e so por POST. E o unico caminho pelo qual as minhas ferramentas (que vivem no Flask) alcancam o Chrome DevTools Protocol do preview: o Python nao fala IPC. A porta e o token chegam ao Flask por AXIO_PONTE_PORTA/AXIO_PONTE_TOKEN, injetados no ambiente do spawn (src/main.js:startFlask) - por isso um Flask nascido antes desta mudanca nao tem ponte nenhuma, e as ferramentas avisam para fechar e reabrir o Axio. Sem ponte: mensagem honesta, nunca falha silenciosa.",
       "localizacao": {
         "arquivo": "src/preview-cdp.js",
-        "linha": 2558,
+        "linha": 2743,
         "conferido": [
-          1792452412.834,
-          101489
+          1795903474.604,
+          108882
         ]
       }
     },
@@ -2581,10 +2581,10 @@
       "descricao": "O que a pagina do preview escreveu na consola, devolvido como DADO (nivel, origem, ficheiro:linha) e nao como imagem - e a primeira coisa a olhar quando um botao da pagina nao responde. Dona do buffer: a lista `consola` de src/preview-cdp.js, alimentada pelo evento `Runtime.consoleAPICalled` (e por `Runtime.exceptionThrown` e pelo `Log.entryAdded`, que apanha os 404 de recursos - a classe exacta do \"html nu\"). Ligada por preview-cdp.js:prepararDepurador no nascimento da view, esvaziada a cada navegacao. A ferramenta que a le e tool_observar_preview com acao='consola' (filtra por 'nivel' e limpa com o proprio pedido).",
       "localizacao": {
         "arquivo": "src/preview-cdp.js",
-        "linha": 1585,
+        "linha": 1633,
         "conferido": [
-          1792452412.834,
-          101489
+          1795903474.604,
+          108882
         ]
       }
     },
@@ -2595,10 +2595,10 @@
       "descricao": "Clique e escrita a serio na pagina do preview, pelo Chrome DevTools Protocol - o clique vai por Input.dispatchMouseEvent (mover, premir, largar, no centro do elemento) e o texto por Input.insertText, por isso funciona com React, Vue e ouvintes nativos. O seletor e RE-RESOLVIDO no instante do gesto (preview-cdp.js:caixaDoPedido) e, antes de disparar, um hit-test (funcao tapa, dentro do SNIPPET_ALVOS) pergunta quem esta no topo no ponto do gesto: se for OUTRO elemento, RECUSA e diz quem tapa; se o centro cair fora da janela, RECUSA tambem. O gesto devolve o proprio EFEITO (assinatura da pagina, erros novos da consola, pedidos falhados, estado do alvo). Ferramenta: tool_operar_preview em src/backend/tools/preview.py (acoes carregar, mostrar, clicar, escrever, teclar).",
       "localizacao": {
         "arquivo": "src/preview-cdp.js",
-        "linha": 2095,
+        "linha": 2143,
         "conferido": [
-          1792452412.834,
-          101489
+          1795903474.604,
+          108882
         ]
       }
     },
@@ -2616,10 +2616,10 @@
       "descricao": "O que a pagina do preview tentou carregar e falhou, devolvido como DADO (estado, URL, tipo, motivo) e nao como imagem - e o que explica uma pagina que aparece sem estilo ou sem os scripts. Dona do buffer: a lista `rede` de src/preview-cdp.js, alimentada por Network.responseReceived (so status >= 400: aviso para 4xx, erro para 5xx) e por Network.loadingFailed com canceled=false; o url/tipo das falhas vem do mapa `pedidos` (requestId -> url/type), alimentado por Network.requestWillBeSent. Ligada por preview-cdp.js:prepararDepurador (Network.enable) e esvaziada a cada navegacao por limparRegistos, junto com a consola. A ferramenta que a le e tool_observar_preview com acao='rede' (filtra por 'nivel' tal como a consola).",
       "localizacao": {
         "arquivo": "src/preview-cdp.js",
-        "linha": 1591,
+        "linha": 1639,
         "conferido": [
-          1792452412.834,
-          101489
+          1795903474.604,
+          108882
         ]
       }
     },
@@ -2636,10 +2636,10 @@
       "descricao": "Circulo de 14px com anel verde --oliva que aparece na PAGINA do preview, no ponto exato onde eu vou clicar ou escrever, para o utilizador ver o gesto a acontecer - o papel que no Codex cabe ao cursor do rato. E um div fixo injetado por Runtime.evaluate (id __axio_cursor, pointer-events none, z-index maximo) com estilos INLINE (nunca um <style>, que uma CSP restritiva bloquearia): aparece antes do gesto com uma pausa de PAUSA_CURSOR_MS (150ms), encolhe no clique e desvanece num setTimeout de 240ms. So corre quando cursorAVista(view) e verdadeiro (o preview a frente) - com o preview atras de outra vista o gesto nao ganha atraso nenhum e nada e injetado. Vive em preview-cdp.js:desenharCursor, usado por acaoClicar e acaoEscrever.",
       "localizacao": {
         "arquivo": "src/preview-cdp.js",
-        "linha": 2004,
+        "linha": 2052,
         "conferido": [
-          1792452412.834,
-          101489
+          1795903474.604,
+          108882
         ]
       }
     },
@@ -2659,8 +2659,8 @@
         "arquivo": "src/frontend/js/editor/preview.js",
         "linha": 310,
         "conferido": [
-          1790115080.749,
-          22717
+          1795903981.621,
+          22943
         ]
       }
     },
@@ -2676,10 +2676,10 @@
       "descricao": "Recarga da pagina do preview pelo CDP com ignoreCache: true, para eu testar codigo frontend recem-editado sem risco de estar a medir uma versao velha. Distinta do botao de recarregar da barra (main.js:recarregarPreview), que usa a cache como qualquer navegador. A janela principal continua a correr o JS antigo ate o utilizador fazer Ctrl+R; o preview apanha o novo sozinho.",
       "localizacao": {
         "arquivo": "src/preview-cdp.js",
-        "linha": 2383,
+        "linha": 2431,
         "conferido": [
-          1792452412.834,
-          101489
+          1795903474.604,
+          108882
         ]
       }
     },
@@ -2715,10 +2715,10 @@
       "descricao": "Indice de tudo o que responde a um gesto na pagina, devolvido numa so chamada: seletor, rotulo e coordenada de cada botao, ligacao e campo. Ja exclui os que estao tapados por outro elemento, fora da janela ou sem nome. Apanha DOIS tipos de candidato: tags/roles genericos e qualquer elemento com `cursor: pointer` cujo pai nao seja pointer (o que lhe permite ver os cards do Axio, que sao divs com listener, sem button nem role) - e prefere devolver um seletor POR DADO (`[data-turn-id=\"...\"]`) quando esse atributo identifica um unico elemento, em vez do caminho posicional. E a acao a usar ANTES de agir; quem monta o texto e _texto_do_mapa (preview.py) e quem o colhe na pagina e o ramo mapa de SNIPPET_ALVOS (preview-cdp.js).",
       "localizacao": {
         "arquivo": "src/backend/tools/preview.py",
-        "linha": 589,
+        "linha": 725,
         "conferido": [
-          1792452450.958,
-          80160
+          1795903479.134,
+          87888
         ]
       }
     },
@@ -2738,8 +2738,8 @@
         "arquivo": "src/backend/tools/preview.py",
         "linha": 320,
         "conferido": [
-          1792452450.958,
-          80160
+          1795903479.134,
+          87888
         ]
       }
     },
@@ -2761,10 +2761,10 @@
       "descricao": "O icone do editor e o TOGGLE DO DOC e lembra-se do estado: vista chat abre a vista de trabalho memorizada (state.vistaDeTrabalho = editor|preview), vista editor ou preview fecha o doc indo para chat - por isso fechar com o preview ativo e reabrir volta ao preview (alternarDoc() em explorer.js). fecharPreview() e o gesto de fechar o preview (X #preview-close e o icone #btn-preview com o preview ativo) e volta SEMPRE ao editor, nunca ao chat: e determinista de proposito, sem memoria de regresso, porque a antiga state.vistaAnterior era deturpada pelo vaivem do icone do editor e atirava o utilizador para o chat. abrirDoc(vista) em workspace.js faz ensureWorkspaceReady + setActive(true) + setView. Fechar o terminal NAO muda a vista do doc.",
       "localizacao": {
         "arquivo": "src/frontend/js/editor/explorer.js",
-        "linha": 102,
+        "linha": 103,
         "conferido": [
-          1795823300.721,
-          34946
+          1795903967.795,
+          35022
         ]
       }
     },
@@ -2781,10 +2781,10 @@
       "descricao": "Pinta o #btn-editor com a classe sidebar-active (color var(--oliva), rgb(144,160,21)). Aceso APENAS quando a vista atual e de trabalho (editor OU preview); no chat fica sempre apagado, mesmo que o preview esteja memorizado em state.vistaDeTrabalho. A memoria de reabertura e outra coisa e continua a existir: alternarDoc() reabre na vista memorizada. Era uma assimetria antiga (no chat com preview memorizado o botao ficava verde) que o utilizador pediu para tirar, e foi o que matou a funcao docComEditorAceso.",
       "localizacao": {
         "arquivo": "src/frontend/js/editor/explorer.js",
-        "linha": 110,
+        "linha": 111,
         "conferido": [
-          1795823300.721,
-          34946
+          1795903967.795,
+          35022
         ]
       }
     },
@@ -3010,10 +3010,10 @@
       "descricao": "Parametro da tool_ver_imagem: entrega cada vista do modelo LADO A LADO com a imagem de referencia, na mesma imagem e na mesma altura (a referencia a esquerda). A composicao e a `lado_a_lado` de services/imagem.py. Usar sempre que se modela a partir de uma referencia visual - julgar semelhanca alternando entre duas imagens nao funciona.",
       "localizacao": {
         "arquivo": "src/backend/tools/vision.py",
-        "linha": 448,
+        "linha": 454,
         "conferido": [
-          1795900589.457,
-          33113
+          1795903373.113,
+          36104
         ]
       }
     },
@@ -3230,10 +3230,10 @@
       "descricao": "Ao clicar no botao de parar, o texto volta ao campo (resetTurnUI le window.lastUserMessageText) mas as imagens anexadas perdiam-se. O sendMessage guarda `window.lastUserImages` antes de limpar state.attachedImages, e restaurarImagensDoTurno repoe-as e chama renderImagePreviews. E chamada no clique de stop (messages.js:sendMessage), no tratar_cancel e no ramo de erro do POST. A segunda chamada e inofensiva porque o retrato e consumido (posta a null) na primeira.",
       "localizacao": {
         "arquivo": "src/frontend/js/chat/messages.js",
-        "linha": 732,
+        "linha": 733,
         "conferido": [
-          1795821200.641,
-          48243
+          1795903981.461,
+          48423
         ]
       }
     },
@@ -3572,10 +3572,10 @@
       "descricao": "A barra de abas e o campo de endereco do preview passam a mostrar o que a ferramenta carregou na vista: main.js manda 'preview:alvo' com o alvo resolvido e o renderer adota a aba do mesmo alvo (ou cria uma nova), ativa-a e pinta, SEM pedir novo carregamento.",
       "localizacao": {
         "arquivo": "src/frontend/js/editor/preview_abas.js",
-        "linha": 198,
+        "linha": 238,
         "conferido": [
-          1789873136.611,
-          11739
+          1795904073.752,
+          13147
         ]
       }
     },
@@ -3677,8 +3677,8 @@
         "arquivo": "src/backend/tools/web.py",
         "linha": 120,
         "conferido": [
-          1792516530.034,
-          37696
+          1795903469.94,
+          40270
         ]
       }
     },
@@ -3697,8 +3697,8 @@
         "arquivo": "src/backend/ai/context.py",
         "linha": 58,
         "conferido": [
-          1789850524.17,
-          11516
+          1795904023.342,
+          11544
         ]
       }
     },
@@ -3782,8 +3782,8 @@
         "arquivo": "src/preview-cdp.js",
         "linha": 594,
         "conferido": [
-          1792452412.834,
-          101489
+          1795903474.604,
+          108882
         ]
       }
     },
@@ -3801,8 +3801,8 @@
         "arquivo": "src/preview-cdp.js",
         "linha": 830,
         "conferido": [
-          1792452412.834,
-          101489
+          1795903474.604,
+          108882
         ]
       }
     },
@@ -3839,10 +3839,10 @@
       "descricao": "Cache de listagens de pasta (VALIDADE_DA_LISTA_MS=6000, MAX_PASTAS_LISTADAS=24) e prefetch no hover com intencao de 90ms; com a lista em cache o clique em loadExplorer desenha sem pedido de rede. Consumidores: loadExplorer, reloadExplorer, ligarPrefetchDePastas.",
       "localizacao": {
         "arquivo": "src/frontend/js/editor/explorer.js",
-        "linha": 207,
+        "linha": 208,
         "conferido": [
-          1795823300.721,
-          34946
+          1795903967.795,
+          35022
         ]
       }
     },
@@ -3901,10 +3901,10 @@
       "descricao": "Prepara uma captura de ecra para publicar: sem 'destino' devolve o mapa de atividade (grelha que mostra onde esta o conteudo aceso e onde a imagem e lisa), e com 'destino' recorta por 'caixa' (x,y,largura,altura da origem), reduz a 'largura' maxima e grava dentro do projeto. A origem pode estar fora dele (a pasta institucional); a escrita, nao. Servico em src/backend/services/capturas.py.",
       "localizacao": {
         "arquivo": "src/backend/tools/vision.py",
-        "linha": 555,
+        "linha": 608,
         "conferido": [
-          1795900589.457,
-          33113
+          1795903373.113,
+          36104
         ]
       }
     },
@@ -4091,10 +4091,10 @@
       "descricao": "Balao que abre no CLIQUE DIREITO de uma aba do preview (#preview-tabs), com Reabrir a aba fechada / Fixar (ou Desafixar) a aba / Fechar aba. Mesmo desenho e mecanismo do #notes-context-menu (classe .balao + .menu-open). Uma aba fixada fica SEMPRE a frente das outras, deixa de mostrar o X (por isso o item \"Fechar aba\") e e gravada em settings.json em preview.abas_fixadas por POST /api/settings/parcial - a rota do merge LEVE (atualizar_settings), que nao derruba os clientes de IA como o POST /api/settings normal faz. No arranque, restaurarAbasFixadas() recria as abas sem as ativar (a pagina so carrega quando se clica). O pin segue a aba quando ela navega.",
       "localizacao": {
         "arquivo": "src/frontend/js/editor/preview_abas.js",
-        "linha": 293,
+        "linha": 333,
         "conferido": [
-          1789873136.611,
-          11739
+          1795904073.752,
+          13147
         ]
       }
     },
@@ -4112,10 +4112,10 @@
       "descricao": "tool_operar_preview(acao='ficheiro', alvo='<caminho>') poe um ficheiro do disco num campo de ficheiro da pagina SEM abrir a janela nativa do Windows (DOM.setFileInputFiles, por backendNodeId se a propria pagina ja abriu o escolhedor, ou pelo objectId do campo). O campo recebe o ficheiro e o evento de mudanca, logo React/Vue reagem. O caminho resolve-se por resolver_caminho_arquivo (relativo a raiz do projeto ou absoluto). A alternativa para dialogos nativos de OUTROS programas e tool_operar_janela (UI Automation: escrever no campo \"Nome do ficheiro\" e invocar \"Abrir\"). Os dialogos da propria pagina (alert/confirm/beforeunload) fecham-se sozinhos e ficam registados na consola do preview.",
       "localizacao": {
         "arquivo": "src/preview-cdp.js",
-        "linha": 2410,
+        "linha": 2458,
         "conferido": [
-          1792452412.834,
-          101489
+          1795903474.604,
+          108882
         ]
       }
     },
@@ -4183,10 +4183,10 @@
       "descricao": "O gesto que um canvas exige e que um clique nao substitui: press no primeiro ponto, movimentos interpolados (fatias de ~24 px, teto de 60 por segmento e 400 no total) com o botao premido, e release onde o rato parou. 'ponto' leva dois ou mais pontos ('x1,y1 x2,y2 ...'), o mesmo formato da ferramenta das janelas nativas. Nasceu da queixa do utilizador a 2026-10 ('interage com o canvas pra gente testar'): sem ele o agente nao tinha como desenhar, panoramizar ou puxar nada dentro de uma pagina.",
       "localizacao": {
         "arquivo": "src/preview-cdp.js",
-        "linha": 2164,
+        "linha": 2212,
         "conferido": [
-          1792452412.834,
-          101489
+          1795903474.604,
+          108882
         ]
       }
     },
@@ -4203,10 +4203,10 @@
       "descricao": "Roda do rato por cima de um ponto da pagina (ou do centro de um 'seletor'), o gesto do zoom de um mapa ou de um desenho: manda um 'mouseWheel' pelo CDP com deltaY em pixeis (negativo aproxima, positivo afasta; sem valor, -240). O canvas do visualizador DXF tem um ouvinte de 'wheel' proprio (src/frontend/js/viewer/leitores/dxf.js:aoRoda:114), logo so uma roda a serio o move.",
       "localizacao": {
         "arquivo": "src/preview-cdp.js",
-        "linha": 2198,
+        "linha": 2246,
         "conferido": [
-          1792452412.834,
-          101489
+          1795903474.604,
+          108882
         ]
       }
     },
@@ -4495,10 +4495,10 @@
       "descricao": "Le um .obj/.glb/.gltf/.stl/.ply e devolve a caixa por eixo, o eixo mais longo, as pecas LIGADAS por arestas (tamanho, centro, volume e fatia de faces de cada uma), os eixos principais (PCA) e, com 'rodar', grava uma copia rodada medindo antes e depois. E o que responde 'as duas bolas eram os globos oculares' sem adivinhar por sombra.",
       "localizacao": {
         "arquivo": "src/backend/tools/malha.py",
-        "linha": 47,
+        "linha": 48,
         "conferido": [
-          1790035340.582,
-          7291
+          1795903571.289,
+          9167
         ]
       }
     },
@@ -4520,10 +4520,10 @@
       "descricao": "Decide se a malha e lida como Y-para-cima (glTF/GLB, three.js) ou Z-para-cima (IFC, CAD) e devolve o motivo; o desenhador e Z-up, logo um .glb e rodado antes de desenhar. tool_ver_imagem aceita cima='y'/'z' e a legenda diz sempre qual foi usada e a caixa medida no ficheiro.",
       "localizacao": {
         "arquivo": "src/backend/geometry/inspecao.py",
-        "linha": 104,
+        "linha": 189,
         "conferido": [
-          1790035324.16,
-          4668
+          1795903396.016,
+          8165
         ]
       }
     },
@@ -4604,10 +4604,10 @@
       "descricao": "Recorta 'x,y,largura,altura' em pixels e amplia ate 8x: a imagem inteira chega ao modelo num teto de ~800x800 px equivalentes e a letra de 8-10 px desaparece la dentro; recortada e ampliada, fica legivel.",
       "localizacao": {
         "arquivo": "src/backend/tools/vision.py",
-        "linha": 665,
+        "linha": 718,
         "conferido": [
-          1795900589.457,
-          33113
+          1795903373.113,
+          36104
         ]
       }
     },
@@ -4700,8 +4700,8 @@
         "arquivo": "src/preview-cdp.js",
         "linha": 663,
         "conferido": [
-          1792452412.834,
-          101489
+          1795903474.604,
+          108882
         ]
       }
     },
@@ -4783,8 +4783,8 @@
         "arquivo": "src/frontend/js/editor/preview.js",
         "linha": 246,
         "conferido": [
-          1790115080.749,
-          22717
+          1795903981.621,
+          22943
         ]
       }
     },
@@ -4979,10 +4979,10 @@
       "descricao": "Popup de sim/nao reutilizavel, ao lado do showAlert do qual herda o desenho (#confirm-popup no index.html, aberto por opacity). ui.js:showConfirm(mensagem, rotulo, aoConfirmar) escreve a pergunta, o texto do botao de confirmar e guarda o callback; ui.js:confirmarEscolha corre o callback DEPOIS de fechar (nunca durante, para o popup nao ficar preso se o callback falhar) e ui.js:fecharConfirmPopup limpa a escolha pendente. Os botoes sao ligados em renderer.js junto dos outros modais e #confirm-popup entrou na lista de hit(clickedOnModal) do clique-fora. Quem o usa hoje: git_panel.js:pintarBotaoEnvio, com a pergunta montada a partir de descricaoDoEnvio (a MESMA do tooltip do aviao) e o botao 'Enviar'. NAO confundir com #fs-confirm-popup (editor.js:openFsConfirm), que e do sistema de ficheiros e tem o botao fixo 'Excluir' - sao dois dialogos de confirmacao no projeto, candidatos a fusao num so.",
       "localizacao": {
         "arquivo": "src/frontend/js/chat/ui.js",
-        "linha": 486,
+        "linha": 485,
         "conferido": [
-          1795821200.706,
-          23376
+          1795903967.935,
+          23272
         ]
       }
     },
@@ -5302,10 +5302,10 @@
       "descricao": "Barra #explorer-path. Quando o caminho nao cabe na largura (o cabecalho da arvore tem 9 icones a direita), terminal.js:pintarCaminho esconde os crumbs da ESQUERDA e poe um … antes do primeiro visivel, guardando sempre o ultimo nivel - o title do … diz o que ficou escondido.",
       "localizacao": {
         "arquivo": "src/frontend/js/editor/explorer.js",
-        "linha": 533,
+        "linha": 534,
         "conferido": [
-          1795823300.721,
-          34946
+          1795903967.795,
+          35022
         ]
       }
     },
@@ -5420,10 +5420,10 @@
       "descricao": "A ponte do preview ganhou um SEGUNDO ALVO: tela='janela' aponta as MESMAS acoes a PROPRIA interface do Axio (mainWindow.webContents) em vez da pagina do visualizador - com isso o mapa, a consola, a rede, o estilo, o print, o avaliar e o quadros passam a funcionar na janela, sem ferramenta nova. A acao 'quadros' mede o desenho a serio por requestAnimationFrame e devolve quadros, fps, intervalo medio/mediano, p95, pior e quantos passaram dos 32 ms: e o que transforma 'parece lento' em numero. O alvo escolhe-se no parametro 'tela' das duas ferramentas; sem ele tudo continua no preview, como antes.",
       "localizacao": {
         "arquivo": "src/backend/tools/preview.py",
-        "linha": 1112,
+        "linha": 1248,
         "conferido": [
-          1792452450.958,
-          80160
+          1795903479.134,
+          87888
         ]
       }
     },
@@ -5974,10 +5974,10 @@
       "descricao": "",
       "localizacao": {
         "arquivo": "src/frontend/js/editor/explorer.js",
-        "linha": 110,
+        "linha": 111,
         "conferido": [
-          1795823300.721,
-          34946
+          1795903967.795,
+          35022
         ]
       }
     },
@@ -6680,10 +6680,10 @@
       "descricao": "Tira a linha do resumo do que fica a vista no chat e guarda-a para o contexto da rodada seguinte.",
       "localizacao": {
         "arquivo": "src/backend/ai/loop.py",
-        "linha": 310,
+        "linha": 312,
         "conferido": [
-          1795816736.606,
-          33045
+          1795903502.09,
+          33072
         ]
       }
     },
@@ -6966,10 +6966,10 @@
       "descricao": "Poe a pagina na largura pedida (390 = celular, 360 = telefone pequeno, 768 = tablet) antes de medir, para a media query disparar de verdade, e mede o que o browser faz a essa largura. A emulacao e desfeita no fim do pedido.",
       "localizacao": {
         "arquivo": "src/backend/tools/preview.py",
-        "linha": 1112,
+        "linha": 1248,
         "conferido": [
-          1792452450.958,
-          80160
+          1795903479.134,
+          87888
         ]
       }
     },

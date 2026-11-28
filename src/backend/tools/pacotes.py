@@ -519,10 +519,36 @@ def _trava_de_pacote(info):
     return (f" [TRAVADO: {preso.get('dono')} exige {preso.get('margem')} - subir para "
             f"{info.get('ultima')} quebra essa exigencia]")
 
+def _nivel_da_subida(info):
+    """Classifica a subida em major/minor/patch.
+
+    O agente tem de decidir o que sobe sozinho e o que se propoe ao utilizador
+    (regra 4.4: major ou com migracao obrigatoria nao entra em silencio). Comparar
+    as duas versoes a mao, pacote a pacote, e trabalho que se repete em toda a
+    rodada de manutencao - e erra-se por distracao (4.9.3 -> 4.13.2 parece "minor"
+    pelo numero da frente e e um salto de oito versoes).
+    """
+    atual = str(info.get("atual") or "")
+    ultima = str(info.get("ultima") or "")
+    if not atual or not ultima:
+        return ""
+    try:
+        instalada, publicada = Version(atual), Version(ultima)
+    except InvalidVersion:
+        return ""
+    if instalada.major != publicada.major:
+        return "major"
+    if instalada.minor != publicada.minor:
+        salto = publicada.minor - instalada.minor
+        return "minor, salto grande" if salto > 3 else "minor"
+    return "patch"
+
 def _linha_pacote(nome, info):
-    """Uma linha por pacote desatualizado: instalada -> ultima publicada."""
+    """Uma linha por pacote desatualizado: instalada -> ultima, com o nivel da subida."""
+    nivel = _nivel_da_subida(info)
+    etiqueta = f", {nivel}" if nivel else ""
     return (f"- {nome}: {info.get('atual') or '?'} -> {info.get('ultima') or '?'} "
-            f"({info.get('gestor') or 'pip'}){_trava_de_pacote(info)}")
+            f"({info.get('gestor') or 'pip'}{etiqueta}){_trava_de_pacote(info)}")
 
 def _ficha_de_pacote(pacote, pacotes, versoes):
     """Consulta de UM pacote: instalada, ultima publicada e trava, quando existirem."""
