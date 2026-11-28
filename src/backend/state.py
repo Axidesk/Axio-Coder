@@ -263,7 +263,7 @@ def emit_event(event_type, **kwargs):
     dono = dono_do_processo(data.get("pid"))
     if dono:
         data["workspace"] = dono
-    else:
+    elif not data.get("workspace"):
         ws = getattr(_ws_local, "workspace", None)
         if ws is not None:
             data["workspace"] = ws.chave

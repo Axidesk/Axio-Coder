@@ -9,7 +9,7 @@ const TITULOS_DE_ARQUIVO = ['col-3-title', 'col-3-title-history'];
 const TEXTO_INICIAL_DOS_TITULOS = {};
 const COLUNAS_2 = ['panel-col-2', 'panel-col-2-history'];
 const TIPOS_GLOBAIS = new Set([
-    'files_changed', 'debug_stop', 'debug_estado', 'debug_fim', 'despertar', 'envio',
+    'files_changed', 'despertar', 'envio',
 ]);
 const CHAVE_GUARDADA = 'axio-workspaces';
 const PRINCIPAL = 'principal';

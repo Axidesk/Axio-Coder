@@ -6,7 +6,7 @@ from src.backend.config import APP_ROOT
 from src.backend.services import sugestoes
 from src.backend.services.saida import recortar_texto
 from src.backend.services.settings import asan_ligado
-from src.backend.state import emit_event, estado, notificar_mudanca_arquivos
+from src.backend.state import chave_do_workspace, emit_event, estado, notificar_mudanca_arquivos
 from src.backend.tools.process import (correr_como_card, duracao_texto, escrever_stdin_processo,
                                        iniciar_processo, parar_processo_reg, registrar_linha_processo,
                                        seguir_saida_processo)
@@ -738,6 +738,7 @@ def _vigia_do_depurador(registo_id):
     simples, onde a execucao parou - e avisa o editor da linha, para ele a abrir sozinho."""
     janela = []
     visto = {"paragem": {}, "erro": None, "terminou": False, "estado": None}
+    area = chave_do_workspace()
 
     def vigia(linha):
         if depurar.card_da_sessao() != registo_id:
@@ -746,12 +747,12 @@ def _vigia_do_depurador(registo_id):
         del janela[:-depurar.JANELA_DA_LEITURA]
         for texto in depurar.leitura_nova(linha or ""):
             registrar_linha_processo(registo_id, texto)
-        _avisar_do_fim(registo_id, visto)
+        _avisar_do_fim(registo_id, visto, area)
         paragem = depurar.paragem_atual()
         if not paragem:
-            _avisar_sem_arranque(registo_id, janela, visto)
+            _avisar_sem_arranque(registo_id, janela, visto, area)
             return
-        _avisar_do_estado(registo_id, visto)
+        _avisar_do_estado(registo_id, visto, area)
         anterior = visto["paragem"]
         agora = (paragem["arquivo"], paragem["linha"], paragem["queda"])
         if anterior and anterior == agora:
@@ -760,21 +761,21 @@ def _vigia_do_depurador(registo_id):
         if not anterior and not paragem["acontecimento"]:
             return
         emit_event("debug_stop", pid=registo_id, arquivo=paragem["arquivo"], linha=paragem["linha"],
-                   erro=paragem.get("queda", False))
+                   erro=paragem.get("queda", False), workspace=area)
 
     return vigia
 
-def _avisar_do_fim(registo_id, visto):
+def _avisar_do_fim(registo_id, visto, area=""):
     """Diz ao frontend que o programa chegou ao fim. Andar por um programa que ja terminou nao
     leva a lado nenhum, e os botoes tem de o dizer em vez de ficarem a fingir que andam."""
     terminou = depurar.programa_terminou()
     if terminou == visto.get("terminou", False):
         return
     visto["terminou"] = terminou
-    emit_event("debug_fim", pid=registo_id, terminou=terminou)
+    emit_event("debug_fim", pid=registo_id, terminou=terminou, workspace=area)
 
 
-def _avisar_do_estado(registo_id, visto):
+def _avisar_do_estado(registo_id, visto, area=""):
     """Manda a janela do depurador o retrato inteiro: onde parou, a pilha e as variaveis.
 
     Sai so quando o retrato MUDA - a leitura acumula, e pedir as variaveis duas vezes na mesma
@@ -786,7 +787,7 @@ def _avisar_do_estado(registo_id, visto):
     if resumo == visto.get("estado"):
         return
     visto["estado"] = resumo
-    emit_event("debug_estado", pid=registo_id, **estado)
+    emit_event("debug_estado", pid=registo_id, workspace=area, **estado)
 
 
 def _resumo_do_estado(estado):
@@ -796,7 +797,7 @@ def _resumo_do_estado(estado):
             tuple((variavel.get("nome"), variavel.get("valor"))
                   for variavel in estado.get("variaveis") or []))
 
-def _avisar_sem_arranque(registo_id, janela, visto):
+def _avisar_sem_arranque(registo_id, janela, visto, area=""):
     """Um erro de sintaxe impede o ficheiro de arrancar, e quem sabe a linha e o interpretador."""
     alvo = None
     for item in diagnosticos.analisar("\n".join(janela)):
@@ -811,7 +812,8 @@ def _avisar_sem_arranque(registo_id, janela, visto):
     registrar_linha_processo(registo_id,
                              f"[axio] nao arrancou: {alvo['codigo']} em {alvo['ficheiro']}:"
                              f"{alvo['linha']}  ->  {alvo['mensagem']}")
-    emit_event("debug_stop", pid=registo_id, arquivo=alvo["caminho"], linha=alvo["linha"], erro=True)
+    emit_event("debug_stop", pid=registo_id, arquivo=alvo["caminho"], linha=alvo["linha"], erro=True,
+               workspace=area)
     if alvo["codigo"] in _ERROS_QUE_IMPEDEM_O_ARRANQUE:
         _fechar_sessao_sem_arranque(registo_id)
 
