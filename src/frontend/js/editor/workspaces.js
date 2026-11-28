@@ -540,6 +540,115 @@ async function escolherPastaDaArea() {
     if (pasta) await definirPasta(ativa, pasta);
 }
 
+function posicionarMenuDaPasta(menu, x, y) {
+    menu.style.left = Math.min(x, window.innerWidth - 264) + 'px';
+    menu.style.top = Math.min(y, window.innerHeight - 96) + 'px';
+    menu.classList.add('menu-open');
+}
+
+function fecharMenuDaPasta() {
+    const menu = document.getElementById('folder-context-menu');
+    if (menu) menu.classList.remove('menu-open');
+}
+
+function ligarMenuDaPasta() {
+    const botao = document.getElementById('btn-select-folder');
+    const menu = document.getElementById('folder-context-menu');
+    if (!botao || !menu) return;
+    const desanexar = document.getElementById('folder-ctx-desanexar');
+    botao.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        const area = areaDe(ativa);
+        if (desanexar) desanexar.disabled = !(area && area.pasta);
+        posicionarMenuDaPasta(menu, e.clientX, e.clientY);
+    });
+    document.addEventListener('click', (e) => {
+        if (e.target.closest('#folder-context-menu')) return;
+        fecharMenuDaPasta();
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') fecharMenuDaPasta();
+    });
+    document.addEventListener('scroll', fecharMenuDaPasta, true);
+    const escolher = document.getElementById('folder-ctx-escolher');
+    if (escolher) {
+        escolher.addEventListener('click', async () => {
+            fecharMenuDaPasta();
+            await escolherPastaDaArea();
+        });
+    }
+    if (desanexar) {
+        desanexar.addEventListener('click', async () => {
+            fecharMenuDaPasta();
+            await desanexarPastaDaArea();
+        });
+    }
+}
+
+function limparAbasDoEditor() {
+    state.openTabs = [];
+    state.currentFile = '';
+    state.abaAtiva = '';
+    const wv = window.WorkspaceView;
+    if (wv && typeof wv.renderTabs === 'function') wv.renderTabs();
+}
+
+async function desanexarPastaDaArea() {
+    const chave = ativa;
+    const area = areaDe(chave);
+    if (!area || !area.pasta) return;
+    let resposta = null;
+    try {
+        resposta = await fetch('/api/desanexar_pasta', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({}),
+            __area: chave,
+        });
+    } catch (e) {
+        resposta = null;
+    }
+    if (!resposta || !resposta.ok) {
+        const aviso = document.getElementById('lbl-status');
+        if (aviso) aviso.textContent = 'Nao foi possivel desanexar a pasta.';
+        return;
+    }
+    area.pasta = '';
+    area.nome = '';
+    guardar();
+    desenhar();
+    if (chave !== ativa) return;
+    aplicarPastaDaArea(chave);
+    limparAbasDoEditor();
+    restaurarAbasDoPreview({ abas: [], ativa: '', fechadas: [], seq: state.previewAbaSeq || 0 });
+    document.dispatchEvent(new CustomEvent('pasta:mudou'));
+    recarregarVista(true);
+    const status = document.getElementById('lbl-status');
+    if (status) status.textContent = 'Pasta do projeto desanexada. Abra outra quando quiser trabalhar.';
+}
+
+async function respeitarDesanexado() {
+    let dados = null;
+    try {
+        const r = await fetch('/api/env_info', { __area: ativa });
+        dados = r.ok ? await r.json() : null;
+    } catch (e) {
+        dados = null;
+    }
+    if (!dados || dados.pasta_anexada !== false) return false;
+    let mudou = false;
+    areas.forEach(a => {
+        if (!a.pasta) return;
+        a.pasta = '';
+        a.nome = '';
+        mudou = true;
+    });
+    if (mudou) guardar();
+    desenhar();
+    aplicarPastaDaArea(ativa);
+    return true;
+}
+
 async function novoWorkspace() {
     if (emTroca) return;
     const chave = 'ws' + Date.now().toString(36);
@@ -776,6 +885,7 @@ function iniciar() {
     ligarObservadorDasAbas();
     ligarObservadorDaPasta();
     ligarMenuDasAbas();
+    ligarMenuDaPasta();
     interceptarPastaForaDoPrincipal();
     ligarRascunho();
     window.__axioFiltrarSSE = filtrarSSE;
@@ -785,7 +895,9 @@ function iniciar() {
         tentativas += 1;
         if (filtrarSSE(chatState.eventSource) || tentativas > 40) clearInterval(relogio);
     }, 250);
-    reidratarPastaDaAreaAtiva();
+    respeitarDesanexado().then(desanexado => {
+        if (!desanexado) reidratarPastaDaAreaAtiva();
+    });
 }
 
 if (document.readyState === 'loading') {

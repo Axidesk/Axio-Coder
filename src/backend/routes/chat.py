@@ -16,7 +16,7 @@ from src.backend.services.session import criar_sessao_vazia, migrar_session_logs
 from src.backend.services.session_index import preaquecer_indices_de_sessao
 from src.backend.ai.context import medir_contexto, truncar_mensagem_historico
 from src.backend.services.envio_automatico import agendar_envio
-from src.backend.services.file_watcher import iniciar_watcher
+from src.backend.services.file_watcher import iniciar_watcher, parar_watcher
 from src.backend.services.settings import atualizar_settings, load_settings
 
 chat_bp = Blueprint("chat", __name__)
@@ -48,7 +48,7 @@ def set_folder():
     if pasta:
         pasta_anterior = estado.get("pasta_raiz", "")
         if chave_do_workspace() == CHAVE_DO_PRINCIPAL:
-            atualizar_settings({"projeto": {"ultima_pasta": pasta}})
+            atualizar_settings({"projeto": {"ultima_pasta": pasta, "pasta_anexada": True}})
         registar_projeto_aberto(pasta)
         if pasta == pasta_anterior:
             preaquecer_info_projeto(pasta)
@@ -60,33 +60,11 @@ def set_folder():
             print(f"[projeto] {linha}")
         agendar_envio()
         migrar_session_logs_antigos()
-        estado["cwd_terminal"] = ""
-        estado["projeto_planejado"] = False
+        _limpar_estado_do_projeto()
         iniciar_watcher()
         with pty_lock:
             pty_kill_locked()
-        estado["historico_chat"] = []
-        estado["file_history"] = {}
-        estado["arquivos_tocados"] = set()
-        estado["edicoes_rodada"] = []
-        estado["memorias_injetadas"] = {}
-        estado["compactacoes_contexto"] = 0
-        estado["contexto_absorvido"] = 0
-        estado["ultimo_uso_contexto"] = 0
-        parados = 0
-        arvore_morta = 0
-        sobreviventes = []
-        for pid, reg in list(estado.get("processos", {}).items()):
-            try:
-                resultado = parar_processo_reg(pid, reg)
-            except Exception:
-                continue
-            alvos = [item for item in resultado.get("alvos", []) if item.get("existe")]
-            if alvos:
-                parados += 1
-                arvore_morta += len(alvos)
-            sobreviventes.extend(resultado.get("sobraram", []))
-        estado["processos"] = {}
+        parados, arvore_morta, sobreviventes = _encerrar_processos_da_pasta()
         estado["session_id_atual"] = str(int(time.time() * 1000))
         criar_sessao_vazia(pasta, estado["session_id_atual"])
         
@@ -121,6 +99,53 @@ def set_folder():
                         "arvore_morta": arvore_morta, "sobreviventes": sobreviventes})
     return jsonify({"error": "Nenhuma pasta fornecida"}), 400
 
+def _encerrar_processos_da_pasta():
+    parados = 0
+    arvore_morta = 0
+    sobreviventes = []
+    for pid, reg in list(estado.get("processos", {}).items()):
+        try:
+            resultado = parar_processo_reg(pid, reg)
+        except Exception:
+            continue
+        alvos = [item for item in resultado.get("alvos", []) if item.get("existe")]
+        if alvos:
+            parados += 1
+            arvore_morta += len(alvos)
+        sobreviventes.extend(resultado.get("sobraram", []))
+    estado["processos"] = {}
+    return parados, arvore_morta, sobreviventes
+
+def _limpar_estado_do_projeto():
+    estado["cwd_terminal"] = ""
+    estado["projeto_planejado"] = False
+    estado["historico_chat"] = []
+    estado["file_history"] = {}
+    estado["arquivos_tocados"] = set()
+    estado["edicoes_rodada"] = []
+    estado["memorias_injetadas"] = {}
+    estado["compactacoes_contexto"] = 0
+    estado["contexto_absorvido"] = 0
+    estado["ultimo_uso_contexto"] = 0
+
+@chat_bp.route('/api/desanexar_pasta', methods=['POST'])
+def desanexar_pasta():
+    if chave_do_workspace() == CHAVE_DO_PRINCIPAL:
+        atualizar_settings({"projeto": {"pasta_anexada": False}})
+    if not estado.get("pasta_raiz"):
+        return jsonify({"folder": "", "status": "sem_pasta"})
+    estado["pasta_raiz"] = ""
+    parar_watcher()
+    parados, arvore_morta, sobreviventes = _encerrar_processos_da_pasta()
+    with pty_lock:
+        pty_kill_locked()
+    _limpar_estado_do_projeto()
+    estado["session_id_atual"] = ""
+    if chave_do_workspace() == CHAVE_DO_PRINCIPAL:
+        limpar_eventos()
+    return jsonify({"folder": "", "status": "desanexado", "processos_parados": parados,
+                    "arvore_morta": arvore_morta, "sobreviventes": sobreviventes})
+
 def _correr_loop(mensagem, modo, imagens_b64, use_deepseek, turn_id, ai_model="gemini", chave_ws=CHAVE_DO_PRINCIPAL):
     """Corre o loop do turno com a marca de ocupacao, limpa em QUALQUER saida.
 
@@ -149,8 +174,7 @@ def chat():
     imagens_b64 = data.get("images", [])
     turn_id = data.get("turn_id") or str(int(time.time() * 1000))
     if not estado.get("pasta_raiz"):
-        emit_event("status", message="Erro: Selecione uma pasta no rodapé primeiro.")
-        return jsonify({"error": "Pasta não configurada"}), 400
+        emit_event("status", message="Sem pasta de projeto: o Axio vai perguntar onde criar.")
 
     if estado.get("etiquetando"):
         return jsonify({"error": "Aguarde a conclusao da etiquetagem do projeto."}), 409

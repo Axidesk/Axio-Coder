@@ -202,6 +202,10 @@ export function fotoDasAbasDoPreview() {
 
 export function restaurarAbasDoPreview(foto) {
     if (!foto) {
+        const fixadas = abasFixadas().map((aba) => Object.assign({}, aba));
+        state.previewAbas = fixadas;
+        state.previewAbasFechadas = [];
+        state.previewAbaAtiva = state.previewAbas[0] ? state.previewAbas[0].id : '';
         pintar();
         return abaAtiva();
     }
@@ -212,13 +216,7 @@ export function restaurarAbasDoPreview(foto) {
     state.previewAbaAtiva = state.previewAbas.some((aba) => aba.id === desejada) ? desejada : '';
     pintar();
     previewSujo = true;
-    const aba = abaAtiva();
-    if (!aba) return null;
-    if (state.currentView === 'preview') {
-        previewSujo = false;
-        if (aoTrocarDeAba) aoTrocarDeAba(aba);
-    }
-    return aba;
+    return abaAtiva();
 }
 
 function focar(id, avisar) {

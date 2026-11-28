@@ -5,7 +5,7 @@ from flask import Blueprint, request, jsonify
 from src.backend.config import APP_ROOT
 from src.backend.state import estado
 from src.backend.services.file_service import venv_projeto, calcular_posicao_relativa, raiz_abs, resolver_caminho
-from src.backend.services.settings import atualizar_settings, load_settings
+from src.backend.services.settings import atualizar_settings, load_settings, pasta_anexada
 from src.backend.services.sugestoes import detectar_sugestoes
 from src.backend.services.process_manager import (
     pty_lock,
@@ -84,6 +84,7 @@ def env_info():
         "python": sys.version.split()[0],
         "folder": estado.get("pasta_raiz", ""),
         "ultima_pasta": (load_settings().get("projeto") or {}).get("ultima_pasta", ""),
+        "pasta_anexada": pasta_anexada(),
         "shell": detectar_shell().get("nome", "cmd")
     })
 

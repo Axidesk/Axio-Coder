@@ -391,6 +391,7 @@ async function abrirAba(aba) {
         state.previewUltimoAlvo = '';
         state.previewErroAtivo = false;
         pintarAviso(null);
+        await invocar('preview:descartar');
         agendar();
         return false;
     }
@@ -542,6 +543,12 @@ function ligarEventos() {
         }
         agendar(SEGUIR_LAYOUT_MS);
     });
+    const aplicarAbaDaArea = () => {
+        marcarPreviewSujo(false);
+        abrirAba(abaAtiva());
+    };
+    document.addEventListener('workspace:mudou', aplicarAbaDaArea);
+    document.addEventListener('pasta:mudou', aplicarAbaDaArea);
     document.addEventListener('keydown', (e) => {
         if (e.ctrlKey && !e.shiftKey && !e.altKey && (e.key === 'l' || e.key === 'L')) {
             if (state.currentView !== 'preview' || !state.previewAddress) return;

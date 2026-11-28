@@ -664,13 +664,13 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
                 
                 timestamp = str(int(time.time()))
                 pasta_chats = caminho_estado_projeto("chats")
-                os.makedirs(pasta_chats, exist_ok=True)
-                caminho_memo = os.path.join(pasta_chats, f"sessao_{timestamp}.txt")
-                
-                memo_humano = truncar_mensagem_historico(texto_usuario_final)
-                memo_ia = truncar_mensagem_historico(texto_final)
-                with open(caminho_memo, "w", encoding="utf-8") as f:
-                    f.write(f"Humano: {memo_humano}\nIA: [{nome_agente_atual}]: {memo_ia}\n")
+                if pasta_chats:
+                    os.makedirs(pasta_chats, exist_ok=True)
+                    caminho_memo = os.path.join(pasta_chats, f"sessao_{timestamp}.txt")
+                    memo_humano = truncar_mensagem_historico(texto_usuario_final)
+                    memo_ia = truncar_mensagem_historico(texto_final)
+                    with open(caminho_memo, "w", encoding="utf-8") as f:
+                        f.write(f"Humano: {memo_humano}\nIA: [{nome_agente_atual}]: {memo_ia}\n")
                 
                 texto_exibicao = texto_final
                 if citacoes_grounding:
@@ -682,11 +682,12 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
                 emitir_diffs_dos_scripts()
                 emit_event("done", reiniciar=consumir_pedido_de_reinicio())
 
-                threading.Thread(
-                    target=minerar_em_segundo_plano,
-                    args=(pasta_chats, wing_atual),
-                    daemon=True,
-                ).start()
+                if pasta_chats:
+                    threading.Thread(
+                        target=minerar_em_segundo_plano,
+                        args=(pasta_chats, wing_atual),
+                        daemon=True,
+                    ).start()
                 break
                 
         except ErroContextoExcedido as e:

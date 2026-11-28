@@ -3128,10 +3128,10 @@
       "descricao": "Le a API de uma dependencia JA INSTALADA, do codigo dela no disco, em vez do conhecimento do modelo (regra 28). Num pacote npm devolve o ficheiro de declaracoes - o campo types/typings, ou um index.d.ts na raiz, ou o primeiro .d.ts encontrado ate 3 niveis (o dxf-viewer guarda o dele em src/) - e, sem declaracoes, o README. Num modulo Python devolve os nomes publicos de topo por AST, incluindo as REEXPORTACOES (`Flask = app.Flask`), que e o que quase todos os pacotes fazem no __init__.py. Aceita 'filtro' para trazer so as linhas com um termo. Nasceu a 2026-09-21 de um atrito medido: descobrir as opcoes do dxf-viewer custou seis leituras a mao dentro de node_modules.",
       "localizacao": {
         "arquivo": "src/backend/tools/pacotes.py",
-        "linha": 1052,
+        "linha": 1181,
         "conferido": [
-          1795905732.32,
-          47812
+          1795906467.611,
+          53961
         ]
       }
     },
@@ -7061,6 +7061,25 @@
           1795820559.561,
           88807
         ]
+      }
+    },
+    {
+      "termo": "desanexar a pasta do projeto",
+      "aliases": [
+        "desanexar",
+        "soltar a pasta",
+        "remover a pasta do projeto",
+        "abrir sem pasta",
+        "ficar sem pasta",
+        "desvincular a pasta",
+        "menu da pasta",
+        "botao direito no icone da pasta"
+      ],
+      "identificador": "#btn-select-folder",
+      "descricao": "Clique direito no #btn-select-folder abre o #folder-context-menu com \"Escolher pasta do projeto\" e \"Desanexar pasta do projeto\". Desanexar chama POST /api/desanexar_pasta, limpa a pasta da area (abas do editor e preview tambem) e grava pasta_anexada=false: no arranque seguinte o Axio abre sem pasta. Com pasta anexada e nao desanexada, o ultimo projeto volta a abrir sozinho.",
+      "localizacao": {
+        "arquivo": "src/frontend/index.html",
+        "linha": 248
       }
     }
   ]

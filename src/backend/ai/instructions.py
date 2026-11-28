@@ -433,8 +433,13 @@ def _bloco_modo_projeto():
     if not raiz:
         return (
             "=== MODO PROJETO ===\n"
-            "Nenhuma pasta de projeto esta selecionada: as ferramentas vao recusar caminhos ate o usuario "
-            "escolher uma pasta.\n"
+            "Nenhuma pasta de projeto esta anexada. As ferramentas de arquivo vao recusar caminhos ate "
+            "haver uma. NAO comece a trabalhar nem crie ficheiros soltos: a primeira coisa a fazer e "
+            "perguntar ao utilizador em que pasta quer criar o projeto, com um caminho concreto e um "
+            "nome sugerido. Quando ele responder, crie a pasta, anexe-a com POST /api/set_folder e so "
+            "entao siga o fluxo normal (stack, venv, build). Se a mensagem dele nao for sobre criar "
+            "nada, responda ao que ele perguntou e lembre-o, em uma linha, de que ainda nao ha pasta "
+            "de projeto.\n"
         )
     if no_diretorio_do_axio():
         return (

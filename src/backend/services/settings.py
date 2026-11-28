@@ -79,6 +79,17 @@ def asan_ligado():
     """Liga o build instrumentado (AddressSanitizer) ao depurar C++."""
     return bool((load_settings().get("depurador") or {}).get("asan"))
 
+def pasta_anexada():
+    """Se a pasta do projeto deve ser reaberta sozinha no arranque.
+
+    A chave nasce ausente: quem ja tinha uma pasta guardada antes de ela
+    existir continua a reabri-la. So a escolha explicita de desanexar muda
+    o comportamento, e essa escolha fica gravada em `pasta_anexada`."""
+    projeto = load_settings().get("projeto") or {}
+    if "pasta_anexada" in projeto:
+        return bool(projeto.get("pasta_anexada"))
+    return bool(str(projeto.get("ultima_pasta") or "").strip())
+
 PROVEDORES_DE_BUSCA = ("auto", "tavily", "deepseek")
 
 def provedor_de_busca():

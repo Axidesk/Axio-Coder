@@ -791,7 +791,7 @@ const NL = String.fromCharCode(10);
             if (!jaEra) lblStatus.textContent = 'Diretório recarregado.';
             return;
         }
-        if (data.ultima_pasta) await abrirPasta(data.ultima_pasta, true);
+        if (data.ultima_pasta && data.pasta_anexada) await abrirPasta(data.ultima_pasta, true);
     }
     function normalizeFsPath(p) {
         return (p || '').replace(/\\/g, '/');
