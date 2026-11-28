@@ -13,6 +13,7 @@ import { formatMessage, formatInlineText, formatInline } from './markdown.js';
 import { createPlanStepCard, _createStackCard, _setStepIcon, _collapseStep, _formatExecutingStatus, _resumoNavegacao, _pararPlanoEmCurso, criarBlocoEtapas, pintarBlocoEtapas, etapaDePlano, marcarEtapaDoPlano } from './plan_cards.js';
 import { reavaliarBuscaChat } from './busca_chat.js';
 import { alimentarRaciocinio } from '../editor/preview_raciocinio.js';
+import { alimentarRaciocinioDoChat, esconderRaciocinioDoChat } from './raciocinio_chat.js';
 import { aoRestaurar, esquecerConversa, guardarConversa, reiniciarAInterface, registrarBloco } from './conversa_viva.js';
 import { iniciarDespertador, tratarDespertador } from './despertador.js';
 
@@ -193,6 +194,7 @@ function startSSE() {
         }
         if (data.turn_id && data.turn_id !== state.currentTurnId) return;
         alimentarRaciocinio(data);
+        alimentarRaciocinioDoChat(data);
         if (window.WorkspaceView && typeof window.WorkspaceView.onSSE === 'function') {
             window.WorkspaceView.onSSE(data);
         }
@@ -214,6 +216,7 @@ function startSSE() {
     };
     state.eventSource.onerror = function(err) {
         console.error("EventSource failed:", err);
+        esconderRaciocinioDoChat();
         state.isGenerating = false;
         state.currentTurnId = null;
         state.areaDoTurnoDoEstado = '';

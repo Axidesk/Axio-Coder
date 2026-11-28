@@ -1,4 +1,48 @@
-const api = window.raciocinio || {
+const EMBUTIDO = new URLSearchParams(location.search).get('embutido') === '1';
+const PAI = EMBUTIDO && window.parent !== window ? window.parent : null;
+const OUVINTES_DO_PAI = new Map();
+
+function ouvirDoPai(tipo, fn) {
+    if (!OUVINTES_DO_PAI.has(tipo)) OUVINTES_DO_PAI.set(tipo, []);
+    OUVINTES_DO_PAI.get(tipo).push(fn);
+}
+
+function enviarAoPai(mensagem) {
+    if (!PAI) return;
+    try {
+        PAI.postMessage(Object.assign({ origem: 'rc-embutido' }, mensagem), '*');
+    } catch (erro) {}
+}
+
+if (PAI) {
+    window.addEventListener('message', (evento) => {
+        const dados = evento.data;
+        if (!dados || dados.origem !== 'axio-raciocinio') return;
+        const ouvintes = OUVINTES_DO_PAI.get(dados.tipo);
+        if (!ouvintes) return;
+        for (const fn of ouvintes) fn(dados);
+    });
+}
+
+function transporteEmbutido() {
+    return {
+        aoAbrir: (fn) => ouvirDoPai('abrir', () => fn()),
+        aoEvento: (fn) => ouvirDoPai('evento', (dados) => fn(dados.evento)),
+        aoHistorico: (fn) => ouvirDoPai('historico', (dados) => fn(dados.eventos || [])),
+        aoRecolha: (fn) => ouvirDoPai('recolha', (dados) => fn(!!dados.valor)),
+        aoAnimando: (fn) => ouvirDoPai('animando', (dados) => fn(!!dados.valor)),
+        aoSair: (fn) => ouvirDoPai('sair', () => fn()),
+        aoLargo: () => {},
+        aoEscala: () => {},
+        alternar: () => {
+            definirRecolha(!recolhido);
+            enviarAoPai({ tipo: 'estado', recolhido });
+        },
+        largo: () => {}
+    };
+}
+
+const api = window.raciocinio || (PAI ? transporteEmbutido() : {
     aoAbrir: () => {},
     aoEvento: () => {},
     aoHistorico: () => {},
@@ -9,7 +53,7 @@ const api = window.raciocinio || {
     aoEscala: () => {},
     alternar: () => {},
     largo: () => {}
-};
+});
 
 const botao = document.getElementById('rc-recolher');
 const botaoLargo = document.getElementById('rc-largo');
@@ -182,3 +226,8 @@ api.aoHistorico((lista) => {
     limpar();
     for (const evento of lista) aplicar(evento);
 });
+if (EMBUTIDO) {
+    document.body.classList.add('rc-embutido');
+    animarEntrada();
+    enviarAoPai({ tipo: 'pronto' });
+}
