@@ -3,8 +3,11 @@ import { state as chatState } from '../chat/state.js';
 import { definirPastaDaArea } from '../chat/files.js';
 
 const CABECALHO = 'X-Axio-Workspace';
-const ELEMENTOS_DA_CENA = ['chat-inner-left', 'chat-inner-right', 'current-logs-wrapper', 'history-logs-wrapper'];
-const ELEMENTOS_DE_ESTADO = ['lbl-status', 'lbl-executing', 'lbl-metrics', 'btn-send'];
+const ELEMENTOS_DA_CENA = ['chat-inner-left', 'chat-inner-right', 'current-logs-wrapper', 'history-logs-wrapper', 'files-list-container', 'code-view-container', 'files-list-container-history', 'code-view-container-history'];
+const ELEMENTOS_DE_ESTADO = ['lbl-status', 'lbl-executing', 'lbl-metrics', 'btn-send', 'col-3-title', 'col-3-title-history'];
+const TITULOS_DE_ARQUIVO = ['col-3-title', 'col-3-title-history'];
+const TEXTO_INICIAL_DOS_TITULOS = {};
+const COLUNAS_2 = ['panel-col-2', 'panel-col-2-history'];
 const TIPOS_GLOBAIS = new Set([
     'files_changed', 'process_started', 'process_output', 'process_finished',
     'debug_stop', 'debug_estado', 'debug_fim', 'despertar', 'envio',
@@ -73,7 +76,7 @@ function fotoDosElementos() {
     ELEMENTOS_DE_ESTADO.forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
-        foto[id] = { html: el.innerHTML, titulo: el.title || '', desativado: !!el.disabled };
+        foto[id] = { html: el.innerHTML, titulo: el.title || '', desativado: !!el.disabled, caminho: el.dataset.caminhoExplorer || '' };
     });
     return foto;
 }
@@ -83,10 +86,24 @@ function aplicarElementos(foto) {
         const el = document.getElementById(id);
         if (!el) return;
         const guardado = (foto && foto[id]) || null;
-        el.innerHTML = guardado ? guardado.html : '';
+        const partida = TITULOS_DE_ARQUIVO.includes(id) ? (TEXTO_INICIAL_DOS_TITULOS[id] || '') : '';
+        el.innerHTML = guardado ? guardado.html : partida;
         el.title = guardado ? guardado.titulo : '';
         if ('disabled' in el) el.disabled = guardado ? guardado.desativado : false;
+        if (TITULOS_DE_ARQUIVO.includes(id)) religarTituloAoArquivo(el, guardado ? guardado.caminho : '');
     });
+}
+
+function religarTituloAoArquivo(titulo, caminho) {
+    if (!titulo) return;
+    if (caminho) titulo.dataset.caminhoExplorer = caminho;
+    else delete titulo.dataset.caminhoExplorer;
+    titulo.onclick = caminho
+        ? () => {
+            const wv = window.WorkspaceView;
+            if (wv && typeof wv.revealAndSelectFile === 'function') wv.revealAndSelectFile(caminho);
+        }
+        : null;
 }
 
 function lerEstadoDoTurno() {
@@ -253,8 +270,57 @@ function rolarLista(lista, sentido) {
     }, 260);
 }
 
+const COLUNAS_3 = ['panel-col-3', 'panel-col-3-history', 'panel-col-3-notes', 'panel-col-3-debug'];
+
 function campoDeEntrada() {
     return document.getElementById('input-text');
+}
+
+function qualColuna3Aberta() {
+    return COLUNAS_3.find(id => {
+        const el = document.getElementById(id);
+        return !!el && !el.classList.contains('panel-col-closed');
+    }) || '';
+}
+
+function fecharTodasAsColunas3() {
+    COLUNAS_3.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('panel-col-closed');
+    });
+}
+
+function fotoDasColunas2() {
+    const foto = {};
+    COLUNAS_2.forEach(id => {
+        const el = document.getElementById(id);
+        foto[id] = !!el && !el.classList.contains('panel-col-closed');
+    });
+    return foto;
+}
+
+function aplicarColunas2(foto) {
+    COLUNAS_2.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const aberto = foto && foto[id] !== undefined ? !!foto[id] : false;
+        el.classList.toggle('panel-col-closed', !aberto);
+    });
+}
+
+function reabrirColuna3(id) {
+    if (!id) return;
+    if (id === 'panel-col-3-notes') {
+        import('../chat/projeto_notas.js')
+            .then(mod => (typeof mod.alternarCamadaNotas === 'function' ? mod.alternarCamadaNotas() : null))
+            .catch(() => {});
+        return;
+    }
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('panel-col-closed');
+    import('../chat/historico/acoes.js')
+        .then(mod => (typeof mod.repintarCol3Aberta === 'function' ? mod.repintarCol3Aberta() : null))
+        .catch(() => {});
 }
 
 function guardarCena(chave) {
@@ -268,6 +334,7 @@ function guardarCena(chave) {
     const status = document.getElementById('lbl-status');
     cenas[chave] = {
         nos,
+        col3: qualColuna3Aberta(),
         texto: entrada ? entrada.value : '',
         status: status ? { html: status.innerHTML, bloqueio: status.dataset.antesBloqueio } : null,
         elementos: fotoDosElementos(),
@@ -276,12 +343,18 @@ function guardarCena(chave) {
         abas: Array.isArray(state.openTabs) ? [...state.openTabs] : [],
         abaAtiva: state.abaAtiva || '',
         atual: state.currentFile || '',
+        preview: state.previewTabPath || '',
+        colunas2: fotoDasColunas2(),
         logs: Array.isArray(window.sessionLogsData) ? [...window.sessionLogsData] : [],
     };
 }
 
 function restaurarCena(chave) {
     const cena = cenas[chave];
+    if (cena) {
+        fecharTodasAsColunas3();
+        reabrirColuna3(cena.col3);
+    }
     ELEMENTOS_DA_CENA.forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
@@ -308,6 +381,8 @@ function restaurarCena(chave) {
     state.openTabs = cena ? [...cena.abas] : [];
     state.abaAtiva = cena ? cena.abaAtiva : '';
     state.currentFile = cena ? cena.atual : '';
+    state.previewTabPath = cena ? (cena.preview || null) : null;
+    aplicarColunas2(cena ? cena.colunas2 : null);
     const wv = window.WorkspaceView;
     if (wv && typeof wv.renderTabs === 'function') wv.renderTabs();
     setTimeout(atualizarSetasDasAbas, 30);
@@ -385,6 +460,14 @@ async function atualizarAreaEmSegundoPlano(chave) {
     if (ativa !== chave) return;
     aplicarPastaDaArea(chave);
     if (mudou || !arvoreNaPasta(chave)) recarregarVista(true);
+    import('../chat/projeto_notas.js')
+        .then(mod => (typeof mod.recarregarNotasDaArea === 'function' ? mod.recarregarNotasDaArea(chave) : null))
+        .catch(() => {});
+    if (state.trashOpen) {
+        import('./editor.js')
+            .then(mod => (typeof mod.loadTrash === 'function' ? mod.loadTrash(true) : null))
+            .catch(() => {});
+    }
     chatState.sessionHistoryLoaded = false;
     if (chatState.isShowingSessionHistory) {
         import('../chat/historico/painel.js')
@@ -652,6 +735,10 @@ async function reidratarPastaDaAreaAtiva() {
 function iniciar() {
     lerGuardado();
     instalarFetch();
+    TITULOS_DE_ARQUIVO.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) TEXTO_INICIAL_DOS_TITULOS[id] = el.textContent || '';
+    });
     const principal = areaDe(PRINCIPAL);
     if (principal && !principal.pasta) {
         const viva = pastaViva();

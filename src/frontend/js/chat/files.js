@@ -154,6 +154,7 @@ const NL = String.fromCharCode(10);
         if (!titulo) return;
         titulo.classList.add('cursor-pointer', 'hover:underline');
         titulo.title = 'Mostrar na arvore de ficheiros';
+        titulo.dataset.caminhoExplorer = caminho || '';
         titulo.onclick = () => {
             const wv = window.WorkspaceView;
             if (wv && typeof wv.revealAndSelectFile === 'function') wv.revealAndSelectFile(caminho);
@@ -554,7 +555,7 @@ const NL = String.fromCharCode(10);
     }
     function sincronizarArquivosEmTempoReal(group, fileData, isNewFile) {
         if (window.currentActiveLogGroup !== group) return;
-        if (!filesListContainer) return;
+        if (!filesListContainer || !filesListContainer.isConnected) return;
         const placeholder = filesListContainer.querySelector('.panel-empty');
         if (placeholder) placeholder.remove();
         if (isNewFile) {
