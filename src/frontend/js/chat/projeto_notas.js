@@ -32,8 +32,19 @@ let modoLeitura = false;
 
 let abas = [];
 let ativaId = null;
+let areaDasNotas = '';
+let carimboLeitura = 0;
 const vistasPorAba = new Map();
-const notasFechadas = [];
+const fechadasPorArea = new Map();
+
+function _areaViva() {
+    return String((window.__axioAreaAtiva && window.__axioAreaAtiva()) || 'principal');
+}
+
+function _fechadas() {
+    if (!fechadasPorArea.has(areaDasNotas)) fechadasPorArea.set(areaDasNotas, []);
+    return fechadasPorArea.get(areaDasNotas);
+}
 
 function _mostrarAviso(texto) {
     if (!dom.projectNotesPlaceholder) return;
@@ -75,7 +86,7 @@ function _gravarAgora() {
     }
     if (!gravacaoPendente || !editorNotas) return;
     gravacaoPendente = false;
-    _enviarNotas(_documento());
+    _enviarNotas(_documento(), areaDasNotas);
 }
 
 function _aoEscrever() {
@@ -188,7 +199,7 @@ function _renomearAba(aba, alvo, nome) {
 
 function _abrirMenuNotas(x, y) {
     if (!dom.notesContextMenu) return;
-    if (dom.btnNotesReopen) dom.btnNotesReopen.disabled = !notasFechadas.length;
+    if (dom.btnNotesReopen) dom.btnNotesReopen.disabled = !_fechadas().length;
     dom.notesContextMenu.style.left = Math.max(8, Math.min(x, window.innerWidth - 220)) + 'px';
     dom.notesContextMenu.style.top = Math.max(8, Math.min(y, window.innerHeight - 70)) + 'px';
     dom.notesContextMenu.classList.add('menu-open');
@@ -284,14 +295,14 @@ function _fecharAba(id) {
 }
 
 function _guardarFechada(aba) {
-    notasFechadas.push({
+    _fechadas().push({
         titulo: aba.titulo,
         texto: aba.modelo ? aba.modelo.getValue() : ''
     });
 }
 
 function reabrirNotaFechada() {
-    const guardada = notasFechadas.pop();
+    const guardada = _fechadas().pop();
     if (!guardada) return;
     const nova = _novaAba(guardada.titulo, guardada.texto);
     abas.push(nova);
@@ -394,6 +405,8 @@ function _montarEditor() {
             occurrencesHighlight: 'off'
         }));
         modeloVazio = editorNotas.getModel();
+        areaDasNotas = _areaViva();
+        leituraOk = false;
         editorNotas.onDidChangeModelContent(_aoEscrever);
         editorNotas.layout();
         _vigiarLayoutDoEditor();
@@ -462,9 +475,13 @@ export function alternarCamadaNotas() {
 }
 
 async function _carregarNotas() {
-    const doc = await _pedirNotas();
+    const meu = ++carimboLeitura;
+    const pedida = areaDasNotas;
+    const doc = await _pedirNotas(pedida);
+    if (meu !== carimboLeitura || pedida !== areaDasNotas) return;
     if (!doc) {
         leituraOk = false;
+        _aplicarDocumento({ abas: [], ativa: '' });
         _mostrarAviso(AVISO_ERRO);
         return;
     }
@@ -474,6 +491,24 @@ async function _carregarNotas() {
         criarDepoisDeCarregar = false;
         criarNota();
     }
+}
+
+export async function recarregarNotasDaArea(chave) {
+    const destino = String(chave || _areaViva());
+    if (!editorNotas) {
+        areaDasNotas = destino;
+        leituraOk = false;
+        carimboLeitura++;
+        abas = [];
+        return;
+    }
+    if (destino === areaDasNotas && leituraOk) return;
+    _gravarAgora();
+    areaDasNotas = destino;
+    leituraOk = false;
+    carimboLeitura++;
+    await _carregarNotas();
+    _renderAbas();
 }
 
 function _aplicarDocumento(doc) {
@@ -501,9 +536,9 @@ function _aplicarDocumento(doc) {
     modeloVazio = null;
 }
 
-async function _pedirNotas() {
+async function _pedirNotas(area) {
     try {
-        const resp = await fetch('/api/projeto/notas');
+        const resp = await fetch('/api/projeto/notas', { __area: area });
         if (!resp.ok) return null;
         const dados = await resp.json();
         return dados && typeof dados === 'object' ? dados : null;
@@ -512,12 +547,13 @@ async function _pedirNotas() {
     }
 }
 
-async function _enviarNotas(documento) {
+async function _enviarNotas(documento, area) {
     try {
         const resp = await fetch('/api/projeto/notas', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(documento)
+            body: JSON.stringify(documento),
+            __area: area
         });
         if (!resp.ok) gravacaoPendente = true;
     } catch (e) {
