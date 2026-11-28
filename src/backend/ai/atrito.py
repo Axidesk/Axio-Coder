@@ -114,8 +114,30 @@ def _normalizar_facto(facto):
         return f"ferramenta:{m.group(1)}", f"{m.group(1)}: ate {m.group(2)}x numa rodada (falta lote ou melhor retorno?)"
     m = _RE_IDENTICAS.match(texto) or _RE_IDENTICAS_RESUMIDO.match(texto)
     if m:
-        return f"identicas:{m.group(1)}", f"{m.group(1)}: ate {m.group(2)}x com os mesmos argumentos (nao devolveu o que era preciso?)"
+        cauda = _argumentos_da_chamada(texto)
+        return (f"identicas:{m.group(1)}",
+                f"{m.group(1)}: ate {m.group(2)}x com os mesmos argumentos"
+                + (f" {cauda}" if cauda else "")
+                + " (nao devolveu o que era preciso?)")
     return f"facto:{texto[:120].lower()}", texto[:LIMITE_DO_FACTO]
+
+
+def _argumentos_da_chamada(texto):
+    """A parte da linha que mostra QUAIS argumentos se repetiram, quando o radar a guardou."""
+    _, separador, cauda = str(texto or "").partition("mesmos argumentos")
+    if not separador:
+        return ""
+    cauda = " ".join(cauda.split())
+    for marca in ("(a ferramenta", "(nao devolveu"):
+        if marca in cauda:
+            cauda = cauda.split(marca, 1)[0]
+    return cauda.strip()[:160]
+
+
+def _resumo_dos_argumentos(chave, limite=140):
+    """Os argumentos de uma chamada em pouco espaco, para a nota dizer o que se repetiu."""
+    texto = " ".join(str(chave or "").split())
+    return texto if len(texto) <= limite else texto[:limite - 1] + "…"
 
 
 def _conta_do_facto(texto):
@@ -315,10 +337,11 @@ def _fatos(chamadas):
     fatos = []
     repetidas = [(k, n) for k, n in identicas.items() if n >= LIMITE_REPETICOES]
     if repetidas:
-        (pior_nome, _), pior_n = max(repetidas, key=lambda kv: kv[1])
+        (pior_nome, pior_chave), pior_n = max(repetidas, key=lambda kv: kv[1])
         fatos.append(
             f"{len(repetidas)} chamada(s) IDENTICA(s) repetida(s) - a pior: {pior_nome} {pior_n}x com os "
-            "mesmos argumentos (a ferramenta nao devolveu o que voce precisava?)"
+            f"mesmos argumentos {_resumo_dos_argumentos(pior_chave)} "
+            "(a ferramenta nao devolveu o que voce precisava?)"
         )
     for nome, n in sorted(por_ferramenta.items(), key=lambda kv: (-kv[1], kv[0])):
         if n >= LIMITE_MESMA_FERRAMENTA:

@@ -255,9 +255,35 @@ def _imagens_em_pedacos(imagem, relativo, caixas):
             "enum": ["unico", "tiles"],
             "desc": "'unico' entrega uma imagem (barato). 'tiles' parte a captura em pedacos que chegam em tamanho original - use para ler um ecra inteiro, ao custo de 384 tokens por pedaco.",
         },
+        "regioes": {
+            "tipo": "STRING", "obrig": False, "padrao": "",
+            "desc": "VARIAS capturas numa so chamada: uma regiao por linha, 'x,y,largura,altura' ou 'nome = x,y,largura,altura'. Todas seguem com esta resposta, na ordem pedida - e o caminho para comparar varias zonas (ou varios cantos de uma janela) sem uma chamada por zona. Preenchido, 'regiao' e ignorado e o mesmo 'ecra'/'janela' vale para todas.",
+        },
     },
 )
-def tool_capturar_print(regiao="", ecra="principal", detalhe="unico", janela=""):
+def tool_capturar_print(regiao="", ecra="principal", detalhe="unico", janela="", regioes=""):
+    pedidas = _regioes_pedidas(regioes)
+    if pedidas:
+        return _juntar_imagens([(nome, _captura_unica(caixa, ecra, detalhe, janela))
+                                for nome, caixa in pedidas], assunto="captura")
+    return _captura_unica(regiao, ecra, detalhe, janela)
+
+def _regioes_pedidas(texto):
+    """Cada linha e 'x,y,largura,altura' ou 'nome = x,y,largura,altura'."""
+    pedidas = []
+    for linha in (texto or "").splitlines():
+        linha = linha.strip()
+        if not linha or linha.startswith("#"):
+            continue
+        nome, tem_nome, caixa = linha.partition("=")
+        if not tem_nome:
+            caixa, nome = nome, ""
+        caixa = caixa.strip()
+        if "," in caixa:
+            pedidas.append((nome.strip() or f"regiao {len(pedidas) + 1}", caixa))
+    return pedidas
+
+def _captura_unica(regiao, ecra, detalhe, janela):
     if str(janela or "").strip():
         return _print_de_janela(janela, regiao)
     emit_event("executing", function="Capturando o ecrã")
@@ -462,8 +488,8 @@ def tool_ver_imagem(caminho_relativo, pagina=1, vista="3q", focar="", comparar_c
     return resultado
 
 
-def _juntar_imagens(resultados):
-    """Junta as imagens de varios ficheiros numa entrega so, para comparar de uma vez."""
+def _juntar_imagens(resultados, assunto="ficheiro"):
+    """Junta as imagens de varias origens numa entrega so, para comparar de uma vez."""
     imagens = []
     textos = []
     for caminho, resultado in resultados:
@@ -479,7 +505,7 @@ def _juntar_imagens(resultados):
         return "\n".join(textos)
     entrega = {
         "texto": (
-            f"{len(resultados)} ficheiro(s) entregues em {len(imagens)} imagem(ns), na ordem em que "
+            f"{len(resultados)} {assunto}(s) entregues em {len(imagens)} imagem(ns), na ordem em que "
             "foram pedidos.\n" + "\n".join(textos) + "\nOlhe para TODAS antes de concluir."
         )
     }

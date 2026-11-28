@@ -1972,6 +1972,36 @@ def _correr_trecho(chave, trecho, timeout, rotulo="", interpretador="", filtro="
                                _nota_interpretador(interpretador, raiz_projeto)
                                + _nota_de_escrita_direta(trecho))
 
+_MARCA_DE_TRECHO = re.compile(r"(?m)^[ \t]*#{3,}[ \t]*(.+?)[ \t]*$")
+
+
+def _dividir_trechos(texto):
+    """Divide 'trechos' em blocos (rotulo, codigo), um por linha de '### rotulo'."""
+    texto = (texto or "").strip()
+    if not texto:
+        return []
+    marcas = list(_MARCA_DE_TRECHO.finditer(texto))
+    if not marcas:
+        return [("", texto)]
+    blocos = []
+    for ordem, marca in enumerate(marcas):
+        fim = marcas[ordem + 1].start() if ordem + 1 < len(marcas) else len(texto)
+        corpo = texto[marca.end():fim].strip()
+        if corpo:
+            blocos.append((marca.group(1).strip(), corpo))
+    return blocos
+
+
+def _correr_varios(chave, blocos, timeout, rotulo="", interpretador="", filtro="", teto=0):
+    """Corre cada bloco no seu processo: o que rebentar nao impede os seguintes, tudo numa chamada."""
+    total = len(blocos)
+    partes = []
+    for ordem, (nome, corpo) in enumerate(blocos, 1):
+        saida = _correr_trecho(chave, corpo, timeout, nome or rotulo, interpretador=interpretador,
+                               filtro=filtro, teto=teto)
+        partes.append(f"=== {ordem}/{total}: {nome or f'trecho {ordem}'} ===\n{saida}")
+    return (f"{total} trechos, cada um no seu processo (o que rebentar nao impede os seguintes), "
+            "nesta mesma chamada:\n\n" + "\n\n".join(partes))
 
 _PADROES_DE_ESCRITA = (
     r"open\s*\([^)]*['\"][wax]\+?['\"]",
@@ -2009,7 +2039,8 @@ def _nota_de_escrita_direta(trecho):
     "a meio. Quando a saida vier mesmo cortada entre as duas pontas, o proprio aviso diz o numero "
     "exato a passar em 'teto_saida' para o texto vir inteiro.",
     {
-        "codigo": {"tipo": "STRING", "obrig": True, "desc": "Codigo Python a executar (varios imports e asserts sao bem-vindos)"},
+        "codigo": {"tipo": "STRING", "obrig": False, "desc": "Codigo Python a executar (varios imports e asserts sao bem-vindos). Pode ficar vazio quando usa 'trechos'."},
+        "trechos": {"tipo": "STRING", "desc": "VARIOS trechos numa so chamada, cada um no seu processo - o que rebentar nao impede os seguintes. Cada trecho abre com uma linha '### nome' e o codigo vem por baixo (ex: '### leitura\\nprint(1)\\n### despacho\\nprint(2)'). Sem nenhuma linha '###' o texto todo corre como um trecho so. Use em vez de repetir esta ferramenta cinco vezes para cinco provas independentes.", "padrao": ""},
         "timeout": {"tipo": "INTEGER", "desc": "Segundos maximos (default 60, teto 300)", "padrao": 60},
         "rotulo": {"tipo": "STRING", "desc": "Nome curto do que este trecho faz, para o card do terminal (ex: 'Bluesky: criar a app password'). Sem ele o card mostra a primeira linha com conteudo - e como quase todos os trechos comecam por imports iguais, probes distintos ficam com o mesmo nome e parecem o mesmo a repetir-se.", "padrao": ""},
         "filtro": {"tipo": "STRING", "desc": "Um ou mais termos, um por linha: volta so as linhas do stdout/stderr que contem algum deles, com a contagem do que casou. Use quando a saida for grande e so uma parte interessar (so os erros, so os nomes de uma pasta, so o que sobrou).", "padrao": ""},
@@ -2017,10 +2048,16 @@ def _nota_de_escrita_direta(trecho):
         "interpretador": {"tipo": "STRING", "desc": "Caminho do python.exe a usar. Sem isto, o trecho corre no venv do PROJETO aberto quando ele tiver um (.venv/venv/env) e, na pasta do Axio, no interpretador que corre o Axio. Passe o caminho quando o projeto tiver mais do que um ambiente. O interpretador usado vem dito na resposta.", "padrao": ""},
     },
 )
-def tool_executar_python(codigo, timeout=60, rotulo="", filtro="", teto_saida=0, interpretador=""):
+def tool_executar_python(codigo="", timeout=60, rotulo="", filtro="", teto_saida=0, interpretador="",
+                         trechos=""):
+    blocos = _dividir_trechos(trechos)
+    if blocos:
+        return _correr_varios("python", blocos, timeout, rotulo, interpretador=interpretador,
+                              filtro=filtro, teto=teto_saida)
     trecho = (codigo or "").strip()
     if not trecho:
-        return "ERRO: 'codigo' vazio. Informe o trecho Python a executar."
+        return ("ERRO: 'codigo' vazio. Informe o trecho Python a executar - ou varios de uma vez em "
+                "'trechos', com uma linha '### nome' a abrir cada um.")
     return _correr_trecho("python", trecho, timeout, rotulo, interpretador=interpretador,
                           filtro=filtro, teto=teto_saida)
 
@@ -2084,17 +2121,23 @@ def tool_executar_python(codigo, timeout=60, rotulo="", filtro="", teto_saida=0,
     "rebenta com ERR_MODULE_NOT_FOUND. O cwd, esse, e a raiz do projeto - monte o caminho absoluto com "
     "path.join(process.cwd(), 'src/frontend/js/x.js') e importe pathToFileURL(esse).href.",
     {
-        "codigo": {"tipo": "STRING", "obrig": True, "desc": "Codigo JavaScript (ESM) a executar (imports e asserts sao bem-vindos). Imports de modulos do projeto tem de ser por caminho ABSOLUTO: use pathToFileURL(path.join(process.cwd(), 'src/...')).href"},
+        "codigo": {"tipo": "STRING", "obrig": False, "desc": "Codigo JavaScript (ESM) a executar (imports e asserts sao bem-vindos). Imports de modulos do projeto tem de ser por caminho ABSOLUTO: use pathToFileURL(path.join(process.cwd(), 'src/...')).href. Pode ficar vazio quando usa 'trechos'."},
+        "trechos": {"tipo": "STRING", "desc": "VARIOS trechos numa so chamada, cada um no seu processo - o que rebentar nao impede os seguintes. Cada trecho abre com uma linha '### nome' e o codigo vem por baixo. Sem nenhuma linha '###' o texto todo corre como um trecho so.", "padrao": ""},
         "timeout": {"tipo": "INTEGER", "desc": "Segundos maximos (default 60, teto 300)", "padrao": 60},
         "rotulo": {"tipo": "STRING", "desc": "Nome curto do que este trecho faz, para o card do terminal (ex: 'Provar o arredondamento das abas'). Sem ele o card fica com a primeira linha do codigo, que quase sempre e um import - igual ao de todos os outros.", "padrao": ""},
         "filtro": {"tipo": "STRING", "desc": "Um ou mais termos, um por linha: volta so as linhas do stdout/stderr que contem algum deles, com a contagem do que casou. Use quando a saida for grande e so uma parte interessar.", "padrao": ""},
         "teto_saida": {"tipo": "INTEGER", "desc": "Teto em caracteres para a saida devolvida (0 = o padrao, que corta entre as duas pontas). Passe o numero que o aviso de corte indicar quando precisar de ver o texto inteiro.", "padrao": 0},
     },
 )
-def tool_executar_js(codigo, timeout=60, rotulo="", filtro="", teto_saida=0):
+def tool_executar_js(codigo="", timeout=60, rotulo="", filtro="", teto_saida=0, trechos=""):
+    blocos = _dividir_trechos(trechos)
+    if blocos:
+        return _correr_varios("javascript", blocos, timeout, rotulo,
+                              filtro=filtro, teto=teto_saida)
     trecho = (codigo or "").strip()
     if not trecho:
-        return "ERRO: 'codigo' vazio. Informe o trecho JavaScript a executar."
+        return ("ERRO: 'codigo' vazio. Informe o trecho JavaScript a executar - ou varios de uma vez "
+                "em 'trechos', com uma linha '### nome' a abrir cada um.")
     return _correr_trecho("javascript", trecho, timeout, rotulo, filtro=filtro, teto=teto_saida)
 
 @register(
@@ -2110,7 +2153,8 @@ def tool_executar_js(codigo, timeout=60, rotulo="", filtro="", teto_saida=0):
     "ainda nao o encontrar, aceita o caminho do php.exe em 'interpretador' ou na variavel de ambiente "
     "PHP_EXE.",
     {
-        "codigo": {"tipo": "STRING", "obrig": True, "desc": "Codigo PHP a executar (a tag <?php e opcional)"},
+        "codigo": {"tipo": "STRING", "obrig": False, "desc": "Codigo PHP a executar (a tag <?php e opcional). Pode ficar vazio quando usa 'trechos'."},
+        "trechos": {"tipo": "STRING", "desc": "VARIOS trechos numa so chamada, cada um no seu processo - o que rebentar nao impede os seguintes. Cada trecho abre com uma linha '### nome' e o codigo vem por baixo. Sem nenhuma linha '###' o texto todo corre como um trecho so.", "padrao": ""},
         "timeout": {"tipo": "INTEGER", "desc": "Segundos maximos (default 60, teto 300)", "padrao": 60},
         "rotulo": {"tipo": "STRING", "desc": "Nome curto do que este trecho faz, para o card do terminal", "padrao": ""},
         "interpretador": {"tipo": "STRING", "desc": "Caminho do php.exe. Sem isto, procura no PHP_EXE, no PATH e nos locais habituais de instalacao.", "padrao": ""},
@@ -2118,8 +2162,14 @@ def tool_executar_js(codigo, timeout=60, rotulo="", filtro="", teto_saida=0):
         "teto_saida": {"tipo": "INTEGER", "desc": "Teto em caracteres para a saida devolvida (0 = o padrao, que corta entre as duas pontas). Passe o numero que o aviso de corte indicar quando precisar de ver o texto inteiro.", "padrao": 0},
     },
 )
-def tool_executar_php(codigo, timeout=60, rotulo="", interpretador="", filtro="", teto_saida=0):
+def tool_executar_php(codigo="", timeout=60, rotulo="", interpretador="", filtro="", teto_saida=0,
+                      trechos=""):
+    blocos = _dividir_trechos(trechos)
+    if blocos:
+        return _correr_varios("php", blocos, timeout, rotulo, interpretador,
+                              filtro=filtro, teto=teto_saida)
     trecho = (codigo or "").strip()
     if not trecho:
-        return "ERRO: 'codigo' vazio. Informe o trecho PHP a executar."
+        return ("ERRO: 'codigo' vazio. Informe o trecho PHP a executar - ou varios de uma vez em "
+                "'trechos', com uma linha '### nome' a abrir cada um.")
     return _correr_trecho("php", trecho, timeout, rotulo, interpretador, filtro=filtro, teto=teto_saida)
