@@ -251,15 +251,19 @@ export async function loadExplorer(path) {
             renderEmptyExplorer();
             return;
         }
+        if (data.error && queryPath) return loadExplorer('');
         if (data.error) {
             appendLine('[explorer] ' + data.error, 'term-err');
             state.wsStatus.textContent = 'explorador: erro';
+            renderEmptyExplorer();
             return;
         }
         renderExplorer(data);
     } catch (e) {
         appendLine('[explorer] erro: ' + e.message, 'term-err');
         state.wsStatus.textContent = 'explorador: erro';
+        if (queryPath) return loadExplorer('');
+        renderEmptyExplorer();
     }
 }
 function preencherLista(ul, entries, raiz) {
@@ -326,6 +330,8 @@ export function renderExplorer(data) {
 export function renderEmptyExplorer() {
     state.explorerTree.innerHTML = '';
     state.explorerRenderPath = null;
+    state.currentCwdRel = '';
+    state.rootPath = '';
     dadosDaArvore = null;
     if (state.explorerPath) state.explorerPath.textContent = 'nenhuma pasta selecionada';
     state.wsStatus.textContent = 'explorador: nenhuma pasta selecionada';
