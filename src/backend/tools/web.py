@@ -276,6 +276,48 @@ def _conteudo_ilegivel(conteudo):
     return False, ""
 
 
+_EXTENSOES_DE_MIDIA = (
+    ".mp4", ".webm", ".mov", ".mkv", ".avi",
+    ".mp3", ".wav", ".ogg", ".m4a",
+    ".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif",
+)
+
+
+def _enderecos_de_midia(texto):
+    """Enderecos diretos de ficheiros de midia num texto.
+
+    Uma busca devolve paginas, nao arquivos: pedir um video trazia listagens com o
+    endereco do .mp4 enterrado no meio de menu e miniaturas em base64. Aqui os
+    enderecos saem por extensao, numa lista curta.
+    """
+    urls = re.findall(r'https?://[^\s"\'<>()\[\]]+', texto or "")
+    encontrados = []
+    for url in urls:
+        limpo = url.rstrip(".,;:!?)]}>")
+        base = limpo.split("?")[0].lower()
+        if base.endswith(_EXTENSOES_DE_MIDIA) and limpo not in encontrados:
+            encontrados.append(limpo)
+    return encontrados
+
+
+def _texto_dos_blocos_de_codigo(conteudo, minimo_linhas=2):
+    """Recupera o codigo que o markdown perdeu quando a pagina e renderizada por Shiki/Prism.
+
+    O texto chega embaralhado e marcado como ilegivel - mas o codigo continua dentro
+    das tags <pre><code> do HTML, que e de onde se tira sem adivinhar.
+    """
+    blocos = re.findall(r"<pre\b[^>]*>(.*?)</pre>", conteudo or "", flags=re.S | re.I)
+    pedacos = []
+    for bloco in blocos:
+        texto = re.sub(r"<br\s*/?>", "\n", bloco, flags=re.I)
+        texto = re.sub(r"</(p|div|li|tr)>", "\n", texto, flags=re.I)
+        texto = re.sub(r"<[^>]+>", "", texto)
+        texto = html_lib.unescape(texto).strip("\n")
+        if len([linha for linha in texto.splitlines() if linha.strip()]) >= minimo_linhas:
+            pedacos.append(texto)
+    return pedacos
+
+
 def _extrair_cru(tavily_client, endereco):
     if "?" in endereco:
         return None
@@ -682,6 +724,15 @@ def tool_buscar_web(query="", url_especifica="", dominios="", filtro="", ler=Fal
             contexto += f"--- FONTE {idx}: {url} ---\n"
             if ilegivel:
                 contexto += f"⚠️ CONTEÚDO ILEGÍVEL ({motivo}). NÃO INVENTE CÓDIGO — avise o usuário que esta fonte não pôde ser extraída corretamente.\n"
+                recuperados = _texto_dos_blocos_de_codigo(res.get("raw_content", "") or res.get("content", ""))
+                if recuperados:
+                    contexto += (
+                        f"CÓDIGO RECUPERADO DAS TAGS <pre> ({len(recuperados)} bloco(s)) — esta parte é "
+                        "fiel ao que a página mostra:\n"
+                    )
+                    for bloco in recuperados[:10]:
+                        contexto += "```\n" + bloco[:4000] + "\n```\n"
+                    contexto += "\n"
             if termos:
                 linhas = conteudo.splitlines()
                 achadas = [linha for linha in linhas if any(t in linha.lower() for t in termos)]
@@ -695,6 +746,12 @@ def tool_buscar_web(query="", url_especifica="", dominios="", filtro="", ler=Fal
                                  "Comeco da pagina:\n")
                     contexto += "\n".join(inicio)[:12000] + "\n\n"
             else:
+                midia = _enderecos_de_midia(conteudo)
+                if midia:
+                    contexto += (
+                        f"   MIDIA ({len(midia)} endereco(s) diretos nesta pagina — use tool_baixar_arquivo "
+                        "para os trazer):\n" + "\n".join("     " + endereco for endereco in midia[:20]) + "\n"
+                    )
                 limite_do_texto = 30000
                 if len(conteudo) > limite_do_texto:
                     contexto += (f"{conteudo[:limite_do_texto]}\n\n"

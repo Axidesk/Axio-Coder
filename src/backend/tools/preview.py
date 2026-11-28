@@ -22,7 +22,7 @@ from src.backend.state import emit_event
 from src.backend.tools.projeto_comum import caminho_relativo
 from src.backend.tools.registry import register
 
-ACOES_DE_OBSERVACAO = ("estado", "consola", "rede", "elemento", "mapa", "avaliar", "estilo", "canvas", "quadros", "print", "carregar", "mostrar")
+ACOES_DE_OBSERVACAO = ("estado", "consola", "rede", "elemento", "mapa", "avaliar", "estilo", "canvas", "cena3d", "quadros", "print", "carregar", "mostrar")
 ACOES_DE_ESPERA = ("esperar",)
 CAMPOS_DO_ALVO_NA_LINHA = {
     "clicar": "seletor",
@@ -379,7 +379,61 @@ def _texto_do_estado(dados):
     partes.append("a carregar" if dados.get("carregando") else "carregado")
     partes.append("a vista" if dados.get("visivel") else "escondido (outra vista do editor esta a frente)")
     partes.append("pronto a receber comandos" if dados.get("depurador") else "sem canal para a pagina")
-    return " - ".join(partes) + "."
+    texto = " - ".join(partes) + "."
+    ambiente = dados.get("ambiente") or {}
+    if ambiente:
+        texto += "\n" + _texto_do_ambiente(ambiente)
+    midia = dados.get("midia") or {}
+    if midia:
+        texto += "\n" + _texto_da_midia(midia)
+    return texto
+
+
+def _texto_da_midia(midia):
+    """Diz se o servidor que entrega o video aceita pedidos parciais - sem Range, o player nao busca."""
+    if midia.get("sem_endereco"):
+        return f"MIDIA: {midia.get('elementos')} elemento(s) de video/audio, nenhum com endereco legivel."
+    linhas = [
+        f"MIDIA: {midia.get('elementos')} elemento(s); o primeiro em {midia.get('endereco')} "
+        f"(HTTP {midia.get('status')})."
+    ]
+    if midia.get("erro"):
+        linhas.append(
+            f"  AVISO: o HEAD a esse endereco falhou ({midia['erro']}) - sem resposta nao se sabe se aceita Range."
+        )
+    elif not midia.get("acceptRanges"):
+        linhas.append(
+            "  AVISO: a resposta NAO traz Accept-Ranges - o servidor nao suporta pedidos parciais. Sem Range, "
+            "<video>.currentTime pode ser aceito e a imagem nao mover, sem um erro na consola: o sintoma e "
+            "'o player nao busca'."
+        )
+    elif str(midia.get("acceptRanges")).lower() != "bytes":
+        linhas.append(f"  NOTA: Accept-Ranges={midia.get('acceptRanges')} (o esperado e 'bytes').")
+    return "\n".join(linhas)
+
+
+def _texto_do_ambiente(ambiente):
+    """Diz de que capacidades a pagina dispoe - a causa silenciosa que nao da erro na consola."""
+    isolado = bool(ambiente.get("crossOriginIsolated"))
+    linhas = [
+        f"AMBIENTE: crossOriginIsolated={isolado}, "
+        f"SharedArrayBuffer={'disponivel' if ambiente.get('sharedArrayBuffer') else 'INDISPONIVEL'}, "
+        f"{ambiente.get('canvas') or 0} canvas."
+    ]
+    if not isolado and ambiente.get("sharedArrayBuffer"):
+        linhas.append(
+            "AVISO: SharedArrayBuffer existe mas o documento NAO esta crossOriginIsolated - bibliotecas que "
+            "o usam num worker (Gaussian Splatting, alguns decodificadores) falham em silencio: nada carrega "
+            "e nenhum erro aparece. Ou sirva as respostas com Cross-Origin-Opener-Policy: same-origin e "
+            "Cross-Origin-Embedder-Policy: require-corp, ou desligue a memoria partilhada na biblioteca "
+            "(ex: sharedMemoryForWorkers: false)."
+        )
+    elif not ambiente.get("sharedArrayBuffer"):
+        linhas.append(
+            "NOTA: SharedArrayBuffer nao existe nesta pagina - uma biblioteca que o peca vai falhar sem "
+            "erro visivel na consola."
+        )
+    return "\n".join(linhas)
 
 
 def _resumo_por_nivel(entradas):
@@ -389,6 +443,88 @@ def _resumo_por_nivel(entradas):
         nivel = entrada.get("nivel") or "log"
         contagem[nivel] = contagem.get(nivel, 0) + 1
     return ", ".join(f"{q} {n}" for n, q in sorted(contagem.items(), key=lambda par: -par[1]))
+
+
+def _texto_da_cena3d(dados):
+    """O retrato de uma cena three.js/WebGL em numeros, para nao descobrir a tela preta por tentativa."""
+    linhas = []
+    isolado = "sim" if dados.get("crossOriginIsolated") else "NAO"
+    linhas.append(
+        f"CENA 3D: crossOriginIsolated={isolado}, "
+        f"SharedArrayBuffer={'sim' if dados.get('sharedArrayBuffer') else 'nao'}"
+        + (f", three r{dados['three']}" if dados.get("three") else "")
+    )
+    canvases = dados.get("canvases") or []
+    if not canvases:
+        linhas.append("CANVAS: nenhum canvas na pagina - o que se ve nao vem de WebGL.")
+    for numero, tela in enumerate(canvases, 1):
+        css = tela.get("css") or [0, 0]
+        linhas.append(
+            f"CANVAS {numero}: {tela.get('largura')}x{tela.get('altura')} de buffer, "
+            f"{len(css) > 0 and css[0]}x{len(css) > 1 and css[1]} na tela, contexto {tela.get('contexto')}"
+            + (", CONTEXTO PERDIDO" if tela.get("perdido") else "")
+        )
+        if tela.get("contexto") == "nenhum":
+            linhas.append("  AVISO: o canvas nao tem contexto WebGL - nada pode estar desenhado nele.")
+        elif css and (css[0] == 0 or css[1] == 0):
+            linhas.append("  AVISO: o canvas ocupa 0 px na tela - desenha, mas nao aparece.")
+    renderer = dados.get("renderer")
+    if renderer:
+        linhas.append(
+            f"RENDERER: {renderer.get('chamadas')} draw call(s), {renderer.get('triangulos')} triangulo(s), "
+            f"{renderer.get('pontos')} ponto(s), {renderer.get('geometrias')} geometria(s), "
+            f"{renderer.get('texturas')} textura(s), tamanho {renderer.get('tamanho')}, "
+            f"pixelRatio {renderer.get('pixelRatio')}"
+        )
+        if not renderer.get("chamadas"):
+            linhas.append(
+                "  AVISO: ZERO draw calls - o renderer nao recebeu ordem de desenhar (cena vazia, camera a "
+                "apontar para o nada, ou o ciclo de render parou)."
+            )
+        elif not renderer.get("triangulos") and not renderer.get("pontos"):
+            linhas.append(
+                "  AVISO: draw calls a acontecer mas ZERO triangulos e ZERO pontos - o que esta a ser "
+                "desenhado nao e geometria (fundo, ecra limpo)."
+            )
+    else:
+        linhas.append("RENDERER: nao alcancavel a partir de window.")
+    camera = dados.get("camera")
+    if camera:
+        linhas.append(
+            f"CAMERA: {camera.get('tipo')} near={camera.get('near')} far={camera.get('far')}"
+            + (f" fov={camera.get('fov')}" if camera.get("fov") else "")
+        )
+    cena = dados.get("cena")
+    if cena:
+        linhas.append(
+            f"CENA '{cena.get('nome') or '(sem nome)'}': {cena.get('filhos')} filho(s), "
+            f"{cena.get('totalMalhas')} malha(s)/pontos/linhas"
+        )
+        for numero, malha in enumerate(cena.get("malhas") or [], 1):
+            faixa = malha.get("drawRange") or {}
+            linhas.append(
+                f"  {numero}) {malha.get('tipo')} '{malha.get('nome')}'"
+                + ("" if malha.get("visivel", True) else " (ESCONDA)")
+                + f" drawRange inicio={faixa.get('inicio')} contagem={faixa.get('contagem')}"
+                + (f" indices={malha.get('indices')}" if malha.get("indices") is not None else "")
+            )
+            if faixa.get("contagem") == 0:
+                linhas.append(
+                    "     AVISO: drawRange.count = 0 - a malha existe e nunca e desenhada. Esta e a "
+                    "assinatura do splat que carrega (contagem certa) e nao aparece."
+                )
+            if malha.get("atributos"):
+                linhas.append("     atributos: " + ", ".join(malha["atributos"]))
+            if malha.get("caixa"):
+                minimo, maximo = malha["caixa"]
+                linhas.append(f"     caixa {minimo} -> {maximo} ({malha.get('material')})")
+        if cena.get("totalMalhas", 0) > len(cena.get("malhas") or []):
+            linhas.append(f"  ... e {cena['totalMalhas'] - len(cena['malhas'])} malha(s) nao listada(s).")
+    else:
+        linhas.append("CENA: nao alcancavel a partir de window.")
+    if dados.get("aviso"):
+        linhas.append("AVISO: " + dados["aviso"])
+    return "\n".join(linhas)
 
 
 def _texto_da_consola(dados):
@@ -1036,7 +1172,7 @@ def _em_lote(pedido, alvos, limite, medida):
         "acao": {
             "tipo": "STRING", "obrig": True, "padrao": "estado",
             "enum": list(ACOES_DE_OBSERVACAO),
-            "desc": "'mapa' (indice de tudo o que responde a um gesto, com rotulo e coordenada - comece por aqui), 'estado' (o que esta carregado), 'consola' (erros e avisos da pagina), 'rede' (pedidos que falharam: 404, 500, ligacao recusada), 'elemento' (localizar por seletor ou texto), 'avaliar' (correr JS na pagina; com 'durante' devolve a serie de amostras ao longo do tempo), 'estilo' (o desenho de um elemento ou da pagina: medidas, cores, fontes, transicoes - para replicar um layout), 'canvas' (o quadro de um canvas em numeros e grelha de luz: a unica forma de julgar o que esta desenhado onde o DOM nao chega - 2D ou WebGL, com a vista a frente ou escondida), 'print' (imagem de uma regiao).",
+            "desc": "'mapa' (indice de tudo o que responde a um gesto, com rotulo e coordenada - comece por aqui), 'estado' (o que esta carregado, e o ambiente: crossOriginIsolated e SharedArrayBuffer), 'consola' (erros e avisos da pagina), 'rede' (pedidos que falharam: 404, 500, ligacao recusada), 'elemento' (localizar por seletor ou texto), 'avaliar' (correr JS na pagina; com 'durante' devolve a serie de amostras ao longo do tempo), 'estilo' (o desenho de um elemento ou da pagina: medidas, cores, fontes, transicoes - para replicar um layout), 'canvas' (o quadro de um canvas em numeros e grelha de luz: a unica forma de julgar o que esta desenhado onde o DOM nao chega - 2D ou WebGL, com a vista a frente ou escondida), 'cena3d' (o retrato de uma cena three.js/WebGL em numeros: draw calls do renderer, triangulos, drawRange e atributos de cada malha, caixa, camera e crossOriginIsolated - e o caminho para diagnosticar uma tela preta sem tentativa e erro), 'print' (imagem de uma regiao).",
         },
         "seletor": {
             "tipo": "STRING", "obrig": False, "padrao": "",
@@ -1129,6 +1265,8 @@ def tool_observar_preview(acao="estado", seletor="", texto="", regiao="", js="",
         emit_event("executing", function="Lendo o desenho da pagina do preview")
     elif pedido == "canvas":
         emit_event("executing", function="Lendo o quadro do canvas do preview")
+    elif pedido == "cena3d":
+        emit_event("executing", function="Medindo a cena 3D do preview")
     elif pedido == "quadros":
         emit_event("executing", function="Medindo o ritmo de desenho")
     elif pedido == "print":
@@ -1215,6 +1353,14 @@ def tool_observar_preview(acao="estado", seletor="", texto="", regiao="", js="",
         return _com_alvo(
             f"Resultado de '{js[:120]}' (tipo {dados.get('tipo')}):\n{texto_resultado}", dados
         )
+
+    if pedido == "cena3d":
+        dados, erro = ponte_preview.pedir("cena3d", limite=limite, **medida)
+        if erro:
+            return f"ERRO: {erro}."
+        if not dados.get("ok"):
+            return f"ERRO: {dados.get('erro') or 'a pagina nao respondeu'}."
+        return _com_alvo(_texto_da_cena3d(dados), dados)
 
     if pedido == "canvas":
         dados, erro = ponte_preview.pedir("canvas", seletor=seletor, grelha=grelha, **medida)

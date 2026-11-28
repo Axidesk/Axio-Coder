@@ -11,7 +11,8 @@ EIXOS = ("x", "y", "z")
 
 @register(
     "tool_medir_malha",
-    "Le um ficheiro de malha (.obj, .glb, .gltf, .stl, .ply, .3mf, .off) e diz o que ele E, em "
+    "Le um ficheiro de malha (.obj, .glb, .gltf, .stl, .ply, .3mf, .off) ou uma nuvem de pontos "
+    "(.splat, ou .ply sem faces de Gaussian Splatting) e diz o que ele E, em "
     "numeros MEDIDOS: a caixa por eixo, qual o eixo mais longo, as pecas LIGADAS por arestas "
     "(cada pedaco separado, com tamanho, centro, volume e a fatia de faces que ocupa) e os eixos "
     "principais (PCA). E o caminho para responder 'o que e isto que aparece aceso?' num modelo "
@@ -23,7 +24,7 @@ EIXOS = ("x", "y", "z")
     {
         "caminho_relativo": {
             "tipo": "STRING",
-            "desc": "Ficheiro de malha a medir (.obj, .glb, .gltf, .stl, .ply, .3mf, .off), dentro do projeto.",
+            "desc": "Ficheiro de malha (.obj, .glb, .gltf, .stl, .ply, .3mf, .off) ou nuvem de pontos (.splat) a medir, dentro do projeto.",
             "obrig": True,
             "padrao": "",
         },
@@ -54,7 +55,19 @@ def tool_medir_malha(caminho_relativo, maximo=MAX_PECAS, rodar="", destino=""):
     try:
         vertices, faces = inspecao.carregar(alvo)
     except ValueError as falha:
-        return f"ERRO: {falha}"
+        try:
+            pontos = inspecao.carregar_pontos(alvo)
+        except Exception as falha_pontos:
+            return f"ERRO: {falha} / {falha_pontos}"
+        if pontos is None:
+            return f"ERRO: {falha}"
+        if str(rodar or "").strip():
+            return (
+                f"ERRO: '{caminho_relativo}' e uma nuvem de {len(pontos)} ponto(s), nao uma malha - "
+                "'rodar' so roda malhas com faces. A caixa abaixo ja diz a escala."
+                + "\n" + _relato_pontos(caminho_relativo, pontos)
+            )
+        return _relato_pontos(caminho_relativo, pontos)
     except Exception as falha:
         return f"ERRO: nao consegui ler '{caminho_relativo}' ({falha})."
 
@@ -130,6 +143,28 @@ def _relato(rotulo, vertices, faces, maximo):
         "cima='y' ou 'z' e diz na legenda qual usou)."
     )
     return linhas
+
+
+def _relato_pontos(rotulo, pontos):
+    """O mesmo relatorio para uma nuvem de pontos (Gaussian Splatting), sem pecas nem volumes."""
+    minimo, _, tamanho = inspecao.caixa(pontos)
+    eixo_longo = EIXOS[int(tamanho.argmax())]
+    centro = minimo + tamanho / 2
+    linhas = [
+        f"NUVEM DE PONTOS '{rotulo}': {len(pontos)} ponto(s), sem faces (nao e uma malha)",
+        "CAIXA (x, y, z): " + " x ".join(f"{valor:.4f}" for valor in tamanho)
+        + f"  |  eixo mais longo: {eixo_longo} ({tamanho.max():.4f})",
+        "CENTRO DA CAIXA: " + ", ".join(f"{valor:.4f}" for valor in centro),
+        "PARA A CAMARA: o eixo '" + eixo_longo + "' e o maior - para o objeto ficar a frente, alinhe-o "
+        "com a direcao da vista. A escala e a do ficheiro: multiplicar os pontos afasta-os, dividir aproxima.",
+        "AVISO: uma nuvem de pontos nao tem pecas ligadas nem volume - o relato de pecas e volume de "
+        "tool_medir_malha nao se aplica.",
+    ]
+    if len(pontos) < 1000:
+        linhas.append(
+            "NOTA: menos de 1000 pontos - o ficheiro e uma amostra, ou guarda gaussianas de outro modelo."
+        )
+    return "\n".join(linhas)
 
 
 def _rotacoes(texto):

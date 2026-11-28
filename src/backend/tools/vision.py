@@ -12,6 +12,7 @@ import os
 import tempfile
 import time
 
+import numpy as np
 from PIL import Image, ImageGrab
 
 from src.backend.geometry.vista import EXTENSOES_MODELO, desenhar, desenho_do_ficheiro, vistas_do_pedido
@@ -406,10 +407,15 @@ def _print_de_janela(janela, regiao):
             "desc": "Quantas vezes ampliar o recorte (1 a 8). A ampliacao nao inventa detalhe nenhum: torna grande o que ja la esta.",
             "padrao": 1,
         },
+        "perfil": {
+            "tipo": "BOOLEAN",
+            "desc": "Devolve, junto da imagem, a leitura NUMERICA dela: variancia por linha e por coluna, quantas linhas e colunas sao constantes, e um aviso quando um dos eixos tem variacao ~0. E o que denuncia uma projecao colapsada ou invertida (uma imagem de riscas verticais) sem gastar tres tentativas a olhar.",
+            "padrao": False,
+        },
     },
 )
 def tool_ver_imagem(caminho_relativo, pagina=1, vista="3q", focar="", comparar_com="", cima="",
-                    regiao="", ampliar=1):
+                    regiao="", ampliar=1, perfil=False):
     caminhos = [
         linha.strip()
         for linha in str(caminho_relativo or "").replace(";", "\n").splitlines()
@@ -417,7 +423,7 @@ def tool_ver_imagem(caminho_relativo, pagina=1, vista="3q", focar="", comparar_c
     ]
     if len(caminhos) > 1:
         return _juntar_imagens([
-            (caminho, tool_ver_imagem(caminho, pagina, vista, focar, comparar_com, cima, regiao, ampliar))
+            (caminho, tool_ver_imagem(caminho, pagina, vista, focar, comparar_com, cima, regiao, ampliar, perfil))
             for caminho in caminhos
         ])
     emit_event("executing", function=f"Abrindo: {caminho_relativo}")
@@ -473,19 +479,66 @@ def tool_ver_imagem(caminho_relativo, pagina=1, vista="3q", focar="", comparar_c
         tamanho = dimensoes_da_imagem(bruto)
         partes.append(f"{legenda or 'imagem'}: {_resumo_entrega(tamanho, entregue) if tamanho else ''}")
 
-    resultado = {
-        "texto": (
-            f"'{caminho_relativo}' entregue a voce em {len(imagens)} imagem(ns). "
-            + " ".join(partes)
-            + juntas
-            + " Olhe para TODAS antes de concluir."
-        )
-    }
+    texto_final = (
+        f"'{caminho_relativo}' entregue a voce em {len(imagens)} imagem(ns). "
+        + " ".join(partes)
+        + juntas
+        + " Olhe para TODAS antes de concluir."
+    )
+    if perfil and desenhos:
+        texto_final += "\n" + _perfil_da_imagem(desenhos[0][0])
+    resultado = {"texto": texto_final}
     if len(imagens) == 1:
         resultado["imagem"] = imagens[0]
     else:
         resultado["imagens"] = imagens
     return resultado
+
+
+def _perfil_da_imagem(bruto):
+    """Le a imagem em numeros: variancia por linha e por coluna.
+
+    Existe para o caso da projecao errada: a imagem tem conteudo a vista mas todas as
+    linhas (ou colunas) sao iguais - e nenhum aviso aparece em lado nenhum.
+    """
+    try:
+        with Image.open(io.BytesIO(bruto)) as aberta:
+            cinza = np.asarray(aberta.convert("L"), dtype=float)
+    except Exception as falha:
+        return f"PERFIL: nao consegui medir a imagem ({falha})."
+    if cinza.ndim != 2 or min(cinza.shape) < 4:
+        return "PERFIL: imagem pequena demais para medir por linhas e colunas."
+
+    variancia_linhas = cinza.var(axis=1)
+    variancia_colunas = cinza.var(axis=0)
+    limite = max(0.5, float(cinza.std()) * 0.05)
+    linhas_paradas = int((variancia_linhas < limite).sum())
+    colunas_paradas = int((variancia_colunas < limite).sum())
+    total_linhas = int(cinza.shape[0])
+    total_colunas = int(cinza.shape[1])
+
+    partes = [
+        f"PERFIL DA IMAGEM ({total_colunas}x{total_linhas} px, cinza):",
+        f"  variancia por linha: media {variancia_linhas.mean():.1f} (min {variancia_linhas.min():.1f}, max {variancia_linhas.max():.1f});"
+        f" por coluna: media {variancia_colunas.mean():.1f} (min {variancia_colunas.min():.1f}, max {variancia_colunas.max():.1f}).",
+        f"  linhas praticamente constantes: {linhas_paradas} de {total_linhas} ({linhas_paradas / total_linhas:.0%});"
+        f" colunas praticamente constantes: {colunas_paradas} de {total_colunas} ({colunas_paradas / total_colunas:.0%}).",
+    ]
+    linhas_lisas = variancia_linhas.mean() < 1.0
+    colunas_lisas = variancia_colunas.mean() < 1.0
+    if linhas_lisas and not colunas_lisas:
+        partes.append(
+            "  AVISO: as LINHAS sao todas iguais - o conteudo varia so na horizontal. E a assinatura de uma "
+            "projecao colapsada (a imagem colapsou para riscas horizontais) ou de uma cena lisa."
+        )
+    elif colunas_lisas and not linhas_lisas:
+        partes.append(
+            "  AVISO: as COLUNAS sao todas iguais - o conteudo varia so na vertical (riscas verticais). E a "
+            "assinatura de uma projecao colapsada ou de uma focal errada, nao de uma textura."
+        )
+    elif linhas_lisas and colunas_lisas:
+        partes.append("  AVISO: a imagem e uniforme nos dois eixos - nao tem conteudo nenhum.")
+    return "\n".join(partes)
 
 
 def _juntar_imagens(resultados, assunto="ficheiro"):

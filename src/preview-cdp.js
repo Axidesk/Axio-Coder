@@ -1554,11 +1554,35 @@ function zoomDaView(view) {
   }
 }
 
-function acaoEstado(view) {
+const SNIPPET_MIDIA = `(async function () {
+  var lista = Array.prototype.slice.call(document.querySelectorAll('video, audio'));
+  if (!lista.length) return null;
+  var primeiro = lista[0];
+  var alvo = primeiro.currentSrc || primeiro.src || '';
+  if (!alvo) {
+    var fonte = primeiro.querySelector('source');
+    alvo = fonte ? (fonte.src || '') : '';
+  }
+  if (!alvo) return { elementos: lista.length, sem_endereco: true };
+  try {
+    var resposta = await fetch(alvo, { method: 'HEAD', cache: 'no-store' });
+    return {
+      elementos: lista.length,
+      endereco: alvo,
+      status: resposta.status,
+      acceptRanges: resposta.headers.get('Accept-Ranges'),
+      comprimento: resposta.headers.get('Content-Length')
+    };
+  } catch (e) {
+    return { elementos: lista.length, endereco: alvo, erro: String(e) };
+  }
+})()`;
+
+async function acaoEstado(view) {
   if (!view) return { ok: true, tem_pagina: false };
   const wc = view.webContents;
   const visivel = visibilidadeDe(view);
-  return {
+  const saida = {
     ok: true,
     tem_pagina: true,
     url: wc.getURL(),
@@ -1567,6 +1591,30 @@ function acaoEstado(view) {
     visivel: visivel,
     depurador: depuradorDisponivel(view)
   };
+  const depurador = depuradorDe(view);
+  if (depurador) {
+    try {
+      const ambiente = await avaliarNaPagina(
+        depurador,
+        '({ crossOriginIsolated: !!window.crossOriginIsolated,'
+          + ' sharedArrayBuffer: typeof SharedArrayBuffer !== "undefined",'
+          + ' origem: location.origin, canvas: document.querySelectorAll("canvas").length })'
+      );
+      if (!ambiente.erro && ambiente.valor && typeof ambiente.valor === 'object') {
+        saida.ambiente = ambiente.valor;
+      }
+    } catch (e) {}
+    try {
+      const midia = await enviarComando(depurador, 'Runtime.evaluate', {
+        expression: SNIPPET_MIDIA,
+        returnByValue: true,
+        awaitPromise: true
+      }, 8000);
+      const valor = midia && midia.result ? midia.result.value : null;
+      if (valor && typeof valor === 'object') saida.midia = valor;
+    } catch (e) {}
+  }
+  return saida;
 }
 
 function lerBuffer(lista, descartadas, params, teto, dono) {
@@ -2437,8 +2485,145 @@ async function acaoFicheiro(view, params) {
   return { ok: true, ficheiro: caminho, seletor: seletor, do_escolhedor: !!pendente };
 }
 
+const SNIPPET_CENA3D = `(function (p) {
+  var saida = {
+    crossOriginIsolated: !!window.crossOriginIsolated,
+    sharedArrayBuffer: typeof SharedArrayBuffer !== 'undefined',
+    origem: location.origin,
+    three: typeof window.__THREE__ !== 'undefined' ? window.__THREE__ : '',
+    canvases: [], renderer: null, camera: null, cena: null
+  };
+  var vistos = new Set();
+  var fila = [[window, 0]];
+  var passos = 0;
+  var renderer = null, cena = null, camera = null;
+  while (fila.length && passos < 9000) {
+    var par = fila.shift();
+    var obj = par[0];
+    var prof = par[1];
+    passos += 1;
+    if (!obj || typeof obj !== 'object' || vistos.has(obj) || prof > 3) continue;
+    vistos.add(obj);
+    try {
+      if (!renderer && obj.domElement && obj.info && obj.info.render && typeof obj.render === 'function') renderer = obj;
+      if (!cena && obj.isScene && Array.isArray(obj.children)) cena = obj;
+      if (!camera && obj.isCamera) camera = obj;
+    } catch (e) {}
+    var chaves = [];
+    try { chaves = Object.keys(obj); } catch (e) { chaves = []; }
+    for (var i = 0; i < chaves.length; i += 1) {
+      var k = chaves[i];
+      if (k === 'window' || k === 'self' || k === 'document' || k === 'parent' || k === 'top') continue;
+      var v = null;
+      try { v = obj[k]; } catch (e) { continue; }
+      if (v && typeof v === 'object') fila.push([v, prof + 1]);
+    }
+  }
+  var lista = document.querySelectorAll('canvas');
+  for (var c = 0; c < lista.length; c += 1) {
+    var tela = lista[c];
+    var gl = null;
+    try { gl = tela.getContext('webgl2') || tela.getContext('webgl'); } catch (e) { gl = null; }
+    saida.canvases.push({
+      largura: tela.width,
+      altura: tela.height,
+      css: [tela.clientWidth, tela.clientHeight],
+      contexto: gl ? (typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext ? 'webgl2' : 'webgl') : 'nenhum',
+      perdido: gl ? gl.isContextLost() : null
+    });
+  }
+  if (renderer) {
+    var info = renderer.info || {};
+    var render = info.render || {};
+    var memoria = info.memory || {};
+    var medida = { width: 0, height: 0, set: function (w, h) { this.width = w; this.height = h; return this; } };
+    try { if (renderer.getSize) renderer.getSize(medida); } catch (e) {}
+    saida.renderer = {
+      chamadas: render.calls || 0,
+      triangulos: render.triangles || 0,
+      pontos: render.points || 0,
+      linhas: render.lines || 0,
+      geometrias: memoria.geometries || 0,
+      texturas: memoria.textures || 0,
+      pixelRatio: renderer.getPixelRatio ? renderer.getPixelRatio() : null,
+      tamanho: [Math.round(medida.width), Math.round(medida.height)]
+    };
+  }
+  if (camera) {
+    saida.camera = { tipo: camera.type, near: camera.near, far: camera.far, fov: camera.fov || null };
+  }
+  if (cena) {
+    var malhas = [];
+    var andar = function (no) {
+      if (!no) return;
+      if (no.isMesh || no.isPoints || no.isLine) {
+        var g = no.geometry || {};
+        var dr = g.drawRange || {};
+        var atributos = [];
+        if (g.attributes) {
+          Object.keys(g.attributes).forEach(function (n) {
+            var a = g.attributes[n];
+            atributos.push(n + ' ' + a.count + 'x' + a.itemSize);
+          });
+        }
+        var caixa = null;
+        try {
+          if (!g.boundingBox && g.computeBoundingBox) g.computeBoundingBox();
+          if (g.boundingBox) {
+            caixa = [
+              g.boundingBox.min.toArray().map(function (n) { return +n.toFixed(3); }),
+              g.boundingBox.max.toArray().map(function (n) { return +n.toFixed(3); })
+            ];
+          }
+        } catch (e) {}
+        malhas.push({
+          nome: no.name || '',
+          tipo: no.type,
+          visivel: no.visible !== false,
+          drawRange: { inicio: dr.start || 0, contagem: dr.count === undefined || dr.count === Infinity ? 'tudo' : dr.count },
+          indices: g.index ? g.index.count : null,
+          atributos: atributos,
+          caixa: caixa,
+          material: no.material ? (no.material.type || '') : '',
+          frustum: no.frustumCulled !== false
+        });
+        return;
+      }
+      var filhos = no.children || [];
+      for (var f = 0; f < filhos.length; f += 1) andar(filhos[f]);
+    };
+    andar(cena);
+    saida.cena = {
+      nome: cena.name || '',
+      filhos: (cena.children || []).length,
+      totalMalhas: malhas.length,
+      malhas: malhas.slice(0, Math.max(1, Math.min(Number(p.limite) || 20, 80)))
+    };
+  }
+  if (!renderer && !cena) {
+    saida.aviso = 'Nenhum renderer nem cena three.js alcancavel a partir de window - a aplicacao guarda-os dentro de um modulo ES. Os canvases a frente continuam medidos; para o resto exponha-os em window (ex: window.__axioCena = { renderer, scene, camera }).';
+  }
+  return saida;
+})`;
+
+async function acaoCena3d(view, params) {
+  const depurador = depuradorDe(view);
+  if (!depurador) return { ok: false, erro: 'A pagina do preview nao esta a falar com o depurador.' };
+  const resposta = await avaliarNaPagina(
+    depurador,
+    SNIPPET_CENA3D + '(' + JSON.stringify({ limite: Number(params.limite) || 20 }) + ')'
+  );
+  if (resposta.erro) return { ok: false, erro: resposta.erro };
+  const valor = resposta.valor;
+  if (!valor || typeof valor !== 'object') {
+    return { ok: false, erro: 'A pagina nao devolveu um retrato da cena.' };
+  }
+  return Object.assign({ ok: true }, valor);
+}
+
 const ACOES = {
   estado: (view) => acaoEstado(view),
+  cena3d: (view, params) => acaoCena3d(view, params),
   consola: (view, params) => acaoConsola(view, params),
   rede: (view, params) => acaoRede(view, params),
   elemento: (view, params) => acaoElemento(view, params),
