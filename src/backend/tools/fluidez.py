@@ -624,57 +624,57 @@ def _atalho(expressao):
     {
         "porta": {
             "tipo": "INTEGER",
-            "desc": "Porto de depuracao da app (CDP). 0 procura nos portos habituais: 9222, 9223, 9229 e 9333 (o do painel do Tibia74).",
+            "desc": "Porto CDP da app. 0 procura 9222, 9223, 9229 e 9333.",
             "padrao": 0,
         },
         "alvo": {
             "tipo": "STRING",
-            "desc": "Trecho do endereco ou do titulo que escolhe a pagina quando a app expoe varias; vazio usa a primeira.",
+            "desc": "Trecho do endereco ou do titulo que escolhe a pagina; vazio = a primeira.",
             "padrao": "",
         },
         "durante": {
             "tipo": "INTEGER",
-            "desc": f"Quantos milissegundos medir ({DURACAO_MINIMA} a {DURACAO_MAXIMA}). Mais tempo, numero mais estavel.",
+            "desc": f"Milissegundos a medir ({DURACAO_MINIMA} a {DURACAO_MAXIMA}); mais tempo, numero mais estavel.",
             "padrao": DURACAO_PADRAO,
         },
         "js": {
             "tipo": "STRING",
-            "desc": "Expressao a correr dentro da app ANTES de medir, para o efeito estar a acontecer (ex: clicar no botao que abre a seccao). Vazio so mede. Pode usar async/await: uma promessa devolvida e esperada e o que sai e o valor resolvido. Quatro atalhos: '@mapa' corre o indice da pagina - botoes, campos e ligacoes com o texto, o seletor e a coordenada; '@tokens' devolve as variaveis de tema da app (--cor: valor), sem ter de cacar o ficheiro do tema a mao; '@consola' devolve os erros, avisos, recursos falhados e promessas rebentadas que a pagina deitou fora (tipo, texto e instante) desde a primeira vez que a ferramenta olhou para ela - e a resposta a 'porque e que este botao nao faz nada' sem andar a adivinhar pelo DOM; e '@clicar:<texto>' clica no que responde por esse texto OU pelo aria-label/title dele, com os BOTOES a frente dos rotulos (achar 'Site' num painel com barra lateral e o botao, nao o rotulo de outra linha), subindo do rotulo ao botao ou ao irmao clicavel dele (o caso de um titulo de seccao cujo botao esta ao lado) - devolve onde clicou, quantos elementos tinham esse nome e, se a peca o tiver, o aria-expanded que ficou.",
+            "desc": "Expressao a correr ANTES de medir (async/await aceite). Atalhos: '@mapa', '@tokens', '@consola', '@clicar:<texto>'.",
             "padrao": "",
         },
         "depois": {
             "tipo": "STRING",
-            "desc": "Expressao a correr DEPOIS de medir, para ler o estado que o efeito deixou (ex: a largura da caixa, o texto do aviso, a classe do body). E o que evita uma segunda chamada so para ver o resultado. Uma promessa devolvida e esperada: da para perguntar a propria app (uma rota dela, o IPC dela) e sair a resposta ja resolvida.",
+            "desc": "Expressao a correr DEPOIS de medir, para ler o estado que ficou (promessa aceite).",
             "padrao": "",
         },
         "listar": {
             "tipo": "BOOLEAN",
-            "desc": "True mostra o que a app expoe no porto (paginas, titulos, enderecos) e nao mede nada.",
+            "desc": "True lista as paginas expostas no porto e nao mede.",
             "padrao": False,
         },
         "medir": {
             "tipo": "BOOLEAN",
-            "desc": "True (padrao) mede o ritmo de desenho. False conta zero quadros: corre 'js' e 'depois' e devolve o que lerem - para LER o estado de uma janela de fora sem a incomodar.",
+            "desc": "True (padrao) mede o ritmo. False corre 'js' e 'depois' e devolve o que lerem.",
             "padrao": True,
         },
         "captura": {
             "tipo": "STRING",
-            "desc": "Fotografa a pagina de fora e entrega a imagem, pelo proprio motor dela: aceita 'x,y,largura,altura' em coordenadas DA PAGINA (nao da janela), um seletor CSS (fotografa o elemento, mesmo fora do ecra) ou 'tudo'. E o caminho para OLHAR para uma app Chromium de fora sem adivinhar o deslocamento da moldura da janela, sem depender de a janela estar a vista e sem as outras janelas por cima. Vazio nao fotografa nada.",
+            "desc": "Fotografa de fora: 'x,y,largura,altura' (coordenadas DA PAGINA), um seletor CSS ou 'tudo'.",
             "padrao": "",
         },
         "amostrar": {
             "tipo": "STRING",
-            "desc": "Expressao a SEGUIR ao longo do tempo (ex: 'getComputedStyle(document.getElementById(\"x\")).opacity'). Devolve so as amostras em que o valor MUDOU, cada uma com o instante em ms - e o caminho para ver uma transicao, uma barra a encher ou um estado a virar acontecerem, numa chamada so. Funciona com 'js' (para disparar o efeito) e tanto serve com 'medir' ligado como desligado; substitui o amostrador escrito a mao que se repetia em cada medicao.",
+            "desc": "Expressao a seguir no tempo: devolve so as amostras em que o valor MUDOU, com o instante em ms.",
             "padrao": "",
         },
         "intervalo": {
             "tipo": "INTEGER",
-            "desc": f"De quantos em quantos milissegundos ler a expressao de 'amostrar' ({INTERVALO_MINIMO} a {INTERVALO_MAXIMO}).",
+            "desc": f"Milissegundos entre leituras de 'amostrar' ({INTERVALO_MINIMO} a {INTERVALO_MAXIMO}).",
             "padrao": INTERVALO_PADRAO,
         },
         "seletores": {
             "tipo": "STRING",
-            "desc": "Um seletor CSS por linha: devolve a geometria e o estilo real de cada um (x, y, largura, altura, fonte, cor, fundo) mais a disposicao que explica o desenho (display, position, float, white-space, overflow, z-index, line-height, padding, min/max-width) - e o que responde a 'porque e que este elemento quebra a linha, sai do sitio ou nao cabe'; e AVISA quando o elemento ocupa 0x0 - oculto, numa aba fechada ou fora do desenho - porque nesse caso a medida nao vale. Substitui o getBoundingClientRect escrito a mao em cada medicao; corre com 'medir'=False e aceita vir junto de 'js' (para abrir o que se vai medir).",
+            "desc": "Um seletor CSS por linha: geometria, estilo e disposicao de cada um; avisa se ocupar 0x0.",
             "padrao": "",
         },
     },

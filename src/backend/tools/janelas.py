@@ -2162,55 +2162,55 @@ def _passos_em_serie(passos, janela):
         "acao": {
             "tipo": "STRING", "obrig": True,
             "enum": ["janelas", "abrir", "mapa", "elemento", "clicar", "escrever", "teclas", "arrastar", "fechar", "situacao", "print", "mover", "esperar", "roteiro", "colar_ficheiro", "texto_copiado"],
-            "desc": "'janelas' lista o que esta aberto (comece por aqui se nao souber o titulo); 'abrir' lanca um programa (o 'alvo' leva o nome ou o caminho) e devolve a janela dele; 'mapa' e o indice dos elementos operaveis da janela e das superficies de trabalho, marcadas [sup] (o canvas onde se desenha nao responde a gesto e por isso nunca entraria na lista de alvos - as [sup] dao a caixa dele, que e o que o 'arrastar' precisa); 'elemento' detalha um alvo; 'clicar', 'escrever' e 'teclas' agem sobre um alvo, e 'arrastar' desenha um traco por coordenadas do ecra (canvas, tela de desenho); 'fechar' fecha a janela, responde ao aviso que ela abrir (nunca a gravar nada) e confirma que desapareceu; 'situacao' diz o que ficou pendente - os avisos a espera de resposta e as janelas ainda abertas, no ecra todo ou num programa; 'print' entrega uma imagem dela (funciona com ela tapada por outra, porque le a superficie composta pelo sistema e nao o ecra); 'colar_ficheiro' leva um ficheiro do disco a outra sessao (Windows Sandbox, maquina virtual, RDP): poe-no na area de transferencia e cola-o com Ctrl+V na janela indicada - essa janela tem de estar a MOSTRAR a pasta onde o ficheiro deve cair; 'texto_copiado' devolve em TEXTO o que esta copiado na area de transferencia, e e o caminho para LER o interior de outra sessao (Windows Sandbox, maquina virtual, RDP) sem depender de olhar para uma imagem - la dentro selecione tudo e copie (Ctrl+A, Ctrl+C) e o conteudo volta aqui em texto limpo.",
+            "desc": "'janelas' lista o que esta aberto; 'abrir' lanca um programa (o 'alvo' leva o nome ou o caminho); 'mapa' indexa os elementos operaveis e as superficies [sup]; 'elemento' detalha um alvo; 'clicar'/'escrever'/'teclas' agem num alvo; 'arrastar' desenha por coordenadas do ecra; 'fechar' fecha e responde ao aviso sem gravar nada; 'situacao' diz o que ficou pendente; 'print' entrega imagem (funciona tapada); 'colar_ficheiro' leva um ficheiro a outra sessao (a janela tem de mostrar a pasta); 'texto_copiado' le o que esta copiado.",
         },
         "janela": {
             "tipo": "STRING", "obrig": False, "padrao": "",
-            "desc": "Qual janela: o numero do hwnd (visto em acao='janelas'), 'pid:<numero>' (escolhe pelo processo - e o caminho para uma janela SEM titulo) ou um trecho do titulo, ex: 'Bloco de notas'. Com VARIAS janelas do mesmo titulo (tres clientes de um jogo, tres exploradores) acrescente '#N' para escolher a N-esima contando da ESQUERDA para a direita do ecra - ex: 'Tibia - 127.0.0.1:7171#2'. Sem o '#N' e com mais que uma candidata, a ferramenta RECUSA e lista as opcoes com o hwnd, em vez de agir num palpite. Obrigatorio em todas as acoes menos 'janelas', 'abrir', 'roteiro' e 'texto_copiado'.",
+            "desc": "Numero do hwnd, 'pid:<n>' ou trecho do titulo; '#N' escolhe a N-esima da esquerda para a direita. Sem '#N' com varias candidatas, RECUSA e lista. Obrigatorio excepto em 'janelas', 'abrir', 'roteiro' e 'texto_copiado'.",
         },
         "alvo": {
             "tipo": "STRING", "obrig": False, "padrao": "",
-            "desc": "O elemento dentro da janela: '#AutomationId' (o mais estavel, sobrevive a mudancas de layout e de idioma), 'n:<indice>' (o numero que o mapa mostra - use quando varios elementos tem o mesmo nome), 'tipo:Button' (o primeiro elemento desse tipo) ou um trecho do nome visivel (ex: 'Salvar'). Em acao='abrir' o 'alvo' e o programa a lancar: o nome do executavel (ex: 'notepad') ou o caminho completo.",
+            "desc": "O elemento: '#AutomationId', 'n:<indice>', 'tipo:Button' ou trecho do nome. Em 'abrir' e o programa (nome ou caminho).",
         },
         "texto": {
             "tipo": "STRING", "obrig": False, "padrao": "",
-            "desc": "O que escrever, em acao='escrever'. Substitui o conteudo do campo.",
+            "desc": "O que escrever em acao='escrever'; substitui o conteudo do campo.",
         },
         "tecla": {
             "tipo": "STRING", "obrig": False, "padrao": "",
-            "desc": "Teclas em acao='teclas': '{ENTER}', '{TAB}', '{ESC}', 'ctrl+s', 'alt+f4' ou 'win+r' (o Win e escrito por nome, nao como prefixo). Uma SEQUENCIA vai por virgulas - 'down,enter' muda a opcao de um combo nativo e confirma, 'tab,tab,space' percorre e marca - e cada passo e enviado com 120ms de folga. Injeta input: a janela tem de estar em primeiro plano.",
+            "desc": "Em 'teclas': '{ENTER}', 'ctrl+s', 'win+r'; sequencia por virgulas ('down,enter'). A janela tem de estar em primeiro plano.",
         },
         "regiao": {
             "tipo": "STRING", "obrig": False, "padrao": "",
-            "desc": "Em acao='print': 'x,y,largura,altura' para recortar (contadas do canto superior esquerdo que a propria imagem mostra; o prefixo 'janela:' tambem serve, para a conta ficar igual a do 'ponto'). Um recorte que nao seja quatro numeros agora da ERRO em vez de devolver a janela inteira por engano. Vazio captura a janela inteira; com 'alvo' indicado e sem 'regiao', recorta so a caixa desse elemento - e o caminho para ler um campo, um painel ou um trecho de ecra sem andar a adivinhar coordenadas. Quanto menor a regiao, mais nitida chega ao modelo. Em acao='mover': o destino da janela na mesma forma 'x,y,largura,altura' - e assim que se poem varias janelas em fila, lado a lado.",
+            "desc": "Em 'print': 'x,y,largura,altura' (ou 'janela:x,y,...'); vazio = janela inteira, e com 'alvo' recorta a caixa dele. Em 'mover': o destino, na mesma forma.",
         },
         "segundos": {
             "tipo": "INTEGER", "obrig": False, "padrao": 0,
-            "desc": "So em acao='esperar': quantos segundos esperar que a janela apareca (0 usa o padrao de 15). Serve para o passo seguinte a lancar um programa - 'lancei, quando e que posso agir nele?' - sem dormir um tempo adivinhado. Em acao='fechar': quanto esperar pelo fecho e pela resposta ao aviso que a janela abrir (0 usa o padrao de 6).",
+            "desc": "Em 'esperar': segundos a esperar a janela (0 = 15). Em 'fechar': espera pelo fecho e pela resposta ao aviso (0 = 6).",
         },
         "passos": {
             "tipo": "STRING", "obrig": False, "padrao": "",
-            "desc": "So em acao='roteiro': a lista JSON dos gestos, na ordem, cada um com 'acao' e os seus argumentos. Ex: [{\"acao\":\"clicar\",\"ponto\":\"janela:129,271\"},{\"acao\":\"escrever\",\"ponto\":\"janela:367,213\",\"texto\":\"conta\"},{\"acao\":\"teclas\",\"tecla\":\"{TAB}\"},{\"acao\":\"escrever\",\"texto\":\"senha\"},{\"acao\":\"teclas\",\"tecla\":\"{ENTER}\"}] - um login inteiro numa so chamada. Cada passo aceita ainda 'espera' (milissegundos a dormir ANTES de o executar, para dar tempo a janela de reagir), 'janela' (para trocar de janela a meio - util para repetir a mesma sequencia em varios clientes, apontando cada passo ao seu '#N') e 'botao' (em 'clicar': 'direito' ou 'meio'). O roteiro para no PRIMEIRO erro e diz em que passo ficou. O 'janela' do topo serve de omissao para os passos que nao tragam o seu.",
+            "desc": "Em 'roteiro': lista JSON dos gestos, cada um com 'acao' e os seus argumentos. Cada passo aceita 'espera' (ms antes), 'janela' e 'botao'; para no primeiro erro e diz em que passo ficou.",
         },
         "ponto": {
             "tipo": "STRING", "obrig": False, "padrao": "",
-            "desc": "Coordenadas do ecra (as mesmas que a coluna 'caixa' do mapa mostra); 'janela:x,y' conta do canto da janela. Em acao='arrastar' leva os pontos do traco: 'x1,y1 x2,y2 ...', do inicio ao fim, ate 64 pontos. Em acao='clicar' com 'alvo' vazio leva um ponto so ('x,y') e clica ali. Em acao='escrever' com 'alvo' vazio leva tambem um ponto so: clica ali e escreve 'texto' a seguir - e o caminho para uma janela que NAO declara controlos nenhuns (jogo, ipchanger, app desenhada a mao), onde nao ha alvo para apontar. Com 'alvo' E 'ponto' vazios, acao='escrever' manda as teclas para a janela que ja tem o foco, sem clicar em nada. Injeta input: exige o desktop desbloqueado e a janela em primeiro plano.",
+            "desc": "Coordenadas do ecra, ou 'janela:x,y' do canto da janela. Em 'arrastar': 'x1,y1 x2,y2 ...' (ate 64 pontos). Em 'clicar' e 'escrever' sem 'alvo': um ponto so (clica ali). Em 'escrever' sem 'alvo' nem 'ponto': teclas para a janela com foco.",
         },
         "botao": {
             "tipo": "STRING", "obrig": False, "padrao": "",
-            "desc": "Qual botao do rato em acao='clicar' com 'ponto': 'esquerdo' (omissao), 'direito' ou 'meio'. E o que faltava para o gesto de dois tempos de um jogo ou de uma app desenhada a mao: armar com o botao DIREITO num item (ex: uma runa) e completar com o ESQUERDO no alvo. Vale tambem dentro dos passos de 'roteiro', com a chave 'botao' no passo.",
+            "desc": "Em 'clicar' com 'ponto': 'esquerdo' (omissao), 'direito' ou 'meio'. Vale nos passos de 'roteiro'.",
         },
         "grelha": {
             "tipo": "INTEGER", "obrig": False, "padrao": 0,
-            "desc": "Em acao='print': desenha linhas de coordenadas a cada N px, cada uma rotulada com o valor daquele ponto na conta que o 'ponto' usa ('janela:x,y'). E o que deixa LER uma posicao na imagem e passa-la ao gesto tal e qual - escolha a medida que interessa (32 num jogo de tiles, 50 ou 100 num painel). 0 nao desenha nada.",
+            "desc": "Em 'print': linhas de coordenadas a cada N px, rotuladas na conta do 'ponto'. 0 nao desenha.",
         },
         "ficheiro": {
             "tipo": "STRING", "obrig": False, "padrao": "",
-            "desc": "So em acao='colar_ficheiro': o caminho, no disco desta maquina, do ficheiro a levar para a outra sessao.",
+            "desc": "Em 'colar_ficheiro': caminho no disco desta maquina do ficheiro a levar.",
         },
         "ampliar": {
             "tipo": "INTEGER", "obrig": False, "padrao": 1,
-            "desc": "Em acao='print': amplia a imagem N vezes por pixels intactos (sem inventar detalhe), para ler de perto um recorte pequeno - um slot de inventario, uma cota, um icone. Rende com 'regiao' pequena; ampliar a janela toda gasta o mesmo e nao acrescenta nada.",
+            "desc": "Em 'print': amplia N vezes por pixels intactos, para ler um recorte pequeno. Rende com 'regiao' pequena.",
         },
     },
 )

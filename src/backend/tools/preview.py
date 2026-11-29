@@ -1147,72 +1147,72 @@ def _em_lote(pedido, alvos, limite, medida):
         "acao": {
             "tipo": "STRING", "obrig": True, "padrao": "estado",
             "enum": list(ACOES_DE_OBSERVACAO),
-            "desc": "'mapa' (indice de tudo o que responde a um gesto, com rotulo e coordenada - comece por aqui), 'estado' (o que esta carregado, e o ambiente: crossOriginIsolated e SharedArrayBuffer), 'consola' (erros e avisos da pagina), 'rede' (pedidos que falharam: 404, 500, ligacao recusada), 'elemento' (localizar por seletor ou texto), 'avaliar' (correr JS na pagina; com 'durante' devolve a serie de amostras ao longo do tempo), 'estilo' (o desenho de um elemento ou da pagina: medidas, cores, fontes, transicoes - para replicar um layout), 'canvas' (o quadro de um canvas em numeros e grelha de luz: a unica forma de julgar o que esta desenhado onde o DOM nao chega - 2D ou WebGL, com a vista a frente ou escondida), 'cena3d' (o retrato de uma cena three.js/WebGL em numeros: draw calls do renderer, triangulos, drawRange e atributos de cada malha, caixa, camera e crossOriginIsolated - e o caminho para diagnosticar uma tela preta sem tentativa e erro), 'print' (imagem de uma regiao).",
+            "desc": "'mapa' (tudo o que responde a gesto, com rotulo e coordenada - comece aqui), 'estado', 'consola', 'rede', 'elemento', 'avaliar' (com 'durante' amostra no tempo), 'estilo', 'canvas' (numeros e grelha de luz), 'cena3d' (retrato three.js/WebGL), 'print' (imagem de uma regiao).",
         },
         "seletor": {
             "tipo": "STRING", "obrig": False, "padrao": "",
-            "desc": "Seletor CSS do alvo ('#btn-send', '.editor-tab'). Em 'elemento' devolve todos os que casam; em 'print' recorta a imagem ao primeiro; em 'estilo' devolve o desenho dele (com o pai e os filhos) - vazio devolve o desenho da pagina inteira; em 'canvas' escolhe o canvas (vazio le o maior da pagina).",
+            "desc": "Seletor CSS do alvo. Em 'elemento' devolve todos os que casam; em 'print' recorta ao primeiro; em 'estilo' o desenho dele (vazio = pagina); em 'canvas' escolhe o canvas.",
         },
         "seletores": {
             "tipo": "STRING", "obrig": False, "padrao": "",
-            "desc": "VARIOS seletores numa so chamada, um por linha, em 'estilo' e 'elemento': devolve um bloco por alvo em vez de uma chamada por elemento - o caminho para medir uma lista de pecas (as linhas de uma tabela, os campos de um formulario) sem gastar uma chamada por peca. Ignorado nas outras acoes.",
+            "desc": "Varios seletores, um por linha, em 'estilo' e 'elemento': um bloco por alvo numa so chamada.",
         },
         "texto": {
             "tipo": "STRING", "obrig": False, "padrao": "",
-            "desc": "Em 'elemento': o que esta escrito no elemento (texto visivel, value, aria-label, placeholder ou title). Alternativa ao seletor quando nao conhece a estrutura da pagina.",
+            "desc": "Em 'elemento': texto visivel, value, aria-label, placeholder ou title.",
         },
         "regiao": {
             "tipo": "STRING", "obrig": False, "padrao": "",
-            "desc": "Em 'print': retangulo 'x,y,largura,altura' em pixeis da janela do preview. Vazio imprime a janela inteira. Regioes pequenas chegam nitidas ao modelo.",
+            "desc": "Em 'print': 'x,y,largura,altura' em pixeis da janela. Vazio = inteira.",
         },
         "grelha": {
             "tipo": "INTEGER", "obrig": False, "padrao": 0,
-            "desc": "Em 'canvas': colunas da grelha de luz (padrao 48, teto 160). O numero de linhas sai da proporcao do canvas; 48x26 chega para ver onde esta a luz e onde esta o vazio.",
+            "desc": "Em 'canvas': colunas da grelha de luz (padrao 48, teto 160).",
         },
         "js": {
             "tipo": "STRING", "obrig": False, "padrao": "",
-            "desc": "Em 'avaliar': a expressao JavaScript a correr na pagina. Use 'document.querySelectorAll(...).length' ou 'document.title' para perguntas curtas. Com 'durante', tem de ser uma EXPRESSAO cujo valor se amostra (ex: 'document.querySelector(\".x\").getBoundingClientRect().height').",
+            "desc": "Em 'avaliar': a expressao JavaScript. Com 'durante', tem de ser uma expressao cujo valor se amostra.",
         },
         "durante": {
             "tipo": "INTEGER", "obrig": False, "padrao": 0,
-            "desc": "Em 'avaliar': amostra o valor de 'js' ao longo deste tempo, em ms (0 = uma leitura unica, o normal). E o caminho para VER O QUE SE MEXE: uma transicao a acontecer, um carregamento a subir, um contador a avancar - 800 a 3000 apanha qualquer um. Teto de 8000.",
+            "desc": "Em 'avaliar': ms a amostrar 'js' (0 = leitura unica; teto 8000).",
         },
         "intervalo": {
             "tipo": "INTEGER", "obrig": False, "padrao": 0,
-            "desc": "Em 'avaliar' com 'durante': ms entre amostras (padrao 50, minimo 10). 40 e o suficiente para uma transicao de 0.4s sair com 8 a 10 pontos.",
+            "desc": "Em 'avaliar' com 'durante': ms entre amostras (padrao 50, minimo 10).",
         },
         "nivel": {
             "tipo": "STRING", "obrig": False, "padrao": "",
-            "desc": "Em 'consola' e 'rede': filtra por 'erro', 'aviso', 'log' ou 'depuracao'. Vazio devolve tudo.",
+            "desc": "Em 'consola' e 'rede': 'erro', 'aviso', 'log' ou 'depuracao'. Vazio = tudo.",
         },
         "limite": {
             "tipo": "INTEGER", "obrig": False, "padrao": 0,
-            "desc": "Maximo de elementos a listar em 'elemento' (padrao 20) e em 'mapa' (padrao 120). Aumente se a pagina for densa e faltarem botoes no retorno.",
+            "desc": "Maximo de elementos em 'elemento' (padrao 20) e 'mapa' (padrao 120).",
         },
         "tela": {
             "tipo": "STRING", "obrig": False, "padrao": "preview",
             "enum": ["preview", "janela"],
-            "desc": "ONDE olhar: 'preview' (a pagina aberta no visualizador, por omissao) ou 'janela' (a propria interface do Axio - o mesmo mapa, consola, JS, estilo e print, mas no Chromium que desenha a aplicacao). Use 'janela' para medir a fluidez dos efeitos, ler os erros de JS do proprio Axio ou conferir um elemento do ecra.",
+            "desc": "'preview' (a pagina do visualizador, omissao) ou 'janela' (a propria interface do Axio).",
         },
         "largura": {
             "tipo": "INTEGER", "obrig": False, "padrao": 0,
-            "desc": "LARGURA EM PIXEIS em que a pagina e disposta antes de medir (emulacao de viewport pelo CDP) - e o caminho para provar o CSS de telemovel: 390 para um telefone moderno, 360 para um pequeno, 768 para um tablet. Sem isto mede-se a largura real da janela. Vale em 'elemento', 'mapa', 'estilo', 'avaliar', 'canvas', 'quadros', 'print' e nos gestos. A medicao e desfeita no fim do pedido (a janela volta ao tamanho normal).",
+            "desc": "Largura em pixeis em que a pagina e disposta antes de medir (390 telefone, 360 pequeno, 768 tablet); desfeita no fim.",
         },
         "altura": {
             "tipo": "INTEGER", "obrig": False, "padrao": 0,
-            "desc": "Altura em pixeis da emulacao de viewport (por omissao 844, a de um telefone). So tem efeito com 'largura'.",
+            "desc": "Altura da emulacao (omissao 844). So com 'largura'.",
         },
         "mobile": {
             "tipo": "BOOLEAN", "obrig": False, "padrao": False,
-            "desc": "Com 'largura': true emula um TELEMOVEL a serio (respeita o viewport meta da pagina - uma pagina sem meta fica com 980 px de layout, como num telefone). false (por omissao) forca a disposicao exatamente na largura pedida, que e o que faz disparar as media queries.",
+            "desc": "Com 'largura': true emula telemovel a serio (viewport meta); false forca a largura exata.",
         },
         "espera": {
             "tipo": "INTEGER", "obrig": False, "padrao": 0,
-            "desc": "Em 'avaliar': milissegundos a aguardar ANTES de correr a expressao (ate 10000). Use quando a pagina acabou de ser carregada ou de reagir a um clique e o elemento ainda nao existe.",
+            "desc": "Em 'avaliar': ms a aguardar ANTES de correr (ate 10000).",
         },
         "tempo": {
             "tipo": "INTEGER", "obrig": False, "padrao": 0,
-            "desc": "Em 'avaliar': segundos de paciencia antes de desistir (por omissao 8, teto 45). Suba-o para uma expressao que percorre uma pagina grande ou espera pedidos; quando estoura, a resposta diz o que a pagina estava a fazer, em vez de culpar um leitor que nao existe.",
+            "desc": "Em 'avaliar': segundos antes de desistir (omissao 8, teto 45).",
         },
         "alvo": {
             "tipo": "STRING", "obrig": False, "padrao": "",
@@ -1386,60 +1386,60 @@ def _quadro_do_canvas(dados):
         "acao": {
             "tipo": "STRING", "obrig": True, "padrao": "",
             "enum": list(ACOES_DE_OPERACAO),
-            "desc": "'clicar', 'escrever', 'teclar', 'arrastar' (traco continuo do rato entre pontos - desenhar, panoramizar, puxar um objeto), 'roda' (roda do rato por cima de um ponto: o zoom de um mapa ou de um desenho), 'roteiro' (varios gestos numa so chamada), 'carregar' (abrir endereco ou ficheiro), 'recarregar' (recarregar ignorando a cache), 'mostrar' (trazer o preview para a frente) ou 'ficheiro' (colocar um ficheiro do disco num campo de ficheiro da pagina, sem abrir a janela do Windows).",
+            "desc": "'clicar', 'escrever', 'teclar', 'arrastar', 'roda', 'roteiro', 'carregar', 'recarregar', 'mostrar' ou 'ficheiro'.",
         },
         "seletor": {
             "tipo": "STRING", "obrig": False, "padrao": "",
-            "desc": "Seletor CSS do alvo a clicar ou do campo onde escrever. Prefira-o ao 'ponto': o alvo e recalculado no instante do gesto, mesmo que a pagina se tenha mexido, e o estado dele (classes e tamanho do valor) entra no relato do efeito.",
+            "desc": "Seletor CSS do alvo (melhor que 'ponto': e recalculado no instante do gesto).",
         },
         "ponto": {
             "tipo": "STRING", "obrig": False, "padrao": "",
-            "desc": "Em 'clicar' e 'roda': 'x,y' em pixeis da janela do preview, como devolvido por tool_observar_preview. Em 'arrastar': o caminho do traco, com dois ou mais pontos separados por espaco ('x1,y1 x2,y2 ...'), o mesmo formato da ferramenta das janelas nativas.",
+            "desc": "Em 'clicar'/'roda': 'x,y' em pixeis da janela. Em 'arrastar': 'x1,y1 x2,y2 ...'.",
         },
         "alvo": {
             "tipo": "STRING", "obrig": False, "padrao": "",
-            "desc": "Em 'carregar': o endereco (localhost:5000, http://..., uma letra de unidade ou um caminho a partir da raiz do projeto). Em 'ficheiro': o caminho do ficheiro a colocar no campo de ficheiro da pagina (relativo a raiz do projeto, ou absoluto).",
+            "desc": "Em 'carregar': endereco ou caminho. Em 'ficheiro': o caminho do ficheiro.",
         },
         "texto": {
             "tipo": "STRING", "obrig": False, "padrao": "",
-            "desc": "Em 'escrever': o texto a inserir no campo. Em 'roda': quantos pixeis rolar (negativo aproxima, positivo afasta; por omissao -240).",
+            "desc": "Em 'escrever': o texto. Em 'roda': pixeis a rolar (omissao -240).",
         },
         "limpar": {
             "tipo": "BOOLEAN", "obrig": False, "padrao": False,
-            "desc": "Em 'escrever': true substitui o que ja esta no campo (seleciona tudo antes de inserir); sem 'texto', esvazia o campo.",
+            "desc": "Em 'escrever': true substitui o campo; sem 'texto', esvazia.",
         },
         "tecla": {
             "tipo": "STRING", "obrig": False, "padrao": "",
-            "desc": "Em 'teclar': a tecla a premir (Enter, Tab, Escape, Backspace, Delete, Space, Home, End, PageUp, PageDown, ArrowUp, ArrowDown, ArrowLeft, ArrowRight).",
+            "desc": "Em 'teclar': Enter, Tab, Escape, Backspace, Delete, Space, Home, End, PageUp, PageDown, ArrowUp, ArrowDown, ArrowLeft, ArrowRight.",
         },
         "passos": {
             "tipo": "STRING", "obrig": False, "padrao": "",
-            "desc": "Em 'roteiro': os gestos, na ordem. DOIS formatos, os dois validos: (a) lista JSON, cada gesto um objeto - [{\"acao\":\"clicar\",\"seletor\":\"#btn-x\"},{\"acao\":\"escrever\",\"seletor\":\"#campo\",\"texto\":\"oi\",\"limpar\":true},{\"acao\":\"teclar\",\"tecla\":\"Enter\"}]; (b) um gesto POR LINHA, com o alvo a seguir a acao - 'clicar #btn-x', 'escrever #campo | oi', 'teclar Enter', 'esperar 500', 'recarregar'. Vale a acao 'esperar' com os milissegundos. Corre tudo numa so chamada e para no primeiro gesto que falhar. Cada passo aceita tambem 'espera' em milissegundos (ate 5000), aguardada ANTES do gesto: use quando o passo anterior abre ou fecha algo com animacao, para o gesto seguinte agir na pagina ja parada.",
+            "desc": "Em 'roteiro': lista JSON de gestos ou um por linha ('clicar #btn-x', 'escrever #campo | oi', 'teclar Enter', 'esperar 500'). Cada passo aceita 'espera' (ms, ate 5000); para no primeiro erro.",
         },
         "largura": {
             "tipo": "INTEGER", "obrig": False, "padrao": 0,
-            "desc": "LARGURA EM PIXEIS em que a pagina e disposta antes do gesto (emulacao de viewport pelo CDP): use 390 para agir e medir como num telemovel. Sem isto, a largura real da janela. Vale em 'clicar', 'escrever', 'teclar', 'arrastar' e 'roda'; a emulacao e desfeita no fim do pedido.",
+            "desc": "Largura em pixeis da emulacao antes do gesto (390 = telemovel); desfeita no fim.",
         },
         "altura": {
             "tipo": "INTEGER", "obrig": False, "padrao": 0,
-            "desc": "Altura em pixeis da emulacao de viewport (por omissao 844, a de um telefone). So tem efeito com 'largura'.",
+            "desc": "Altura da emulacao (omissao 844). So com 'largura'.",
         },
         "mobile": {
             "tipo": "BOOLEAN", "obrig": False, "padrao": False,
-            "desc": "Com 'largura': true emula um TELEMOVEL a serio (respeita o viewport meta); false (por omissao) forca a disposicao exatamente na largura pedida.",
+            "desc": "Com 'largura': true emula telemovel a serio; false forca a largura exata.",
         },
         "repetir": {
             "tipo": "BOOLEAN", "obrig": False, "padrao": False,
-            "desc": "Em 'clicar': por omissao UM gesto e UM evento - se nada mudar, a ferramenta espera de novo e diz que nao mudou, sem repetir o clique (um botao que grava nao pode ser disparado duas vezes as escuras). Com repetir=true, e disparado uma segunda vez quando a primeira nao provocou mudanca observavel - use so quando souber que o botao nao grava nada.",
+            "desc": "Em 'clicar': true repete o clique quando o primeiro nao mudou nada. Use so se o botao nao gravar.",
         },
         "manter": {
             "tipo": "BOOLEAN", "obrig": False, "padrao": False,
-            "desc": "Em 'teclar': true prime a tecla e DEIXA-A PREMIDA (manda o keydown e nao o keyup). E o unico caminho para testar o controlo de um jogo ou de um canvas, que le a tecla enquanto ela esta em baixo: manter=true, medir o efeito, e depois acao='largar' com a mesma tecla.",
+            "desc": "Em 'teclar': true deixa a tecla premida (keydown sem keyup); largar com acao='largar'.",
         },
         "tela": {
             "tipo": "STRING", "obrig": False, "padrao": "preview",
             "enum": ["preview", "janela"],
-            "desc": "ONDE agir: 'preview' (a pagina aberta no visualizador, por omissao) ou 'janela' (a propria interface do Axio - o mesmo clique, texto, teclas e roteiro, mas no Chromium que desenha a aplicacao). Use 'janela' para exercitar a interface do proprio Axio, com o mesmo relato de efeito.",
+            "desc": "'preview' (a pagina do visualizador, omissao) ou 'janela' (a propria interface do Axio).",
         },
     },
 )
