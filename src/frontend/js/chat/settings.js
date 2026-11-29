@@ -587,7 +587,7 @@ function removerSkill(nome) {
             });
             const dados = await resp.json();
             if (!dados.ok) throw new Error(dados.error || 'falha ao remover');
-            await carregarSkills();
+            document.dispatchEvent(new CustomEvent('axio-skills-mudaram'));
         } catch (e) {
             showAlert(e.message);
         }

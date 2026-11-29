@@ -11,6 +11,7 @@ const estado = {
     pedindo: false,
     ocupados: new Set(),
     instaladas: new Set(),
+    nomesPorId: new Map(),
 };
 
 function el(tag, classe, texto) {
@@ -75,7 +76,7 @@ function cartaoDaSkill(skill) {
     cartao.appendChild(texto);
 
     const acoes = el('div', 'item-acoes');
-    const instalada = estado.instaladas.has(skill.nome) || !!skill.instalada;
+    const instalada = estaInstalada(skill);
     if (instalada) {
         acoes.appendChild(el('span', 'item-meta', 'instalada'));
     } else {
@@ -89,6 +90,12 @@ function cartaoDaSkill(skill) {
     }
     cartao.appendChild(acoes);
     return cartao;
+}
+
+function estaInstalada(skill) {
+    if (estado.instaladas.has(skill.nome)) return true;
+    const real = skill.instaladaComo || estado.nomesPorId.get(String(skill.id));
+    return !!real && estado.instaladas.has(real);
 }
 
 function pintar() {
@@ -155,8 +162,10 @@ async function instalar(skill) {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(corpo),
         });
-        estado.instaladas.add(dados.nome || skill.nome);
-        skill.instalada = true;
+        const nomeReal = dados.nome || skill.nome;
+        estado.instaladas.add(nomeReal);
+        estado.nomesPorId.set(String(skill.id), nomeReal);
+        skill.instaladaComo = nomeReal;
         anunciarMudanca();
     } catch (e) {
         showAlert('Não consegui instalar: ' + e.message);
@@ -166,16 +175,28 @@ async function instalar(skill) {
     }
 }
 
-export async function carregarCatalogoSkills() {
+async function recarregarInstaladas() {
     try {
         const dados = await pedirJson('/api/skills');
         estado.instaladas = new Set((dados.skills || []).map((s) => s.nome));
     } catch (e) {
-        estado.instaladas = new Set();
+        return;
     }
+    estado.nomesPorId.forEach((nome, id) => {
+        if (!estado.instaladas.has(nome)) estado.nomesPorId.delete(id);
+    });
+}
+
+export async function carregarCatalogoSkills() {
+    await recarregarInstaladas();
     if (!estado.itens.length) await buscar(estado.termo, false);
     else pintar();
 }
+
+document.addEventListener('axio-skills-mudaram', async () => {
+    await recarregarInstaladas();
+    if (estado.itens.length) pintar();
+});
 
 function ligarEventos() {
     document.querySelectorAll('[data-skills-aba]').forEach((botao) => {
