@@ -79,7 +79,7 @@ function cartaoDaSkill(skill) {
     const acoes = el('div', 'item-acoes');
     const instalada = estaInstalada(skill);
     if (instalada) {
-        acoes.appendChild(el('span', 'item-meta', 'instalada'));
+        acoes.appendChild(el('span', 'item-botao aceso', 'Adicionada'));
     } else {
         const ocupado = estado.ocupados.has(skill.id);
         const botao = el('button', 'item-botao', ocupado ? 'a adicionar...' : 'Adicionar');

@@ -460,7 +460,7 @@ body.inspect-mode * {
 }
 
 .skills-linha.escolhida {
-    background: rgba(144, 160, 21, 0.14);
+    background: var(--bg-selecao);
 }
 
 .skills-linha.desligada {
@@ -679,11 +679,13 @@ body.inspect-mode * {
 }
 
 .lista-plana .skills-linha:hover {
-    background: transparent;
+    background: var(--bg-hover-suave);
+    border-radius: 10px;
 }
 
 .lista-plana .skills-linha.escolhida {
-    background: rgba(144, 160, 21, 0.1);
+    background: var(--bg-selecao);
+    border-radius: 10px;
 }
 
 .lista-plana .mcp-cartao,
@@ -696,7 +698,8 @@ body.inspect-mode * {
 
 .lista-plana .mcp-cartao:hover,
 .lista-plana .item-cartao:hover {
-    background: transparent;
+    background: var(--bg-hover-suave);
+    border-radius: 10px;
 }
 
 .mcp-selo,
@@ -777,6 +780,8 @@ body.inspect-mode * {
 
 .mcp-botao,
 .item-botao {
+    display: inline-flex;
+    align-items: center;
     padding: 5px 11px;
     border-radius: 9999px;
     font-size: 0.72rem;
@@ -794,6 +799,7 @@ body.inspect-mode * {
 
 .mcp-botao.aceso,
 .item-botao.aceso {
+    background: rgba(144, 160, 21, 0.16);
     color: var(--oliva, #90a015);
 }
 

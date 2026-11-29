@@ -59,14 +59,17 @@ function cartaoDoCatalogo(servidor) {
     } else {
         const instalado = estado.instalados.some((s) => s.nome === servidor.nome);
         const ocupado = estado.ocupados.has(servidor.nome);
-        const botao = el('button', 'mcp-botao');
-        botao.type = 'button';
-        botao.dataset.acao = instalado ? 'desinstalar' : 'instalar';
-        botao.dataset.nome = servidor.nome;
-        botao.textContent = ocupado ? (instalado ? 'a remover...' : 'a instalar...') : (instalado ? 'Desinstalar' : 'Instalar');
-        botao.disabled = ocupado;
-        if (instalado) botao.classList.add('aceso');
-        acoes.appendChild(botao);
+        if (instalado) {
+            acoes.appendChild(el('span', 'mcp-botao aceso', ocupado ? 'a remover...' : 'Instalado'));
+        } else {
+            const botao = el('button', 'mcp-botao');
+            botao.type = 'button';
+            botao.dataset.acao = 'instalar';
+            botao.dataset.nome = servidor.nome;
+            botao.textContent = ocupado ? 'a instalar...' : 'Instalar';
+            botao.disabled = ocupado;
+            acoes.appendChild(botao);
+        }
     }
     cartao.appendChild(acoes);
     return cartao;
