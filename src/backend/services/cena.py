@@ -51,10 +51,6 @@ def definir_agente(nome):
     _AGENTE.set(str(nome or "").strip()[:40] or None)
 
 
-def agente_atual():
-    return _AGENTE.get()
-
-
 def _registro_do_unreal():
     agora = time.monotonic()
     with _trava:
@@ -272,12 +268,17 @@ def _vigia_da_camera():
     engasgava o desenho a cada poucos segundos; aqui corre num fio a parte, e o
     desenho limita-se a ler o ultimo valor conhecido.
     """
+    ociosos = 0
     while not _parar.is_set():
         with _trava:
-            ha_agentes = bool(_desejado)
-        if not ha_agentes:
+            vivos = [n for n, a in _desejado.items() if not _estado_do_cursor(a.get("estado"))]
+        if not vivos:
+            ociosos += 1
+            if ociosos >= OCIOSO_ATE_PARAR:
+                return
             time.sleep(1.0)
             continue
+        ociosos = 0
         try:
             janela = _janela_do_unreal()
             if janela:
@@ -651,12 +652,14 @@ def notar_alvo_de_mcp(dados):
 def _acordar():
     global _sincronizador, _vigia
     with _trava:
-        if _sincronizador is not None and _sincronizador.is_alive():
-            return
-        _sincronizador = threading.Thread(target=_laco, daemon=True, name="cena-unreal")
-        _sincronizador.start()
-        _vigia = threading.Thread(target=_vigia_da_camera, daemon=True, name="cena-camera")
-        _vigia.start()
+        precisa_laco = _sincronizador is None or not _sincronizador.is_alive()
+        precisa_vigia = _vigia is None or not _vigia.is_alive()
+        if precisa_laco:
+            _sincronizador = threading.Thread(target=_laco, daemon=True, name="cena-unreal")
+            _sincronizador.start()
+        if precisa_vigia:
+            _vigia = threading.Thread(target=_vigia_da_camera, daemon=True, name="cena-camera")
+            _vigia.start()
 
 
 def _laco():
