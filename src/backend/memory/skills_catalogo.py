@@ -9,7 +9,8 @@ import urllib.parse
 import urllib.request
 import zipfile
 
-from src.backend.memory.skills import _separar_cabecalho, importar_skill, nome_de_skill
+from src.backend.memory import skills_dependencias
+from src.backend.memory.skills import _separar_cabecalho, importar_skill, nome_de_skill, pasta_skills
 
 BASE = "https://agentskills.codes/api/v1/skills"
 DESCARGA = "https://agentskills.codes/api/skills/download/{id}"
@@ -123,6 +124,15 @@ def _importar_com_colisao(pasta, sufixo="", autor=""):
         return importar_skill(pasta, autor=autor)
 
 
+def instalar_dependencias(nome):
+    """Instala as bibliotecas que os scripts da skill pedem; nunca levanta."""
+    return skills_dependencias.instalar_da_skill(os.path.join(pasta_skills(criar=False) or "", str(nome or "")))
+
+
+def _juntar_notas(*notas):
+    return " | ".join(nota for nota in notas if nota)
+
+
 def instalar_do_catalogo(id_skill, autor=""):
     try:
         identidade = int(id_skill)
@@ -134,7 +144,9 @@ def instalar_do_catalogo(id_skill, autor=""):
         _extrair_seguro(conteudo, temporaria)
         relatorio = _completar_do_repositorio(temporaria, _campos_da_skill(temporaria))
         nome = _importar_com_colisao(temporaria, nome_de_skill(autor) or "catalogo", autor)
-        return {"nome": nome, "ficheiros": relatorio["ficheiros"], "nota": relatorio["nota"]}
+        dependencias = instalar_dependencias(nome)
+        return {"nome": nome, "ficheiros": relatorio["ficheiros"],
+                "nota": _juntar_notas(relatorio["nota"], dependencias["nota"])}
     finally:
         shutil.rmtree(temporaria, ignore_errors=True)
 
@@ -176,7 +188,7 @@ def _baixar_github(dono, repositorio):
 
 
 def instalar_de_link(texto):
-    """Instala uma skill a partir de um link: SKILL.md solto, .zip ou repositorio do GitHub."""
+    """Instala uma skill a partir de um link: SKILL.md solto, .zip ou repositorio do GitHub. Devolve {nome, nota}."""
     url = (texto or "").strip()
     if not _RE_LINK.match(url):
         raise ValueError("nao e um link http(s)")
@@ -197,7 +209,8 @@ def instalar_de_link(texto):
                 )
             with open(os.path.join(temporaria, "SKILL.md"), "w", encoding="utf-8") as fh:
                 fh.write(bruto)
-            return _importar_com_colisao(temporaria, "link", autor)
+            nome = _importar_com_colisao(temporaria, "link", autor)
+            return {"nome": nome, "nota": instalar_dependencias(nome)["nota"]}
         casamento = _RE_GITHUB.match(url)
         if casamento:
             bruto = _baixar_github(casamento.group(1), casamento.group(2))
@@ -208,7 +221,8 @@ def instalar_de_link(texto):
         else:
             raise ValueError("so sei instalar de um SKILL.md, de um .zip ou de um repositorio do GitHub")
         _extrair_seguro(bruto, temporaria)
-        return _importar_com_colisao(_achar_skill(temporaria), sufixo, autor)
+        nome = _importar_com_colisao(_achar_skill(temporaria), sufixo, autor)
+        return {"nome": nome, "nota": instalar_dependencias(nome)["nota"]}
     finally:
         shutil.rmtree(temporaria, ignore_errors=True)
 

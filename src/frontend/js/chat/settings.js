@@ -605,6 +605,7 @@ async function alternarSkill(nome, ligada) {
     });
     const dados = await resp.json();
     if (!dados.ok) throw new Error(dados.error || 'falha ao alternar');
+    if (dados.nota) showAlert('Skill ligada. ' + dados.nota);
     await carregarSkills();
 }
 

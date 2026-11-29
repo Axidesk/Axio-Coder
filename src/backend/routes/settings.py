@@ -44,8 +44,10 @@ def listar_as_skills():
 def alternar_skill():
     dados = request.json or {}
     try:
-        ligada = definir_ligada(dados.get("nome", ""), bool(dados.get("ligada")))
-        return jsonify({"ok": True, "ligada": ligada})
+        nome = dados.get("nome", "")
+        ligada = definir_ligada(nome, bool(dados.get("ligada")))
+        nota = skills_catalogo.instalar_dependencias(nome)["nota"] if ligada else ""
+        return jsonify({"ok": True, "ligada": ligada, "nota": nota})
     except Exception as e:
         return jsonify({"ok": False, "error": str(e)}), 400
 
@@ -64,7 +66,9 @@ def alternar_o_cadeado():
 def importar_uma_skill():
     dados = request.json or {}
     try:
-        return jsonify({"ok": True, "nome": importar_skill(dados.get("caminho", ""))})
+        nome = importar_skill(dados.get("caminho", ""))
+        return jsonify({"ok": True, "nome": nome,
+                        "nota": skills_catalogo.instalar_dependencias(nome)["nota"]})
     except Exception as e:
         return jsonify({"ok": False, "error": str(e)}), 400
 
@@ -105,8 +109,8 @@ def instalar_uma_skill_do_catalogo():
 def instalar_uma_skill_de_link():
     dados = request.json or {}
     try:
-        nome = skills_catalogo.instalar_de_link(dados.get("link", ""))
-        return jsonify({"ok": True, "nome": nome})
+        resultado = skills_catalogo.instalar_de_link(dados.get("link", ""))
+        return jsonify({"ok": True, **resultado})
     except Exception as e:
         return jsonify({"ok": False, "error": str(e)}), 400
 
