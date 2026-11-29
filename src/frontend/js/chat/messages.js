@@ -922,7 +922,7 @@ function tratar_agente(data) {
     const nome = String(data.nome || 'agente');
     const estado = String(data.estado || '');
 
-    const leva = data.leva ? String(data.leva) : '';
+    const leva = String(data.turn_id || data.leva || '');
     if (leva && leva !== window._agentesLeva) {
         window._agentesLeva = leva;
         faixa.innerHTML = '';

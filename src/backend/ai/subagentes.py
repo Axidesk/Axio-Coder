@@ -126,7 +126,7 @@ def _correr_um(tarefa, modo, use_deepseek, ai_model, chave, turno, leva=None):
     territorio.definir(tarefa.get("territorio") or [])
     try:
         _avisar(nome, "a comecar", "", etiqueta, leva)
-        return _raciocinar(tarefa, modo, proprio_ds, proprio_modelo, pensar, etiqueta)
+        return _raciocinar(tarefa, modo, proprio_ds, proprio_modelo, pensar, etiqueta, leva)
     except Exception as erro:
         _avisar(nome, "falhou", str(erro)[:160], etiqueta, leva)
         return {"nome": nome, "ok": False, "resumo": f"falhou: {type(erro).__name__}: {erro}", "modelo": etiqueta}
@@ -135,7 +135,7 @@ def _correr_um(tarefa, modo, use_deepseek, ai_model, chave, turno, leva=None):
         desligar_workspace()
 
 
-def _raciocinar(tarefa, modo, use_deepseek, ai_model, pensar, etiqueta):
+def _raciocinar(tarefa, modo, use_deepseek, ai_model, pensar, etiqueta, leva=None):
     nome = _nome(tarefa)
     permitidas = _ferramentas_do_agente(tarefa)
     instrucao = _instrucao_do_agente(tarefa, permitidas)
@@ -163,7 +163,7 @@ def _raciocinar(tarefa, modo, use_deepseek, ai_model, pensar, etiqueta):
                 nome_func = chamada.name
                 args = chamada.args if chamada.args else {}
                 args_dict = {k: v for k, v in args.items()} if hasattr(args, "items") else args
-                _avisar(nome, "a trabalhar", nome_func, etiqueta)
+                _avisar(nome, "a trabalhar", nome_func, etiqueta, leva)
                 resultado, conhecida = dispatch(nome_func, args_dict)
                 if not conhecida:
                     resultado = "Ferramenta indisponivel para este subagente."
@@ -192,5 +192,5 @@ def _raciocinar(tarefa, modo, use_deepseek, ai_model, pensar, etiqueta):
     if not resumo:
         resumo = "Terminou sem escrever resumo."
 
-    _avisar(nome, "concluiu", "", etiqueta)
+    _avisar(nome, "concluiu", "", etiqueta, leva)
     return {"nome": nome, "ok": True, "resumo": resumo[:TETO_DO_RESUMO], "passos": passos, "modelo": etiqueta}
