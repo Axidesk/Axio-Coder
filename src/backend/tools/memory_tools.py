@@ -20,14 +20,15 @@ from src.backend.state import emit_event, estado
     "tool_gerenciar_memoria",
     "Acessa a memoria persistente (notas de knowledge). acao='escrever' grava/atualiza uma nota, 'ler' devolve o corpo, 'listar' mostra as notas com idade e tamanho (passe 'filtro' - um ou varios termos, um por linha - para filtrar pelo titulo e pelo corpo, em vez de despejar as centenas de notas do acervo inteiro), 'excluir' apaga, e 'diagnostico' mede TUDO o que e injetado no contexto a cada rodada (glossario com alvos ausentes/duplicados, notas com referencias mortas ou redundantes, tamanho do vetor) e, se passar 'query', mede tambem a busca semantica (hits, quantos a dedup removeu, faixa de similaridade). Use 'diagnostico' quando o usuario quiser saber se a memoria esta limpa.",
     {
-        'acao': {"tipo": "STRING", "enum": ['ler', 'escrever', 'listar', 'excluir', 'diagnostico'], "obrig": True},
+        'acao': {"tipo": "STRING", "enum": ['ler', 'escrever', 'listar', 'excluir', 'renomear', 'diagnostico'], "obrig": True},
         'titulo': {"tipo": "STRING"},
+        'novo_titulo': {"tipo": "STRING", "desc": "Somente para acao='renomear': o titulo novo da nota. O corpo nao se redigita - e lido do disco e gravado tal e qual sob o titulo novo, e a nota antiga sai."},
         'conteudo': {"tipo": "STRING"},
         'query': {"tipo": "STRING", "desc": "Somente para acao='diagnostico': frase para medir a busca semantica"},
         'filtro': {"tipo": "STRING", "desc": "Somente para acao='listar': um ou varios termos, um por linha, para filtrar as notas pelo titulo e pelo corpo"},
     },
 )
-def tool_gerenciar_memoria(acao: str, titulo: str = None, conteudo: str = None, query: str = None, filtro: str = None):
+def tool_gerenciar_memoria(acao: str, titulo: str = None, conteudo: str = None, query: str = None, filtro: str = None, novo_titulo: str = None):
     emit_event("executing", function="Gerenciando memoria")
     pasta = garantir_pasta_knowledge()
     if acao == "escrever" and titulo and conteudo:
@@ -70,6 +71,29 @@ def tool_gerenciar_memoria(acao: str, titulo: str = None, conteudo: str = None, 
                     f"- {status_vetor[8:]}: sai sozinha da fila assim que o vetor libertar. "
                     "Não é preciso repetir a exclusão.")
         return f"Memória '{titulo}' excluída (.md). Remoção no vetor: {status_vetor}."
+    elif acao == "renomear" and titulo and novo_titulo:
+        origem = os.path.join(pasta, f"{nome_arquivo_seguro(titulo)}.md")
+        if not os.path.exists(origem):
+            parecidos = buscar_titulos_parecidos(titulo)
+            if parecidos:
+                return ("Nota não encontrada com este titulo exato. Titulos proximos:\n- "
+                        + "\n- ".join(parecidos))
+            return "Nota não encontrada."
+        destino = os.path.join(pasta, f"{nome_arquivo_seguro(novo_titulo)}.md")
+        if os.path.abspath(destino) == os.path.abspath(origem):
+            return "O titulo novo gera o mesmo nome de ficheiro - nada a fazer."
+        if os.path.exists(destino):
+            return (f"Ja existe uma nota '{novo_titulo}' - o rename nao sobrescreve. "
+                    "Escolha outro titulo ou apague a existente primeiro.")
+        with open(origem, "r", encoding="utf-8") as f:
+            texto = f.read()
+        with open(destino, "w", encoding="utf-8") as f:
+            f.write(texto)
+        os.remove(origem)
+        status_novo = salvar_memoria_no_vetor(novo_titulo, texto)
+        status_antigo = excluir_memoria_do_vetor(titulo)
+        return (f"Nota renomeada: '{titulo}' -> '{novo_titulo}'. "
+                f"Vetor (novo): {status_novo}. Vetor (antigo): {status_antigo}.")
     elif acao == "listar":
         return listar_notas_knowledge(filtro)
     elif acao == "diagnostico":
