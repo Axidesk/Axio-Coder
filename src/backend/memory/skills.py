@@ -12,6 +12,52 @@ FICHEIRO_DA_SKILL = "SKILL.md"
 
 _RE_NOME = re.compile(r"^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$")
 _RE_CABECALHO = re.compile(r"\A---\s*\n(.*?)\n---\s*\n?", re.S)
+_RE_PRECISA_QUOTES = re.compile(r"^[-?:,\[\]{}#&*!|>'\"%@`]|: |\s#")
+
+_CAMPOS_QUE_ESCREVO = ("name", "description")
+
+
+def _valor_yaml(texto):
+    """Escalar seguro: o frontmatter e YAML, e um `: ` no valor sem quotes quebra o parser de quem le de fora."""
+    if _RE_PRECISA_QUOTES.search(texto):
+        return '"' + texto.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    return texto
+
+
+def _sem_quotes(valor):
+    valor = valor.strip()
+    if len(valor) >= 2 and valor[0] == valor[-1] and valor[0] in ("'", '"'):
+        interior = valor[1:-1]
+        if valor[0] == '"':
+            interior = interior.replace('\\"', '"').replace("\\\\", "\\")
+        return interior
+    return valor
+
+
+def _blocos_extras(caminho):
+    """Blocos do frontmatter que NAO sao meus (allowed-tools, license, metadata) - mantidos ao atualizar."""
+    if not os.path.isfile(caminho):
+        return []
+    try:
+        with open(caminho, "r", encoding="utf-8") as fh:
+            bruto = fh.read()
+    except (OSError, UnicodeError):
+        return []
+    casamento = _RE_CABECALHO.match(bruto)
+    if not casamento:
+        return []
+    blocos = []
+    for linha in casamento.group(1).splitlines():
+        if linha[:1] in (" ", "\t") or not linha.strip():
+            if blocos:
+                blocos[-1].append(linha.rstrip())
+            continue
+        blocos.append([linha.rstrip()])
+    return [
+        bloco for bloco in blocos
+        if ":" in bloco[0]
+        and bloco[0].split(":", 1)[0].strip().lower() not in _CAMPOS_QUE_ESCREVO
+    ]
 
 
 def pasta_skills(criar=True):
@@ -95,7 +141,7 @@ def _separar_cabecalho(texto):
         if valor in (">", "|", ">-", "|-", ">+", "|+"):
             chave_atual = chave.strip().lower()
             continue
-        campos[chave.strip().lower()] = valor.strip('"').strip("'")
+        campos[chave.strip().lower()] = _sem_quotes(valor)
     if chave_atual:
         campos[chave_atual] = " ".join(p for p in bloco if p).strip()
     return campos, (texto or "")[casamento.end():]
@@ -202,9 +248,14 @@ def escrever_skill(nome, descricao, corpo, ligada=True):
     pasta = pasta_skills()
     destino = os.path.join(pasta, slug)
     os.makedirs(destino, exist_ok=True)
+    caminho = os.path.join(destino, FICHEIRO_DA_SKILL)
+    extras = _blocos_extras(caminho)
     descricao = " ".join(str(descricao or "").split())[:LIMITE_DESCRICAO]
-    texto = f"---\nname: {slug}\ndescription: {descricao}\n---\n\n{str(corpo or '').strip()}\n"
-    with open(os.path.join(destino, FICHEIRO_DA_SKILL), "w", encoding="utf-8") as fh:
+    cabeca = [f"name: {slug}", f"description: {_valor_yaml(descricao)}"]
+    for bloco in extras:
+        cabeca.extend(bloco)
+    texto = "---\n" + "\n".join(cabeca) + "\n---\n\n" + str(corpo or "").strip() + "\n"
+    with open(caminho, "w", encoding="utf-8") as fh:
         fh.write(texto)
     if not ligada:
         definir_ligada(slug, False)
