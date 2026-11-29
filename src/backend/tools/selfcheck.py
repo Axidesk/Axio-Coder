@@ -217,6 +217,62 @@ def _problemas_estrutura():
     return problemas
 
 
+def _funcoes_tool_no_disco():
+    """(ficheiro, nome, tem_register) de cada funcao de topo chamada tool_* nos modulos de tools/."""
+    pasta = os.path.join(APP_ROOT, "src", "backend", "tools")
+    achadas = []
+    for arquivo in sorted(os.listdir(pasta)):
+        if not arquivo.endswith(".py") or arquivo == "registry.py":
+            continue
+        try:
+            with open(os.path.join(pasta, arquivo), "r", encoding="utf-8") as f:
+                arvore = ast.parse(f.read())
+        except (OSError, SyntaxError):
+            continue
+        for no in arvore.body:
+            if not isinstance(no, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            if not no.name.startswith("tool_"):
+                continue
+            decorado = any(_nome_decorador(d) == "register" for d in no.decorator_list)
+            achadas.append((arquivo, no.name, decorado))
+    return achadas
+
+
+def _problemas_identidade():
+    """O nome registado tem de ser o nome da propria funcao decorada.
+
+    Um @register que fica colado a OUTRA funcao nao rebenta em sitio nenhum: o
+    nome registado continua a existir, mas aponta para o handler errado, e a
+    ferramenta verdadeira desaparece do registo sem uma linha de erro. Foi o que
+    aconteceu no edit.py - tool_substituir_regex passou a chamar tool_salvar_arquivo
+    e o salvar deixou de existir, sobrevivendo a tres reinicios sem queixa.
+    """
+    problemas = []
+    nomes_ok = set()
+    for nome, entry in TOOL_REGISTRY.items():
+        real = getattr(entry.get("handler"), "__name__", "") or "?"
+        if real == nome:
+            nomes_ok.add(nome)
+        else:
+            problemas.append(
+                f"{nome}: aponta para a funcao '{real}' - o @register ficou colado a outra "
+                f"funcao (a ferramenta real nao existe e '{real}' perdeu o registo)"
+            )
+    for arquivo, nome, tem_register in _funcoes_tool_no_disco():
+        if nome in nomes_ok:
+            continue
+        if tem_register:
+            problemas.append(
+                f"{arquivo}:{nome}: tem @register mas nao esta no registo com o proprio nome"
+            )
+        else:
+            problemas.append(
+                f"{arquivo}:{nome}: definida sem @register - nunca chega ao modelo"
+            )
+    return problemas
+
+
 def _declaracoes():
     """(declaracoes, erro): a uniao dos cenarios de escopo, porque nenhum sozinho cobre o registo.
 
@@ -394,6 +450,7 @@ def tool_verificar_ferramentas(detalhado=False, ferramenta=""):
             f"(mais recente: {editados[0]}) - ainda nao carregados"
         )
     problemas.extend(_problemas_estrutura())
+    problemas.extend(_problemas_identidade())
     decls, erro_decl = _declaracoes()
     if erro_decl:
         problemas.append(erro_decl)

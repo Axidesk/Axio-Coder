@@ -239,7 +239,7 @@ _PARAMS_SUBSTITUICAO = {
 
 @register(
     "tool_substituir_texto",
-    'Substitui texto (compara com normalização Unicode NFC — acentos compostos e decompostos casam automaticamente). NUNCA substitua caractere acentuado isolado; use âncoras longas e únicas. FUNCAO NOVA: posicione-a ABAIXO da ultima funcao correlacionada do modulo - nunca no fim do ficheiro nem em qualquer lugar; sem correlacionada, vai no fim do ficheiro ou num modulo de utilidades.',
+    'Substitui texto (compara com normalização Unicode NFC — acentos compostos e decompostos casam automaticamente). NUNCA substitua caractere acentuado isolado; use âncoras longas e únicas.',
     _PARAMS_SUBSTITUICAO,
     disponivel="edicao",
 )
@@ -505,9 +505,98 @@ def _ficheiros_do_padrao(caminho_relativo, filtro):
     return unicos
 
 
+def _definicoes_de_topo(texto):
+    """Quantas definicoes de ferramenta (@register / def tool_) o texto tem.
+
+    Compara-se o NUMERO, nao a posicao: uma substituicao que engole blocos entre
+    duas ancoras distantes continua a ser sintaxe valida e deixa o registo com um
+    nome a apontar para a funcao errada - foi assim que o edit.py perdeu o
+    tool_substituir_regex e o tool_salvar_arquivo numa rodada so.
+    """
+    return len(re.findall(r"(?m)^\s*(?:@register\(|def tool_)", texto))
+
+
 @register(
     "tool_substituir_regex",
     "Aplica expressao regular a um arquivo, a uma lista ou a uma pasta (filtro '*.xml'), com grupos e retro-referencia; passa pelo caminho normal de gravacao (diff, undo, sintaxe). LEIA O MANUAL: tool_manual('tool_substituir_regex').",
+    _PARAMS_REGEX,
+    disponivel="edicao",
+)
+def tool_substituir_regex(caminho_relativo: str, padrao: str, substituicao: str, filtro: str = "*.xml"):
+    try:
+        expressao = re.compile(padrao)
+    except re.error as erro:
+        return f"ERRO: a expressao regular nao compila: {erro}"
+    ficheiros = _ficheiros_do_padrao(caminho_relativo, filtro)
+    if not ficheiros:
+        return (f"ERRO: nenhum arquivo encontrado em '{caminho_relativo}'"
+                f" com o filtro '{filtro or '*.xml'}'.")
+    feitos, iguais, falhas, perdidos = [], [], [], []
+    for caminho in ficheiros:
+        dados, erro = _ler_para_edicao(caminho, "Substituindo por expressao")
+        if erro:
+            falhas.append((caminho, _resumir_motivo(erro)))
+            continue
+        caminho_absoluto, conteudo, conteudo_nfc = dados
+        novo, quantos = expressao.subn(substituicao, conteudo_nfc)
+        if not quantos:
+            continue
+        if novo == conteudo_nfc:
+            iguais.append((caminho, quantos))
+            continue
+        removidas = _definicoes_de_topo(conteudo_nfc) - _definicoes_de_topo(novo)
+        if removidas > 0:
+            perdidos.append((caminho, removidas))
+        try:
+            gravar_edicao_com_diff(caminho, caminho_absoluto, conteudo, novo,
+                                   f"Modificado em lote: {caminho}")
+            feitos.append((caminho, quantos))
+        except Exception as erro_gravacao:
+            falhas.append((caminho, _resumir_motivo(erro_gravacao)))
+    linhas = [f"REGEX: {len(feitos)} de {len(ficheiros)} arquivos alterados."]
+    if perdidos:
+        linhas.append("ATENCAO: a substituicao apagou definicoes de topo (def/@register) - "
+                      "confira o diff antes de seguir:")
+        for caminho, quantas in perdidos:
+            linhas.append(f"  PERDEU {quantas} definicao(oes) em {caminho}")
+    for caminho, quantos in feitos:
+        linhas.append(f"  ok: {caminho} ({quantos} substituicao(oes))")
+    for caminho, quantos in iguais:
+        linhas.append(f"  igual: {caminho} ({quantos} casaram, o texto ficava o mesmo)")
+    for caminho, motivo in falhas:
+        linhas.append(f"  falhou {caminho} -> {motivo}")
+    return "\n".join(linhas)
+
+
+def _eh_projeto_novo():
+    raiz = estado.get("pasta_raiz", "")
+    if not raiz or not os.path.isdir(raiz):
+        return False
+    src = os.path.join(raiz, "src")
+    if os.path.isdir(src):
+        if os.path.isdir(os.path.join(src, "backend")) or os.path.isdir(os.path.join(src, "frontend")):
+            return False
+    ignorados = {".axio", ".git", "__pycache__", "node_modules", ".venv", "venv"}
+    dirs_codigo = {"src", "app", "backend", "frontend", "lib", "packages"}
+    ext_codigo = (".py", ".js", ".ts", ".jsx", ".tsx", ".html", ".css", ".json", ".vue", ".toml", ".yaml", ".yml")
+    try:
+        itens = os.listdir(raiz)
+    except OSError:
+        return False
+    for item in itens:
+        if item in ignorados or item.startswith("."):
+            continue
+        caminho = os.path.join(raiz, item)
+        if os.path.isdir(caminho) and item.lower() in dirs_codigo:
+            return False
+        if os.path.isfile(caminho) and item.lower().endswith(ext_codigo):
+            return False
+    return True
+
+
+@register(
+    "tool_salvar_arquivo",
+    "Salva (cria ou sobrescreve) um arquivo do projeto com o conteudo dado: mostra o diff, entra no desfazer e valida a sintaxe. Para alterar so um trecho de um arquivo existente, use tool_substituir_texto ou tool_substituir_lote.",
     {
         'caminho_relativo': {"tipo": "STRING", "obrig": True, "padrao": ""},
         'conteudo': {"tipo": "STRING", "obrig": True, "padrao": ""},
