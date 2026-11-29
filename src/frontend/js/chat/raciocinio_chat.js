@@ -2,6 +2,7 @@ import { EVENTOS_DE_FIM, eventoDoRaciocinio } from '/js/raciocinio_evento.js';
 
 const ALTURA_DA_BARRA = 38;
 const ALTURA_ABERTA = 200;
+const ALTURA_LARGA = 340;
 const LIMITE_DA_FILA = 400;
 
 let caixa = null;
@@ -62,7 +63,8 @@ function aplicarCaixa() {
     if (!caixa) return;
     caixa.classList.toggle('rc-recolhido', !aberto);
     caixa.classList.toggle('rc-largo', largo && aberto);
-    caixa.style.height = (aberto ? ALTURA_ABERTA : ALTURA_DA_BARRA) + 'px';
+    const altura = !aberto ? ALTURA_DA_BARRA : (largo ? ALTURA_LARGA : ALTURA_ABERTA);
+    caixa.style.height = altura + 'px';
     aplicarFoco();
 }
 

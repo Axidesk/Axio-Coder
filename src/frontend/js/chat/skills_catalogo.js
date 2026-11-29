@@ -31,6 +31,36 @@ function anunciarMudanca() {
     document.dispatchEvent(new CustomEvent('axio-skills-mudaram'));
 }
 
+function ehLink(texto) {
+    return /^https?:\/\//i.test((texto || '').trim());
+}
+
+function nomeDoLink(link) {
+    try {
+        const url = new URL(link.trim());
+        const partes = url.pathname.split('/').filter(Boolean);
+        let base = partes.length ? partes[partes.length - 1] : url.hostname;
+        if (base.toLowerCase().endsWith('.md')) base = base.slice(0, -3);
+        return base || url.hostname || 'skill';
+    } catch (e) {
+        return 'skill';
+    }
+}
+
+function cartaoManual(link) {
+    const nome = nomeDoLink(link);
+    return {
+        id: 'link:' + link,
+        nome,
+        titulo: 'Skill de ' + nome,
+        descricao: 'Instalar a skill que está neste endereço: um SKILL.md, um .zip ou um repositório do GitHub.',
+        autor: 'adicionada à mão',
+        categoria: 'link',
+        instalacoes: 0,
+        link: link.trim(),
+    };
+}
+
 function cartaoDaSkill(skill) {
     const cartao = el('div', 'item-cartao');
     cartao.appendChild(seloDeItem(skill.nome));
@@ -45,7 +75,7 @@ function cartaoDaSkill(skill) {
     cartao.appendChild(texto);
 
     const acoes = el('div', 'item-acoes');
-    const instalada = estado.instaladas.has(skill.nome);
+    const instalada = estado.instaladas.has(skill.nome) || !!skill.instalada;
     if (instalada) {
         acoes.appendChild(el('span', 'item-meta', 'instalada'));
     } else {
@@ -78,6 +108,14 @@ function pintar() {
 
 async function buscar(termo, acrescentar) {
     if (estado.pedindo) return;
+    if (!acrescentar && ehLink(termo)) {
+        estado.itens = [cartaoManual(termo)];
+        estado.total = 1;
+        estado.proximo = 0;
+        estado.termo = termo;
+        pintar();
+        return;
+    }
     estado.pedindo = true;
     const lista = document.getElementById('skills-resultados');
     if (lista && !acrescentar) {
@@ -110,12 +148,15 @@ async function instalar(skill) {
     estado.ocupados.add(skill.id);
     pintar();
     try {
-        const dados = await pedirJson('/api/skills/catalogo/instalar', {
+        const endereco = skill.link ? '/api/skills/instalar-link' : '/api/skills/catalogo/instalar';
+        const corpo = skill.link ? { link: skill.link } : { id: skill.id, autor: skill.autor };
+        const dados = await pedirJson(endereco, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ id: skill.id, autor: skill.autor }),
+            body: JSON.stringify(corpo),
         });
         estado.instaladas.add(dados.nome || skill.nome);
+        skill.instalada = true;
         anunciarMudanca();
     } catch (e) {
         showAlert('Não consegui instalar: ' + e.message);

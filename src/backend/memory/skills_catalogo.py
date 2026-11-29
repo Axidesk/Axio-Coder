@@ -9,7 +9,7 @@ import urllib.parse
 import urllib.request
 import zipfile
 
-from src.backend.memory.skills import importar_skill, nome_de_skill
+from src.backend.memory.skills import _separar_cabecalho, importar_skill, nome_de_skill
 
 BASE = "https://agentskills.codes/api/v1/skills"
 DESCARGA = "https://agentskills.codes/api/skills/download/{id}"
@@ -18,6 +18,8 @@ CACHE_SEGUNDOS = 300
 _cache = {}
 
 _RE_NAME = re.compile(r"^name:\s*(.+)$", re.M)
+_RE_LINK = re.compile(r"^https?://", re.I)
+_RE_GITHUB = re.compile(r"^https?://(?:www\.)?github\.com/([^/]+)/([^/#?]+)", re.I)
 
 
 def _pedir(url, bruto=False):
@@ -110,6 +112,17 @@ def _renomear(destino, sufixo):
     return True
 
 
+def _importar_com_colisao(pasta, sufixo=""):
+    try:
+        return importar_skill(pasta, ligada=False)
+    except ValueError as erro:
+        if "ja existe" not in str(erro) or not sufixo:
+            raise
+        if not _renomear(pasta, sufixo):
+            raise
+        return importar_skill(pasta, ligada=False)
+
+
 def instalar_do_catalogo(id_skill, sufixo=""):
     try:
         identidade = int(id_skill)
@@ -119,13 +132,78 @@ def instalar_do_catalogo(id_skill, sufixo=""):
     temporaria = tempfile.mkdtemp(prefix="axio-skill-")
     try:
         _extrair_seguro(conteudo, temporaria)
-        try:
-            return importar_skill(temporaria, ligada=False)
-        except ValueError as erro:
-            if "ja existe" not in str(erro) or not sufixo:
-                raise
-            if not _renomear(temporaria, sufixo):
-                raise
-            return importar_skill(temporaria, ligada=False)
+        return _importar_com_colisao(temporaria, sufixo)
+    finally:
+        shutil.rmtree(temporaria, ignore_errors=True)
+
+
+def _nome_do_link(url):
+    caminho = urllib.parse.urlparse(url).path
+    partes = [parte for parte in caminho.split("/") if parte]
+    base = partes[-1] if partes else ""
+    if base.lower().endswith(".md"):
+        base = base[:-3]
+        if base.strip().lower() == "skill" and len(partes) > 1:
+            base = partes[-2]
+    return nome_de_skill(base or "skill")
+
+
+def _achar_skill(raiz):
+    achados = []
+    for actual, pastas, ficheiros in os.walk(raiz):
+        pastas[:] = [p for p in pastas if p not in (".git", "node_modules", "__pycache__")]
+        if "SKILL.md" in ficheiros:
+            achados.append(actual)
+    if not achados:
+        raise ValueError("o link nao traz nenhum SKILL.md")
+    achados.sort(key=lambda caminho: (caminho.count(os.sep), len(caminho)))
+    return achados[0]
+
+
+def _baixar_github(dono, repositorio):
+    repositorio = repositorio[:-4] if repositorio.lower().endswith(".git") else repositorio
+    ramo = "main"
+    try:
+        ramo = _pedir("https://api.github.com/repos/%s/%s" % (dono, repositorio)).get("default_branch") or "main"
+    except Exception:
+        pass
+    return _pedir(
+        "https://codeload.github.com/%s/%s/zip/refs/heads/%s" % (dono, repositorio, ramo),
+        bruto=True,
+    )
+
+
+def instalar_de_link(texto):
+    """Instala uma skill a partir de um link: SKILL.md solto, .zip ou repositorio do GitHub."""
+    url = (texto or "").strip()
+    if not _RE_LINK.match(url):
+        raise ValueError("nao e um link http(s)")
+    caminho = urllib.parse.urlparse(url).path.lower()
+    temporaria = tempfile.mkdtemp(prefix="axio-skill-")
+    try:
+        if caminho.endswith(".md"):
+            bruto = _pedir(url, bruto=True).decode("utf-8", "replace")
+            if not bruto.strip():
+                raise ValueError("o link veio vazio")
+            campos, _corpo = _separar_cabecalho(bruto)
+            if not (campos.get("name") or "").strip():
+                bruto = (
+                    "---\nname: %s\ndescription: Importada do link %s\n---\n\n" % (_nome_do_link(url), url)
+                    + bruto
+                )
+            with open(os.path.join(temporaria, "SKILL.md"), "w", encoding="utf-8") as fh:
+                fh.write(bruto)
+            return _importar_com_colisao(temporaria, "link")
+        casamento = _RE_GITHUB.match(url)
+        if casamento:
+            bruto = _baixar_github(casamento.group(1), casamento.group(2))
+            sufixo = nome_de_skill(casamento.group(1))
+        elif caminho.endswith(".zip"):
+            bruto = _pedir(url, bruto=True)
+            sufixo = _nome_do_link(url)
+        else:
+            raise ValueError("so sei instalar de um SKILL.md, de um .zip ou de um repositorio do GitHub")
+        _extrair_seguro(bruto, temporaria)
+        return _importar_com_colisao(_achar_skill(temporaria), sufixo)
     finally:
         shutil.rmtree(temporaria, ignore_errors=True)

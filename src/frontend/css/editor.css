@@ -966,7 +966,7 @@ body.theme-espacial #editor-view { background: var(--bg-panel); }
     opacity: 0.62;
 }
 #chat-view.rc-foco-largo #chat-inner-right {
-    opacity: 0.38;
+    opacity: 0.16;
 }
 #chat-container-left,
 #chat-container-right,

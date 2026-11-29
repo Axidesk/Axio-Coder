@@ -110,6 +110,16 @@ def instalar_uma_skill_do_catalogo():
         return jsonify({"ok": False, "error": str(e)}), 400
 
 
+@settings_bp.route('/api/skills/instalar-link', methods=['POST'])
+def instalar_uma_skill_de_link():
+    dados = request.json or {}
+    try:
+        nome = skills_catalogo.instalar_de_link(dados.get("link", ""))
+        return jsonify({"ok": True, "nome": nome})
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 400
+
+
 @settings_bp.route('/api/skills/ver', methods=['GET'])
 def ver_o_corpo_de_uma_skill():
     dados = ler_skill(request.args.get("nome", ""))

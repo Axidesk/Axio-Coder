@@ -1,6 +1,6 @@
 import { SVG_CADEADO, SVG_CADEADO_ABERTO, SVG_OLHO, SVG_OLHO_RISCADO } from './icones.js';
 import { seloDeItem } from './selo.js';
-import { showAlert } from './ui.js';
+import { showAlert, showConfirm } from './ui.js';
 
 const LIMITE = 30;
 
@@ -291,19 +291,20 @@ async function instalar(servidor) {
     }
 }
 
-async function desinstalar(nome, titulo) {
-    if (!confirm(`Desinstalar o MCP "${titulo || nome}"?`)) return;
-    estado.ocupados.add(nome);
-    pintarCatalogo();
-    try {
-        await correr('/api/mcp/remover', { nome });
-        await carregarMcp();
-    } catch (e) {
-        showAlert('Não consegui desinstalar: ' + e.message);
-    } finally {
-        estado.ocupados.delete(nome);
+function desinstalar(nome, titulo) {
+    showConfirm(`Desinstalar o MCP "${titulo || nome}"?`, 'Desinstalar', async () => {
+        estado.ocupados.add(nome);
         pintarCatalogo();
-    }
+        try {
+            await correr('/api/mcp/remover', { nome });
+            await carregarMcp();
+        } catch (e) {
+            showAlert('Não consegui desinstalar: ' + e.message);
+        } finally {
+            estado.ocupados.delete(nome);
+            pintarCatalogo();
+        }
+    });
 }
 
 async function ligar(nome, ligado) {

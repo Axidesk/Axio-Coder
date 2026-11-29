@@ -868,8 +868,10 @@
                             o assunto pede); as desligadas não existem para mim. É o formato aberto das skills do
                             Claude e do Cursor, por isso uma pasta de fora entra e funciona. Na aba
                             <strong>Buscar</strong> eu consulto um catálogo público com milhares de skills
-                            (agentskills.codes) e instalo com um clique - o que chega de fora entra
-                            <strong>desligado</strong>, para você decidir se quer no seu contexto.
+                            (agentskills.codes) e instalo com um clique. No mesmo campo aceito um
+                            <strong>link</strong>: um <code>SKILL.md</code> solto, um <code>.zip</code> ou um repositório
+                            do GitHub. O que chega de fora entra <strong>desligado</strong>, para você decidir se
+                            quer no seu contexto.
                         </div>
                     </div>
                     <div class="item-abas">
@@ -885,7 +887,7 @@
                     </div>
                     <div id="skills-vista-buscar" class="item-vista hidden">
                         <div class="item-busca">
-                            <input id="skills-busca" type="text" class="settings-input" placeholder="ex.: fastapi, docker, git, unreal" autocomplete="off" />
+                            <input id="skills-busca" type="text" class="settings-input" placeholder="ex.: fastapi, docker, unreal — ou cole um link" autocomplete="off" />
                         </div>
                         <div id="skills-resultados" class="item-lista"></div>
                         <button type="button" id="btn-skills-mais" class="item-mais hidden">Exibir mais</button>

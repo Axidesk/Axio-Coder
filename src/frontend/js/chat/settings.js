@@ -1,8 +1,9 @@
 import { state } from './state.js';
 import * as dom from './dom.js';
-import { showAlert } from './ui.js';
+import { showAlert, showConfirm } from './ui.js';
 import { carregarCofre, ligarEventosCofre } from './cofre.js';
 import { carregarMcp } from './mcp.js';
+import './skills_catalogo.js';
 import { seloDeItem } from './selo.js';
 import {
     SVG_CADEADO,
@@ -570,16 +571,21 @@ async function alternarCadeado() {
     pintarCadeado(!!dados.travada);
 }
 
-async function removerSkill(nome) {
-    if (!confirm(`Remover a skill "${nome}"? A pasta dela é apagada.`)) return;
-    const resp = await fetch('/api/skills/remover', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nome }),
+function removerSkill(nome) {
+    showConfirm(`Remover a skill "${nome}"? A pasta dela é apagada.`, 'Remover', async () => {
+        try {
+            const resp = await fetch('/api/skills/remover', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ nome }),
+            });
+            const dados = await resp.json();
+            if (!dados.ok) throw new Error(dados.error || 'falha ao remover');
+            await carregarSkills();
+        } catch (e) {
+            showAlert(e.message);
+        }
     });
-    const dados = await resp.json();
-    if (!dados.ok) throw new Error(dados.error || 'falha ao remover');
-    await carregarSkills();
 }
 
 const skillsCorpo = document.getElementById('skills-corpo');
