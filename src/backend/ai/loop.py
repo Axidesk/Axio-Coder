@@ -51,6 +51,7 @@ from src.backend.tools import (
     js_imports,
     lint,
     malha,
+    manual,
     memory_tools,
     midia,
     modelagem,
