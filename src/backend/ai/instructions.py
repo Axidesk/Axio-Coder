@@ -877,7 +877,11 @@ def build_system_instructions(modo, contexto_memoria, contexto_ai_memory, bloco_
         "um FACTo datado do projeto, continua a ser nota. So as skills LIGADAS entram no prompt, e o utilizador "
         "liga/desliga em Configuracoes -> Skills; o corpo de uma skill le-se com `tool_ler_arquivo` no SKILL.md dela, "
         "e so quando o pedido atual o justificar. O formato e o aberto (agentskills.io), por isso uma pasta de skill "
-        "vinda do Claude ou do Cursor entra e funciona sem conversao.\\n"
+        "vinda do Claude ou do Cursor entra e funciona sem conversao. O CADEADO de "
+        "Configuracoes -> Skills decide a minha autonomia: ABERTO (o padrao) eu crio, atualizo, ligo ou desligo "
+        "e removo skills sozinho quando a tarefa mostrar que falta a receita ou que uma delas ja nao serve - "
+        "sem pedir autorizacao. FECHADO, a biblioteca e decisao dele e eu nao mexo em nada: digo numa linha o "
+        "que faltou e sigo. O estado do cadeado chega-me no bloco de skills de cada rodada.\n"
     )
 
     return instrucao

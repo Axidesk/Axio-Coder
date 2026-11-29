@@ -2,7 +2,7 @@ import { state } from './state.js';
 import * as dom from './dom.js';
 import { showAlert } from './ui.js';
 import { carregarCofre, ligarEventosCofre } from './cofre.js';
-import { SVG_OLHO, SVG_OLHO_RISCADO } from './icones.js';
+import { SVG_CADEADO, SVG_CADEADO_ABERTO, SVG_OLHO, SVG_OLHO_RISCADO } from './icones.js';
 import { formatMessage } from './markdown.js';
 
 const { btnRevealKeys, inputDeepseekKey, inputGeminiKey, inputTavilyKey } = dom;
@@ -381,6 +381,18 @@ function pintarOlhoDeTodas(skills) {
     botao.innerHTML = todasLigadas ? SVG_OLHO : SVG_OLHO_RISCADO;
 }
 
+function pintarCadeado(travada) {
+    const botao = document.getElementById('btn-skills-cadeado');
+    if (!botao) return;
+    botao.classList.remove('hidden');
+    botao.classList.toggle('aceso', travada);
+    botao.setAttribute('aria-pressed', travada ? 'true' : 'false');
+    botao.title = travada
+        ? 'Cadeado fechado: as skills ficam como estão. Clique para me dar autonomia.'
+        : 'Cadeado aberto: eu posso criar, desligar e remover skills sozinho. Clique para travar.';
+    botao.innerHTML = travada ? SVG_CADEADO : SVG_CADEADO_ABERTO;
+}
+
 export async function carregarSkills() {
     const corpo = document.getElementById('skills-corpo');
     const contagem = document.getElementById('skills-contagem');
@@ -393,6 +405,7 @@ export async function carregarSkills() {
         const ligadas = skills.filter((s) => s.ligada).length;
         if (contagem) contagem.textContent = skills.length ? `${ligadas} de ${skills.length} ligadas` : '';
         pintarOlhoDeTodas(skills);
+        pintarCadeado(!!dados.travada);
         corpo.innerHTML = '';
         if (!skills.length) {
             const vazio = document.createElement('div');
@@ -441,6 +454,19 @@ async function alternarTodasSkills() {
     await carregarSkills();
 }
 
+async function alternarCadeado() {
+    const botao = document.getElementById('btn-skills-cadeado');
+    const travadaAgora = !!botao && botao.getAttribute('aria-pressed') === 'true';
+    const resp = await fetch('/api/skills/cadeado', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ travada: !travadaAgora }),
+    });
+    const dados = await resp.json();
+    if (!dados.ok) throw new Error(dados.error || 'falha ao alternar o cadeado');
+    pintarCadeado(!!dados.travada);
+}
+
 async function removerSkill(nome) {
     if (!confirm(`Remover a skill "${nome}"? A pasta dela é apagada.`)) return;
     const resp = await fetch('/api/skills/remover', {
@@ -482,6 +508,17 @@ if (btnSkillsTodas) {
     btnSkillsTodas.addEventListener('click', async () => {
         try {
             await alternarTodasSkills();
+        } catch (e) {
+            showAlert(e.message);
+        }
+    });
+}
+
+const btnSkillsCadeado = document.getElementById('btn-skills-cadeado');
+if (btnSkillsCadeado) {
+    btnSkillsCadeado.addEventListener('click', async () => {
+        try {
+            await alternarCadeado();
         } catch (e) {
             showAlert(e.message);
         }

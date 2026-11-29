@@ -41,16 +41,22 @@ def _ficheiro_do_estado():
 
 
 def _ler_estado():
+    vazio = {"desligadas": [], "travada": False}
     caminho = _ficheiro_do_estado()
     if not caminho or not os.path.exists(caminho):
-        return {"desligadas": []}
+        return vazio
     try:
         with open(caminho, "r", encoding="utf-8") as fh:
             dados = json.load(fh)
     except (OSError, ValueError):
-        return {"desligadas": []}
-    desligadas = dados.get("desligadas") if isinstance(dados, dict) else None
-    return {"desligadas": [d for d in (desligadas or []) if isinstance(d, str)]}
+        return vazio
+    if not isinstance(dados, dict):
+        return vazio
+    desligadas = dados.get("desligadas") or []
+    return {
+        "desligadas": [d for d in desligadas if isinstance(d, str)],
+        "travada": bool(dados.get("travada")),
+    }
 
 
 def _gravar_estado(dados):
@@ -157,7 +163,8 @@ def definir_ligada(nome, ligada):
     desligadas = [d for d in dados["desligadas"] if d != nome]
     if not ligada:
         desligadas.append(str(nome))
-    _gravar_estado({"desligadas": desligadas})
+    dados["desligadas"] = desligadas
+    _gravar_estado(dados)
     return bool(ligada)
 
 
@@ -170,8 +177,21 @@ def definir_todas(ligada):
         nome for nome in os.listdir(pasta)
         if not nome.startswith(".") and os.path.isfile(os.path.join(pasta, nome, FICHEIRO_DA_SKILL))
     ]
-    _gravar_estado({"desligadas": [] if ligada else sorted(existentes)})
+    dados = _ler_estado()
+    dados["desligadas"] = [] if ligada else sorted(existentes)
+    _gravar_estado(dados)
     return len(existentes)
+
+
+def esta_travada():
+    return _ler_estado()["travada"]
+
+
+def definir_travada(travada):
+    dados = _ler_estado()
+    dados["travada"] = bool(travada)
+    _gravar_estado(dados)
+    return dados["travada"]
 
 
 def escrever_skill(nome, descricao, corpo, ligada=True):
@@ -223,7 +243,8 @@ def remover_skill(nome):
         return False
     shutil.rmtree(alvo)
     dados = _ler_estado()
-    _gravar_estado({"desligadas": [d for d in dados["desligadas"] if d != nome]})
+    dados["desligadas"] = [d for d in dados["desligadas"] if d != nome]
+    _gravar_estado(dados)
     return True
 
 
@@ -245,6 +266,17 @@ def bloco_para_prompt():
     for s in skills:
         descricao = s["descricao"][:LIMITE_DESCRICAO_NO_PROMPT]
         linhas.append(f"- {s['nome']}: {descricao}")
+    if esta_travada():
+        linhas.append(
+            "CADEADO FECHADO: a biblioteca e decisao do utilizador - nao criar, nao remover e nao alterar "
+            "o estado destas skills. Se faltar uma receita, diz numa linha e segue sem ela."
+        )
+    else:
+        linhas.append(
+            "CADEADO ABERTO: posso criar ou atualizar (escrever_skill), ligar/desligar (definir_ligada) e "
+            "remover skills sozinho - sem pedir autorizacao - quando a tarefa mostrar que falta uma receita "
+            "ou que uma existente ja nao serve. O cadeado em Configuracoes -> Skills e que decide."
+        )
     linhas.append(
         "Para o corpo de uma: tool_ler_arquivo('data/skills/<nome>/SKILL.md'). "
         "Ler so a que o pedido atual pedir - nao despejar todas."

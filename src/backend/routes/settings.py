@@ -2,6 +2,8 @@ from flask import Blueprint, jsonify, request
 from src.backend.memory.skills import (
     definir_ligada,
     definir_todas,
+    definir_travada,
+    esta_travada,
     importar_skill,
     ler_skill,
     listar_skills,
@@ -20,6 +22,7 @@ def listar_as_skills():
         return jsonify({
             "ok": True,
             "pasta": pasta_skills(criar=False),
+            "travada": esta_travada(),
             "skills": [
                 {
                     "nome": s["nome"],
@@ -51,6 +54,15 @@ def alternar_todas_as_skills():
     try:
         total = definir_todas(bool(dados.get("ligada")))
         return jsonify({"ok": True, "total": total})
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 400
+
+
+@settings_bp.route('/api/skills/cadeado', methods=['POST'])
+def alternar_o_cadeado():
+    dados = request.json or {}
+    try:
+        return jsonify({"ok": True, "travada": definir_travada(bool(dados.get("travada")))})
     except Exception as e:
         return jsonify({"ok": False, "error": str(e)}), 400
 
