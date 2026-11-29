@@ -109,6 +109,11 @@ def _gravar_estado(dados):
     caminho = _ficheiro_do_estado()
     if not caminho:
         return
+    pasta = pasta_skills(criar=False)
+    if pasta and os.path.isdir(pasta):
+        vivos = set(os.listdir(pasta))
+        dados = dict(dados)
+        dados["desligadas"] = [d for d in dados.get("desligadas") or [] if d in vivos]
     os.makedirs(os.path.dirname(caminho), exist_ok=True)
     with open(caminho, "w", encoding="utf-8") as fh:
         json.dump(dados, fh, ensure_ascii=False, indent=2)
