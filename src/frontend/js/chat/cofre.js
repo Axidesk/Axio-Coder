@@ -62,6 +62,8 @@ function _secao(chave, meta, anterior) {
     rotulo.textContent = meta.rotulo || chave;
     esquerda.appendChild(rotulo);
 
+    const daCategoria = entradas.filter((entrada) => entrada.categoria === chave);
+
     const botao = document.createElement('button');
     botao.type = 'button';
     botao.className = 'cofre-nova';
@@ -69,6 +71,7 @@ function _secao(chave, meta, anterior) {
     botao.title = 'Adicionar entrada';
     botao.setAttribute('aria-label', 'Adicionar entrada');
     botao.innerHTML = svgDoMais();
+    if (daCategoria.length) botao.classList.add('oculto');
     esquerda.appendChild(botao);
 
     if (meta.dica) esquerda.appendChild(_botaoDaDica(chave));
@@ -77,8 +80,6 @@ function _secao(chave, meta, anterior) {
     secao.appendChild(titulo);
 
     if (meta.dica) secao.appendChild(_textoDaDica(chave, meta.dica));
-
-    const daCategoria = entradas.filter((entrada) => entrada.categoria === chave);
     if (!daCategoria.length) {
         const vazio = document.createElement('div');
         vazio.className = 'cofre-vazio';
@@ -132,12 +133,10 @@ function _cartao(entrada, categoria, estado) {
     alternar.type = 'button';
     alternar.className = 'cofre-alternar';
     alternar.dataset.acao = 'alternar';
-    const sinal = document.createElement('span');
-    sinal.className = 'cofre-sinal';
     const texto = document.createElement('span');
     texto.className = 'cofre-titulo-texto';
     texto.textContent = (entrada.titulo || '').trim() || 'nova entrada';
-    alternar.append(sinal, texto);
+    alternar.appendChild(texto);
 
     const titulo = document.createElement('input');
     titulo.className = 'cofre-titulo';
@@ -168,9 +167,17 @@ function _cartao(entrada, categoria, estado) {
     apagar.setAttribute('aria-label', 'Excluir');
     apagar.innerHTML = svgDaLixeira();
 
+    const nova = document.createElement('button');
+    nova.type = 'button';
+    nova.className = 'cofre-acao';
+    nova.dataset.acao = 'nova';
+    nova.title = 'Adicionar entrada';
+    nova.setAttribute('aria-label', 'Adicionar entrada');
+    nova.innerHTML = svgDoMais();
+
     const acoes = document.createElement('div');
     acoes.className = 'cofre-acoes';
-    acoes.append(editar, apagar);
+    acoes.append(editar, nova, apagar);
 
     cabecalho.append(alternar, titulo, falta, acoes);
     cartao.appendChild(cabecalho);
@@ -305,6 +312,7 @@ function _refletirEntrada(cartao, entrada) {
     cartao.dataset.editando = '0';
     cartao.dataset.aberto = '0';
     _aplicarEstado(cartao);
+    _atualizarNovaDaSecao(cartao.closest('.cofre-secao'));
 }
 
 function _aoClicar(evento) {
@@ -322,10 +330,17 @@ function _aoClicar(evento) {
     if (!cartao) return;
     const acao = botao.dataset.acao;
     if (acao === 'alternar') {
-        cartao.dataset.aberto = cartao.dataset.aberto === '1' ? '0' : '1';
+        const abrir = cartao.dataset.aberto !== '1';
+        if (abrir) _recolherOutros(cartao);
+        cartao.dataset.aberto = abrir ? '1' : '0';
+        return;
+    }
+    if (acao === 'nova') {
+        criarEntrada(cartao.dataset.categoria);
         return;
     }
     if (acao === 'editar') {
+        _recolherOutros(cartao);
         cartao.dataset.editando = '1';
         cartao.dataset.aberto = '1';
         _aplicarEstado(cartao);
@@ -335,6 +350,21 @@ function _aoClicar(evento) {
     }
     if (acao === 'guardar') guardarEntrada(cartao);
     if (acao === 'apagar') apagarEntrada(cartao, botao);
+}
+
+function _recolherOutros(cartao) {
+    const corpo = dom.cofreCorpo;
+    if (!corpo) return;
+    corpo.querySelectorAll('.cofre-entrada[data-aberto="1"]').forEach((outro) => {
+        if (outro !== cartao) outro.dataset.aberto = '0';
+    });
+}
+
+function _atualizarNovaDaSecao(secao) {
+    if (!secao) return;
+    const botao = secao.querySelector('.cofre-secao-titulo .cofre-nova');
+    if (!botao) return;
+    botao.classList.toggle('oculto', !!secao.querySelector('.cofre-entrada'));
 }
 
 function _alternarDica(botao) {
@@ -364,6 +394,8 @@ function criarEntrada(categoria) {
         titulo: '',
     });
     secao.appendChild(cartao);
+    _recolherOutros(cartao);
+    _atualizarNovaDaSecao(secao);
     const titulo = cartao.querySelector('.cofre-titulo');
     if (titulo) titulo.focus();
 }

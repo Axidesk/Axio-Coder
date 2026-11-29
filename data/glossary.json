@@ -405,8 +405,8 @@
         "arquivo": "src/frontend/css/geral.css",
         "linha": 342,
         "conferido": [
-          1795968539.517,
-          23983
+          1795968821.133,
+          24243
         ]
       }
     },
@@ -3750,20 +3750,6 @@
         "conferido": [
           1789832875.959,
           3401
-        ]
-      }
-    },
-    {
-      "termo": "sinal do cartao do cofre",
-      "aliases": [],
-      "identificador": ".cofre-sinal",
-      "descricao": "O sinal de abrir e fechar um cartao do cofre: um + desenhado com duas barras (.cofre-sinal::before horizontal e ::after vertical); aberto, a vertical desaparece com scaleY(0). Substituiu a setinha (transform rotate).",
-      "localizacao": {
-        "arquivo": "src/frontend/css/geral.css",
-        "linha": 271,
-        "conferido": [
-          1795968539.517,
-          23983
         ]
       }
     },

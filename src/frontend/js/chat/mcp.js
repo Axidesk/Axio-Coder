@@ -1,4 +1,4 @@
-import { SVG_CADEADO, SVG_CADEADO_ABERTO, SVG_OLHO, SVG_OLHO_RISCADO } from './icones.js';
+import { SVG_CADEADO, SVG_CADEADO_ABERTO, svgDaEnergia, svgDaEngrenagem, svgDaLixeira, svgDoTeste } from './icones.js';
 import { criarVigiaDeFim } from './rolagem_infinita.js';
 import { seloDeItem } from './selo.js';
 import { showAlert, showConfirm } from './ui.js';
@@ -155,18 +155,22 @@ function cartaoInstalado(servidor) {
         acoes.appendChild(sessao);
     }
 
-    const configurar = el('button', 'mcp-botao');
+    const configurar = el('button', 'skills-acao');
     configurar.type = 'button';
     configurar.dataset.acao = 'configurar';
     configurar.dataset.nome = servidor.nome;
-    configurar.textContent = 'Configurar';
+    configurar.title = 'Configurar';
+    configurar.setAttribute('aria-label', 'Configurar');
+    configurar.innerHTML = svgDaEngrenagem();
     acoes.appendChild(configurar);
 
-    const testar = el('button', 'mcp-botao');
+    const testar = el('button', 'skills-acao');
     testar.type = 'button';
     testar.dataset.acao = 'testar';
     testar.dataset.nome = servidor.nome;
-    testar.textContent = 'Testar';
+    testar.title = 'Testar a ligação';
+    testar.setAttribute('aria-label', 'Testar a ligação');
+    testar.innerHTML = svgDoTeste();
     acoes.appendChild(testar);
 
     const olho = el('button', 'skills-acao');
@@ -175,7 +179,7 @@ function cartaoInstalado(servidor) {
     olho.dataset.nome = servidor.nome;
     olho.title = servidor.ligado ? 'Desligar' : 'Ligar';
     olho.setAttribute('aria-pressed', servidor.ligado ? 'true' : 'false');
-    olho.innerHTML = servidor.ligado ? SVG_OLHO : SVG_OLHO_RISCADO;
+    olho.innerHTML = svgDaEnergia();
     acoes.appendChild(olho);
 
     const remover = el('button', 'skills-acao skills-remover');
@@ -183,7 +187,8 @@ function cartaoInstalado(servidor) {
     remover.dataset.acao = 'desinstalar';
     remover.dataset.nome = servidor.nome;
     remover.title = 'Desinstalar';
-    remover.textContent = '×';
+    remover.setAttribute('aria-label', 'Desinstalar');
+    remover.innerHTML = svgDaLixeira();
     acoes.appendChild(remover);
 
     cartao.appendChild(acoes);
@@ -241,8 +246,7 @@ function pintarContagem() {
         contagem.textContent = estado.pedindo ? 'a procurar...' : '';
         return;
     }
-    const total = estado.cursor ? `${estado.catalogo.length}+` : String(estado.catalogo.length);
-    contagem.textContent = `${estado.catalogo.length} de ${total} MCPs`;
+    contagem.textContent = `${estado.catalogo.length}${estado.cursor ? '+' : ''} MCPs`;
 }
 
 function pintarCadeado() {
@@ -345,9 +349,8 @@ async function ligar(nome, ligado) {
 }
 
 async function testar(nome, botao) {
-    const original = botao.textContent;
     botao.disabled = true;
-    botao.textContent = 'A testar...';
+    botao.title = 'A testar...';
     try {
         const dados = await correr('/api/mcp/testar', { nome });
         const nomes = (dados.ferramentas || []).map((f) => f.nome);
@@ -356,7 +359,7 @@ async function testar(nome, botao) {
         showAlert('A ligação falhou: ' + e.message);
     } finally {
         botao.disabled = false;
-        botao.textContent = original;
+        botao.title = 'Testar a ligação';
     }
 }
 
