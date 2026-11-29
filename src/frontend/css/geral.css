@@ -667,6 +667,25 @@ body.inspect-mode * {
     gap: 0;
 }
 
+#skills-corpo.lista-plana {
+    gap: 0;
+}
+
+.lista-plana .skills-linha {
+    padding: 9px 0;
+    border-radius: 0;
+    background: transparent;
+    border-bottom: 1px solid var(--border-suave);
+}
+
+.lista-plana .skills-linha:hover {
+    background: transparent;
+}
+
+.lista-plana .skills-linha.escolhida {
+    background: rgba(144, 160, 21, 0.1);
+}
+
 .lista-plana .mcp-cartao,
 .lista-plana .item-cartao {
     padding: 9px 0;

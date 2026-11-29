@@ -37,10 +37,10 @@
 }
 
 .title-bar-menu {
-    height: 22px;
+    height: 100%;
     padding: 0 10px;
     border: none;
-    border-radius: 9999px;
+    border-radius: 0;
     background: transparent;
     color: var(--text-suave);
     font: inherit;

@@ -349,7 +349,6 @@ function linhaDeSkill(skill, escolhida) {
     energia.title = skill.ligada ? 'Desligar esta skill' : 'Ligar esta skill';
     energia.setAttribute('aria-pressed', skill.ligada ? 'true' : 'false');
     energia.innerHTML = svgDaEnergia();
-    acoes.appendChild(energia);
 
     const lapis = document.createElement('button');
     lapis.type = 'button';
@@ -357,7 +356,6 @@ function linhaDeSkill(skill, escolhida) {
     lapis.dataset.acao = 'editar';
     lapis.title = 'Editar o texto da skill';
     lapis.innerHTML = svgDoLapis();
-    acoes.appendChild(lapis);
 
     const remover = document.createElement('button');
     remover.type = 'button';
@@ -365,7 +363,8 @@ function linhaDeSkill(skill, escolhida) {
     remover.dataset.acao = 'remover';
     remover.title = 'Remover a skill';
     remover.innerHTML = svgDaLixeira();
-    acoes.appendChild(remover);
+
+    acoes.append(remover, energia, lapis);
 
     linha.appendChild(acoes);
     return linha;
