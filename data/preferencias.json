@@ -374,6 +374,11 @@
       "area": "contadores",
       "texto": "TITULO DE CONTADOR NUNCA LEVA \"(s)\". O texto e dinamico: 1 fica no singular, 2 ou mais no plural - \"1 instalado\" / \"2 instalados\", \"1 de 1 ligada\" / \"11 de 28 ligadas\", \"1 MCP\" / \"65 MCPs\". Vale para qualquer contador, etiqueta de estado e titulo de lista, em qualquer janela e em qualquer projeto (pedido a 2026-11-29 ao ver \"1 instalado(s)\" na janela de MCP). Em JS use o helper unico `contar(n, singular, plural)` de src/frontend/js/chat/texto.js em vez de escrever a condicao em cada sitio. O botao de estado que diz que o item ja foi adicionado/instalado e um BOTAO de pill em oliva veu (nao uma etiqueta de texto) e nao e clicavel para remover - remover vive na lixeira da lista.",
       "atualizado": "2026-11-29 17:18:27"
+    },
+    {
+      "area": "planos",
+      "texto": "TODO plano com fases vive num .md em gerados/<projeto>/planos/<ficheiro>.md, criado pelo tool_iniciar_plano - vale em qualquer projeto (o Tibia74 em gerados/tibia74/planos/, o Axio em gerados/coder/planos/). Passe 'objetivo' (o paragrafo do topo, o porque do plano) e 'ficheiro' (nome estavel, ex: 'multiagentes'), e em cada etapa 'corpo' com o texto daquela fase (o que entra, decisoes tomadas, como se prova). O MESMO ficheiro e REESCRITO a cada atualizacao: ajustar uma fase = chamar tool_iniciar_plano outra vez com o JSON completo ja corrigido - NUNCA acrescentar uma segunda versao ao ficheiro, nunca deixar la a informacao velha que a fase nova substitui. As caixas ja marcadas voltam do proprio md, mesmo depois de reiniciar o backend. tool_adicionar_etapa_plano so serve para uma fase NOVA; para corrigir uma existente e sempre o iniciar com o JSON completo.",
+      "atualizado": "2026-11-29 18:14:05"
     }
   ]
 }

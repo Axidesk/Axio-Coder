@@ -9,7 +9,7 @@ import json
 import re
 from datetime import datetime
 
-from src.backend.services.materiais import destino_datado, rotulo_de_material
+from src.backend.services.materiais import destino_de_material, rotulo_de_material, slug
 from src.backend.state import estado, emit_event
 from src.backend.tools.registry import register
 
@@ -66,18 +66,32 @@ def tool_planejar_arquitetura(stack: str, urls_pesquisadas: str, estrutura_pasta
 
 @register(
     "tool_iniciar_plano",
-    "Inicia a exibição visual de um plano de execução na interface (coluna 3). Use antes de começar tarefas complexas ou projetos novos. O plano_json deve ser uma string JSON com a estrutura: [{'id': 'etapa1', 'titulo': 'Validando Stack', 'tarefas': ['Pesquisar', 'Definir']}]",
+    "Exibe o plano na coluna 3 E grava em gerados/<projeto>/planos/<ficheiro>.md, reescrevendo sempre o mesmo ficheiro (nunca acumula). plano_json: [{'id','titulo','tarefas':[...],'corpo':'texto da fase'}]. 'objetivo' e o paragrafo do topo; 'ficheiro' fixa o nome - repetir o mesmo nome continua o MESMO plano, com as caixas ja marcadas lidas do ficheiro. Para ajustar uma fase, chame de novo com o JSON completo.",
     {
         'plano_json': {"tipo": "STRING", "obrig": True, "padrao": ""},
+        'objetivo': {"tipo": "STRING", "obrig": False, "padrao": ""},
+        'ficheiro': {"tipo": "STRING", "obrig": False, "padrao": ""},
     },
     disponivel="edicao",
 )
-def tool_iniciar_plano(plano_json: str):
+def tool_iniciar_plano(plano_json: str, objetivo: str = "", ficheiro: str = ""):
     try:
         plano = json.loads(plano_json)
+        nome = slug(ficheiro) or slug(objetivo)
+        if nome:
+            estado["plano_nome"] = nome
+            estado["plano_arquivo"] = ""
+        if (objetivo or "").strip():
+            estado["plano_objetivo"] = objetivo.strip()
+        caminho = _caminho_do_plano(plano)
+        estado["plano_arquivo"] = caminho
+        do_disco = _concluidas_do_ficheiro(caminho)
+        anterior = {e.get("id"): e for e in (estado.get("plano_atual") or []) if isinstance(e, dict)}
         for i, etapa in enumerate(plano):
-            etapa["tarefas_concluidas"] = []
-            etapa["revelada"] = (i == 0)
+            tarefas = etapa.get("tarefas", [])
+            ja_feitas = set(anterior.get(etapa.get("id"), {}).get("tarefas_concluidas", [])) | do_disco
+            etapa["tarefas_concluidas"] = [t for t in tarefas if t in ja_feitas]
+            etapa["revelada"] = (i == 0) or bool(etapa["tarefas_concluidas"])
         estado["plano_atual"] = plano
         guardado = _gravar_plano(plano)
         primeira = plano[0] if plano else None
@@ -88,28 +102,73 @@ def tool_iniciar_plano(plano_json: str):
         return f"ERRO ao iniciar plano: {str(e)}"
 
 
-def _markdown_do_plano(plano):
-    """O plano em markdown, com as tarefas ja concluidas riscadas como caixas marcadas."""
+def _markdown_do_plano(plano, objetivo=""):
+    """O plano inteiro em markdown: objetivo, uma seccao por fase com o corpo, e as caixas das tarefas."""
     partes = [f"# Plano de execução\n\n_Atualizado a {datetime.now().strftime('%Y-%m-%d %H:%M')}_\n\n"]
+    if (objetivo or "").strip():
+        partes.append(objetivo.strip() + "\n\n")
     for numero, etapa in enumerate(plano, 1):
-        partes.append(f"## {numero}. {etapa.get('titulo', 'Etapa')}\n\n")
+        tarefas = etapa.get("tarefas", [])
         feitas = set(etapa.get("tarefas_concluidas", []))
-        for tarefa in etapa.get("tarefas", []):
+        if tarefas and all(t in feitas for t in tarefas):
+            marca = " · concluída"
+        elif feitas:
+            marca = " · em curso"
+        else:
+            marca = ""
+        partes.append(f"## {numero}. {etapa.get('titulo', 'Etapa')}{marca}\n\n")
+        corpo = (etapa.get("corpo") or "").strip()
+        if corpo:
+            partes.append(corpo + "\n\n")
+        for tarefa in tarefas:
             partes.append(f"- [{'x' if tarefa in feitas else ' '}] {tarefa}\n")
         partes.append("\n")
     return "".join(partes)
 
 
-def _gravar_plano(plano):
-    """Grava o plano em gerados/<projeto>/planos/ e devolve a linha a juntar a resposta."""
+def _nome_do_plano(plano):
+    for fonte in (estado.get("plano_nome"), estado.get("plano_objetivo"), (plano[0].get("titulo") if plano else "")):
+        nome = slug(fonte or "")
+        if nome:
+            return nome
+    return "plano"
+
+
+def _caminho_do_plano(plano):
+    if not estado.get("pasta_raiz"):
+        return ""
+    if estado.get("plano_arquivo"):
+        return estado["plano_arquivo"]
+    return destino_de_material("plano", _nome_do_plano(plano) + ".md")
+
+
+def _concluidas_do_ficheiro(caminho):
+    """Tarefas ja marcadas no md, para o mesmo plano continuar depois de um reinicio do backend."""
+    feitas = set()
+    if not caminho:
+        return feitas
     try:
-        if not estado.get("pasta_raiz"):
+        with open(caminho, encoding="utf-8") as f:
+            for linha in f:
+                achado = re.match(r"^- \[x\]\s*(.+?)\s*$", linha)
+                if achado:
+                    feitas.add(achado.group(1))
+    except OSError:
+        return feitas
+    return feitas
+
+
+def _gravar_plano(plano):
+    """REESCREVE o plano em gerados/<projeto>/planos/ (substitui, nunca acrescenta) e devolve a linha da resposta."""
+    try:
+        if not plano:
             return ""
-        caminho = estado.get("plano_arquivo") or destino_datado(
-            "plano", (plano[0].get("titulo") if plano else "") or "plano")
+        caminho = _caminho_do_plano(plano)
+        if not caminho:
+            return ""
         estado["plano_arquivo"] = caminho
         with open(caminho, "w", encoding="utf-8") as f:
-            f.write(_markdown_do_plano(plano))
+            f.write(_markdown_do_plano(plano, estado.get("plano_objetivo", "")))
         return f" Gravado em {rotulo_de_material(caminho)}."
     except Exception as falha:
         return f" (o plano nao pode ser gravado em disco: {falha})"
@@ -127,6 +186,9 @@ def _gravar_plano(plano):
 )
 def tool_atualizar_plano(id_etapa: str, tarefa_concluida: str, etapa_concluida: bool):
     plano = estado.get("plano_atual")
+    if not plano:
+        return ("SEM PLANO ATIVO: reabra-o com tool_iniciar_plano passando o mesmo 'ficheiro' "
+                "- o md devolve as tarefas ja marcadas.")
     proxima = None
     if plano:
         for i, etapa in enumerate(plano):
@@ -164,8 +226,9 @@ def tool_adicionar_etapa_plano(nova_etapa_json: str):
         etapa["tarefas_concluidas"] = []
         etapa["revelada"] = True
         plano = estado.get("plano_atual")
-        if isinstance(plano, list):
-            plano.append(etapa)
+        if not isinstance(plano, list):
+            return "SEM PLANO ATIVO: reabra-o com tool_iniciar_plano antes de acrescentar etapas."
+        plano.append(etapa)
         emit_event("executing", function="Adicionando etapa ao plano")
         emit_event("plan_step_added", step=etapa, total=len(plano) if isinstance(plano, list) else 0)
         return f"SUCESSO: Nova etapa adicionada ao plano na interface.{_gravar_plano(plano if isinstance(plano, list) else [])}"
