@@ -88,8 +88,9 @@ def tool_iniciar_plano(plano_json: str, objetivo: str = "", ficheiro: str = ""):
         do_disco = _concluidas_do_ficheiro(caminho)
         anterior = {e.get("id"): e for e in (estado.get("plano_atual") or []) if isinstance(e, dict)}
         for i, etapa in enumerate(plano):
-            tarefas = etapa.get("tarefas", [])
-            ja_feitas = set(anterior.get(etapa.get("id"), {}).get("tarefas_concluidas", [])) | do_disco
+            tarefas, marcadas = _normalizar_tarefas(etapa.get("tarefas", []))
+            etapa["tarefas"] = tarefas
+            ja_feitas = set(anterior.get(etapa.get("id"), {}).get("tarefas_concluidas", [])) | do_disco | marcadas
             etapa["tarefas_concluidas"] = [t for t in tarefas if t in ja_feitas]
             etapa["revelada"] = (i == 0) or bool(etapa["tarefas_concluidas"])
         estado["plano_atual"] = plano
@@ -100,6 +101,23 @@ def tool_iniciar_plano(plano_json: str, objetivo: str = "", ficheiro: str = ""):
         return f"SUCESSO: Plano iniciado e exibido na interface.{guardado}"
     except Exception as e:
         return f"ERRO ao iniciar plano: {str(e)}"
+
+
+def _normalizar_tarefas(tarefas):
+    """Aceita 'texto', '[ ] texto' e '[x] texto'; devolve o texto limpo e as que ja vinham feitas."""
+    limpas, feitas = [], set()
+    for bruta in tarefas or []:
+        texto = str(bruta or "").strip()
+        if texto[:3].lower() == "[x]":
+            texto = texto[3:].strip()
+        elif texto[:3] == "[ ]":
+            texto = texto[3:].strip()
+        if not texto:
+            continue
+        if str(bruta).strip()[:3].lower() == "[x]":
+            feitas.add(texto)
+        limpas.append(texto)
+    return limpas, feitas
 
 
 def _markdown_do_plano(plano, objetivo=""):

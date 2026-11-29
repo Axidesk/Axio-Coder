@@ -379,6 +379,11 @@
       "area": "planos",
       "texto": "TODO plano com fases vive num .md em gerados/<projeto>/planos/<ficheiro>.md, criado pelo tool_iniciar_plano - vale em qualquer projeto (o Tibia74 em gerados/tibia74/planos/, o Axio em gerados/coder/planos/). Passe 'objetivo' (o paragrafo do topo, o porque do plano) e 'ficheiro' (nome estavel, ex: 'multiagentes'), e em cada etapa 'corpo' com o texto daquela fase (o que entra, decisoes tomadas, como se prova). O MESMO ficheiro e REESCRITO a cada atualizacao: ajustar uma fase = chamar tool_iniciar_plano outra vez com o JSON completo ja corrigido - NUNCA acrescentar uma segunda versao ao ficheiro, nunca deixar la a informacao velha que a fase nova substitui. As caixas ja marcadas voltam do proprio md, mesmo depois de reiniciar o backend. tool_adicionar_etapa_plano so serve para uma fase NOVA; para corrigir uma existente e sempre o iniciar com o JSON completo.",
       "atualizado": "2026-11-29 18:14:05"
+    },
+    {
+      "area": "subagentes",
+      "texto": "QUANDO USAR SUBAGENTES (pedido a 2026-11-29, com o Interruptor Multi Agentes LIGADO): eu decido, sem pedir autorizacao, mas com parcimonia - nunca por habito. USA-SE quando o trabalho e GRANDE e se parte em pedacos independentes que nao se atrapalham: refatoracao espalhada por varias pastas, pesquisa/varrredura extensa (varrer 300 arquivos em vez de os ler um a um na conversa), auditar o mesmo tipo de coisa em sitios diferentes em paralelo, analisar um projeto grande por zonas. NAO SE USA para: uma pergunta cujo resultado eu ja sei responder, ler 2-3 arquivos, editar o mesmo ficheiro (dois agentes no mesmo ficheiro desfazem-se um ao outro), tarefa que precisa de mim no caminho (decisao a meio, ver o ecra, perguntar ao utilizador), nem para \"parecer ocupado\". REGRA PRATICA: se nao sei dizer em UMA frase o que cada agente faz e como confiro o resumo dele, o trabalho nao e para subagente - e meu. CUSTO: cada agente e uma conversa a mais, logo o preco do turno multiplica pelo numero deles; o teto e 4. E o resultado de um subagente so vale depois de conferido contra a realidade (contagem no disco, ficheiro lido, teste corrido) - resumo sem prova e palpite com boa letra.",
+      "atualizado": "2026-11-29 21:29:43"
     }
   ]
 }
