@@ -25,6 +25,7 @@ Quando **nao** usar:
 ```json
 {
   "nome": "auditor-memoria",
+  "tipo": "ler",
   "papel": "auditor de codigo Python",
   "instrucao": "Le src/backend/memory/*.py e lista funcoes mortas, com arquivo:linha.",
   "territorio": ["src/backend/memory"],
@@ -33,6 +34,9 @@ Quando **nao** usar:
 ```
 
 - `nome` - curto, unico, e o que aparece na telemetria e no resumo
+- `tipo` - opcional, decide o MODELO do agente (ver abaixo). Sem ele, o programa
+  infere pelas ferramentas pedidas: pedir uma ferramenta de escrita torna a tarefa
+  pesada, mesmo que o tipo diga o contrario
 - `papel` - a especialidade; e o que muda o raciocinio (auditor != implementador)
 - `instrucao` - a tarefa DAQUELE agente, completa em si mesma. Ele nao ve a conversa
 - `territorio` - pastas/arquivos em que ele pode **escrever**. O que ficar de fora e
@@ -41,6 +45,20 @@ Quando **nao** usar:
 
 `objetivo` (opcional) - uma frase com o que o conjunto entrega. Volta no topo do
 resultado e ajuda a ler os resumos.
+
+## Que modelo usa cada agente
+
+O modelo do subagente NUNCA sobe acima do maestro (o que esta escolhido no menu do
+`+`). Se a tarefa precisa de mais do que ele, ela nao e tarefa de subagente - e tua.
+
+| `tipo` | modelo | raciocinio |
+|---|---|---|
+| `varrer`, `ler`, `imagem` | o mais leve do provedor do maestro | desligado |
+| `escrever`, `computador`, ausente | o maestro, exatamente | ligado |
+
+Medido a 2026-11-29 numa tarefa que exige raciocinio: desligar a cadeia de
+raciocinio do DeepSeek poupou 21% dos tokens de saida (418 contra 531) e 15% do
+tempo. Em tarefa trivial a diferenca e ruido - o raciocinio ja era curto.
 
 ## Regras que o programa impoe
 

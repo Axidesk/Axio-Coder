@@ -856,8 +856,74 @@ async function tratar_done(data) {
     }
 }
 
+const AGENTES_RECOLHA_MS = 6000;
+
+function _rotuloDaFerramenta(nome) {
+    return String(nome || '').replace(/^tool_/, '').replace(/_/g, ' ');
+}
+
+function _recolherFaixaSeTodosPararam() {
+    const faixa = document.getElementById('agentes-faixa');
+    if (!faixa) return;
+    const vivos = [...faixa.querySelectorAll('.agente-item')]
+        .filter((item) => item.dataset.estado !== 'concluiu' && item.dataset.estado !== 'falhou');
+    if (vivos.length) return;
+    clearTimeout(window._agentesRecolha);
+    window._agentesRecolha = setTimeout(_recolherFaixaDeAgentes, AGENTES_RECOLHA_MS);
+}
+
+function _recolherFaixaDeAgentes() {
+    const faixa = document.getElementById('agentes-faixa');
+    if (!faixa) return;
+    faixa.innerHTML = '';
+    faixa.hidden = true;
+}
+
+function tratar_agente(data) {
+    const faixa = document.getElementById('agentes-faixa');
+    if (!faixa) return;
+    const nome = String(data.nome || 'agente');
+    const estado = String(data.estado || '');
+
+    const antigos = [...faixa.querySelectorAll('.agente-item')];
+    const todosParados = antigos.length > 0 && antigos.every(
+        (i) => i.dataset.estado === 'concluiu' || i.dataset.estado === 'falhou'
+    );
+    if (estado === 'a comecar' && todosParados) {
+        clearTimeout(window._agentesRecolha);
+        faixa.innerHTML = '';
+    }
+
+    let item = faixa.querySelector(`.agente-item[data-agente="${CSS.escape(nome)}"]`);
+    if (!item) {
+        item = document.createElement('span');
+        item.className = 'agente-item';
+        item.dataset.agente = nome;
+        item.innerHTML = '<span class="agente-ponto" aria-hidden="true"></span>'
+            + '<span class="agente-nome"></span>'
+            + '<span class="agente-acao"></span>'
+            + '<span class="agente-modelo"></span>';
+        faixa.appendChild(item);
+    }
+
+    item.dataset.estado = estado;
+    item.querySelector('.agente-nome').textContent = nome;
+
+    let acao = 'a pensar';
+    if (data.acao) acao = _rotuloDaFerramenta(data.acao);
+    else if (estado === 'concluiu') acao = 'concluiu';
+    else if (estado === 'falhou') acao = 'falhou';
+    item.querySelector('.agente-acao').textContent = acao;
+
+    if (data.modelo) item.querySelector('.agente-modelo').textContent = data.modelo;
+
+    faixa.hidden = false;
+    _recolherFaixaSeTodosPararam();
+}
+
 const HANDLERS = {
     status: tratar_status,
+    agente: tratar_agente,
     executing: tratar_executing,
     tool_used: tratar_tool_used_ai_thought,
     ai_thought: tratar_tool_used_ai_thought,

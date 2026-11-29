@@ -14,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from google.genai import types
 
-from src.backend.ai import territorio
+from src.backend.ai import modelos, territorio
 from src.backend.ai.base import chamar_api_com_retry
 from src.backend.ai.paralelo import pode_correr_junto
 from src.backend.ai.turno import (config_do_turno, extrair_pensamentos_e_textos,
@@ -63,7 +63,8 @@ def descrever(resultado):
     linhas = []
     for item in resultado.get("resultados", []):
         estado_txt = "concluiu" if item.get("ok") else "falhou"
-        linhas.append(f"### {item.get('nome', 'agente')} - {estado_txt}")
+        modelo_txt = f" ({item['modelo']})" if item.get("modelo") else ""
+        linhas.append(f"### {item.get('nome', 'agente')} - {estado_txt}{modelo_txt}")
         linhas.append(item.get("resumo") or "(sem resumo)")
         if item.get("passos"):
             linhas.append(f"_({item['passos']} passo(s) de ferramenta)_")
@@ -106,21 +107,23 @@ def _ferramentas_do_agente(tarefa):
 
 def _correr_um(tarefa, modo, use_deepseek, ai_model, chave, turno):
     nome = _nome(tarefa)
+    proprio_ds, proprio_modelo, pensar = modelos.escolher(tarefa, use_deepseek, ai_model)
+    etiqueta = modelos.rotulo(proprio_ds, proprio_modelo)
     ligar_workspace(chave)
     set_turn_id(turno)
     territorio.definir(tarefa.get("territorio") or [])
     try:
-        emit_event("agente", nome=nome, estado="a comecar", acao="")
-        return _raciocinar(tarefa, modo, use_deepseek, ai_model)
+        emit_event("agente", nome=nome, estado="a comecar", acao="", modelo=etiqueta)
+        return _raciocinar(tarefa, modo, proprio_ds, proprio_modelo, pensar, etiqueta)
     except Exception as erro:
-        emit_event("agente", nome=nome, estado="falhou", acao=str(erro)[:160])
-        return {"nome": nome, "ok": False, "resumo": f"falhou: {type(erro).__name__}: {erro}"}
+        emit_event("agente", nome=nome, estado="falhou", acao=str(erro)[:160], modelo=etiqueta)
+        return {"nome": nome, "ok": False, "resumo": f"falhou: {type(erro).__name__}: {erro}", "modelo": etiqueta}
     finally:
         territorio.limpar()
         desligar_workspace()
 
 
-def _raciocinar(tarefa, modo, use_deepseek, ai_model):
+def _raciocinar(tarefa, modo, use_deepseek, ai_model, pensar, etiqueta):
     nome = _nome(tarefa)
     permitidas = _ferramentas_do_agente(tarefa)
     instrucao = _instrucao_do_agente(tarefa, permitidas)
@@ -131,7 +134,7 @@ def _raciocinar(tarefa, modo, use_deepseek, ai_model):
     passos = 0
 
     for _passo in range(LIMITE_DE_PASSOS):
-        resposta = chamar_api_com_retry(historico, config, use_deepseek=use_deepseek, ai_model=ai_model)
+        resposta = chamar_api_com_retry(historico, config, use_deepseek=use_deepseek, ai_model=ai_model, pensar=pensar)
         if resposta is None:
             resumo = "A API nao devolveu resposta."
             break
@@ -148,7 +151,7 @@ def _raciocinar(tarefa, modo, use_deepseek, ai_model):
                 nome_func = chamada.name
                 args = chamada.args if chamada.args else {}
                 args_dict = {k: v for k, v in args.items()} if hasattr(args, "items") else args
-                emit_event("agente", nome=nome, estado="a trabalhar", acao=nome_func)
+                emit_event("agente", nome=nome, estado="a trabalhar", acao=nome_func, modelo=etiqueta)
                 resultado, conhecida = dispatch(nome_func, args_dict)
                 if not conhecida:
                     resultado = "Ferramenta indisponivel para este subagente."
@@ -177,5 +180,5 @@ def _raciocinar(tarefa, modo, use_deepseek, ai_model):
     if not resumo:
         resumo = "Terminou sem escrever resumo."
 
-    emit_event("agente", nome=nome, estado="concluiu", acao="")
-    return {"nome": nome, "ok": True, "resumo": resumo[:TETO_DO_RESUMO], "passos": passos}
+    emit_event("agente", nome=nome, estado="concluiu", acao="", modelo=etiqueta)
+    return {"nome": nome, "ok": True, "resumo": resumo[:TETO_DO_RESUMO], "passos": passos, "modelo": etiqueta}

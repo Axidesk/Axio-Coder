@@ -135,18 +135,22 @@ def mensagem_amigavel_de_erro(exc):
     return None
 
 
-def chamar_api_com_retry(historico, config, max_tentativas=5, use_deepseek=False, ai_model="gemini"):
+def chamar_api_com_retry(historico, config, max_tentativas=5, use_deepseek=False, ai_model="gemini", pensar=None):
     """Resposta do modelo, com retry e - no DeepSeek - troca automatica de versao.
 
     Se a versao pedida cair (modelo inexistente ou esgotamento das tentativas), a
     outra versao DeepSeek assume e o aviso sai na barra de status, para a rodada
     nao morrer calada nem ficar presa a espera de um servico caido.
+
+    `pensar` liga ou desliga a cadeia de raciocinio do DeepSeek (que vem LIGADA
+    por padrao na API). None deixa o padrao da API; False e para trabalho leve,
+    onde o raciocinio so gasta tempo e tokens.
     """
     modelos = _modelos_deepseek_em_ordem(ai_model) if use_deepseek else [ai_model]
     ultimo_erro = None
     for idx, modelo_atual in enumerate(modelos):
         try:
-            return _chamar_com_retry_interno(historico, config, max_tentativas, use_deepseek, modelo_atual)
+            return _chamar_com_retry_interno(historico, config, max_tentativas, use_deepseek, modelo_atual, pensar)
         except ErroContextoExcedido:
             raise
         except Exception as e:
@@ -158,7 +162,7 @@ def chamar_api_com_retry(historico, config, max_tentativas=5, use_deepseek=False
     raise ultimo_erro
 
 
-def _chamar_com_retry_interno(historico, config, max_tentativas=5, use_deepseek=False, ai_model="gemini"):
+def _chamar_com_retry_interno(historico, config, max_tentativas=5, use_deepseek=False, ai_model="gemini", pensar=None):
     for tentativa in range(max_tentativas):
         try:
             if use_deepseek:
@@ -253,11 +257,16 @@ def _chamar_com_retry_interno(historico, config, max_tentativas=5, use_deepseek=
                                 }
                             })
 
-                response = get_deepseek_client().chat.completions.create(
-                    model=_modelo_deepseek(ai_model),
-                    messages=mensagens_ds,
-                    tools=ds_tools if ds_tools else None
-                )
+                pedido = {
+                    "model": _modelo_deepseek(ai_model),
+                    "messages": mensagens_ds,
+                    "tools": ds_tools if ds_tools else None,
+                }
+                if pensar is not None:
+                    pedido["extra_body"] = {"thinking": {"type": "enabled" if pensar else "disabled"}}
+                    if pensar:
+                        pedido["reasoning_effort"] = "high"
+                response = get_deepseek_client().chat.completions.create(**pedido)
                 
                 res_msg = response.choices[0].message
                 
