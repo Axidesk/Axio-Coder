@@ -525,6 +525,11 @@ def tool_verificar_ferramentas(detalhado=False, ferramenta=""):
         f"({peso['descricoes']} de descricoes + {peso['parametros']} de parametros) "
         f"em {peso['ferramentas']} ferramentas",
     ]
+    if peso["sem_manual_gordas"]:
+        linhas.append(
+            "Candidatas a manual (sem manual, descricao acima de 450): "
+            + ", ".join(f"{i['nome']} ({i['descricao']})" for i in peso["sem_manual_gordas"])
+        )
     if detalhado:
         linhas.append("")
         linhas.extend(_listar_por_modulo())

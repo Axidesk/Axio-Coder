@@ -852,4 +852,16 @@ def build_system_instructions(modo, contexto_memoria, contexto_ai_memory, bloco_
         "terceiros, nomes e limites de ficheiros, e tudo o que seja posterior ao corte de treino.\n"
     )
 
+    instrucao += (
+        "29. FERRAMENTA NOVA NASCE COM MANUAL (REGRA PERMANENTE): o texto de cada ferramenta entra no prompt em TODA "
+        "chamada, para sempre - por isso paga-se em cada rodada e cresce calado quando ninguem mede. Ao CRIAR uma "
+        "ferramenta, ou ao ver uma descricao a passar de ~450 chars: (a) no @register fica so o efeito em uma frase, "
+        "o formato que muda o resultado e o ponteiro `LEIA O MANUAL: tool_manual('<nome>')`; (b) o resto - cada "
+        "parametro com o valor que aceita, as acamadilhas medidas, o exemplo que funcionou - vai para "
+        "src/backend/tools/manuais/<nome>.md, criado na MESMA rodada; (c) o teto e 600 chars com ou sem manual, e o "
+        "tool_verificar_ferramentas acusa quem passa. Manual nao e enfeite: e o que impede o prompt de voltar a inchar "
+        "e o codigo de ter de ser reorganizado depois. Os dois lados contam - manual que existe e descricao que nao o "
+        "cita tambem e falha, porque nesse caso eu nunca descubro que a receita esta la.\n"
+    )
+
     return instrucao

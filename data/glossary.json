@@ -2376,8 +2376,8 @@
         "arquivo": "src/backend/tools/vision.py",
         "linha": 248,
         "conferido": [
-          1795925960.518,
-          33779
+          1795927113.835,
+          33719
         ]
       }
     },
@@ -2421,8 +2421,8 @@
         "arquivo": "src/backend/tools/vision.py",
         "linha": 400,
         "conferido": [
-          1795925960.518,
-          33779
+          1795927113.835,
+          33719
         ]
       }
     },
@@ -2717,8 +2717,8 @@
         "arquivo": "src/backend/tools/preview.py",
         "linha": 725,
         "conferido": [
-          1795925061.198,
-          78812
+          1795927055.388,
+          78865
         ]
       }
     },
@@ -2738,8 +2738,8 @@
         "arquivo": "src/backend/tools/preview.py",
         "linha": 320,
         "conferido": [
-          1795925061.198,
-          78812
+          1795927055.388,
+          78865
         ]
       }
     },
@@ -2803,8 +2803,8 @@
         "arquivo": "src/backend/tools/janelas.py",
         "linha": 2217,
         "conferido": [
-          1795925022.864,
-          101566
+          1795927057.428,
+          101616
         ]
       }
     },
@@ -2824,8 +2824,8 @@
         "arquivo": "src/backend/tools/janelas.py",
         "linha": 1119,
         "conferido": [
-          1795925022.864,
-          101566
+          1795927057.428,
+          101616
         ]
       }
     },
@@ -2846,8 +2846,8 @@
         "arquivo": "src/backend/tools/janelas.py",
         "linha": 1902,
         "conferido": [
-          1795925022.864,
-          101566
+          1795927057.428,
+          101616
         ]
       }
     },
@@ -3012,8 +3012,8 @@
         "arquivo": "src/backend/tools/vision.py",
         "linha": 437,
         "conferido": [
-          1795925960.518,
-          33779
+          1795927113.835,
+          33719
         ]
       }
     },
@@ -3613,8 +3613,8 @@
         "arquivo": "src/backend/tools/janelas.py",
         "linha": 1042,
         "conferido": [
-          1795925022.864,
-          101566
+          1795927057.428,
+          101616
         ]
       }
     },
@@ -3903,8 +3903,8 @@
         "arquivo": "src/backend/tools/vision.py",
         "linha": 591,
         "conferido": [
-          1795925960.518,
-          33779
+          1795927113.835,
+          33719
         ]
       }
     },
@@ -4606,8 +4606,8 @@
         "arquivo": "src/backend/tools/vision.py",
         "linha": 701,
         "conferido": [
-          1795925960.518,
-          33779
+          1795927113.835,
+          33719
         ]
       }
     },
@@ -5422,8 +5422,8 @@
         "arquivo": "src/backend/tools/preview.py",
         "linha": 1223,
         "conferido": [
-          1795925061.198,
-          78812
+          1795927055.388,
+          78865
         ]
       }
     },
@@ -5743,7 +5743,10 @@
       "localizacao": {
         "arquivo": "Server/config.lua",
         "linha": 17,
-        "ausente": true
+        "conferido": [
+          1794664099.379,
+          7226
+        ]
       }
     },
     {
@@ -5799,7 +5802,10 @@
       "localizacao": {
         "arquivo": "Tools/CPanel/frontend/config.js",
         "linha": 771,
-        "ausente": true
+        "conferido": [
+          1794664595.534,
+          33384
+        ]
       }
     },
     {
@@ -5817,7 +5823,10 @@
       "localizacao": {
         "arquivo": "Tools/CPanel/frontend/config.js",
         "linha": 407,
-        "ausente": true
+        "conferido": [
+          1794664595.534,
+          33384
+        ]
       }
     },
     {
@@ -5833,7 +5842,10 @@
       "localizacao": {
         "arquivo": "Tools/CPanel/frontend/config.js",
         "linha": 580,
-        "ausente": true
+        "conferido": [
+          1794664595.534,
+          33384
+        ]
       }
     },
     {
@@ -5850,7 +5862,10 @@
       "localizacao": {
         "arquivo": "Tools/CPanel/frontend/app.js",
         "linha": 193,
-        "ausente": true
+        "conferido": [
+          1795804441.053,
+          147404
+        ]
       }
     },
     {
@@ -5869,7 +5884,10 @@
       "localizacao": {
         "arquivo": "Tools/CPanel/frontend/interface.js",
         "linha": 327,
-        "ausente": true
+        "conferido": [
+          1793465223.727,
+          14714
+        ]
       }
     },
     {
@@ -5910,7 +5928,10 @@
       "localizacao": {
         "arquivo": "Tools/CPanel/frontend/index.html",
         "linha": 100,
-        "ausente": true
+        "conferido": [
+          1794780677.671,
+          40095
+        ]
       }
     },
     {
@@ -5921,7 +5942,10 @@
       "localizacao": {
         "arquivo": "Tools/CPanel/frontend/style.css",
         "linha": 5,
-        "ausente": true
+        "conferido": [
+          1794782188.191,
+          58932
+        ]
       }
     },
     {
@@ -5937,7 +5961,10 @@
       "localizacao": {
         "arquivo": "Solution/src/configmanager.h",
         "linha": 164,
-        "ausente": true
+        "conferido": [
+          1792632688.505,
+          4778
+        ]
       }
     },
     {
@@ -5985,7 +6012,10 @@
       "localizacao": {
         "arquivo": "Tools/CPanel/src-tauri/src/main.rs",
         "linha": 2661,
-        "ausente": true
+        "conferido": [
+          1795812882.205,
+          104779
+        ]
       }
     },
     {
@@ -5996,7 +6026,10 @@
       "localizacao": {
         "arquivo": "Tools/CPanel/frontend/app.js",
         "linha": 2953,
-        "ausente": true
+        "conferido": [
+          1795804441.053,
+          147404
+        ]
       }
     },
     {
@@ -6012,7 +6045,10 @@
       "localizacao": {
         "arquivo": "Tools/CPanel/frontend/conteudo.js",
         "linha": 83,
-        "ausente": true
+        "conferido": [
+          1791245421.256,
+          14476
+        ]
       }
     },
     {
@@ -6039,7 +6075,10 @@
       "localizacao": {
         "arquivo": "Tools/CPanel/src-tauri/src/base.rs",
         "linha": 633,
-        "ausente": true
+        "conferido": [
+          1794756285.633,
+          71356
+        ]
       }
     },
     {
@@ -6050,7 +6089,10 @@
       "localizacao": {
         "arquivo": "Tools/CPanel/src-tauri/src/base.rs",
         "linha": 1702,
-        "ausente": true
+        "conferido": [
+          1794756285.633,
+          71356
+        ]
       }
     },
     {
@@ -6066,7 +6108,10 @@
       "localizacao": {
         "arquivo": "Tools/CPanel/frontend/app.js",
         "linha": 2909,
-        "ausente": true
+        "conferido": [
+          1795804441.053,
+          147404
+        ]
       }
     },
     {
@@ -6083,7 +6128,10 @@
       "localizacao": {
         "arquivo": "Tools/CPanel/frontend/index.html",
         "linha": 228,
-        "ausente": true
+        "conferido": [
+          1794780677.671,
+          40095
+        ]
       }
     },
     {
@@ -6100,7 +6148,10 @@
       "localizacao": {
         "arquivo": "Tools/CPanel/frontend/base.js",
         "linha": 1012,
-        "ausente": true
+        "conferido": [
+          1793465223.799,
+          53631
+        ]
       }
     },
     {
@@ -6117,7 +6168,10 @@
       "localizacao": {
         "arquivo": "Tools/CPanel/frontend/base.js",
         "linha": 1217,
-        "ausente": true
+        "conferido": [
+          1793465223.799,
+          53631
+        ]
       }
     },
     {
@@ -6128,7 +6182,10 @@
       "localizacao": {
         "arquivo": "Tools/CPanel/src-tauri/src/base.rs",
         "linha": 1734,
-        "ausente": true
+        "conferido": [
+          1794756285.633,
+          71356
+        ]
       }
     },
     {
@@ -6145,7 +6202,10 @@
       "localizacao": {
         "arquivo": "Tools/CPanel/frontend/base.js",
         "linha": 1039,
-        "ausente": true
+        "conferido": [
+          1793465223.799,
+          53631
+        ]
       }
     },
     {
@@ -6156,7 +6216,10 @@
       "localizacao": {
         "arquivo": "Tools/CPanel/src-tauri/src/main.rs",
         "linha": 1797,
-        "ausente": true
+        "conferido": [
+          1795812882.205,
+          104779
+        ]
       }
     },
     {
@@ -6175,7 +6238,10 @@
       "localizacao": {
         "arquivo": "Tools/CPanel/frontend/base.js",
         "linha": 1096,
-        "ausente": true
+        "conferido": [
+          1793465223.799,
+          53631
+        ]
       }
     },
     {
@@ -6213,7 +6279,10 @@
       "localizacao": {
         "arquivo": "htdocs/data_dir.php",
         "linha": 110,
-        "ausente": true
+        "conferido": [
+          1791039596.176,
+          3871
+        ]
       }
     },
     {
@@ -6224,7 +6293,10 @@
       "localizacao": {
         "arquivo": "Tools/CPanel/frontend/site.js",
         "linha": 155,
-        "ausente": true
+        "conferido": [
+          1791568332.074,
+          66823
+        ]
       }
     },
     {
@@ -6241,7 +6313,10 @@
       "localizacao": {
         "arquivo": "Tools/CPanel/frontend/site.js",
         "linha": 819,
-        "ausente": true
+        "conferido": [
+          1791568332.074,
+          66823
+        ]
       }
     },
     {
@@ -6258,7 +6333,10 @@
       "localizacao": {
         "arquivo": "Tools/CPanel/frontend/site.js",
         "linha": 1027,
-        "ausente": true
+        "conferido": [
+          1791568332.074,
+          66823
+        ]
       }
     },
     {
@@ -6299,8 +6377,8 @@
         "arquivo": "src/backend/tools/janelas.py",
         "linha": 2217,
         "conferido": [
-          1795925022.864,
-          101566
+          1795927057.428,
+          101616
         ]
       }
     },
@@ -6318,7 +6396,10 @@
       "localizacao": {
         "arquivo": "Tools/CPanel/src-tauri/src/xampp.rs",
         "linha": 472,
-        "ausente": true
+        "conferido": [
+          1795804428.067,
+          43731
+        ]
       }
     },
     {
@@ -6355,7 +6436,10 @@
       "localizacao": {
         "arquivo": "Tools/CPanel/frontend/index.html",
         "linha": 525,
-        "ausente": true
+        "conferido": [
+          1794780677.671,
+          40095
+        ]
       }
     },
     {
@@ -6372,7 +6456,10 @@
       "localizacao": {
         "arquivo": "Tools/CPanel/frontend/app.js",
         "linha": 2999,
-        "ausente": true
+        "conferido": [
+          1795804441.053,
+          147404
+        ]
       }
     },
     {
@@ -6389,7 +6476,10 @@
       "localizacao": {
         "arquivo": "Tools/CPanel/src-tauri/src/xampp.rs",
         "linha": 798,
-        "ausente": true
+        "conferido": [
+          1795804428.067,
+          43731
+        ]
       }
     },
     {
@@ -6408,7 +6498,10 @@
       "localizacao": {
         "arquivo": "Tools/CPanel/src-tauri/src/main.rs",
         "linha": 809,
-        "ausente": true
+        "conferido": [
+          1795812882.205,
+          104779
+        ]
       }
     },
     {
@@ -6427,7 +6520,10 @@
       "localizacao": {
         "arquivo": "Tools/CPanel/src-tauri/src/cliente.rs",
         "linha": 141,
-        "ausente": true
+        "conferido": [
+          1791253344.736,
+          40998
+        ]
       }
     },
     {
@@ -6444,7 +6540,10 @@
       "localizacao": {
         "arquivo": "Tools/CPanel/src-tauri/src/main.rs",
         "linha": 201,
-        "ausente": true
+        "conferido": [
+          1795812882.205,
+          104779
+        ]
       }
     },
     {
@@ -6461,7 +6560,10 @@
       "localizacao": {
         "arquivo": "Tools/CPanel/frontend/interface.js",
         "linha": 213,
-        "ausente": true
+        "conferido": [
+          1793465223.727,
+          14714
+        ]
       }
     },
     {
@@ -6499,7 +6601,10 @@
       "localizacao": {
         "arquivo": "Tools/CPanel/frontend/tutorial.js",
         "linha": 1199,
-        "ausente": true
+        "conferido": [
+          1795804451.46,
+          47341
+        ]
       }
     },
     {
@@ -6515,7 +6620,10 @@
       "localizacao": {
         "arquivo": "Tools/CPanel/src-tauri/src/main.rs",
         "linha": 909,
-        "ausente": true
+        "conferido": [
+          1795812882.205,
+          104779
+        ]
       }
     },
     {
@@ -6534,7 +6642,10 @@
       "localizacao": {
         "arquivo": "Tools/CPanel/frontend/tutorial.js",
         "linha": 125,
-        "ausente": true
+        "conferido": [
+          1795804451.46,
+          47341
+        ]
       }
     },
     {
@@ -6551,7 +6662,10 @@
       "localizacao": {
         "arquivo": "Tools/CPanel/frontend/style.css",
         "linha": 2232,
-        "ausente": true
+        "conferido": [
+          1794782188.191,
+          58932
+        ]
       }
     },
     {
@@ -6568,8 +6682,8 @@
         "arquivo": "src/backend/ai/loop.py",
         "linha": 313,
         "conferido": [
-          1795922902.867,
-          33177
+          1795926738.981,
+          33657
         ]
       }
     },
@@ -6587,7 +6701,10 @@
       "localizacao": {
         "arquivo": "Tools/CPanel/frontend/index.html",
         "linha": 84,
-        "ausente": true
+        "conferido": [
+          1794780677.671,
+          40095
+        ]
       }
     },
     {
@@ -6603,7 +6720,10 @@
       "localizacao": {
         "arquivo": "Tools/CPanel/frontend/index.html",
         "linha": 540,
-        "ausente": true
+        "conferido": [
+          1794780677.671,
+          40095
+        ]
       }
     },
     {
@@ -6620,7 +6740,10 @@
       "localizacao": {
         "arquivo": "Tools/CPanel/src-tauri/src/cliente.rs",
         "linha": 628,
-        "ausente": true
+        "conferido": [
+          1791253344.736,
+          40998
+        ]
       }
     },
     {
@@ -6635,7 +6758,10 @@
       "localizacao": {
         "arquivo": "Solution/src/configmanager.h",
         "linha": 121,
-        "ausente": true
+        "conferido": [
+          1792632688.505,
+          4778
+        ]
       }
     },
     {
@@ -6651,7 +6777,10 @@
       "localizacao": {
         "arquivo": "Server/data/creaturescripts/scripts/login.lua",
         "linha": 5,
-        "ausente": true
+        "conferido": [
+          1791247338.64,
+          1428
+        ]
       }
     },
     {
@@ -6668,7 +6797,10 @@
       "localizacao": {
         "arquivo": "Tools/CPanel/frontend/config.js",
         "linha": 140,
-        "ausente": true
+        "conferido": [
+          1794664595.534,
+          33384
+        ]
       }
     },
     {
@@ -6685,7 +6817,10 @@
       "localizacao": {
         "arquivo": "Tools/CPanel/frontend/tutorial.js",
         "linha": 254,
-        "ausente": true
+        "conferido": [
+          1795804451.46,
+          47341
+        ]
       }
     },
     {
@@ -6703,7 +6838,10 @@
       "localizacao": {
         "arquivo": "Tools/CPanel/frontend/base.js",
         "linha": 750,
-        "ausente": true
+        "conferido": [
+          1793465223.799,
+          53631
+        ]
       }
     },
     {
@@ -6743,7 +6881,10 @@
       "localizacao": {
         "arquivo": "Solution/src/npc.cpp",
         "linha": 216,
-        "ausente": true
+        "conferido": [
+          1790559629.622,
+          77962
+        ]
       }
     },
     {
@@ -6760,7 +6901,10 @@
       "localizacao": {
         "arquivo": "Tools/comparar_npc.py",
         "linha": 4,
-        "ausente": true
+        "conferido": [
+          1795804501.232,
+          39493
+        ]
       }
     },
     {
@@ -6781,7 +6925,10 @@
       "localizacao": {
         "arquivo": "Solution/src/commands.cpp",
         "linha": 129,
-        "ausente": true
+        "conferido": [
+          1791847787.419,
+          63870
+        ]
       }
     },
     {
@@ -6821,8 +6968,8 @@
         "arquivo": "src/backend/tools/preview.py",
         "linha": 1223,
         "conferido": [
-          1795925061.198,
-          78812
+          1795927055.388,
+          78865
         ]
       }
     },
@@ -6841,7 +6988,10 @@
       "localizacao": {
         "arquivo": "Server/config.lua",
         "linha": 98,
-        "ausente": true
+        "conferido": [
+          1794664099.379,
+          7226
+        ]
       }
     },
     {
@@ -6882,7 +7032,10 @@
       "localizacao": {
         "arquivo": "Solution/src/monster.cpp",
         "linha": 949,
-        "ausente": true
+        "conferido": [
+          1795373352.575,
+          41452
+        ]
       }
     },
     {

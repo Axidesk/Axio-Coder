@@ -86,8 +86,9 @@ def collisions():
 
 
 TETO_DESCRICAO_COM_MANUAL = 600
-TETO_DESCRICAO_SEM_MANUAL = 700
+TETO_DESCRICAO_SEM_MANUAL = 600
 TETO_DESCRICAO_PARAMETROS = 2500
+LIMITE_DESCRICAO_SEM_MANUAL = 450
 
 
 def _pasta_dos_manuais():
@@ -129,6 +130,11 @@ def peso_das_descricoes():
         "parametros": sum(item["parametros"] for item in itens),
         "acima_do_teto": [item for item in itens if item["acima"]],
         "maiores": itens[:5],
+        "sem_manual_gordas": [
+            {"nome": item["nome"], "descricao": item["descricao"]}
+            for item in itens
+            if not item["manual"] and item["descricao"] > LIMITE_DESCRICAO_SEM_MANUAL
+        ],
     }
 
 
