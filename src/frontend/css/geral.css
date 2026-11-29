@@ -351,6 +351,92 @@ body.inspect-mode * {
     font-variant-numeric: tabular-nums;
 }
 
+.skills-duas-colunas {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    margin-top: 2px;
+}
+
+.skills-coluna {
+    flex: 1 1 50%;
+    min-width: 0;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    padding-right: 16px;
+}
+
+.skills-divisor {
+    flex: 0 0 1px;
+    width: 1px;
+    background: var(--border-suave);
+    margin-right: 18px;
+}
+
+.skills-previa {
+    padding-right: 0;
+    padding-left: 2px;
+    font-size: 0.8rem;
+    line-height: 1.6;
+    color: var(--text-suave);
+    word-break: break-word;
+}
+
+.skills-previa h1,
+.skills-previa h2,
+.skills-previa h3,
+.skills-previa h4 {
+    margin: 14px 0 6px;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: 0.01em;
+}
+
+.skills-previa h1:first-child,
+.skills-previa h2:first-child {
+    margin-top: 0;
+}
+
+.skills-previa strong {
+    color: var(--text);
+    font-weight: 600;
+}
+
+.skills-previa em {
+    color: var(--text-claro, var(--text-suave));
+}
+
+.skills-previa code {
+    font-family: var(--fonte-mono, ui-monospace, 'Cascadia Mono', Consolas, monospace);
+    font-size: 0.76rem;
+    padding: 1px 5px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.07);
+    color: var(--text);
+}
+
+.skills-previa ul,
+.skills-previa ol {
+    margin: 6px 0 10px;
+    padding-left: 18px;
+}
+
+.skills-previa li {
+    margin: 3px 0;
+}
+
+.skills-previa .code-block-container {
+    margin: 10px 0;
+}
+
+.skills-previa-vazio {
+    font-size: 0.78rem;
+    color: var(--text-mutado);
+}
+
 #skills-corpo {
     display: flex;
     flex-direction: column;
@@ -364,11 +450,16 @@ body.inspect-mode * {
     padding: 10px 13px;
     border-radius: 14px;
     background: rgba(255, 255, 255, 0.05);
+    cursor: pointer;
     transition: background var(--dur-3) var(--ease-fluid), opacity var(--dur-3) var(--ease-fluid);
 }
 
 .skills-linha:hover {
     background: rgba(255, 255, 255, 0.075);
+}
+
+.skills-linha.escolhida {
+    background: rgba(144, 160, 21, 0.14);
 }
 
 .skills-linha.desligada {
@@ -416,7 +507,8 @@ body.inspect-mode * {
     color: var(--text);
 }
 
-.skills-acao[aria-pressed="true"] {
+.skills-acao[aria-pressed="true"],
+.skills-acao.aceso {
     color: var(--oliva, #90a015);
 }
 

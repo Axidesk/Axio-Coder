@@ -60,16 +60,35 @@ def _gravar_estado(dados):
 
 
 def _separar_cabecalho(texto):
-    """(campos do frontmatter, corpo) de um SKILL.md."""
+    """(campos do frontmatter, corpo) de um SKILL.md.
+
+    Aceita os escalares de uma linha e os blocos dobrados (`>` e `|`), que
+    e como as skills do Claude costumam escrever a descricao longa.
+    """
     casamento = _RE_CABECALHO.match(texto or "")
     if not casamento:
         return {}, (texto or "")
     campos = {}
+    chave_atual = None
+    bloco = []
     for linha in casamento.group(1).splitlines():
+        indentada = linha[:1] in (" ", "\t")
+        if chave_atual and (indentada or not linha.strip()):
+            bloco.append(linha.strip())
+            continue
+        if chave_atual:
+            campos[chave_atual] = " ".join(p for p in bloco if p).strip()
+            chave_atual, bloco = None, []
         if ":" not in linha:
             continue
         chave, valor = linha.split(":", 1)
-        campos[chave.strip().lower()] = valor.strip().strip('"').strip("'")
+        valor = valor.strip()
+        if valor in (">", "|", ">-", "|-", ">+", "|+"):
+            chave_atual = chave.strip().lower()
+            continue
+        campos[chave.strip().lower()] = valor.strip('"').strip("'")
+    if chave_atual:
+        campos[chave_atual] = " ".join(p for p in bloco if p).strip()
     return campos, (texto or "")[casamento.end():]
 
 
@@ -87,6 +106,7 @@ def ler_skill(nome):
     except (OSError, UnicodeError):
         return None
     campos, corpo = _separar_cabecalho(bruto)
+    pasta_da_skill = os.path.dirname(alvo)
     return {
         "nome": str(nome),
         "titulo": campos.get("name") or str(nome),
@@ -94,6 +114,10 @@ def ler_skill(nome):
         "corpo": corpo.strip(),
         "caminho": alvo,
         "mtime": os.path.getmtime(alvo),
+        "extras": sorted(
+            f for f in os.listdir(pasta_da_skill)
+            if f != FICHEIRO_DA_SKILL and not f.startswith(".")
+        ),
     }
 
 
@@ -113,10 +137,6 @@ def listar_skills():
         if not dados:
             continue
         dados["ligada"] = nome not in desligadas
-        dados["extras"] = sorted(
-            f for f in os.listdir(os.path.join(pasta, nome))
-            if f != FICHEIRO_DA_SKILL and not f.startswith(".")
-        )
         skills.append(dados)
     return skills
 
@@ -136,6 +156,19 @@ def definir_ligada(nome, ligada):
         desligadas.append(str(nome))
     _gravar_estado({"desligadas": desligadas})
     return bool(ligada)
+
+
+def definir_todas(ligada):
+    """Liga ou desliga a biblioteca inteira de uma vez; devolve quantas mudaram."""
+    pasta = pasta_skills(criar=False)
+    if not pasta or not os.path.isdir(pasta):
+        return 0
+    existentes = [
+        nome for nome in os.listdir(pasta)
+        if not nome.startswith(".") and os.path.isfile(os.path.join(pasta, nome, FICHEIRO_DA_SKILL))
+    ]
+    _gravar_estado({"desligadas": [] if ligada else sorted(existentes)})
+    return len(existentes)
 
 
 def escrever_skill(nome, descricao, corpo, ligada=True):

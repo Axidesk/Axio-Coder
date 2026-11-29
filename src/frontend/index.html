@@ -844,11 +844,12 @@
                     </div>
                     <div id="cofre-corpo"></div>
                 </div>
-                <div data-settings-panel="skills" class="hidden flex-1 overflow-y-auto px-6 pt-[18px] pb-5 space-y-4 settings-scroll">
+                <div data-settings-panel="skills" class="hidden flex-1 min-h-0 flex flex-col px-6 pt-[18px] pb-5">
                     <div class="settings-label-row">
                         <label class="settings-label">Skills</label>
                         <span class="settings-info" data-info-target="info-skills" title="O que são skills">i</span>
                         <span id="skills-contagem" class="settings-contagem"></span>
+                        <button type="button" id="btn-skills-todas" class="skills-acao hidden" title="Desligar todas"></button>
                     </div>
                     <div class="settings-info-text" id="info-skills">
                         <div class="settings-info-text-inner">
@@ -860,7 +861,11 @@
                             Claude e do Cursor, por isso uma pasta de fora entra e funciona.
                         </div>
                     </div>
-                    <div id="skills-corpo"></div>
+                    <div class="skills-duas-colunas">
+                        <div id="skills-corpo" class="skills-coluna"></div>
+                        <div class="skills-divisor"></div>
+                        <div id="skills-previa" class="skills-coluna skills-previa"></div>
+                    </div>
                 </div>
             </div>
         </div>

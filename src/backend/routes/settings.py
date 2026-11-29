@@ -1,7 +1,9 @@
 from flask import Blueprint, jsonify, request
 from src.backend.memory.skills import (
     definir_ligada,
+    definir_todas,
     importar_skill,
+    ler_skill,
     listar_skills,
     pasta_skills,
     remover_skill,
@@ -43,6 +45,16 @@ def alternar_skill():
         return jsonify({"ok": False, "error": str(e)}), 400
 
 
+@settings_bp.route('/api/skills/todas', methods=['POST'])
+def alternar_todas_as_skills():
+    dados = request.json or {}
+    try:
+        total = definir_todas(bool(dados.get("ligada")))
+        return jsonify({"ok": True, "total": total})
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 400
+
+
 @settings_bp.route('/api/skills/importar', methods=['POST'])
 def importar_uma_skill():
     dados = request.json or {}
@@ -59,6 +71,20 @@ def remover_uma_skill():
         return jsonify({"ok": remover_skill(dados.get("nome", ""))})
     except Exception as e:
         return jsonify({"ok": False, "error": str(e)}), 400
+
+@settings_bp.route('/api/skills/ver', methods=['GET'])
+def ver_o_corpo_de_uma_skill():
+    dados = ler_skill(request.args.get("nome", ""))
+    if not dados:
+        return jsonify({"ok": False, "error": "skill inexistente"}), 404
+    return jsonify({
+        "ok": True,
+        "nome": dados["nome"],
+        "descricao": dados["descricao"],
+        "corpo": dados["corpo"],
+        "extras": dados["extras"],
+    })
+
 
 @settings_bp.route('/api/settings', methods=['GET'])
 def obter_settings():
