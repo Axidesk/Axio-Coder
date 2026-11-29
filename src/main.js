@@ -2,7 +2,7 @@ process.env.ELECTRON_NO_ATTACH_CONSOLE = 'true';
 const { app, BrowserWindow, WebContentsView, ipcMain, dialog, shell, Menu } = require('electron');
 const path = require('path');
 const fs = require('fs');
-const { spawn } = require('child_process');
+const { spawn, execFile, execFileSync } = require('child_process');
 const http = require('http');
 const { iniciarPonte, pararPonte, prepararDepurador, inspecionarPreview } = require('./preview-cdp');
 const overlayDosAgentes = require('./overlay');
@@ -26,6 +26,8 @@ app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 
 const ENDERECO_DA_APP = 'http://127.0.0.1:5000/';
 const ESPERA_MAXIMA_DO_SERVIDOR = 600000;
+const PRAZO_DO_REINICIO = 45000;
+const TEMPO_DO_COMANDO = 4000;
 let mainWindow;
 let flaskProcess;
 let esperaEmCurso = false;
@@ -160,7 +162,8 @@ function createWindow() {
   });
 }
 
-function waitForFlask(url, cb) {
+function waitForFlask(url, cb, limite) {
+  const teto = limite || ESPERA_MAXIMA_DO_SERVIDOR;
   const inicio = Date.now();
   let ultimoAviso = 0;
   const carregarNaMesma = () => {
@@ -185,7 +188,7 @@ function waitForFlask(url, cb) {
         carregarNaMesma();
         return;
       }
-      if (decorrido > ESPERA_MAXIMA_DO_SERVIDOR) {
+      if (decorrido > teto) {
         carregarNaMesma();
         return;
       }
@@ -246,58 +249,30 @@ function paginaDeEspera() {
   return 'data:text/html;charset=utf-8,' + encodeURIComponent(html);
 }
 
-function pidVivo(pid) {
+function rodar(arquivo, argumentos, limite) {
+  return new Promise((resolve) => {
+    execFile(arquivo, argumentos, { timeout: limite || TEMPO_DO_COMANDO, windowsHide: true, maxBuffer: 16 * 1024 * 1024 }, (erro, stdout, stderr) => {
+      resolve({ ok: !erro, saida: String(stdout || ''), recado: String(stderr || '') });
+    });
+  });
+}
+
+function rodarSync(arquivo, argumentos, limite) {
   try {
-    const saida = execSync(`tasklist /FI "PID eq ${pid}" /FO CSV /NH`, { stdio: ['ignore', 'pipe', 'ignore'] }).toString();
-    return saida.includes(`"${pid}"`);
+    const saida = execFileSync(arquivo, argumentos, { stdio: ['ignore', 'pipe', 'ignore'], timeout: limite || TEMPO_DO_COMANDO, windowsHide: true });
+    return { ok: true, saida: String(saida || '') };
   } catch (e) {
-    return false;
+    return { ok: false, saida: String((e && e.stdout) || '') };
   }
 }
 
-function killProcessOnPort(port) {
-  const { execSync } = require('child_process');
-  try {
-    if (process.platform === 'win32') {
-      const out = execSync(`netstat -ano -p TCP`, { stdio: ['ignore', 'pipe', 'ignore'] }).toString();
-      const pids = new Set();
-      for (const line of out.split(/\r?\n/)) {
-        const parts = line.trim().split(/\s+/);
-        if (parts.length < 5) continue;
-        const localAddr = parts[1];
-        if (!localAddr.endsWith(':' + port)) continue;
-        const pid = parseInt(parts[parts.length - 1], 10);
-        if (!Number.isInteger(pid)) continue;
-        if (pid <= 4) continue;
-        pids.add(pid);
-      }
-      if (pids.size) console.log(`[main] killProcessOnPort(${port}): processos na porta -> ${[...pids].join(', ')}`);
-      for (const pid of pids) {
-        let name = '';
-        try {
-          name = execSync(`tasklist /FI "PID eq ${pid}" /FO CSV /NH`, { stdio: ['ignore', 'pipe', 'ignore'] }).toString().split(',')[0].replace(/"/g, '').trim();
-        } catch (e) {}
-        try {
-          execSync(`taskkill /F /PID ${pid}`, { stdio: ['ignore', 'pipe', 'ignore'] });
-          console.log(`[main] killProcessOnPort(${port}): PID ${pid} (${name || 'desconhecido'}) finalizado.`);
-        } catch (e) {
-          if (pidVivo(pid)) {
-            console.log(`[main] killProcessOnPort(${port}): PID ${pid} (${name || 'desconhecido'}) resistiu ao taskkill.`);
-          } else {
-            console.log(`[main] killProcessOnPort(${port}): PID ${pid} (${name || 'desconhecido'}) ja tinha saido sozinho.`);
-          }
-        }
-      }
-      if (!pids.size) console.log(`[main] killProcessOnPort(${port}): nenhum processo segurando a porta.`);
-    } else {
-      const out = execSync(`lsof -ti :${port}`, { stdio: ['ignore', 'pipe', 'ignore'] }).toString();
-      for (const pid of out.split(/\n/).map((s) => s.trim()).filter(Boolean)) {
-        const n = parseInt(pid, 10);
-        if (!Number.isInteger(n) || n <= 1) continue;
-        try { execSync(`kill -9 ${n}`); } catch (e) {}
-      }
-    }
-  } catch (e) {}
+function pidVivo(pid) {
+  return rodarSync('tasklist', ['/FI', `PID eq ${pid}`, '/FO', 'CSV', '/NH']).saida.includes(`"${pid}"`);
+}
+
+async function pidVivoAsync(pid) {
+  const r = await rodar('tasklist', ['/FI', `PID eq ${pid}`, '/FO', 'CSV', '/NH']);
+  return r.saida.includes(`"${pid}"`);
 }
 
 function pidsMencionados(texto) {
@@ -309,23 +284,86 @@ function pidsMencionados(texto) {
   return [...pids];
 }
 
-function fecharProcessoForcado(pid) {
-  const { execSync } = require('child_process');
+async function pidsNaPorta(port) {
+  const pids = new Set();
+  const r = await rodar('netstat', ['-ano', '-p', 'TCP']);
+  for (const linha of r.saida.split(/\r?\n/)) {
+    const partes = linha.trim().split(/\s+/);
+    if (partes.length < 5) continue;
+    if (!partes[1].endsWith(':' + port)) continue;
+    const pid = parseInt(partes[partes.length - 1], 10);
+    if (!Number.isInteger(pid) || pid <= 4) continue;
+    pids.add(pid);
+  }
+  return pids;
+}
+
+async function nomeDoPid(pid) {
+  const r = await rodar('tasklist', ['/FI', `PID eq ${pid}`, '/FO', 'CSV', '/NH']);
+  const primeira = (r.saida.split(',')[0] || '').replace(/"/g, '').trim();
+  return primeira.startsWith('INFO') ? '' : primeira;
+}
+
+async function killProcessOnPort(port) {
+  const comecou = Date.now();
   try {
-    execSync(`taskkill /F /PID ${pid}`, { stdio: ['ignore', 'pipe', 'ignore'] });
-  } catch (e) {}
+    if (process.platform === 'win32') {
+      const pids = await pidsNaPorta(port);
+      if (!pids.size) {
+        console.log(`[main] killProcessOnPort(${port}): nenhum processo segurando a porta.`);
+        return [];
+      }
+      console.log(`[main] killProcessOnPort(${port}): processos na porta -> ${[...pids].join(', ')}`);
+      const resistentes = [];
+      for (const pid of pids) {
+        const nome = await nomeDoPid(pid);
+        const morte = await rodar('taskkill', ['/PID', String(pid), '/T', '/F']);
+        if (morte.ok) {
+          console.log(`[main] killProcessOnPort(${port}): PID ${pid} (${nome || 'desconhecido'}) finalizado.`);
+          continue;
+        }
+        if (await pidVivoAsync(pid)) {
+          resistentes.push(pid);
+          console.log(`[main] killProcessOnPort(${port}): PID ${pid} (${nome || 'desconhecido'}) resistiu ao taskkill.`);
+        } else {
+          console.log(`[main] killProcessOnPort(${port}): PID ${pid} (${nome || 'desconhecido'}) ja tinha saido sozinho.`);
+        }
+      }
+      console.log(`[main] killProcessOnPort(${port}): pronto em ${((Date.now() - comecou) / 1000).toFixed(1)}s.`);
+      return resistentes;
+    }
+    const r = await rodar('lsof', ['-ti', `:${port}`]);
+    for (const pid of r.saida.split(/\n/).map((s) => s.trim()).filter(Boolean)) {
+      const n = parseInt(pid, 10);
+      if (!Number.isInteger(n) || n <= 1) continue;
+      await rodar('kill', ['-9', String(n)]);
+    }
+  } catch (e) {
+    console.log(`[main] killProcessOnPort(${port}): desistiu (${e.message}).`);
+  }
+  return [];
+}
+
+function fecharProcessoForcado(pid) {
+  rodarSync('taskkill', ['/PID', String(pid), '/F']);
   return !pidVivo(pid);
 }
 
-function encerrarArvore(pid) {
-  const { execSync } = require('child_process');
-  console.log(`[main] quit: finalizando o PID ${pid} com a arvore (/T /F)...`);
-  let recado = '';
-  try {
-    execSync(`taskkill /pid ${pid} /T /F`, { stdio: ['ignore', 'pipe', 'pipe'] });
-  } catch (e) {
-    recado = `${e.stdout || ''}${e.stderr || ''}`;
+function matarPortaAgora(port) {
+  const r = rodarSync('netstat', ['-ano', '-p', 'TCP'], 2000);
+  for (const linha of r.saida.split(/\r?\n/)) {
+    const partes = linha.trim().split(/\s+/);
+    if (partes.length < 5 || !partes[1].endsWith(':' + port)) continue;
+    const pid = parseInt(partes[partes.length - 1], 10);
+    if (!Number.isInteger(pid) || pid <= 4) continue;
+    rodarSync('taskkill', ['/PID', String(pid), '/T', '/F'], 2000);
   }
+}
+
+function encerrarArvore(pid) {
+  console.log(`[main] quit: finalizando o PID ${pid} com a arvore (/T /F)...`);
+  const r = rodarSync('taskkill', ['/PID', String(pid), '/T', '/F']);
+  const recado = r.ok ? '' : r.saida;
   if (pidVivo(pid)) {
     console.log(`[main] quit: o PID ${pid} nao se deixou fechar - um processo dele pode estar a segurar a porta 5000.`);
     return;
@@ -382,37 +420,55 @@ function startFlask() {
       console.log('Flask falhou 5 vezes consecutivas. Abortando reinicializacao.');
       return;
     }
-    setTimeout(() => {
-      killProcessOnPort(5000);
+    setTimeout(async () => {
+      if (quitting || reiniciandoBackend) return;
+      await killProcessOnPort(5000);
+      if (quitting || reiniciandoBackend) return;
       startFlask();
       esperarServidorECarregar();
     }, 1000);
   });
 }
 
-function restartFlask() {
+async function restartFlask() {
   if (reiniciandoBackend) {
+    console.log('[main] reinicio: ja esta em curso - pedido ignorado.');
     return;
   }
   reiniciandoBackend = true;
   console.log('[main] Reiniciando backend (Flask) a pedido do usuario...');
   flaskRestarts = 0;
-  killProcessOnPort(5000);
-  if (flaskProcess) {
-    try {
-      flaskProcess.kill();
-    } catch (e) {}
+
+  const libertar = () => {
+    if (!reiniciandoBackend) return false;
+    reiniciandoBackend = false;
+    return true;
+  };
+
+  const prazo = setTimeout(() => {
+    if (!libertar()) return;
+    console.log('[main] reinicio: o servidor novo nao respondeu a tempo; o controlo foi libertado.');
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.reloadIgnoringCache();
+  }, PRAZO_DO_REINICIO);
+
+  if (flaskProcess && flaskProcess.pid) {
+    console.log(`[main] reinicio: finalizando o Flask PID ${flaskProcess.pid} com a arvore (/T /F)...`);
+    await rodar('taskkill', ['/PID', String(flaskProcess.pid), '/T', '/F']);
   }
-  setTimeout(() => {
-    killProcessOnPort(5000);
-    startFlask();
-    waitForFlask(ENDERECO_DA_APP, () => {
-      reiniciandoBackend = false;
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.reloadIgnoringCache();
-      }
-    });
-  }, 600);
+  await killProcessOnPort(5000);
+  if (quitting) {
+    clearTimeout(prazo);
+    libertar();
+    return;
+  }
+  startFlask();
+  waitForFlask(ENDERECO_DA_APP, () => {
+    if (!libertar()) return;
+    clearTimeout(prazo);
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.reloadIgnoringCache();
+    }
+  }, PRAZO_DO_REINICIO);
 }
 
 function avisarPreview(canal, dados) {
@@ -1327,7 +1383,7 @@ app.on('ready', () => {
           { role: 'reload', label: 'Recarregar' },
           { role: 'forceReload', label: 'Recarregar ignorando cache', accelerator: 'CmdOrCtrl+Shift+R' },
           { type: 'separator' },
-          { label: 'Reiniciar Backend', accelerator: 'CmdOrCtrl+Shift+B', click: () => restartFlask() }
+          { label: 'Reiniciar Backend', accelerator: 'CmdOrCtrl+Shift+B', click: () => { restartFlask().catch(() => {}); } }
         ]
       },
       {
@@ -1405,7 +1461,7 @@ app.on('ready', () => {
     if (acao === 'tema') return setTema(valor);
     if (acao === 'reload') return mainWindow.webContents.reload();
     if (acao === 'reload-sem-cache') return mainWindow.webContents.reloadIgnoringCache();
-    if (acao === 'reiniciar-backend') return restartFlask();
+    if (acao === 'reiniciar-backend') return restartFlask().catch(() => {});
     if (acao === 'devtools') return mainWindow.webContents.toggleDevTools();
     if (acao === 'inspect') return pedirInspect(!inspectAtivo);
     if (acao === 'asan') return pedirAsan(!asanAtivo);
@@ -1417,7 +1473,7 @@ app.on('ready', () => {
   });
 
   ipcMain.on('interface:reiniciar', (e) => {
-    if (veioDaJanelaPrincipal(e)) restartFlask();
+    if (veioDaJanelaPrincipal(e)) restartFlask().catch(() => {});
   });
 
   ipcMain.handle('menu:zoom-atual', (e) => (
@@ -1448,8 +1504,6 @@ app.on('ready', () => {
   });
   setTema('dark', false);
 
-  killProcessOnPort(5000);
-
   iniciarPonte({
     obterPreview: () => previewVivo(),
     obterJanela: () => (mainWindow && !mainWindow.isDestroyed() ? mainWindow : null),
@@ -1478,10 +1532,12 @@ app.on('ready', () => {
       mostrar: () => trazerParaFrente(),
       agentes: (view, params) => overlayDosAgentes.atualizar(params)
     }
-  }, (porta, token) => {
+  }, async (porta, token) => {
     pontePorta = porta;
     ponteToken = token;
     if (porta) console.log(`[main] Ponte do preview a escutar em 127.0.0.1:${porta}`);
+    await killProcessOnPort(5000);
+    if (quitting) return;
     createWindow();
     startFlask();
     esperarServidorECarregar();
@@ -1508,7 +1564,7 @@ app.on('quit', () => {
   } else {
     console.log('[main] quit: nenhum Flask em execucao para finalizar.');
   }
-  killProcessOnPort(5000);
+  matarPortaAgora(5000);
 });
 
 app.on('activate', function () {
