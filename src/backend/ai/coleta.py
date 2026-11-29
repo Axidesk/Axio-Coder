@@ -16,6 +16,7 @@ import threading
 import time
 
 from src.backend.state import emit_event, estado
+from src.backend.ai.context import truncar_cabeca_cauda
 from src.backend.memory.vector import buscar_memorias_com_timeout, ROOM_NOTAS
 from src.backend.memory.store import (
     carregar_indice_knowledge,
@@ -58,6 +59,9 @@ def _e_historico(hit):
 SIMILARIDADE_MINIMA_TRANSCRICAO = 0.60
 SIMILARIDADE_MINIMA_NOTA = 0.45
 LIMITE_TRANSCRICOES = 1
+ORCAMENTO_POR_NOTA = 4000
+ORCAMENTO_DO_BLOCO = 12000
+ESPACO_MINIMO_PARA_ENTRAR = 400
 LIMIAR_DE_CONFIANCA = 0.60
 
 
@@ -153,11 +157,36 @@ def _bloco_memoria(hit, projeto_atual=None):
     return f"{cabecalho}\n{hit.get('text', '')}"
 
 
+def _cortar_no_limite(texto, teto, hit):
+    """Encurta pelo mesmo corte cabeca+cauda do historico, com o aviso da nota."""
+    if len(texto) <= teto:
+        return texto, 0
+    nome = os.path.basename(hit.get("source_file") or "")
+    titulo = nome[:-3] if nome.endswith(".md") else nome
+    corpo = truncar_cabeca_cauda(
+        texto,
+        teto,
+        aviso=(
+            "[...orcamento da memoria: {removidos} caracteres no meio. "
+            f"Texto completo: tool_gerenciar_memoria acao='ler' titulo='{titulo}']"
+        ),
+    )
+    return corpo, len(texto) - len(corpo)
+
+
 def _rotular_memorias(hits, max_historicos=LIMITE_TRANSCRICOES, projeto_atual=None):
     """Formata os hits da busca com a origem de cada um, sem repetir textos.
 
-    Devolve (texto, hits incluidos): so o que entrou conta como usado, e e essa
-    lista que _registrar_injecao marca para nao voltar nesta sessao.
+    Devolve (texto, hits incluidos, encurtadas): so o que entrou conta como
+    usado, e e essa lista que _registrar_injecao marca para nao voltar nesta
+    sessao.
+
+    Cada nota respeita ORCAMENTO_POR_NOTA e o conjunto ORCAMENTO_DO_BLOCO. O
+    corte e medido: com a pergunta certa, 5 notas somavam 26.664 chars numa
+    rodada e uma delas sozinha tinha 12.357 - o bloco nao tinha teto nenhum e
+    uma nota grande comia o espaco de todas as outras. O corte mantem a cabeca
+    e a cauda (reusa truncar_cabeca_cauda, o mesmo do historico) e o aviso diz
+    o titulo exato para ler inteira.
 
     Reusa deduplicar_textos para a unicidade (comparacao normalizada) e mantem
     a associacao hit -> texto descartando os sobreviventes um a um.
@@ -181,6 +210,8 @@ def _rotular_memorias(hits, max_historicos=LIMITE_TRANSCRICOES, projeto_atual=No
     blocos = []
     incluidos = []
     historicos = 0
+    orcamento = ORCAMENTO_DO_BLOCO
+    encurtadas = {"cortadas": 0, "sem_espaco": 0}
     for hit in ordenados:
         texto = hit.get("text", "")
         if texto not in restantes:
@@ -189,10 +220,20 @@ def _rotular_memorias(hits, max_historicos=LIMITE_TRANSCRICOES, projeto_atual=No
             if historicos >= max_historicos:
                 continue
             historicos += 1
+        if orcamento < ESPACO_MINIMO_PARA_ENTRAR:
+            encurtadas["sem_espaco"] += 1
+            continue
         restantes.remove(texto)
-        blocos.append(_bloco_memoria(hit, projeto_atual))
+        reserva_do_cabecalho = 320
+        teto_corpo = min(ORCAMENTO_POR_NOTA, orcamento - reserva_do_cabecalho)
+        corpo, cortados = _cortar_no_limite(texto, max(teto_corpo, 0), hit)
+        bloco = _bloco_memoria({**hit, "text": corpo}, projeto_atual)
+        if cortados:
+            encurtadas["cortadas"] += 1
+        orcamento -= len(bloco) + 1
+        blocos.append(bloco)
         incluidos.append(hit)
-    return "\n".join(blocos), incluidos
+    return "\n".join(blocos), incluidos, encurtadas
 
 
 def _reforcar_notas_curadas(query, palace_path, wing, hits):
@@ -289,9 +330,14 @@ def _selecionar_memorias(hits, prompt_usuario=""):
     return mantidos, omitidos
 
 
-def _nota_de_omissao(omitidos):
+def _nota_de_omissao(omitidos, encurtadas=None):
     """Diz o que ficou de fora e por que: filtro invisivel e filtro avariado."""
     partes = []
+    if encurtadas:
+        if encurtadas.get("cortadas"):
+            partes.append(f"{encurtadas['cortadas']} encurtadas pelo orcamento")
+        if encurtadas.get("sem_espaco"):
+            partes.append(f"{encurtadas['sem_espaco']} sem espaco no orcamento")
     if omitidos.get("conversa_atual"):
         partes.append(f"{omitidos['conversa_atual']} da conversa de agora")
     if omitidos.get("repetido"):
@@ -311,8 +357,8 @@ def _sem_memoria(omitidos):
     return f"{base} {nota}" if nota else base
 
 
-def _com_nota_de_omissao(texto, omitidos):
-    nota = _nota_de_omissao(omitidos)
+def _com_nota_de_omissao(texto, omitidos, encurtadas=None):
+    nota = _nota_de_omissao(omitidos, encurtadas)
     return f"{texto}\n{nota}" if nota else texto
 
 
@@ -344,10 +390,10 @@ def coletar_contexto(prompt_usuario, wing_atual, palace_path):
         mantidos, omitidos = _selecionar_memorias(hits, prompt_usuario)
         if not mantidos:
             return _sem_memoria(omitidos)
-        texto, incluidos = _rotular_memorias(mantidos, projeto_atual=wing_atual)
+        texto, incluidos, encurtadas = _rotular_memorias(mantidos, projeto_atual=wing_atual)
         for hit in incluidos:
             _registrar_injecao(hit)
-        return _com_nota_de_omissao(texto, omitidos)
+        return _com_nota_de_omissao(texto, omitidos, encurtadas)
 
     contexto = {}
 

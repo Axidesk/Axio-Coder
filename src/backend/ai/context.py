@@ -82,17 +82,20 @@ def ajustar_teto_automatico(percent):
     return True
 
 
-def truncar_cabeca_cauda(texto, max_chars=3000):
+def truncar_cabeca_cauda(texto, max_chars=3000, aviso=None):
     if len(texto) <= max_chars:
         return texto
     head = int(max_chars * 0.6)
     tail = int(max_chars * 0.4)
     removidos = len(texto) - max_chars
-    return (
-        texto[:head]
-        + f"\n[...TRUNCADO: {removidos} caracteres no meio. Releia o trecho com tool_ler_trecho_arquivo se precisar.]\n"
-        + texto[-tail:]
-    )
+    if aviso is None:
+        aviso = (
+            f"[...TRUNCADO: {removidos} caracteres no meio. "
+            "Releia o trecho com tool_ler_trecho_arquivo se precisar.]"
+        )
+    else:
+        aviso = aviso.replace("{removidos}", str(removidos))
+    return texto[:head] + f"\n{aviso}\n" + texto[-tail:]
 
 def truncar_mensagem_historico(texto, max_linhas=200, max_chars=25000):
     if not texto:
