@@ -45,7 +45,8 @@ const pedidos = new Map();
 const vigiados = new WeakSet();
 const escolhedores = new Map();
 
-const SEM_PAGINA = new Set(['estado', 'consola', 'rede', 'carregar', 'mostrar']);
+const SEM_PAGINA = new Set(['estado', 'consola', 'rede', 'carregar', 'mostrar', 'agentes']);
+const SEM_AVISO_DE_USO = new Set(['agentes']);
 const SO_PREVIEW = new Set(['carregar', 'mostrar']);
 const ACOES_QUE_AGEM = new Set(['carregar', 'mostrar', 'clicar', 'escrever', 'teclar', 'arrastar', 'roda', 'recarregar', 'ficheiro']);
 const ACOES_QUE_MEDEM_A_PAGINA = new Set(['avaliar', 'estilo', 'elemento', 'mapa', 'print', 'canvas', 'quadros', 'clicar', 'escrever', 'teclar', 'arrastar', 'roda']);
@@ -2710,7 +2711,7 @@ async function executar(dados) {
           : 'Nao ha pagina no preview. Carregue um endereco ou um ficheiro primeiro.'
       };
     }
-    if (aoUsar && !naJanela) {
+    if (aoUsar && !naJanela && !SEM_AVISO_DE_USO.has(acao)) {
       try { aoUsar(acao, ACOES_QUE_AGEM.has(acao)); } catch (e) {}
     }
     if (naJanela && view) prepararDepurador(view, acao !== 'ficheiro');

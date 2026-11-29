@@ -7,11 +7,12 @@ cima do viewport em vez de espalhar objetos pela cena.
 
 import base64
 import json
+import math
 import os
 import threading
 import time
 
-from src.backend.services import mcp, mcp_cliente
+from src.backend.services import mcp, mcp_cliente, ponte_preview
 from src.backend.services.materiais import raiz_do_gerados
 
 APP = "EditorToolset.EditorAppToolset"
@@ -27,6 +28,11 @@ INTERVALO = 1.2
 VALIDADE_DO_REGISTO = 30.0
 OCIOSO_ATE_PARAR = 3
 VOO_DA_CAMERA = 1.0
+
+CORES = ("#90a015", "#4ea1ff", "#22d3ee", "#c084fc")
+MOLDURA = (0.1820, 0.1270, 0.6152, 0.6126)
+DISTANCIA_DE_PRESENCA = 1600.0
+ESPALHAMENTO_LATERAL = 280.0
 
 _trava = threading.Lock()
 _ativos = {}
@@ -80,6 +86,121 @@ def _rotulo(nome, estado, acao):
         limpo = str(acao).replace("tool_", "").replace("_", " ")
         return f"{nome} - {limpo}"[:70]
     return f"{nome} - {estado or 'a comecar'}"[:70]
+
+
+def _janela_do_unreal():
+    from src.backend.tools import janelas  # import-local: services nao pode depender de tools no topo (dependencia invertida)
+
+    try:
+        janela, _motivo = janelas._janela("Unreal Editor")
+    except Exception:
+        return None
+    if janela is None:
+        return None
+    hwnd = int(getattr(janela, "handle", 0) or 0)
+    if not hwnd or janelas._esta_minimizada(janela):
+        return None
+    try:
+        caixa = janelas._caixa_do_hwnd(hwnd)
+    except Exception:
+        return None
+    if not caixa:
+        return None
+    x, y, largura, altura = caixa
+    if largura < 80 or altura < 80:
+        return None
+    return {
+        "x": int(x),
+        "y": int(y),
+        "largura": int(largura),
+        "altura": int(altura),
+        "a_frente": janelas._a_frente(hwnd),
+    }
+
+
+def _projetar(local):
+    try:
+        projetado = _chamar(APP, "WorldPosToScreenCoords", {"position": local})
+        ponto = projetado.get("returnValue") or {}
+        return float(ponto.get("x", 0.5)), float(ponto.get("y", 0.5))
+    except Exception:
+        return None
+
+
+def _pontos_de_presenca(nomes):
+    camera = (_chamar(APP, "GetCameraTransform", {}).get("returnValue") or {})
+    local = camera.get("location") or {}
+    rotacao = camera.get("rotation") or {}
+    yaw = math.radians(float(rotacao.get("yaw", 0.0)))
+    pitch = math.radians(float(rotacao.get("pitch", 0.0)))
+    frente = (
+        math.cos(pitch) * math.cos(yaw),
+        math.cos(pitch) * math.sin(yaw),
+        math.sin(pitch),
+    )
+    direita = (math.sin(yaw), -math.cos(yaw), 0.0)
+    centro = (
+        float(local.get("x", 0.0)) + frente[0] * DISTANCIA_DE_PRESENCA,
+        float(local.get("y", 0.0)) + frente[1] * DISTANCIA_DE_PRESENCA,
+        float(local.get("z", 0.0)) + frente[2] * DISTANCIA_DE_PRESENCA,
+    )
+    total = len(nomes)
+    pontos = {}
+    for indice, nome in enumerate(nomes):
+        desvio = (indice - (total - 1) / 2.0) * ESPALHAMENTO_LATERAL
+        alvo = {
+            "x": centro[0] + direita[0] * desvio,
+            "y": centro[1] + direita[1] * desvio,
+            "z": centro[2] + direita[2] * desvio,
+        }
+        pontos[nome] = _projetar(alvo)
+    return pontos
+
+
+def _pontos(nomes):
+    with _trava:
+        locais = {nome: (_ativos.get(nome) or {}).get("local") for nome in nomes}
+    if locais and all(locais.values()):
+        return {nome: _projetar(local) for nome, local in locais.items()}
+    return _pontos_de_presenca(nomes)
+
+
+def _estado_do_cursor(estado):
+    texto = str(estado or "").strip().lower()
+    if texto.startswith("conclui"):
+        return "concluido"
+    if texto.startswith("falh"):
+        return "falhou"
+    return ""
+
+
+def publicar(visivel=True):
+    janela = _janela_do_unreal()
+    with _trava:
+        nomes = sorted(_desejado.keys())
+        estados = {nome: dict(dados) for nome, dados in _desejado.items()}
+    if not janela or not nomes or not visivel or not janela.get("a_frente"):
+        ponte_preview.pedir("agentes", visivel=False, janela=janela or {}, cursores=[])
+        return {"visivel": False, "cursores": 0}
+    pontos = _pontos(nomes)
+    esquerda, topo, largura, altura = MOLDURA
+    cursores = []
+    for indice, nome in enumerate(nomes):
+        ponto = pontos.get(nome)
+        if not ponto or not (0.0 <= ponto[0] <= 1.0 and 0.0 <= ponto[1] <= 1.0):
+            continue
+        cursores.append({
+            "nome": nome,
+            "cor": CORES[indice % len(CORES)],
+            "x": round(esquerda + ponto[0] * largura, 5),
+            "y": round(topo + ponto[1] * altura, 5),
+            "estado": _estado_do_cursor((estados.get(nome) or {}).get("estado")),
+            "visivel": True,
+        })
+    resposta, erro = ponte_preview.pedir(
+        "agentes", visivel=True, janela=janela, cursores=cursores
+    )
+    return {"visivel": True, "cursores": len(cursores), "erro": erro}
 
 
 def _local(agente, indice, total):
@@ -243,8 +364,6 @@ def espelhar(nome, estado="", acao=""):
     if not nome:
         return
     with _trava:
-        if nome not in _ativos:
-            return
         anterior = _desejado.get(nome) or {}
         if anterior.get("estado") == estado and anterior.get("acao") == acao:
             return
@@ -270,20 +389,18 @@ def _laco():
         if not pendentes:
             ociosos += 1
             if ociosos >= OCIOSO_ATE_PARAR:
+                try:
+                    publicar(visivel=False)
+                except Exception:
+                    pass
                 return
             continue
         ociosos = 0
-        for nome, alvo in pendentes.items():
-            referencia = (_ativos.get(nome) or {}).get("ref")
-            if not referencia:
-                continue
-            try:
-                _chamar(ATOR, "set_label", {
-                    "actor": {"refPath": referencia},
-                    "label": _rotulo(nome, alvo.get("estado"), alvo.get("acao")),
-                })
-            except Exception:
-                return
-            with _trava:
+        try:
+            publicar()
+        except Exception:
+            return
+        with _trava:
+            for nome in pendentes:
                 if nome in _desejado:
                     _desejado[nome]["sujo"] = False

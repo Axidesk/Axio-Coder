@@ -5,6 +5,7 @@ const fs = require('fs');
 const { spawn } = require('child_process');
 const http = require('http');
 const { iniciarPonte, pararPonte, prepararDepurador, inspecionarPreview } = require('./preview-cdp');
+const overlayDosAgentes = require('./overlay');
 
 app.commandLine.appendSwitch('log-level', '3');
 app.commandLine.appendSwitch('disable-logging');
@@ -1474,7 +1475,8 @@ app.on('ready', () => {
         }
         return resultado;
       },
-      mostrar: () => trazerParaFrente()
+      mostrar: () => trazerParaFrente(),
+      agentes: (view, params) => overlayDosAgentes.atualizar(params)
     }
   }, (porta, token) => {
     pontePorta = porta;
@@ -1495,6 +1497,7 @@ app.on('window-all-closed', function () {
 app.on('quit', () => {
   quitting = true;
   pararPonte();
+  overlayDosAgentes.destruir();
   if (flaskProcess) {
     if (process.platform === 'win32') {
       encerrarArvore(flaskProcess.pid);

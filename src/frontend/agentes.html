@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Axio - agentes</title>
+<style>
+    :root {
+        --dur: 200ms;
+        --ease: cubic-bezier(.22, .61, .36, 1);
+    }
+
+    html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        background: transparent;
+        overflow: hidden;
+        user-select: none;
+        pointer-events: none;
+        font-family: 'Segoe UI', 'Inter', sans-serif;
+    }
+
+    #palco {
+        position: absolute;
+        inset: 0;
+    }
+
+    .cursor {
+        position: absolute;
+        left: 0;
+        top: 0;
+        transform: translate3d(-200px, -200px, 0);
+        opacity: 0;
+        transition: transform var(--dur) var(--ease),
+                    opacity var(--dur) var(--ease);
+        will-change: transform, opacity;
+    }
+
+    .cursor.visivel {
+        opacity: 1;
+    }
+
+    .seta {
+        display: block;
+        width: 20px;
+        height: 20px;
+        filter: drop-shadow(0 2px 5px rgba(0, 0, 0, .55));
+    }
+
+    .nome {
+        position: absolute;
+        left: 15px;
+        top: 13px;
+        padding: 2px 9px 3px;
+        border-radius: 9999px;
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 1.35;
+        letter-spacing: .01em;
+        white-space: nowrap;
+        color: #ffffff;
+        background: var(--cor);
+        box-shadow: 0 3px 10px rgba(0, 0, 0, .45);
+        transition: opacity var(--dur) var(--ease);
+    }
+
+    .cursor.concluido .nome {
+        opacity: .55;
+    }
+
+    .cursor.concluido .seta {
+        opacity: .55;
+    }
+
+    .cursor.falhou .nome {
+        background: #e5484d;
+    }
+</style>
+</head>
+<body>
+<div id="palco"></div>
+<script>
+    const { ipcRenderer } = require('electron');
+    const palco = document.getElementById('palco');
+    const vivos = new Map();
+
+    function criar(nome, cor) {
+        const el = document.createElement('div');
+        el.className = 'cursor';
+        el.style.setProperty('--cor', cor);
+        el.innerHTML =
+            '<svg class="seta" viewBox="0 0 24 24">' +
+            '<path d="M5 3l6.6 17 2.2-6.6 6.6-2.4z" fill="var(--cor)" ' +
+            'stroke="#0b0b0b" stroke-width="1.3" stroke-linejoin="round"/>' +
+            '</svg>' +
+            '<span class="nome"></span>';
+        palco.appendChild(el);
+        vivos.set(nome, el);
+        return el;
+    }
+
+    function pintar(dados) {
+        const lista = (dados && dados.cursores) || [];
+        const vistos = new Set();
+        for (const cursor of lista) {
+            vistos.add(cursor.nome);
+            const el = vivos.get(cursor.nome) || criar(cursor.nome, cursor.cor);
+            el.style.setProperty('--cor', cursor.cor || '#90a015');
+            el.querySelector('.nome').textContent = cursor.nome;
+            const largura = window.innerWidth;
+            const altura = window.innerHeight;
+            el.style.transform =
+                'translate3d(' + Math.round(cursor.x * largura) + 'px, ' +
+                Math.round(cursor.y * altura) + 'px, 0)';
+            el.classList.toggle('visivel', !!cursor.visivel);
+            el.classList.toggle('concluido', cursor.estado === 'concluido');
+            el.classList.toggle('falhou', cursor.estado === 'falhou');
+        }
+        for (const [nome, el] of vivos) {
+            if (!vistos.has(nome)) {
+                el.remove();
+                vivos.delete(nome);
+            }
+        }
+    }
+
+    ipcRenderer.on('agentes', function (_evento, dados) {
+        pintar(dados || {});
+    });
+</script>
+</body>
+</html>
