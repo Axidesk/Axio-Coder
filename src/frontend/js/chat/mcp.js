@@ -1,4 +1,5 @@
 import { SVG_CADEADO, SVG_CADEADO_ABERTO, SVG_OLHO, SVG_OLHO_RISCADO } from './icones.js';
+import { criarVigiaDeFim } from './rolagem_infinita.js';
 import { seloDeItem } from './selo.js';
 import { showAlert, showConfirm } from './ui.js';
 
@@ -190,19 +191,25 @@ function cartaoInstalado(servidor) {
     return cartao;
 }
 
+const vigiarFim = criarVigiaDeFim({
+    haMais: () => !!estado.cursor,
+    ocupado: () => estado.pedindo,
+    quantidade: () => estado.catalogo.length,
+    teto: LIMITE * 3,
+    classe: 'mcp-sentinela',
+    aoChegar: () => buscar(estado.termo, true),
+});
+
 function pintarCatalogo() {
     const lista = document.getElementById('mcp-resultados');
     if (!lista) return;
     lista.innerHTML = '';
     if (!estado.catalogo.length) {
         lista.appendChild(el('div', 'mcp-vazio', estado.pedindo ? 'A procurar...' : 'Nenhum MCP encontrado.'));
-        const mais = document.getElementById('btn-mcp-mais');
-        if (mais) mais.classList.add('hidden');
         return;
     }
     estado.catalogo.forEach((servidor) => lista.appendChild(cartaoDoCatalogo(servidor)));
-    const mais = document.getElementById('btn-mcp-mais');
-    if (mais) mais.classList.toggle('hidden', !estado.cursor);
+    vigiarFim(lista);
 }
 
 function pintarInstalados() {
@@ -464,9 +471,6 @@ function ligarEventos() {
             buscar(campo.value.trim(), false);
         });
     }
-
-    const mais = document.getElementById('btn-mcp-mais');
-    if (mais) mais.addEventListener('click', () => buscar(estado.termo, true));
 
     const cadeado = document.getElementById('btn-mcp-cadeado');
     if (cadeado) {

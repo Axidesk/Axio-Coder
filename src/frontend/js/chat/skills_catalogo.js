@@ -1,3 +1,4 @@
+import { criarVigiaDeFim } from './rolagem_infinita.js';
 import { seloDeItem } from './selo.js';
 import { showAlert } from './ui.js';
 
@@ -98,19 +99,24 @@ function estaInstalada(skill) {
     return !!real && estado.instaladas.has(real);
 }
 
+const vigiarFim = criarVigiaDeFim({
+    haMais: () => !!estado.proximo,
+    ocupado: () => estado.pedindo,
+    quantidade: () => estado.itens.length,
+    teto: PAGINA * 3,
+    aoChegar: () => buscar(estado.termo, true),
+});
+
 function pintar() {
     const lista = document.getElementById('skills-resultados');
     if (!lista) return;
     lista.innerHTML = '';
     if (!estado.itens.length) {
         lista.appendChild(el('div', 'item-vazio', estado.pedindo ? 'A procurar...' : 'Nenhuma skill encontrada.'));
-        const mais = document.getElementById('btn-skills-mais');
-        if (mais) mais.classList.add('hidden');
         return;
     }
     estado.itens.forEach((skill) => lista.appendChild(cartaoDaSkill(skill)));
-    const mais = document.getElementById('btn-skills-mais');
-    if (mais) mais.classList.toggle('hidden', !estado.proximo);
+    vigiarFim(lista);
 }
 
 async function buscar(termo, acrescentar) {
@@ -227,9 +233,6 @@ function ligarEventos() {
             buscar(campo.value.trim(), false);
         });
     }
-
-    const mais = document.getElementById('btn-skills-mais');
-    if (mais) mais.addEventListener('click', () => buscar(estado.termo, true));
 
     const resultados = document.getElementById('skills-resultados');
     if (resultados) {

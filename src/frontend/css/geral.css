@@ -612,9 +612,17 @@ body.inspect-mode * {
     overflow-y: auto;
     scrollbar-gutter: stable;
     padding-right: 16px;
+    padding-bottom: 6px;
     display: flex;
     flex-direction: column;
     gap: 6px;
+}
+
+.mcp-sentinela,
+.item-sentinela {
+    flex: 0 0 auto;
+    width: 100%;
+    height: 1px;
 }
 
 .mcp-cartao,
@@ -731,23 +739,6 @@ body.inspect-mode * {
     cursor: default;
 }
 
-.mcp-mais,
-.item-mais {
-    align-self: center;
-    margin: 4px 0 2px;
-    padding: 6px 15px;
-    border-radius: 9999px;
-    font-size: 0.76rem;
-    color: var(--text-suave);
-    background: rgba(255, 255, 255, 0.05);
-    transition: background var(--dur-3) var(--ease-fluid), color var(--dur-3) var(--ease-fluid);
-}
-
-.mcp-mais:hover,
-.item-mais:hover {
-    background: rgba(255, 255, 255, 0.1);
-    color: var(--text);
-}
 
 .mcp-vazio,
 .item-vazio {
@@ -807,6 +798,12 @@ body.inspect-mode * {
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 0.72rem;
     color: var(--text-claro);
+}
+
+.settings-painel {
+    flex: 1;
+    min-height: 0;
+    padding: 18px 24px 20px;
 }
 
 .settings-scroll {

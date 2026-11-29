@@ -762,7 +762,7 @@
                 </nav>
             </aside>
             <div class="flex-1 flex flex-col min-w-0">
-                <div data-settings-panel="apis" class="flex-1 overflow-y-auto px-6 pt-[18px] pb-5 space-y-8 settings-scroll">
+                <div data-settings-panel="apis" class="settings-painel overflow-y-auto space-y-8 settings-scroll">
                     <div>
                         <div class="settings-label-row">
                             <label id="label-deepseek" for="input-deepseek-key" class="settings-label">DeepSeek</label>
@@ -833,8 +833,12 @@
                         <input type="file" id="vertex-json-input" accept=".json,application/json" class="hidden" />
                     </div>
                 </div>
-                <div data-settings-panel="cofre" class="hidden flex-1 overflow-y-auto px-6 pt-[18px] pb-5 space-y-5 settings-scroll">
-                    <div class="settings-info-text open">
+                <div data-settings-panel="cofre" class="settings-painel hidden overflow-y-auto settings-scroll">
+                    <div class="settings-label-row">
+                        <label class="settings-label">Cofre</label>
+                        <span class="settings-info" data-info-target="info-cofre" title="O que é o cofre">i</span>
+                    </div>
+                    <div class="settings-info-text" id="info-cofre">
                         <div class="settings-info-text-inner">
                             O cofre guarda as credenciais que eu uso por você: a sua identidade (para preencher cadastros),
                             o seu email (para eu abrir a caixa de entrada e ler os códigos de confirmação) e as contas dos sites
@@ -850,7 +854,7 @@
                     </div>
                     <div id="cofre-corpo"></div>
                 </div>
-                <div data-settings-panel="skills" class="hidden flex-1 min-h-0 flex flex-col px-6 pt-[18px] pb-5">
+                <div data-settings-panel="skills" class="settings-painel hidden flex flex-col">
                     <div class="settings-label-row">
                         <label class="settings-label">Skills</label>
                         <span class="settings-info" data-info-target="info-skills" title="O que são skills">i</span>
@@ -891,10 +895,9 @@
                             <input id="skills-busca" type="text" class="settings-input" placeholder="ex.: fastapi, docker, unreal — ou cole um link" autocomplete="off" />
                         </div>
                         <div id="skills-resultados" class="item-lista"></div>
-                        <button type="button" id="btn-skills-mais" class="item-mais hidden">Exibir mais</button>
                     </div>
                 </div>
-                <div data-settings-panel="mcp" class="hidden flex-1 min-h-0 flex flex-col px-6 pt-[18px] pb-5">
+                <div data-settings-panel="mcp" class="settings-painel hidden flex flex-col">
                     <div class="settings-label-row">
                         <label class="settings-label">MCP</label>
                         <span class="settings-info" data-info-target="info-mcp" title="O que são MCPs">i</span>
@@ -919,7 +922,6 @@
                             <input id="mcp-busca" type="text" class="settings-input" placeholder="ex.: unreal, blender, gmail, postgres" autocomplete="off" />
                         </div>
                         <div id="mcp-resultados" class="mcp-lista"></div>
-                        <button type="button" id="btn-mcp-mais" class="mcp-mais hidden">Exibir mais</button>
                     </div>
                     <div id="mcp-vista-instalados" class="mcp-vista hidden">
                         <div id="mcp-instalados-lista" class="mcp-lista"></div>
