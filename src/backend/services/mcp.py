@@ -152,6 +152,14 @@ def _empacotar(servidor):
     }
 
 
+def _icone(servidor):
+    for icone in servidor.get("icons") or []:
+        marca = ((icone or {}).get("src") or "").strip()
+        if marca.startswith(("https://", "http://", "data:image/")):
+            return marca
+    return ""
+
+
 def _normalizar(item):
     servidor = item.get("server") or {}
     nome = servidor.get("name") or ""
@@ -168,6 +176,7 @@ def _normalizar(item):
         "versao": servidor.get("version") or "",
         "website": servidor.get("websiteUrl") or "",
         "repositorio": (servidor.get("repository") or {}).get("url") or "",
+        "icone": _icone(servidor),
         "publicado": meta.get("publishedAt") or "",
         "transporte": empacotado.get("transporte") or "",
         "url": empacotado.get("url") or "",

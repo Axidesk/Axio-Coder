@@ -598,6 +598,31 @@ body.inspect-mode * {
     opacity: 0.45;
 }
 
+.mcp-selo {
+    position: relative;
+    flex: 0 0 auto;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    display: grid;
+    place-items: center;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    overflow: hidden;
+    transition: background var(--dur-3) var(--ease-fluid), color var(--dur-3) var(--ease-fluid);
+}
+
+.mcp-selo-marca {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    padding: 4px;
+    background: rgba(255, 255, 255, 0.9);
+}
+
 .mcp-cartao-texto {
     flex: 1;
     min-width: 0;
