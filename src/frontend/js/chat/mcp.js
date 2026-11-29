@@ -1,6 +1,7 @@
 import { SVG_CADEADO, SVG_CADEADO_ABERTO, svgDaEnergia, svgDaLixeira, svgDoLapis, svgDoTeste } from './icones.js';
 import { criarVigiaDeFim } from './rolagem_infinita.js';
 import { seloDeItem } from './selo.js';
+import { contar } from './texto.js';
 import { trocarVista } from './troca_suave.js';
 import { showAlert, showConfirm } from './ui.js';
 
@@ -239,7 +240,7 @@ function pintarContagem() {
     if (!contagem) return;
     const instalados = document.getElementById('mcp-vista-instalados');
     if (instalados && !instalados.classList.contains('hidden')) {
-        contagem.textContent = `${estado.instalados.length} instalado(s)`;
+        contagem.textContent = contar(estado.instalados.length, 'instalado', 'instalados');
         return;
     }
     const catalogo = document.getElementById('mcp-vista-catalogo');
@@ -248,7 +249,8 @@ function pintarContagem() {
         contagem.textContent = estado.pedindo ? 'a procurar...' : '';
         return;
     }
-    contagem.textContent = `${estado.catalogo.length}${estado.cursor ? '+' : ''} MCPs`;
+    const quantos = estado.catalogo.length;
+    contagem.textContent = `${quantos}${estado.cursor ? '+' : ''} ${quantos === 1 ? 'MCP' : 'MCPs'}`;
 }
 
 function pintarCadeado() {

@@ -43,6 +43,15 @@ export function surgirSuave(elemento) {
     if (animacao) animacao.onfinish = () => animacao.cancel();
 }
 
+export function surgirTexto(elemento) {
+    if (!elemento || typeof elemento.animate !== 'function') return;
+    const animacao = elemento.animate(
+        [{ opacity: 0.4, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }],
+        { duration: 160, easing: CURVA, fill: 'both' }
+    );
+    animacao.onfinish = () => animacao.cancel();
+}
+
 export function trocarVista(alvos, alvoVisivel) {
     for (const alvo of alvos) {
         if (!alvo) continue;

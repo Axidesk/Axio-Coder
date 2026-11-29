@@ -1,7 +1,8 @@
 import { state } from './state.js';
 import * as dom from './dom.js';
 import { showAlert, showConfirm } from './ui.js';
-import { surgirSuave, trocarVista } from './troca_suave.js';
+import { surgirTexto, trocarVista } from './troca_suave.js';
+import { contar } from './texto.js';
 import { carregarCofre, ligarEventosCofre } from './cofre.js';
 import { carregarMcp } from './mcp.js';
 import { carregarCatalogoSkills } from './skills_catalogo.js';
@@ -451,6 +452,7 @@ async function guardarEdicao(nome) {
 function mensagemNaPrevia(texto) {
     const previa = document.getElementById('skills-previa');
     if (!previa) return;
+    previa.dataset.mostrando = '';
     previa.innerHTML = '';
     const aviso = document.createElement('div');
     aviso.className = 'skills-previa-vazio';
@@ -458,7 +460,13 @@ function mensagemNaPrevia(texto) {
     previa.appendChild(aviso);
 }
 
-async function selecionarSkill(nome) {
+function pintarPrevia(previa, nome, corpo) {
+    previa.dataset.mostrando = nome;
+    previa.innerHTML = formatMessage(corpo || '', true);
+    surgirTexto(previa);
+}
+
+async function selecionarSkill(nome, forcar) {
     const corpo = document.getElementById('skills-corpo');
     if (!corpo || !nome) return;
     const emEdicao = corpo.dataset.editando;
@@ -469,19 +477,25 @@ async function selecionarSkill(nome) {
             if (!confirm('Descartar as alterações que não foram salvas?')) return;
         }
     }
+    const previa = document.getElementById('skills-previa');
+    if (!previa) return;
+    if (!forcar && !emEdicao && previa.dataset.mostrando === nome) return;
     corpo.dataset.selecionada = nome;
     corpo.querySelectorAll('.skills-linha').forEach((linha) => {
         linha.classList.toggle('escolhida', linha.dataset.skill === nome);
     });
-    mensagemNaPrevia('A carregar...');
     marcarEdicao('');
+    const guardada = corpoDaSkill[nome];
+    if (guardada) {
+        pintarPrevia(previa, nome, guardada.corpo);
+        return;
+    }
+    if (!previa.textContent.trim()) mensagemNaPrevia('A carregar...');
     try {
         const dados = await dadosDaSkill(nome);
         corpoDaSkill[nome] = dados;
-        const previa = document.getElementById('skills-previa');
-        if (!previa || corpo.dataset.selecionada !== nome) return;
-        previa.innerHTML = formatMessage(dados.corpo || '', true);
-        surgirSuave(previa);
+        if (corpo.dataset.selecionada !== nome) return;
+        pintarPrevia(previa, nome, dados.corpo);
     } catch (e) {
         mensagemNaPrevia(`Não consegui abrir esta skill: ${e.message}`);
     }
@@ -534,6 +548,10 @@ function aplicarFiltro() {
     corpo.querySelectorAll('.skills-linha').forEach((linha) => {
         linha.classList.toggle('filtrada', soLigadas && linha.classList.contains('desligada'));
     });
+    corpo.querySelectorAll('.sem-fio').forEach((linha) => linha.classList.remove('sem-fio'));
+    const visiveis = [...corpo.querySelectorAll('.skills-linha')].filter((linha) => !linha.classList.contains('filtrada'));
+    const ultima = visiveis[visiveis.length - 1];
+    if (ultima) ultima.classList.add('sem-fio');
 }
 
 export async function carregarSkills() {
@@ -549,7 +567,7 @@ export async function carregarSkills() {
         const skills = dados.skills || [];
         const ligadas = skills.filter((s) => s.ligada).length;
         const naBusca = !!vistaBusca && !vistaBusca.classList.contains('hidden');
-        if (contagem && !naBusca) contagem.textContent = skills.length ? `${ligadas} de ${skills.length} ligadas` : '';
+        if (contagem && !naBusca) contagem.textContent = skills.length ? `${ligadas} de ${contar(skills.length, 'ligada', 'ligadas')}` : '';
         const botaoFiltro = document.getElementById('btn-skills-todas');
         if (botaoFiltro) botaoFiltro.classList.toggle('hidden', !skills.length);
         pintarFiltro();

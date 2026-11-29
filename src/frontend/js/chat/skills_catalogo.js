@@ -130,8 +130,9 @@ function pintarContagem() {
         alvo.textContent = estado.pedindo ? 'a procurar...' : '';
         return;
     }
-    const total = estado.total ? Number(estado.total).toLocaleString('pt-BR') : '?';
-    alvo.textContent = `${estado.itens.length} de ${total} skills`;
+    const total = estado.total ? Number(estado.total) : null;
+    const escrito = total === null ? '?' : total.toLocaleString('pt-BR');
+    alvo.textContent = `${estado.itens.length} de ${escrito} ${total === 1 ? 'skill' : 'skills'}`;
 }
 
 async function buscar(termo, acrescentar) {

@@ -676,34 +676,52 @@ body.inspect-mode * {
 .lista-plana .item-cartao {
     position: relative;
     padding: 9px 0;
-    border-radius: 10px;
+    border-radius: 0;
     background: transparent;
-    border-bottom: 0;
-    margin-bottom: 9px;
-    transition: background var(--dur-3) var(--ease-fluid);
+    border-bottom: 1px solid var(--border-suave);
+    margin-bottom: 6px;
+    transition: none;
 }
 
-.lista-plana .skills-linha::after,
-.lista-plana .mcp-cartao::after,
-.lista-plana .item-cartao::after {
+.lista-plana .skills-linha::before,
+.lista-plana .mcp-cartao::before,
+.lista-plana .item-cartao::before {
     content: "";
     position: absolute;
-    left: 0;
-    right: 0;
-    bottom: -5px;
-    height: 1px;
-    background: var(--border-suave);
+    inset: 0 0 6px 0;
+    border-radius: 10px;
+    background: transparent;
     pointer-events: none;
+    z-index: -1;
+    transition: background var(--dur-3) var(--ease-fluid);
 }
 
 .lista-plana .skills-linha:hover,
 .lista-plana .mcp-cartao:hover,
-.lista-plana .item-cartao:hover {
+.lista-plana .item-cartao:hover,
+.lista-plana .skills-linha.escolhida,
+.lista-plana .mcp-cartao.escolhido,
+.lista-plana .item-cartao.escolhido {
+    background: transparent;
+}
+
+.lista-plana .skills-linha:hover::before,
+.lista-plana .mcp-cartao:hover::before,
+.lista-plana .item-cartao:hover::before {
     background: var(--bg-hover-suave);
 }
 
-.lista-plana .skills-linha.escolhida {
+.lista-plana .skills-linha.escolhida::before,
+.lista-plana .mcp-cartao.escolhido::before,
+.lista-plana .item-cartao.escolhido::before {
     background: var(--bg-selecao);
+}
+
+.lista-plana > :last-child,
+.lista-plana > .sem-fio,
+.lista-plana > :has(+ .item-sentinela),
+.lista-plana > :has(+ .mcp-sentinela) {
+    border-bottom-color: transparent;
 }
 
 .mcp-selo,
