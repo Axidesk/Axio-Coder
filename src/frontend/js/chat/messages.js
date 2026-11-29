@@ -856,27 +856,48 @@ async function tratar_done(data) {
     }
 }
 
-const AGENTES_RECOLHA_MS = 6000;
-
 function _rotuloDaFerramenta(nome) {
     return String(nome || '').replace(/^tool_/, '').replace(/_/g, ' ');
 }
 
-function _recolherFaixaSeTodosPararam() {
-    const faixa = document.getElementById('agentes-faixa');
-    if (!faixa) return;
-    const vivos = [...faixa.querySelectorAll('.agente-item')]
-        .filter((item) => item.dataset.estado !== 'concluiu' && item.dataset.estado !== 'falhou');
-    if (vivos.length) return;
-    clearTimeout(window._agentesRecolha);
-    window._agentesRecolha = setTimeout(_recolherFaixaDeAgentes, AGENTES_RECOLHA_MS);
-}
-
-function _recolherFaixaDeAgentes() {
+function limparFaixaDeAgentes() {
     const faixa = document.getElementById('agentes-faixa');
     if (!faixa) return;
     faixa.innerHTML = '';
     faixa.hidden = true;
+    window._agentesInicio = 0;
+    _ajustarEspacoDaFaixa();
+}
+
+function _ajustarEspacoDaFaixa() {
+    const faixa = document.getElementById('agentes-faixa');
+    const altura = faixa && !faixa.hidden ? faixa.getBoundingClientRect().height : 0;
+    document.documentElement.style.setProperty('--agentes-espaco', `${Math.round(altura)}px`);
+}
+
+function _resumirLevaDeAgentes(faixa) {
+    const itens = [...faixa.querySelectorAll('.agente-item')];
+    if (!itens.length) return;
+    const vivos = itens.filter((i) => i.dataset.estado !== 'concluiu' && i.dataset.estado !== 'falhou');
+    if (vivos.length) {
+        const resumo = faixa.querySelector('.agentes-resumo');
+        if (resumo) resumo.remove();
+        return;
+    }
+    const falharam = itens.filter((i) => i.dataset.estado === 'falhou').length;
+    const segundos = window._agentesInicio
+        ? ((performance.now() - window._agentesInicio) / 1000).toFixed(1)
+        : '';
+    let resumo = faixa.querySelector('.agentes-resumo');
+    if (!resumo) {
+        resumo = document.createElement('span');
+        resumo.className = 'agentes-resumo';
+        faixa.appendChild(resumo);
+    }
+    const quantos = itens.length === 1 ? '1 agente' : `${itens.length} agentes`;
+    let texto = segundos ? `${quantos} · ${segundos}s` : quantos;
+    if (falharam) texto += ` · ${falharam} falhou${falharam === 1 ? '' : 'ram'}`;
+    resumo.textContent = texto;
 }
 
 function tratar_agente(data) {
@@ -885,13 +906,15 @@ function tratar_agente(data) {
     const nome = String(data.nome || 'agente');
     const estado = String(data.estado || '');
 
-    const antigos = [...faixa.querySelectorAll('.agente-item')];
-    const todosParados = antigos.length > 0 && antigos.every(
-        (i) => i.dataset.estado === 'concluiu' || i.dataset.estado === 'falhou'
-    );
-    if (estado === 'a comecar' && todosParados) {
-        clearTimeout(window._agentesRecolha);
-        faixa.innerHTML = '';
+    if (estado === 'a comecar') {
+        const antigos = [...faixa.querySelectorAll('.agente-item')];
+        const todosParados = antigos.length > 0 && antigos.every(
+            (i) => i.dataset.estado === 'concluiu' || i.dataset.estado === 'falhou'
+        );
+        if (!antigos.length || todosParados) {
+            faixa.innerHTML = '';
+            window._agentesInicio = performance.now();
+        }
     }
 
     let item = faixa.querySelector(`.agente-item[data-agente="${CSS.escape(nome)}"]`);
@@ -918,7 +941,8 @@ function tratar_agente(data) {
     if (data.modelo) item.querySelector('.agente-modelo').textContent = data.modelo;
 
     faixa.hidden = false;
-    _recolherFaixaSeTodosPararam();
+    _resumirLevaDeAgentes(faixa);
+    _ajustarEspacoDaFaixa();
 }
 
 const HANDLERS = {
@@ -948,6 +972,7 @@ const HANDLERS = {
 };
 
 function resetEstadoDoTurno() {
+    limparFaixaDeAgentes();
     currentAIMessageDiv = null;
     currentGroupBalloon = null;
     currentGroupFiles = [];
