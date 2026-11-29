@@ -133,6 +133,34 @@ body.rc-recolhido #rc-largo {
     color: var(--text-branco);
 }
 
+#rc-dica {
+    position: fixed;
+    z-index: 9999;
+    max-width: 360px;
+    border-radius: 10px;
+    padding: 6px 12px;
+    font-size: 12px;
+    line-height: 1.3;
+    color: var(--text);
+    background: var(--bg-flutuante, var(--bg-panel-2, #141414));
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(6px);
+    transition: opacity 0.14s ease, transform 0.14s ease, visibility 0s linear 0.14s;
+}
+
+#rc-dica.rc-dica-visivel {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+    transition-delay: 0s;
+}
+
 body.rc-largo #rc-largo {
     color: var(--oliva);
 }

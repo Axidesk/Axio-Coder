@@ -930,8 +930,6 @@ body.theme-espacial #editor-view { background: var(--bg-panel); }
     transition:
         opacity var(--dur-3) var(--ease-fluid),
         transform var(--dur-3) var(--ease-fluid),
-        width var(--dur-5) var(--ease-fluid),
-        height var(--dur-5) var(--ease-fluid),
         visibility 0s linear var(--dur-3);
 }
 #chat-raciocinio.rc-aceso {

@@ -170,8 +170,7 @@ function rotuloDaRecolha() {
 function definirRecolha(valor) {
     recolhido = !!valor;
     document.body.classList.toggle('rc-recolhido', recolhido);
-    botao.title = rotuloDaRecolha();
-    botao.setAttribute('aria-label', rotuloDaRecolha());
+    rotular(botao, rotuloDaRecolha());
 }
 
 function alternarRecolha() {
@@ -185,21 +184,59 @@ function alternarLargo() {
 function definirLargo(valor) {
     const alvo = !!valor;
     document.body.classList.toggle('rc-largo', alvo);
-    const rotulo = alvo ? 'Restaurar' : 'Maximizar';
-    botaoLargo.title = rotulo;
-    botaoLargo.setAttribute('aria-label', rotulo);
+    const texto = alvo ? 'Restaurar' : 'Maximizar';
+    rotular(botaoLargo, texto);
 }
 
 function definirAnimando(valor) {
     document.body.classList.toggle('rc-animando', !!valor);
 }
 
-function semDicaNativa(alvo) {
-    alvo.addEventListener('pointerdown', () => alvo.removeAttribute('title'));
-    alvo.addEventListener('pointerleave', () => {
-        const rotulo = alvo.getAttribute('aria-label');
-        if (rotulo) alvo.title = rotulo;
+const dica = document.createElement('div');
+dica.id = 'rc-dica';
+document.body.appendChild(dica);
+
+let dicaAgendada = 0;
+
+function mostrarDica(alvo) {
+    const texto = alvo.dataset.ajuda;
+    if (!texto) return;
+    dica.textContent = texto;
+    dica.style.left = '0px';
+    dica.style.top = '0px';
+    dica.classList.add('rc-dica-visivel');
+    const caixa = alvo.getBoundingClientRect();
+    const largura = dica.offsetWidth;
+    const altura = dica.offsetHeight;
+    let esquerda = caixa.left + caixa.width / 2 - largura / 2;
+    let topo = caixa.top - altura - 8;
+    if (esquerda < 8) esquerda = 8;
+    if (esquerda + largura > window.innerWidth - 8) esquerda = window.innerWidth - 8 - largura;
+    if (topo < 8) topo = caixa.bottom + 8;
+    dica.style.left = esquerda + 'px';
+    dica.style.top = topo + 'px';
+}
+
+function esconderDica() {
+    clearTimeout(dicaAgendada);
+    dica.classList.remove('rc-dica-visivel');
+}
+
+function rotular(alvo, texto) {
+    alvo.dataset.ajuda = texto;
+    alvo.setAttribute('aria-label', texto);
+}
+
+function instalarDica(alvo) {
+    const titulo = alvo.getAttribute('title');
+    if (titulo) alvo.dataset.ajuda = titulo;
+    alvo.removeAttribute('title');
+    alvo.addEventListener('pointerenter', () => {
+        clearTimeout(dicaAgendada);
+        dicaAgendada = setTimeout(() => mostrarDica(alvo), 500);
     });
+    alvo.addEventListener('pointerleave', esconderDica);
+    alvo.addEventListener('pointerdown', esconderDica);
 }
 
 function animarEntrada() {
@@ -218,8 +255,8 @@ function sair() {
 
 botao.addEventListener('click', alternarRecolha);
 botaoLargo.addEventListener('click', alternarLargo);
-semDicaNativa(botao);
-semDicaNativa(botaoLargo);
+instalarDica(botao);
+instalarDica(botaoLargo);
 registo.addEventListener('scroll', acompanharRolagem, { passive: true });
 registo.addEventListener('wheel', marcarGesto, { passive: true });
 registo.addEventListener('pointerdown', marcarGesto, { passive: true });

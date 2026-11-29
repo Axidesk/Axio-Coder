@@ -1,4 +1,4 @@
-import { SVG_CADEADO, SVG_CADEADO_ABERTO, svgDaEnergia, svgDaEngrenagem, svgDaLixeira, svgDoTeste } from './icones.js';
+import { SVG_CADEADO, SVG_CADEADO_ABERTO, svgDaEnergia, svgDaLixeira, svgDoLapis, svgDoTeste } from './icones.js';
 import { criarVigiaDeFim } from './rolagem_infinita.js';
 import { seloDeItem } from './selo.js';
 import { showAlert, showConfirm } from './ui.js';
@@ -161,8 +161,7 @@ function cartaoInstalado(servidor) {
     configurar.dataset.nome = servidor.nome;
     configurar.title = 'Configurar';
     configurar.setAttribute('aria-label', 'Configurar');
-    configurar.innerHTML = svgDaEngrenagem();
-    acoes.appendChild(configurar);
+    configurar.innerHTML = svgDoLapis();
 
     const testar = el('button', 'skills-acao');
     testar.type = 'button';
@@ -171,7 +170,6 @@ function cartaoInstalado(servidor) {
     testar.title = 'Testar a ligação';
     testar.setAttribute('aria-label', 'Testar a ligação');
     testar.innerHTML = svgDoTeste();
-    acoes.appendChild(testar);
 
     const olho = el('button', 'skills-acao');
     olho.type = 'button';
@@ -180,7 +178,6 @@ function cartaoInstalado(servidor) {
     olho.title = servidor.ligado ? 'Desligar' : 'Ligar';
     olho.setAttribute('aria-pressed', servidor.ligado ? 'true' : 'false');
     olho.innerHTML = svgDaEnergia();
-    acoes.appendChild(olho);
 
     const remover = el('button', 'skills-acao skills-remover');
     remover.type = 'button';
@@ -189,7 +186,8 @@ function cartaoInstalado(servidor) {
     remover.title = 'Desinstalar';
     remover.setAttribute('aria-label', 'Desinstalar');
     remover.innerHTML = svgDaLixeira();
-    acoes.appendChild(remover);
+
+    acoes.append(remover, configurar, olho, testar);
 
     cartao.appendChild(acoes);
     cartao.appendChild(montarFormulario(servidor));

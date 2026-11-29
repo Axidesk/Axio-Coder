@@ -880,7 +880,8 @@ function mostrarRaciocinioView() {
     return;
   }
   const apareceu = !view.getVisible() || voltouDaSaida;
-  aplicarLimitesDoRaciocinio();
+  if (apareceu) definirCaixaDoRaciocinio(caixaDeToqueDoRaciocinio(), 0);
+  else aplicarLimitesDoRaciocinio();
   view.setVisible(true);
   if (!apareceu && raciocinioRevelado) return;
   if (apareceu) avisarEscalaDoRaciocinio();

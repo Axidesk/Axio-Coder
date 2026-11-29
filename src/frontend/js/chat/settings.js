@@ -364,7 +364,7 @@ function linhaDeSkill(skill, escolhida) {
     remover.title = 'Remover a skill';
     remover.innerHTML = svgDaLixeira();
 
-    acoes.append(remover, energia, lapis);
+    acoes.append(remover, lapis, energia);
 
     linha.appendChild(acoes);
     return linha;
