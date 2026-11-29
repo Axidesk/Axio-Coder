@@ -177,7 +177,7 @@ function _cartao(entrada, categoria, estado) {
 
     const acoes = document.createElement('div');
     acoes.className = 'cofre-acoes';
-    acoes.append(apagar, editar, nova);
+    acoes.append(nova, editar, apagar);
 
     cabecalho.append(alternar, titulo, falta, acoes);
     cartao.appendChild(cabecalho);

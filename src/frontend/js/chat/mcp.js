@@ -187,7 +187,7 @@ function cartaoInstalado(servidor) {
     remover.setAttribute('aria-label', 'Desinstalar');
     remover.innerHTML = svgDaLixeira();
 
-    acoes.append(remover, configurar, olho, testar);
+    acoes.append(testar, olho, configurar, remover);
 
     cartao.appendChild(acoes);
     cartao.appendChild(montarFormulario(servidor));

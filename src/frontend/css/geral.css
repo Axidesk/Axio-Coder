@@ -726,6 +726,18 @@ body.inspect-mode * {
     background: rgba(255, 255, 255, 0.9);
 }
 
+.item-selo.selo-da-casa {
+    background: transparent;
+    color: var(--text-mutado);
+}
+
+.item-selo.selo-da-casa .item-selo-marca {
+    padding: 0;
+    background: transparent;
+    object-fit: cover;
+    border-radius: 9px;
+}
+
 .mcp-cartao-texto,
 .item-texto {
     flex: 1;

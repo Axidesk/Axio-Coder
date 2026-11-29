@@ -354,6 +354,11 @@
       "area": "pasta-do-projeto",
       "texto": "SEM PASTA ANEXADA, PERGUNTAR ONDE CRIAR — NUNCA TRABALHAR NO VAZIO. Quando o Axio abre sem pasta de projeto (o padrão depois de o utilizador desanexar, e sempre na primeira vez), NÃO começar a trabalhar às cegas, não escolher um caminho por conta própria e não criar ficheiros soltos na raiz do Axio: perguntar ao utilizador, numa frase, em que pasta ele quer criar o projeto, com um caminho concreto e um nome sugerido. Assim que ele responder, criar a pasta, anexá-la com POST /api/set_folder e só então seguir o fluxo normal (stack, venv, build). Com pasta já anexada não se pergunta nada — trabalha-se no projeto aberto. O utilizador anexa/desanexa pelo clique direito no ícone da pasta (menu: \"Escolher pasta do projeto\" / \"Desanexar pasta do projeto\"); desanexar deixa o Axio sem pasta e é isso que fica gravado para o arranque seguinte.",
       "atualizado": "2026-11-28 23:02:15"
+    },
+    {
+      "area": "ordem-dos-icones",
+      "texto": "ACOES DE UMA LINHA DE LISTA: a LIXEIRA e sempre o ULTIMO icone, no canto DIREITO; a ordem nasce dela para a esquerda (ex: testar, ligar, lapis, lixeira / desligar, lapis, lixeira / +, lapis, lixeira). Corrigido duas vezes pelo utilizador a 2026-11-29 (\"a lixeira deve comecar, ficar no canto direito\"), por isso: ao acrescentar ou reordenar icones de um cartao/linha, a lixeira fecha a fila. No DOM isso e o ULTIMO item do append; nao existe flex-direction: row-reverse a fazer a inversao por tras. Icones de acao sao 24x24 (14px de desenho), gap 2px, e o texto corrido (Entrar/Sair) fica antes deles.",
+      "atualizado": "2026-11-29 16:52:16"
     }
   ]
 }

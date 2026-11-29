@@ -4,7 +4,7 @@ import { showAlert, showConfirm } from './ui.js';
 import { carregarCofre, ligarEventosCofre } from './cofre.js';
 import { carregarMcp } from './mcp.js';
 import { carregarCatalogoSkills } from './skills_catalogo.js';
-import { seloDeItem } from './selo.js';
+import { AUTOR_DA_CASA, LOGO_DA_CASA, seloDeItem } from './selo.js';
 import {
     SVG_CADEADO,
     SVG_CADEADO_ABERTO,
@@ -339,7 +339,8 @@ function linhaDeSkill(skill, escolhida) {
     meta.textContent = partes.join(' | ');
     texto.appendChild(meta);
 
-    linha.appendChild(seloDeItem(skill.nome));
+    const daCasa = (skill.autor || '').trim().toLowerCase() === AUTOR_DA_CASA.toLowerCase();
+    linha.appendChild(seloDeItem(skill.nome, daCasa ? LOGO_DA_CASA : '', daCasa));
     linha.appendChild(texto);
 
     const acoes = document.createElement('div');
@@ -367,7 +368,7 @@ function linhaDeSkill(skill, escolhida) {
     remover.title = 'Remover a skill';
     remover.innerHTML = svgDaLixeira();
 
-    acoes.append(remover, lapis, energia);
+    acoes.append(energia, lapis, remover);
 
     linha.appendChild(acoes);
     return linha;
