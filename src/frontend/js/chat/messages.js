@@ -235,7 +235,8 @@ function startSSE() {
         } catch (e) {
             return;
         }
-        if (data.turn_id && data.turn_id !== state.currentTurnId) return;
+        const foraDoTurno = !!data.turn_id && data.turn_id !== state.currentTurnId;
+        if (foraDoTurno && data.type !== 'agente') return;
         alimentarRaciocinio(data);
         alimentarRaciocinioDoChat(data);
         if (window.WorkspaceView && typeof window.WorkspaceView.onSSE === 'function') {
@@ -866,14 +867,29 @@ function limparFaixaDeAgentes() {
     faixa.innerHTML = '';
     faixa.hidden = true;
     window._agentesInicio = 0;
-    _ajustarEspacoDaFaixa();
+    window._agentesLeva = '';
+    _sincronizarSecaoDeAgentes();
 }
 
-function _ajustarEspacoDaFaixa() {
+function _sincronizarSecaoDeAgentes() {
     const faixa = document.getElementById('agentes-faixa');
-    const altura = faixa && !faixa.hidden ? faixa.getBoundingClientRect().height : 0;
-    document.documentElement.style.setProperty('--agentes-espaco', `${Math.round(altura)}px`);
+    const secao = document.getElementById('context-popup-agentes');
+    const contador = document.getElementById('context-usage-agentes');
+    const ligado = !!state.multiAgentes;
+    const itens = faixa ? faixa.querySelectorAll('.agente-item').length : 0;
+    if (contador) {
+        contador.hidden = !ligado;
+        if (ligado) contador.textContent = String(itens + 1);
+        contador.classList.toggle('context-usage-agentes-ativo', ligado && itens > 0);
+    }
+    if (secao) secao.hidden = !ligado || itens === 0;
 }
+
+const _btnMultiAgentes = document.getElementById('btn-multi-agentes');
+if (_btnMultiAgentes) {
+    _btnMultiAgentes.addEventListener('click', () => setTimeout(_sincronizarSecaoDeAgentes, 0));
+}
+_sincronizarSecaoDeAgentes();
 
 function _resumirLevaDeAgentes(faixa) {
     const itens = [...faixa.querySelectorAll('.agente-item')];
@@ -906,7 +922,12 @@ function tratar_agente(data) {
     const nome = String(data.nome || 'agente');
     const estado = String(data.estado || '');
 
-    if (estado === 'a comecar') {
+    const leva = data.leva ? String(data.leva) : '';
+    if (leva && leva !== window._agentesLeva) {
+        window._agentesLeva = leva;
+        faixa.innerHTML = '';
+        window._agentesInicio = performance.now();
+    } else if (!leva && estado === 'a comecar') {
         const antigos = [...faixa.querySelectorAll('.agente-item')];
         const todosParados = antigos.length > 0 && antigos.every(
             (i) => i.dataset.estado === 'concluiu' || i.dataset.estado === 'falhou'
@@ -942,7 +963,7 @@ function tratar_agente(data) {
 
     faixa.hidden = false;
     _resumirLevaDeAgentes(faixa);
-    _ajustarEspacoDaFaixa();
+    _sincronizarSecaoDeAgentes();
 }
 
 const HANDLERS = {

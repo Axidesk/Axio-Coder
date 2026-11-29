@@ -43,6 +43,27 @@
     transition: stroke-dashoffset var(--dur-9) ease, stroke var(--dur-9) ease;
     filter: drop-shadow(0 0 3px var(--oliva-glow));
 }
+.context-usage-agentes {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-mutado);
+    pointer-events: none;
+    transition: color var(--dur-3) ease;
+}
+.context-usage-agentes[hidden] {
+    display: none;
+}
+.context-usage-agentes-ativo {
+    color: var(--text-branco);
+}
 #context-usage-label {
     position: fixed;
     left: 0;
@@ -73,13 +94,10 @@
 .context-usage-popup.balao-visible {
     pointer-events: auto;
 }
-.context-popup-x {
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    width: 20px;
-    height: 20px;
-    display: flex;
+.context-popup-lixeira {
+    width: 18px;
+    height: 18px;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
     border: none;
@@ -88,23 +106,24 @@
     cursor: pointer;
     padding: 0;
     border-radius: 4px;
+    flex-shrink: 0;
     transition: color var(--dur-1) ease, background var(--dur-1) ease;
 }
-.context-popup-x:hover {
+.context-popup-lixeira:hover {
     color: var(--vermelho-excluir);
     background: var(--bg-hover);
 }
-.context-popup-x-disabled {
+.context-popup-lixeira.context-popup-desativado {
     opacity: 0.4;
     cursor: not-allowed;
 }
-.context-popup-x-disabled:hover {
+.context-popup-lixeira.context-popup-desativado:hover {
     color: var(--text-mutado);
     background: transparent;
 }
-.context-popup-x svg {
-    width: 14px;
-    height: 14px;
+.context-popup-lixeira svg {
+    width: 13px;
+    height: 13px;
     stroke: currentColor;
     stroke-width: 2.5;
     stroke-linecap: round;
@@ -131,6 +150,23 @@
     font-size: 12px;
     white-space: nowrap;
     margin: 0 0 6px;
+}
+.context-popup-usage-linha {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 6px;
+}
+.context-popup-usage-linha .context-popup-usage {
+    margin: 0;
+}
+.context-popup-agentes {
+    border-top: 1px solid var(--border-suave);
+    padding-top: 10px;
+    margin-top: 10px;
+}
+.context-popup-agentes[hidden] {
+    display: none;
 }
 .context-popup-section {
     margin-bottom: 8px;

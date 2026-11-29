@@ -272,6 +272,7 @@
                     <circle class="context-usage-track" cx="18" cy="18" r="15.915"></circle>
                     <circle id="context-usage-fill" class="context-usage-fill" cx="18" cy="18" r="15.915"></circle>
                 </svg>
+                <span id="context-usage-agentes" class="context-usage-agentes" hidden></span>
             </div>
             <button id="btn-settings" class="sidebar-btn" title="Configurações">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -283,20 +284,16 @@
 
         <div class="w-[35%] shrink-0 flex flex-col border-r border-[var(--border)] relative">
             <div id="chat-mode" class="absolute inset-0 flex flex-col">
-            <main id="chat-container-left" class="flex-1 overflow-y-auto pt-4 pb-28 chat-espaco-agentes px-6">
+            <main id="chat-container-left" class="flex-1 overflow-y-auto pt-4 pb-28 px-6">
                 <div id="chat-inner-left" class="w-full flex flex-col">
                 </div>
             </main>
             <footer id="input-footer" class="absolute bottom-0 left-0 w-[calc(100%-8px)] px-6 pb-2 pt-6 bg-[var(--bg)] pointer-events-none transition-opacity duration-[var(--dur-7)] z-10">
                 <div id="input-footer-inner" class="w-full relative pointer-events-auto transition-opacity duration-[var(--dur-7)]">
-                    <div id="agentes-faixa" class="agentes-faixa" hidden></div>
                     <div id="glossary-chip" class="balao balao-fade"></div>
                     <div id="git-lembrete-chip" class="balao balao-fade"></div>
                     <div id="context-usage-label" class="balao balao-fade"></div>
                     <div id="context-usage-popup" class="balao balao-fade context-usage-popup">
-                        <button id="btn-clear-context" class="context-popup-x" type="button" title="Zerar memória acumulada">
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                        </button>
                         <div class="context-popup-section">
                             <div class="context-popup-row">
                                 <span class="context-popup-label">Memória da rodada atual:</span>
@@ -315,7 +312,21 @@
                             <div class="context-popup-bar context-popup-bar-acumulada">
                                 <div id="context-acumulada-fill" class="context-popup-fill context-popup-fill-acumulada"></div>
                             </div>
-                            <div class="context-popup-info-text" id="context-info-acumulada"><div class="context-popup-usage" id="context-usage-acumulada"></div>É o acúmulo do contexto absorvido pela memória da sessão: as perguntas e respostas das rodadas anteriores, além do resumo das ferramentas usadas e do que foi feito. Essa memória é reinjetada na memória da sessão a cada nova rodada.</div>
+                            <div class="context-popup-info-text" id="context-info-acumulada">
+                                <div class="context-popup-usage-linha">
+                                    <div class="context-popup-usage" id="context-usage-acumulada"></div>
+                                    <button id="btn-clear-context" class="context-popup-lixeira" type="button" title="Zerar memória acumulada">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                    </button>
+                                </div>
+                                É o acúmulo do contexto absorvido pela memória da sessão: as perguntas e respostas das rodadas anteriores, além do resumo das ferramentas usadas e do que foi feito. Essa memória é reinjetada na memória da sessão a cada nova rodada.
+                            </div>
+                        </div>
+                        <div class="context-popup-section context-popup-agentes" id="context-popup-agentes" hidden>
+                            <div class="context-popup-row">
+                                <span class="context-popup-label">Multi Agentes</span>
+                            </div>
+                            <div id="agentes-faixa" class="agentes-faixa" hidden></div>
                         </div>
                     </div>
                     <div class="bg-[var(--bg-input)] rounded-3xl px-4 py-3 shadow-[var(--sombra-input)] flex flex-col relative">

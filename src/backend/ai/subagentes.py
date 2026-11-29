@@ -10,6 +10,7 @@ nao pedida ao modelo; e os recursos unicos do programa (terminal, preview,
 janelas, git, MCP) nunca entram no conjunto de um subagente.
 """
 
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 from google.genai import types
@@ -40,9 +41,10 @@ def executar(tarefas, modo="auto", use_deepseek=False, ai_model="gemini"):
 
     chave = chave_do_workspace()
     turno = turn_id_atual()
+    leva = f"{time.time():.0f}"
 
     with ThreadPoolExecutor(max_workers=len(validas)) as pool:
-        futuros = [pool.submit(_correr_um, t, modo, use_deepseek, ai_model, chave, turno) for t in validas]
+        futuros = [pool.submit(_correr_um, t, modo, use_deepseek, ai_model, chave, turno, leva) for t in validas]
         resultados = []
         for tarefa, futuro in zip(validas, futuros):
             try:
@@ -81,9 +83,9 @@ def _nome(tarefa):
     return str(tarefa.get("nome") or "agente").strip()[:40] or "agente"
 
 
-def _avisar(nome, estado, acao, etiqueta):
+def _avisar(nome, estado, acao, etiqueta, leva=None):
     """Publica o estado no chat e no marcador do agente na cena, quando existe."""
-    emit_event("agente", nome=nome, estado=estado, acao=acao, modelo=etiqueta)
+    emit_event("agente", nome=nome, estado=estado, acao=acao, modelo=etiqueta, leva=leva)
     try:
         cena.espelhar(nome, estado, acao)
     except Exception:
@@ -115,7 +117,7 @@ def _ferramentas_do_agente(tarefa):
     return [n for n in disponiveis if n in set(pedidas)]
 
 
-def _correr_um(tarefa, modo, use_deepseek, ai_model, chave, turno):
+def _correr_um(tarefa, modo, use_deepseek, ai_model, chave, turno, leva=None):
     nome = _nome(tarefa)
     proprio_ds, proprio_modelo, pensar = modelos.escolher(tarefa, use_deepseek, ai_model)
     etiqueta = modelos.rotulo(proprio_ds, proprio_modelo)
@@ -123,10 +125,10 @@ def _correr_um(tarefa, modo, use_deepseek, ai_model, chave, turno):
     set_turn_id(turno)
     territorio.definir(tarefa.get("territorio") or [])
     try:
-        _avisar(nome, "a comecar", "", etiqueta)
+        _avisar(nome, "a comecar", "", etiqueta, leva)
         return _raciocinar(tarefa, modo, proprio_ds, proprio_modelo, pensar, etiqueta)
     except Exception as erro:
-        _avisar(nome, "falhou", str(erro)[:160], etiqueta)
+        _avisar(nome, "falhou", str(erro)[:160], etiqueta, leva)
         return {"nome": nome, "ok": False, "resumo": f"falhou: {type(erro).__name__}: {erro}", "modelo": etiqueta}
     finally:
         territorio.limpar()
