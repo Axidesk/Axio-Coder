@@ -1,0 +1,341 @@
+import json
+import os
+import shutil
+import time
+import urllib.parse
+import urllib.request
+
+from src.backend.config import caminho_data
+from src.backend.services.mcp_cliente import achar_executavel
+
+REGISTRO = "https://registry.modelcontextprotocol.io"
+PAGINA_PADRAO = 30
+VALIDADE_DO_CACHE = 300
+TEMPO_LIMITE = 20
+
+_RUNTIME_POR_TIPO = {"npm": "npx", "pypi": "uvx", "oci": "docker"}
+
+_cache = {}
+
+
+def _ficheiro():
+    return caminho_data("mcp.json")
+
+
+def _vazio():
+    return {"travada": False, "servidores": []}
+
+
+def _ler():
+    caminho = _ficheiro()
+    if not os.path.isfile(caminho):
+        return _vazio()
+    try:
+        with open(caminho, "r", encoding="utf-8") as fh:
+            dados = json.load(fh)
+    except (OSError, ValueError):
+        return _vazio()
+    if not isinstance(dados, dict):
+        return _vazio()
+    dados.setdefault("travada", False)
+    dados.setdefault("servidores", [])
+    return dados
+
+
+def _gravar(dados):
+    caminho = _ficheiro()
+    os.makedirs(os.path.dirname(caminho), exist_ok=True)
+    with open(caminho, "w", encoding="utf-8") as fh:
+        json.dump(dados, fh, ensure_ascii=False, indent=2)
+
+
+def esta_travada():
+    return bool(_ler().get("travada"))
+
+
+def definir_travada(travada):
+    dados = _ler()
+    dados["travada"] = bool(travada)
+    _gravar(dados)
+    return dados["travada"]
+
+
+def runtimes_disponiveis():
+    return {nome: bool(achar_executavel(nome)) for nome in ("npx", "uvx", "docker")}
+
+
+def _pedir(parametros):
+    endereco = REGISTRO + "/v0.1/servers?" + urllib.parse.urlencode(parametros)
+    pedido = urllib.request.Request(
+        endereco,
+        headers={"User-Agent": "axio-mcp/1.0", "Accept": "application/json"},
+    )
+    with urllib.request.urlopen(pedido, timeout=TEMPO_LIMITE) as resposta:
+        return json.loads(resposta.read().decode("utf-8"))
+
+
+def _comando_do_pacote(pacote, tipo, runtime):
+    identificador = pacote.get("identifier") or ""
+    versao = pacote.get("version") or ""
+    if not identificador:
+        return []
+    if tipo == "npm":
+        alvo = f"{identificador}@{versao}" if versao else identificador
+        base = [runtime or "npx", "-y", alvo]
+    elif tipo == "pypi":
+        base = [runtime or "uvx", identificador]
+    elif tipo == "oci":
+        imagem = identificador + (f":{versao}" if versao else "")
+        base = [runtime or "docker", "run", "-i", "--rm", imagem]
+    else:
+        return []
+    for argumento in (pacote.get("packageArguments") or []) + (pacote.get("runtimeArguments") or []):
+        if argumento.get("type") == "named":
+            base.extend([str(argumento.get("name") or ""), str(argumento.get("value") or "")])
+            continue
+        valor = argumento.get("value")
+        if valor not in (None, ""):
+            base.append(str(valor))
+    return base
+
+
+def _ambiente_do_pacote(pacote):
+    saida = []
+    for variavel in pacote.get("environmentVariables") or []:
+        nome = variavel.get("name")
+        if not nome:
+            continue
+        saida.append({
+            "nome": nome,
+            "descricao": variavel.get("description") or "",
+            "obrigatoria": bool(variavel.get("isRequired")),
+            "secreta": bool(variavel.get("isSecret")),
+            "valor": variavel.get("default") or "",
+        })
+    return saida
+
+
+def _empacotar(servidor):
+    remotos = servidor.get("remotes") or []
+    if remotos:
+        remoto = remotos[0]
+        return {
+            "transporte": remoto.get("type") or "http",
+            "url": remoto.get("url") or "",
+            "comando": [],
+            "runtime": "",
+            "ambiente": [],
+            "motivo": "",
+        }
+    pacotes = servidor.get("packages") or []
+    if not pacotes:
+        return {
+            "transporte": "",
+            "url": "",
+            "comando": [],
+            "runtime": "",
+            "ambiente": [],
+            "motivo": "nao declara pacote nem url",
+        }
+    pacote = pacotes[0]
+    tipo = (pacote.get("registryType") or "").lower()
+    runtime = (pacote.get("runtimeHint") or "").lower() or _RUNTIME_POR_TIPO.get(tipo, "")
+    transporte = (pacote.get("transport") or {}).get("type") or "stdio"
+    comando = _comando_do_pacote(pacote, tipo, runtime)
+    return {
+        "transporte": transporte,
+        "url": "",
+        "comando": comando,
+        "runtime": runtime,
+        "ambiente": _ambiente_do_pacote(pacote),
+        "motivo": "" if comando else f"formato {tipo or '?'} nao suportado daqui",
+    }
+
+
+def _normalizar(item):
+    servidor = item.get("server") or {}
+    nome = servidor.get("name") or ""
+    if not nome:
+        return None
+    meta = (item.get("_meta") or {}).get("io.modelcontextprotocol.registry/official") or {}
+    if meta.get("isLatest") is False:
+        return None
+    empacotado = _empacotar(servidor)
+    return {
+        "nome": nome,
+        "titulo": servidor.get("title") or nome,
+        "descricao": servidor.get("description") or "",
+        "versao": servidor.get("version") or "",
+        "website": servidor.get("websiteUrl") or "",
+        "repositorio": (servidor.get("repository") or {}).get("url") or "",
+        "publicado": meta.get("publishedAt") or "",
+        "transporte": empacotado.get("transporte") or "",
+        "url": empacotado.get("url") or "",
+        "comando": empacotado.get("comando") or [],
+        "runtime": empacotado.get("runtime") or "",
+        "ambiente": empacotado.get("ambiente") or [],
+        "motivo": empacotado.get("motivo") or "",
+        "instalavel": bool(empacotado.get("comando") or empacotado.get("url")),
+    }
+
+
+def buscar(termo="", cursor="", limite=PAGINA_PADRAO):
+    termo = (termo or "").strip()
+    alvo = max(1, min(int(limite), 100))
+    chave = (termo.lower(), cursor or "", alvo)
+    agora = time.time()
+    guardado = _cache.get(chave)
+    if guardado and agora - guardado[0] < VALIDADE_DO_CACHE:
+        return guardado[1]
+    vistos = {}
+    cursor_atual = cursor or ""
+    proximo = ""
+    while True:
+        parametros = {"limit": 100}
+        if termo:
+            parametros["search"] = termo
+        if cursor_atual:
+            parametros["cursor"] = cursor_atual
+        bruto = _pedir(parametros)
+        for item in bruto.get("servers") or []:
+            normalizado = _normalizar(item)
+            if normalizado and normalizado["nome"] not in vistos:
+                vistos[normalizado["nome"]] = normalizado
+        proximo = (bruto.get("metadata") or {}).get("nextCursor") or ""
+        if len(vistos) >= alvo or not proximo or proximo == cursor_atual:
+            break
+        cursor_atual = proximo
+    resultado = {
+        "servidores": list(vistos.values()),
+        "proximo": proximo,
+        "termo": termo,
+    }
+    _cache[chave] = (agora, resultado)
+    return resultado
+
+
+def procurar(nome):
+    nome = (nome or "").strip()
+    if not nome:
+        return None
+    achados = buscar(nome, limite=100).get("servidores") or []
+    for item in achados:
+        if item["nome"] == nome:
+            return item
+    for item in achados:
+        if item["nome"].lower() == nome.lower():
+            return item
+    return None
+
+
+def listar_instalados():
+    return _ler().get("servidores") or []
+
+
+def obter(nome):
+    for servidor in listar_instalados():
+        if servidor.get("nome") == (nome or "").strip():
+            return servidor
+    return None
+
+
+def esta_instalado(nome):
+    return obter(nome) is not None
+
+
+def _fundir_ambiente(antigo, novo):
+    valores = {v.get("nome"): v.get("valor") for v in (antigo or []) if v.get("nome")}
+    saida = []
+    for variavel in novo or []:
+        copia = dict(variavel)
+        guardado = valores.get(variavel.get("nome"))
+        if guardado:
+            copia["valor"] = guardado
+        saida.append(copia)
+    return saida
+
+
+def instalar(servidor):
+    nome = (servidor or {}).get("nome") or ""
+    if not nome:
+        raise ValueError("servidor sem nome")
+    if not servidor.get("instalavel"):
+        raise ValueError(f"{nome} nao declara comando nem url de instalacao")
+    dados = _ler()
+    anterior = next((s for s in dados["servidores"] if s.get("nome") == nome), None)
+    novo = dict(servidor)
+    novo["ligado"] = True if anterior is None else bool(anterior.get("ligado", True))
+    novo["ambiente"] = _fundir_ambiente((anterior or {}).get("ambiente"), servidor.get("ambiente"))
+    novo["argumentos"] = (anterior or {}).get("argumentos") or servidor.get("argumentos") or []
+    novo["instalado_em"] = time.strftime("%Y-%m-%d %H:%M:%S")
+    restantes = [s for s in dados["servidores"] if s.get("nome") != nome]
+    restantes.append(novo)
+    dados["servidores"] = sorted(
+        restantes,
+        key=lambda s: (s.get("titulo") or s.get("nome") or "").lower(),
+    )
+    _gravar(dados)
+    return novo
+
+
+def remover(nome):
+    nome = (nome or "").strip()
+    dados = _ler()
+    antes = len(dados["servidores"])
+    dados["servidores"] = [s for s in dados["servidores"] if s.get("nome") != nome]
+    if len(dados["servidores"]) == antes:
+        return False
+    _gravar(dados)
+    return True
+
+
+def definir_ligado(nome, ligado):
+    dados = _ler()
+    for servidor in dados["servidores"]:
+        if servidor.get("nome") == (nome or "").strip():
+            servidor["ligado"] = bool(ligado)
+            _gravar(dados)
+            return bool(ligado)
+    raise ValueError(f"mcp nao instalado: {nome}")
+
+
+def definir_configuracao(nome, argumentos, valores):
+    dados = _ler()
+    for servidor in dados["servidores"]:
+        if servidor.get("nome") != (nome or "").strip():
+            continue
+        if argumentos is not None:
+            servidor["argumentos"] = [str(a) for a in argumentos if str(a).strip()]
+        for variavel in servidor.get("ambiente") or []:
+            if variavel.get("nome") in (valores or {}):
+                variavel["valor"] = valores[variavel["nome"]]
+        _gravar(dados)
+        return servidor
+    raise ValueError(f"mcp nao instalado: {nome}")
+
+
+def definir_ambiente(nome, valores):
+    dados = _ler()
+    for servidor in dados["servidores"]:
+        if servidor.get("nome") != (nome or "").strip():
+            continue
+        for variavel in servidor.get("ambiente") or []:
+            if variavel.get("nome") in (valores or {}):
+                variavel["valor"] = valores[variavel["nome"]]
+        _gravar(dados)
+        return servidor
+    raise ValueError(f"mcp nao instalado: {nome}")
+
+
+def bloco():
+    servidores = listar_instalados()
+    cadeado = "FECHADO - a biblioteca e decisao do utilizador" if esta_travada() else "ABERTO - posso instalar e remover sozinho"
+    linhas = [f"MCPs INSTALADOS: {len(servidores)}. Cadeado {cadeado}."]
+    for servidor in servidores[:12]:
+        estado = "ligado" if servidor.get("ligado") else "desligado"
+        linhas.append(
+            f"- {servidor.get('titulo') or servidor.get('nome')} [{servidor.get('nome')}] {estado}, {servidor.get('transporte') or '?'}"
+        )
+    if len(servidores) > 12:
+        linhas.append(f"- (+{len(servidores) - 12} nao listados)")
+    return "\n".join(linhas)

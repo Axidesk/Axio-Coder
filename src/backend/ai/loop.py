@@ -52,6 +52,7 @@ from src.backend.tools import (
     lint,
     malha,
     manual,
+    mcp_tools,
     memory_tools,
     midia,
     modelagem,

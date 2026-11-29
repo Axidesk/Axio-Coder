@@ -1,0 +1,420 @@
+import { SVG_CADEADO, SVG_CADEADO_ABERTO, SVG_OLHO, SVG_OLHO_RISCADO } from './icones.js';
+import { showAlert } from './ui.js';
+
+const LIMITE = 30;
+
+const estado = {
+    termo: '',
+    cursor: '',
+    catalogo: [],
+    instalados: [],
+    travada: false,
+    runtimes: {},
+    pedindo: false,
+    ocupados: new Set(),
+};
+
+function el(tag, classe, texto) {
+    const no = document.createElement(tag);
+    if (classe) no.className = classe;
+    if (texto != null) no.textContent = texto;
+    return no;
+}
+
+async function pedirJson(endereco, opcoes) {
+    const resposta = await fetch(endereco, opcoes);
+    const dados = await resposta.json().catch(() => ({ ok: false, error: 'resposta inválida do servidor' }));
+    if (!dados.ok) throw new Error(dados.error || 'falha na chamada');
+    return dados;
+}
+
+function correr(acao, corpo) {
+    return pedirJson(acao, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(corpo),
+    });
+}
+
+function cartaoDoCatalogo(servidor) {
+    const cartao = el('div', 'mcp-cartao');
+    const texto = el('div', 'mcp-cartao-texto');
+    texto.appendChild(el('div', 'mcp-cartao-titulo', servidor.titulo || servidor.nome));
+    if (servidor.descricao) texto.appendChild(el('div', 'mcp-cartao-desc', servidor.descricao));
+    const meta = [servidor.nome];
+    if (servidor.transporte) meta.push(servidor.transporte);
+    if (servidor.runtime) meta.push(servidor.runtime);
+    if (servidor.versao) meta.push('v' + servidor.versao);
+    texto.appendChild(el('div', 'mcp-cartao-meta', meta.join(' · ')));
+    cartao.appendChild(texto);
+
+    const acoes = el('div', 'mcp-cartao-acoes');
+    if (!servidor.instalavel) {
+        acoes.appendChild(el('span', 'mcp-cartao-meta', 'sem instalador'));
+    } else {
+        const instalado = estado.instalados.some((s) => s.nome === servidor.nome);
+        const ocupado = estado.ocupados.has(servidor.nome);
+        const botao = el('button', 'mcp-botao');
+        botao.type = 'button';
+        botao.dataset.acao = instalado ? 'desinstalar' : 'instalar';
+        botao.dataset.nome = servidor.nome;
+        botao.textContent = ocupado ? (instalado ? 'a remover...' : 'a instalar...') : (instalado ? 'Desinstalar' : 'Instalar');
+        botao.disabled = ocupado;
+        if (instalado) botao.classList.add('aceso');
+        acoes.appendChild(botao);
+    }
+    cartao.appendChild(acoes);
+    return cartao;
+}
+
+function montarFormulario(servidor) {
+    const caixa = el('div', 'mcp-form hidden');
+    caixa.dataset.form = servidor.nome;
+
+    caixa.appendChild(el('div', 'mcp-form-rotulo', 'Argumentos (um por linha)'));
+    const linhaArgs = el('div', 'mcp-form-linha');
+    const campoArgs = el('textarea', 'settings-input mcp-form-area');
+    campoArgs.rows = 2;
+    campoArgs.dataset.campo = 'argumentos';
+    campoArgs.value = (servidor.argumentos || []).join('\n');
+    campoArgs.placeholder = 'ex.: C:\\projetos\\meu';
+    linhaArgs.appendChild(campoArgs);
+    caixa.appendChild(linhaArgs);
+
+    (servidor.ambiente || []).forEach((variavel) => {
+        caixa.appendChild(el('div', 'mcp-form-rotulo', variavel.nome + (variavel.obrigatoria ? ' · obrigatória' : '')));
+        const linha = el('div', 'mcp-form-linha');
+        const campo = el('input', 'settings-input');
+        campo.type = variavel.secreta ? 'password' : 'text';
+        campo.dataset.campo = 'ambiente';
+        campo.dataset.variavel = variavel.nome;
+        campo.value = variavel.valor || '';
+        campo.placeholder = variavel.descricao || variavel.nome;
+        linha.appendChild(campo);
+        caixa.appendChild(linha);
+    });
+
+    const acoes = el('div', 'mcp-form-linha');
+    const guardar = el('button', 'mcp-botao');
+    guardar.type = 'button';
+    guardar.dataset.acao = 'guardar';
+    guardar.dataset.nome = servidor.nome;
+    guardar.textContent = 'Guardar';
+    acoes.appendChild(guardar);
+    const cancelar = el('button', 'mcp-botao');
+    cancelar.type = 'button';
+    cancelar.dataset.acao = 'cancelar';
+    cancelar.dataset.nome = servidor.nome;
+    cancelar.textContent = 'Cancelar';
+    acoes.appendChild(cancelar);
+    caixa.appendChild(acoes);
+    return caixa;
+}
+
+function cartaoInstalado(servidor) {
+    const cartao = el('div', 'mcp-cartao' + (servidor.ligado ? '' : ' desligado'));
+    const texto = el('div', 'mcp-cartao-texto');
+    texto.appendChild(el('div', 'mcp-cartao-titulo', servidor.titulo || servidor.nome));
+    if (servidor.descricao) texto.appendChild(el('div', 'mcp-cartao-desc', servidor.descricao));
+    const meta = [servidor.nome];
+    if (servidor.transporte) meta.push(servidor.transporte);
+    if (servidor.comando && servidor.comando.length) meta.push(servidor.comando[0]);
+    if (servidor.url) meta.push(servidor.url);
+    const faltam = (servidor.ambiente || []).filter((v) => v.obrigatoria && !v.valor);
+    if (faltam.length) meta.push('falta ' + faltam.map((v) => v.nome).join(', '));
+    texto.appendChild(el('div', 'mcp-cartao-meta', meta.join(' · ')));
+    cartao.appendChild(texto);
+
+    const acoes = el('div', 'mcp-cartao-acoes');
+
+    const configurar = el('button', 'mcp-botao');
+    configurar.type = 'button';
+    configurar.dataset.acao = 'configurar';
+    configurar.dataset.nome = servidor.nome;
+    configurar.textContent = 'Configurar';
+    acoes.appendChild(configurar);
+
+    const testar = el('button', 'mcp-botao');
+    testar.type = 'button';
+    testar.dataset.acao = 'testar';
+    testar.dataset.nome = servidor.nome;
+    testar.textContent = 'Testar';
+    acoes.appendChild(testar);
+
+    const olho = el('button', 'skills-acao');
+    olho.type = 'button';
+    olho.dataset.acao = 'ligar';
+    olho.dataset.nome = servidor.nome;
+    olho.title = servidor.ligado ? 'Desligar' : 'Ligar';
+    olho.setAttribute('aria-pressed', servidor.ligado ? 'true' : 'false');
+    olho.innerHTML = servidor.ligado ? SVG_OLHO : SVG_OLHO_RISCADO;
+    acoes.appendChild(olho);
+
+    const remover = el('button', 'skills-acao skills-remover');
+    remover.type = 'button';
+    remover.dataset.acao = 'desinstalar';
+    remover.dataset.nome = servidor.nome;
+    remover.title = 'Desinstalar';
+    remover.textContent = '×';
+    acoes.appendChild(remover);
+
+    cartao.appendChild(acoes);
+    cartao.appendChild(montarFormulario(servidor));
+    return cartao;
+}
+
+function pintarCatalogo() {
+    const lista = document.getElementById('mcp-resultados');
+    if (!lista) return;
+    lista.innerHTML = '';
+    if (!estado.catalogo.length) {
+        lista.appendChild(el('div', 'mcp-vazio', estado.pedindo ? 'A procurar...' : 'Nenhum MCP encontrado.'));
+        const mais = document.getElementById('btn-mcp-mais');
+        if (mais) mais.classList.add('hidden');
+        return;
+    }
+    estado.catalogo.forEach((servidor) => lista.appendChild(cartaoDoCatalogo(servidor)));
+    const mais = document.getElementById('btn-mcp-mais');
+    if (mais) mais.classList.toggle('hidden', !estado.cursor);
+}
+
+function pintarInstalados() {
+    const lista = document.getElementById('mcp-instalados-lista');
+    const contagem = document.getElementById('mcp-contagem');
+    if (contagem) contagem.textContent = `${estado.instalados.length} instalado(s)`;
+    if (!lista) return;
+    lista.innerHTML = '';
+    if (!estado.instalados.length) {
+        lista.appendChild(el('div', 'mcp-vazio', 'Nenhum MCP instalado. Use a aba Buscar e clique em Instalar.'));
+        return;
+    }
+    estado.instalados.forEach((servidor) => lista.appendChild(cartaoInstalado(servidor)));
+}
+
+function pintarCadeado() {
+    const botao = document.getElementById('btn-mcp-cadeado');
+    if (!botao) return;
+    botao.classList.remove('hidden');
+    botao.classList.toggle('aceso', estado.travada);
+    botao.setAttribute('aria-pressed', estado.travada ? 'true' : 'false');
+    botao.title = estado.travada
+        ? 'Cadeado fechado: os MCPs ficam como estão. Clique para me dar autonomia.'
+        : 'Cadeado aberto: eu posso instalar e remover MCPs sozinho. Clique para travar.';
+    botao.innerHTML = estado.travada ? SVG_CADEADO : SVG_CADEADO_ABERTO;
+}
+
+async function buscar(termo, acrescentar) {
+    if (estado.pedindo) return;
+    estado.pedindo = true;
+    const lista = document.getElementById('mcp-resultados');
+    if (lista && !acrescentar) {
+        lista.innerHTML = '';
+        lista.appendChild(el('div', 'mcp-vazio', 'A procurar...'));
+    }
+    try {
+        const parametros = new URLSearchParams({ q: termo || '', limite: String(LIMITE) });
+        if (acrescentar && estado.cursor) parametros.set('cursor', estado.cursor);
+        const dados = await pedirJson('/api/mcp/buscar?' + parametros.toString());
+        estado.runtimes = dados.runtimes || {};
+        estado.catalogo = acrescentar ? estado.catalogo.concat(dados.servidores || []) : (dados.servidores || []);
+        estado.cursor = dados.proximo || '';
+        estado.termo = termo || '';
+    } catch (e) {
+        estado.catalogo = [];
+        estado.cursor = '';
+        if (lista) {
+            lista.innerHTML = '';
+            lista.appendChild(el('div', 'mcp-vazio', 'Não consegui consultar o registry: ' + e.message));
+        }
+        estado.pedindo = false;
+        return;
+    }
+    estado.pedindo = false;
+    pintarCatalogo();
+}
+
+export async function carregarMcp() {
+    try {
+        const dados = await pedirJson('/api/mcp/instalados');
+        estado.instalados = dados.servidores || [];
+        estado.travada = !!dados.travada;
+        estado.runtimes = dados.runtimes || {};
+        pintarCadeado();
+        pintarInstalados();
+    } catch (e) {
+        const contagem = document.getElementById('mcp-contagem');
+        if (contagem) contagem.textContent = 'erro ao ler';
+        return;
+    }
+    if (!estado.catalogo.length) await buscar(estado.termo, false);
+    else pintarCatalogo();
+}
+
+async function instalar(servidor) {
+    estado.ocupados.add(servidor.nome);
+    pintarCatalogo();
+    try {
+        await correr('/api/mcp/instalar', { servidor });
+        await carregarMcp();
+    } catch (e) {
+        showAlert('Não consegui instalar: ' + e.message);
+    } finally {
+        estado.ocupados.delete(servidor.nome);
+        pintarCatalogo();
+    }
+}
+
+async function desinstalar(nome, titulo) {
+    if (!confirm(`Desinstalar o MCP "${titulo || nome}"?`)) return;
+    estado.ocupados.add(nome);
+    pintarCatalogo();
+    try {
+        await correr('/api/mcp/remover', { nome });
+        await carregarMcp();
+    } catch (e) {
+        showAlert('Não consegui desinstalar: ' + e.message);
+    } finally {
+        estado.ocupados.delete(nome);
+        pintarCatalogo();
+    }
+}
+
+async function ligar(nome, ligado) {
+    try {
+        await correr('/api/mcp/ligar', { nome, ligado });
+        await carregarMcp();
+    } catch (e) {
+        showAlert('Não consegui mudar o estado: ' + e.message);
+    }
+}
+
+async function testar(nome, botao) {
+    const original = botao.textContent;
+    botao.disabled = true;
+    botao.textContent = 'A testar...';
+    try {
+        const dados = await correr('/api/mcp/testar', { nome });
+        const nomes = (dados.ferramentas || []).map((f) => f.nome);
+        showAlert(`${dados.servidor || nome}: ${nomes.length} ferramenta(s)\n\n` + nomes.slice(0, 14).join('\n'));
+    } catch (e) {
+        showAlert('A ligação falhou: ' + e.message);
+    } finally {
+        botao.disabled = false;
+        botao.textContent = original;
+    }
+}
+
+function formularioDe(nome) {
+    return Array.from(document.querySelectorAll('.mcp-form')).find((form) => form.dataset.form === nome) || null;
+}
+
+function alternarFormulario(nome, abrir) {
+    const form = formularioDe(nome);
+    if (!form) return;
+    const mostrar = abrir === undefined ? form.classList.contains('hidden') : abrir;
+    form.classList.toggle('hidden', !mostrar);
+}
+
+async function guardarFormulario(nome) {
+    const form = formularioDe(nome);
+    if (!form) return;
+    const campoArgs = form.querySelector('[data-campo="argumentos"]');
+    const argumentos = (campoArgs ? campoArgs.value : '').split('\n').map((linha) => linha.trim()).filter(Boolean);
+    const ambiente = {};
+    form.querySelectorAll('[data-campo="ambiente"]').forEach((campo) => {
+        ambiente[campo.dataset.variavel] = campo.value;
+    });
+    try {
+        await correr('/api/mcp/configurar', { nome, argumentos, ambiente });
+        await carregarMcp();
+    } catch (e) {
+        showAlert('Não consegui guardar: ' + e.message);
+    }
+}
+
+function servidorDoCatalogo(nome) {
+    return estado.catalogo.find((s) => s.nome === nome) || null;
+}
+
+function ligarEventos() {
+    document.querySelectorAll('[data-mcp-aba]').forEach((botao) => {
+        botao.addEventListener('click', () => {
+            document.querySelectorAll('[data-mcp-aba]').forEach((outro) => {
+                outro.classList.toggle('active', outro === botao);
+            });
+            const catalogo = document.getElementById('mcp-vista-catalogo');
+            const instalados = document.getElementById('mcp-vista-instalados');
+            if (catalogo) catalogo.classList.toggle('hidden', botao.dataset.mcpAba !== 'catalogo');
+            if (instalados) instalados.classList.toggle('hidden', botao.dataset.mcpAba !== 'instalados');
+        });
+    });
+
+    const campo = document.getElementById('mcp-busca');
+    if (campo) {
+        let relogio = null;
+        campo.addEventListener('input', () => {
+            clearTimeout(relogio);
+            relogio = setTimeout(() => buscar(campo.value.trim(), false), 400);
+        });
+        campo.addEventListener('keydown', (evento) => {
+            if (evento.key !== 'Enter') return;
+            evento.preventDefault();
+            clearTimeout(relogio);
+            buscar(campo.value.trim(), false);
+        });
+    }
+
+    const mais = document.getElementById('btn-mcp-mais');
+    if (mais) mais.addEventListener('click', () => buscar(estado.termo, true));
+
+    const cadeado = document.getElementById('btn-mcp-cadeado');
+    if (cadeado) {
+        cadeado.addEventListener('click', async () => {
+            try {
+                const dados = await correr('/api/mcp/cadeado', { travada: !estado.travada });
+                estado.travada = !!dados.travada;
+                pintarCadeado();
+            } catch (e) {
+                showAlert(e.message);
+            }
+        });
+    }
+
+    document.addEventListener('click', async (evento) => {
+        const botao = evento.target.closest('#mcp-resultados [data-acao], #mcp-instalados-lista [data-acao]');
+        if (!botao) return;
+        const nome = botao.dataset.nome;
+        const titulo = (servidorDoCatalogo(nome) || {}).titulo;
+        if (botao.dataset.acao === 'instalar') {
+            const servidor = servidorDoCatalogo(nome);
+            if (servidor) await instalar(servidor);
+            return;
+        }
+        if (botao.dataset.acao === 'desinstalar') {
+            await desinstalar(nome, titulo);
+            return;
+        }
+        if (botao.dataset.acao === 'ligar') {
+            const instalado = estado.instalados.find((s) => s.nome === nome);
+            await ligar(nome, !(instalado && instalado.ligado));
+            return;
+        }
+        if (botao.dataset.acao === 'testar') {
+            await testar(nome, botao);
+            return;
+        }
+        if (botao.dataset.acao === 'configurar') {
+            alternarFormulario(nome);
+            return;
+        }
+        if (botao.dataset.acao === 'cancelar') {
+            alternarFormulario(nome, false);
+            return;
+        }
+        if (botao.dataset.acao === 'guardar') {
+            await guardarFormulario(nome);
+        }
+    });
+}
+
+ligarEventos();

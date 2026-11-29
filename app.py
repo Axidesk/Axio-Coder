@@ -41,6 +41,7 @@ from src.backend.routes.cofre import cofre_bp
 from src.backend.routes.projeto import projeto_bp
 from src.backend.routes.viewer import viewer_bp
 from src.backend.routes.despertador import despertador_bp
+from src.backend.routes.mcp import mcp_bp
 
 for _stream in (sys.stdout, sys.stderr):
     if hasattr(_stream, "reconfigure"):
@@ -80,6 +81,7 @@ app.register_blueprint(cofre_bp)
 app.register_blueprint(projeto_bp)
 app.register_blueprint(viewer_bp)
 app.register_blueprint(despertador_bp)
+app.register_blueprint(mcp_bp)
 
 log = logging.getLogger('werkzeug')
 log.setLevel(logging.ERROR)

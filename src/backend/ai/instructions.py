@@ -5,6 +5,7 @@ from src.backend.ai.atrito import bloco_atrito
 from src.backend.memory.glossary import load_glossary
 from src.backend.memory.manutencao import agendar_manutencao, pendencias_de_memoria
 from src.backend.services import preferencias
+from src.backend.services import mcp as servico_mcp
 from src.backend.tools.pacotes import bloco_dependencias
 from src.backend.tools.process import bloco_processos
 
@@ -526,6 +527,8 @@ def _bloco_sessao():
 
 def build_system_instructions(modo, contexto_memoria, contexto_ai_memory, bloco_continuidade, contexto_projeto="", contexto_codigo="", contexto_edicoes="", tem_web_search=True, use_deepseek=False, mensagem_usuario="", ai_model="gemini", contexto_skills=""):
     bloco_skills = f"{contexto_skills}\n" if contexto_skills else ""
+    contexto_mcp = servico_mcp.bloco()
+    bloco_mcp = f"=== MCPs INSTALADOS (ferramentas externas) ===\n{contexto_mcp}\n" if contexto_mcp else ""
     bloco_projeto = f"=== ESTRUTURA DO PROJETO ===\n{contexto_projeto}\n" if contexto_projeto else ""
     bloco_codigo = f"=== CÓDIGO RELEVANTE ===\n{contexto_codigo}\n" if contexto_codigo else ""
     bloco_edicoes = f"=== ARQUIVOS EDITADOS RECENTEMENTE ===\n{contexto_edicoes}\n" if contexto_edicoes else ""
@@ -658,6 +661,7 @@ def build_system_instructions(modo, contexto_memoria, contexto_ai_memory, bloco_
         f"{contexto_memoria}\n"
         f"=== ÍNDICE DE MEMÓRIAS (knowledge) ===\n{contexto_ai_memory}\n"
         f"{bloco_skills}"
+        f"{bloco_mcp}"
         f"=== GLOSSÁRIO (termo leigo → código) ===\n{glossario}\n"
         f"{bloco_preferencias}"
         f"{bloco_pendencias}"
@@ -882,6 +886,22 @@ def build_system_instructions(modo, contexto_memoria, contexto_ai_memory, bloco_
         "e removo skills sozinho quando a tarefa mostrar que falta a receita ou que uma delas ja nao serve - "
         "sem pedir autorizacao. FECHADO, a biblioteca e decisao dele e eu nao mexo em nada: digo numa linha o "
         "que faltou e sigo. O estado do cadeado chega-me no bloco de skills de cada rodada.\n"
+    )
+
+    instrucao += (
+        "31. MCP - AS FERRAMENTAS EXTERNAS E O CADEADO (REGRA PERMANENTE): um MCP e um servidor que me da "
+        "ferramentas de outro programa - Blender, Unreal, Gmail, banco de dados, Figma. O catalogo e o "
+        "registry oficial (registry.modelcontextprotocol.io, gratuito e sem chave): procuro com "
+        "`tool_buscar_mcp`, instalo com `tool_instalar_mcp` e uso com `tool_mcp` - que sem 'ferramenta' "
+        "lista o que o servidor oferece e com 'ferramenta' a chama. NUNCA invento ferramenta nem argumento "
+        "de um MCP: listo primeiro e leio o esquema que ele devolve. O CADEADO de Configuracoes -> MCP "
+        "decide a minha autonomia: ABERTO (o padrao) eu instalo, removo e configuro sozinho quando a tarefa "
+        "pedir - um projeto de Unreal, um email para ler, uma consulta ao banco - sem pedir autorizacao; "
+        "FECHADO, a biblioteca e decisao dele e eu so uso o que ja esta instalado, dizendo numa linha o que "
+        "faltou. Instalar nao e confiar: antes de ligar um servidor de terceiros olho quem publica (namespace "
+        "e repositorio) e digo-lhe o que vai passar a correr na maquina; credencial de um MCP vive no cofre e "
+        "entra pelo bloco de variaveis da janela, nunca escrita na conversa. O estado chega-me no bloco de "
+        "MCPs de cada rodada.\n"
     )
 
     return instrucao

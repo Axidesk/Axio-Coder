@@ -526,6 +526,193 @@ body.inspect-mode * {
     font-size: 0.78rem;
     color: var(--text-mutado);
 }
+
+.mcp-abas {
+    display: flex;
+    gap: 4px;
+    margin: 6px 0 10px;
+}
+
+.mcp-aba {
+    padding: 6px 13px;
+    border-radius: 9999px;
+    background: transparent;
+    font-size: 0.78rem;
+    color: var(--text-suave);
+    transition: background var(--dur-3) var(--ease-fluid), color var(--dur-3) var(--ease-fluid);
+}
+
+.mcp-aba:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text-claro);
+}
+
+.mcp-aba.active {
+    background: rgba(255, 255, 255, 0.09);
+    color: var(--text);
+}
+
+.mcp-vista {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.mcp-vista.hidden {
+    display: none;
+}
+
+.mcp-busca {
+    flex: 0 0 auto;
+}
+
+.mcp-lista {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    padding-right: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.mcp-cartao {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 13px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.05);
+    transition: background var(--dur-3) var(--ease-fluid), opacity var(--dur-3) var(--ease-fluid);
+}
+
+.mcp-cartao:hover {
+    background: rgba(255, 255, 255, 0.075);
+}
+
+.mcp-cartao.desligado {
+    opacity: 0.45;
+}
+
+.mcp-cartao-texto {
+    flex: 1;
+    min-width: 0;
+}
+
+.mcp-cartao-titulo {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.mcp-cartao-desc {
+    margin-top: 2px;
+    font-size: 0.76rem;
+    color: var(--text-suave);
+}
+
+.mcp-cartao-meta {
+    margin-top: 3px;
+    font-size: 0.68rem;
+    color: var(--text-mutado);
+    font-variant-numeric: tabular-nums;
+    word-break: break-word;
+}
+
+.mcp-cartao-acoes {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex: 0 0 auto;
+}
+
+.mcp-botao {
+    padding: 5px 11px;
+    border-radius: 9999px;
+    font-size: 0.72rem;
+    background: rgba(255, 255, 255, 0.07);
+    color: var(--text-claro);
+    white-space: nowrap;
+    transition: background var(--dur-3) var(--ease-fluid), color var(--dur-3) var(--ease-fluid);
+}
+
+.mcp-botao:hover {
+    background: rgba(255, 255, 255, 0.13);
+    color: var(--text);
+}
+
+.mcp-botao.aceso {
+    color: var(--oliva, #90a015);
+}
+
+.mcp-botao:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.mcp-mais {
+    align-self: center;
+    margin: 4px 0 2px;
+    padding: 6px 15px;
+    border-radius: 9999px;
+    font-size: 0.76rem;
+    color: var(--text-suave);
+    background: rgba(255, 255, 255, 0.05);
+    transition: background var(--dur-3) var(--ease-fluid), color var(--dur-3) var(--ease-fluid);
+}
+
+.mcp-mais:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--text);
+}
+
+.mcp-vazio {
+    padding: 10px 2px;
+    font-size: 0.78rem;
+    color: var(--text-mutado);
+}
+
+.mcp-form {
+    flex-basis: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 2px;
+}
+
+.mcp-form.hidden {
+    display: none;
+}
+
+.mcp-form-rotulo {
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-mutado);
+}
+
+.mcp-form-linha {
+    display: flex;
+    gap: 6px;
+    align-items: flex-start;
+}
+
+.mcp-form-linha .settings-input {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.mcp-form-area {
+    resize: vertical;
+    min-height: 52px;
+    font-family: var(--fonte-mono, ui-monospace, Consolas, monospace);
+    font-size: 0.76rem;
+}
 .settings-info-text a {
     color: var(--azul-acao);
     text-decoration: underline;

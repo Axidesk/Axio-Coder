@@ -2,6 +2,7 @@ import { state } from './state.js';
 import * as dom from './dom.js';
 import { showAlert } from './ui.js';
 import { carregarCofre, ligarEventosCofre } from './cofre.js';
+import { carregarMcp } from './mcp.js';
 import { SVG_CADEADO, SVG_CADEADO_ABERTO, SVG_OLHO, SVG_OLHO_RISCADO } from './icones.js';
 import { formatMessage } from './markdown.js';
 
@@ -295,6 +296,7 @@ export function mostrarAbaSettings(nome) {
     if (dom.btnCofreRevelar) dom.btnCofreRevelar.classList.toggle('hidden', nome !== 'cofre');
     if (nome === 'cofre') carregarCofre();
     if (nome === 'skills') carregarSkills();
+    if (nome === 'mcp') carregarMcp();
 }
 
 function linhaDeSkill(skill, escolhida) {

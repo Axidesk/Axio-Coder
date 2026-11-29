@@ -73,6 +73,10 @@ data/despertador.json
 data/skills/
 data/skills_estado.json
 
+# MCPs instalados nesta maquina: estado local (comando, URL e variaveis de cada
+# servidor), nao faz parte do codigo
+data/mcp.json
+
 # Cache dos modelos convertidos do visualizador (IFC -> Fragments)
 data/cache_modelos/
 

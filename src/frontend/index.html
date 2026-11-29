@@ -753,6 +753,12 @@
                             <span>Skills</span>
                         </button>
                     </div>
+                    <div class="relative flex items-center">
+                        <button class="settings-nav-item w-full text-left px-3 py-2.5 text-sm text-[var(--text-claro)] transition-colors flex items-center gap-3 rounded-[10px]" data-settings-tab="mcp">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-[var(--text-suave)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v3a6 6 0 0 1-12 0V8Z"/></svg>
+                            <span>MCP</span>
+                        </button>
+                    </div>
                 </nav>
             </aside>
             <div class="flex-1 flex flex-col min-w-0">
@@ -867,6 +873,37 @@
                         <div id="skills-corpo" class="skills-coluna"></div>
                         <div class="skills-divisor"></div>
                         <div id="skills-previa" class="skills-coluna skills-previa"></div>
+                    </div>
+                </div>
+                <div data-settings-panel="mcp" class="hidden flex-1 min-h-0 flex flex-col px-6 pt-[18px] pb-5">
+                    <div class="settings-label-row">
+                        <label class="settings-label">MCP</label>
+                        <span class="settings-info" data-info-target="info-mcp" title="O que são MCPs">i</span>
+                        <span id="mcp-contagem" class="settings-contagem"></span>
+                        <button type="button" id="btn-mcp-cadeado" class="skills-acao hidden" aria-pressed="false"
+                            title="Cadeado aberto: eu posso instalar e remover MCPs sozinho"></button>
+                    </div>
+                    <div class="settings-info-text" id="info-mcp">
+                        <div class="settings-info-text-inner">
+                            Um MCP é um servidor de ferramentas de outro programa — Blender, Unreal, Gmail,
+                            banco de dados, Figma. A busca consulta o <strong>registry oficial</strong> e o
+                            botão instalar grava o comando aqui; a partir daí eu alcanço as ferramentas dele
+                            pela minha ferramenta <code>tool_mcp</code>, uma só para todos.
+                        </div>
+                    </div>
+                    <div class="mcp-abas">
+                        <button type="button" class="mcp-aba active" data-mcp-aba="catalogo">Buscar</button>
+                        <button type="button" class="mcp-aba" data-mcp-aba="instalados">Instalados</button>
+                    </div>
+                    <div id="mcp-vista-catalogo" class="mcp-vista">
+                        <div class="mcp-busca">
+                            <input id="mcp-busca" type="text" class="settings-input" placeholder="ex.: unreal, blender, gmail, postgres" autocomplete="off" />
+                        </div>
+                        <div id="mcp-resultados" class="mcp-lista"></div>
+                        <button type="button" id="btn-mcp-mais" class="mcp-mais hidden">Exibir mais</button>
+                    </div>
+                    <div id="mcp-vista-instalados" class="mcp-vista hidden">
+                        <div id="mcp-instalados-lista" class="mcp-lista"></div>
                     </div>
                 </div>
             </div>
