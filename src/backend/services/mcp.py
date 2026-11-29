@@ -243,51 +243,51 @@ def _dividir(texto):
     return saida
 
 
-def _de_url(url):
-    partes = urllib.parse.urlsplit(url)
-    caminho = (partes.path or "").rstrip("/")
+def _manual(nome, titulo, descricao, transporte, url="", comando=None):
+    comando = comando or []
     return {
-        "nome": f"url:{partes.netloc}{caminho}",
-        "titulo": partes.netloc + caminho,
-        "descricao": "Servidor MCP remoto adicionado a mao pelo endereco.",
+        "nome": nome,
+        "titulo": titulo,
+        "descricao": descricao,
         "versao": "",
         "website": url,
         "repositorio": "",
         "icone": "",
         "publicado": "",
-        "transporte": "streamable-http",
+        "transporte": transporte,
         "url": url,
-        "comando": [],
-        "runtime": "",
+        "comando": comando,
+        "runtime": comando[0] if comando else "",
         "ambiente": [],
         "motivo": "",
         "instalavel": True,
         "manual": True,
     }
+
+
+def _de_url(url):
+    partes = urllib.parse.urlsplit(url)
+    caminho = (partes.path or "").rstrip("/")
+    return _manual(
+        f"url:{partes.netloc}{caminho}",
+        partes.netloc + caminho,
+        "Servidor MCP remoto adicionado a mao pelo endereco.",
+        "streamable-http",
+        url=url,
+    )
 
 
 def _de_comando(texto):
     comando = _dividir(texto)
     if not comando:
         return None
-    return {
-        "nome": "comando:" + " ".join(comando[:2]),
-        "titulo": " ".join(comando[:3]),
-        "descricao": "Servidor MCP local adicionado a mao pelo comando.",
-        "versao": "",
-        "website": "",
-        "repositorio": "",
-        "icone": "",
-        "publicado": "",
-        "transporte": "stdio",
-        "url": "",
-        "comando": comando,
-        "runtime": comando[0],
-        "ambiente": [],
-        "motivo": "",
-        "instalavel": True,
-        "manual": True,
-    }
+    return _manual(
+        "comando:" + " ".join(comando[:2]),
+        " ".join(comando[:3]),
+        "Servidor MCP local adicionado a mao pelo comando.",
+        "stdio",
+        comando=comando,
+    )
 
 
 def interpretar(termo):

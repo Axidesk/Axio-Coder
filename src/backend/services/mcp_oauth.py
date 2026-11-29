@@ -226,6 +226,18 @@ class Fluxo:
         self.verificador = ""
         self.meta = None
         self.registo = None
+        self.servidor = None
+
+    def fechar(self):
+        servidor = self.servidor
+        self.servidor = None
+        if not servidor:
+            return
+        try:
+            servidor.shutdown()
+            servidor.server_close()
+        except Exception:
+            pass
 
     def guardar(self, codigo, erro, descricao, estado):
         with self.travado:
@@ -272,6 +284,7 @@ def iniciar(nome, url_servidor):
     fluxo.meta = meta
     fluxo.verificador, desafio = _pkce()
     servidor = _abrir_receptor(fluxo)
+    fluxo.servidor = servidor
     fluxo.porta = servidor.server_address[1]
     fluxo.redirecionar = f"http://127.0.0.1:{fluxo.porta}/callback"
     fluxo.registo = registrar(meta, fluxo.redirecionar)
@@ -351,6 +364,7 @@ def concluir(nome, segundos=180):
         return _trocar(fluxo)
     finally:
         _fluxos.pop((nome or "").strip(), None)
+        fluxo.fechar()
 
 
 def em_curso(nome):
@@ -365,7 +379,11 @@ def situacao(nome):
 
 
 def cancelar(nome):
-    return _fluxos.pop((nome or "").strip(), None) is not None
+    fluxo = _fluxos.pop((nome or "").strip(), None)
+    if not fluxo:
+        return False
+    fluxo.fechar()
+    return True
 
 
 def renovar(credencial, url_servidor):
