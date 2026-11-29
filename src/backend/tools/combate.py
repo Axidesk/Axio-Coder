@@ -785,22 +785,7 @@ def _sentido_do_combate(direcao):
 
 @register(
     "tool_analisar_combate",
-    "Le um log de combate e mede-o, sem contar nada a mao. Aceita os TRES formatos: o log do "
-    "proprio servidor ('HH:MM:SS.mmm dano/defesa/cura ...'), a transcricao do TibiaCam "
-    "('10:45.26 / 91% / melee / causado 83 a banshee') e a GRAVACAO .rec direto (nome ou caminho) "
-    "- da gravacao saem tambem o puff e o spark de cada criatura, lidos dos efeitos 3 (poff) e 4 "
-    "(blockhit), o que antes so a transcricao dava. Devolve o que decide o balanceamento: "
-    "duracao, tentativas por minuto, quanto ACERTA, quanto e ANULADO pelo escudo (puff) e pela "
-    "armadura (spark), o golpe medio/mediano/maximo, a cauda (<50, >=100, >=130, >=150), as curas "
-    "por minuto com o valor medio, e o LIQUIDO em HP/s - dano por segundo menos cura por segundo, "
-    "que e o numero que explica por que um combate dura o que dura (dois numeros grandes que se "
-    "anulam: quando o liquido fica perto de zero, o bicho so morre por azar) e avisa quando as "
-    "CONTAS nao fecham (dano menos cura devia dar a vida da ficha): e o sinal de uma gravacao que "
-    "esconde curas, sem o qual a comparacao acusa o servidor de um defeito que e da leitura. "
-    "Com 'comparar_com' "
-    "poe os dois lado a lado na mesma tabela, ja alinhados - e o caminho para julgar um teste "
-    "contra a gravacao de referencia sem escrever um leitor de log em cada rodada. O alvo e "
-    "detetado sozinho (a criatura que mais defende), mas pode ser dado em 'alvo'.",
+    "Le um log de combate (log do servidor, transcricao do TibiaCam ou .rec) e mede: dano por minuto, quanto acerta, quanto e anulado por escudo e armadura, golpe medio e maximo, curas e o LIQUIDO em HP/s. Com 'comparar_com' poe os dois lado a lado na mesma tabela. LEIA O MANUAL: tool_manual('tool_analisar_combate').",
     {
         "caminhos": {
             "tipo": "STRING",

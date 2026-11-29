@@ -13,19 +13,7 @@ from src.backend.tools.registry import register
 
 @register(
     "tool_gerenciar_cofre",
-    "Le e escreve o cofre de credenciais do utilizador (data/cofre.json): identidade, cartoes de pagamento, email, contas de sites e chaves de API. "
-    "O cofre e o que me deixa trabalhar sem interromper o utilizador - abrir uma conta num site, gerar uma chave, entrar num "
-    "email para ler o codigo de confirmacao. Acoes: 'listar' devolve tudo o que existe com os valores sensiveis MASCARADOS "
-    "(comprimento a vista, conteudo nao); 'escrever' cria ou atualiza uma entrada (campos no formato 'nome=valor', um por "
-    "linha); 'revelar' devolve o valor em claro - use so quando precisar mesmo dele; 'remover' apaga uma entrada. "
-    "PARA USAR um valor SEM O VER: escreva '{{cofre:<id>.<campo>}}' no texto de tool_operar_preview(acao='escrever') ou "
-    "tool_operar_janela(acao='escrever') - o backend troca a referencia pelo valor guardado no instante do gesto. E o "
-    "caminho preferido para senhas: o segredo chega ao ecra sem passar pelo seu contexto nem pelo log da conversa. "
-    "A chave de API vive DENTRO do cartao da conta que a gerou (categoria='site', campo 'chave'): com ela preenchida voce "
-    "usa-a direto; em branco, entre pela conta e va busca-la ou gera-la no painel do servico. Se o servico RECUSAR a "
-    "chave guardada (revogada, expirada), nao pare: entre pela conta, gere outra e grave por CIMA do mesmo campo. Ao criar "
-    "uma chave nova, guarde-a no cartao dessa conta para as proximas sessoes. Numa conta de site o login vive no campo "
-    "'usuario', que aceita email e nome de utilizador como o site aceitar - e um campo so, porque o site tem uma caixa so.",
+    "Le e escreve o cofre de credenciais (data/cofre.json): identidade, cartoes, email, contas de site e chaves de API. Para usar um segredo SEM O VER, passe a referencia cofre (id e campo) no texto de operar_preview ou operar_janela e o backend troca pelo valor. LEIA O MANUAL: tool_manual('tool_gerenciar_cofre').",
     {
         "acao": {
             "tipo": "STRING",

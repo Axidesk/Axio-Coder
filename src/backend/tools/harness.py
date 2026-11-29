@@ -2022,22 +2022,7 @@ def _nota_de_escrita_direta(trecho):
 
 @register(
     "tool_executar_python",
-    "Corre um trecho de codigo Python NUM PROCESSO NOVO (no venv do projeto aberto, quando ele tiver um; na pasta do Axio, no interpretador que corre o Axio) e "
-    "devolve stdout, stderr e o codigo de saida. O trecho vai para um ficheiro temporario do sistema "
-    "e e apagado no fim, por isso nada fica na pasta do projeto. E o caminho para PROVAR comportamento "
-    "(um assert sobre a funcao real, um calculo, um resultado do despacho) em vez de criar scripts de "
-    "prova na raiz. Nao substitui as ferramentas nativas: ler/editar/buscar/validar sintaxe tem "
-    "ferramenta propria e a app Flask a responder tem tool_auditar_rotas. O cabecalho traz correr() e "
-    "processos() - sem nome devolve {imagem: [pids]} de tudo o que corre; com um nome devolve uma LISTA de pids (iterar direto, sem .items()) das imagens que o contem, "
-    "imagens que o contem - para correr um comando do sistema ou saber se um build esta a correr, sem escrever "
-    "subprocess.run a mao - que perde a saida INTEIRA quando ela nao e UTF-8. correr() aceita a linha "
-    "como texto ('git status') ou como lista de argumentos, e devolve (saida, codigo de saida): "
-    "codigo -1 quer dizer que o comando nem chegou a arrancar e nesse caso a 'saida' traz o motivo - "
-    "confira-o antes de ler o texto como resultado. Quando a saida for grande e so uma parte "
-    "interessar, passe 'filtro' (um ou mais termos, um por linha): voltam so as linhas do stdout/stderr "
-    "que contem algum deles, com a contagem do que casou - e o caminho para a resposta nao vir cortada "
-    "a meio. Quando a saida vier mesmo cortada entre as duas pontas, o proprio aviso diz o numero "
-    "exato a passar em 'teto_saida' para o texto vir inteiro.",
+    "Roda um trecho de Python num processo novo (nada fica na pasta do projeto) e devolve stdout, stderr e o codigo de saida. Use para PROVAR comportamento (um assert sobre a funcao lida do disco); para ler, editar ou buscar ha ferramenta propria. O cabecalho traz correr() e processos(); passe 'filtro' quando so parte da saida importar. LEIA O MANUAL: tool_manual('tool_executar_python').",
     {
         "codigo": {"tipo": "STRING", "obrig": False, "desc": "Codigo Python a executar (varios imports e asserts sao bem-vindos). Pode ficar vazio quando usa 'trechos'."},
         "trechos": {"tipo": "STRING", "desc": "VARIOS trechos numa so chamada, cada um no seu processo - o que rebentar nao impede os seguintes. Cada trecho abre com uma linha '### nome' e o codigo vem por baixo (ex: '### leitura\\nprint(1)\\n### despacho\\nprint(2)'). Sem nenhuma linha '###' o texto todo corre como um trecho so. Use em vez de repetir esta ferramenta cinco vezes para cinco provas independentes.", "padrao": ""},

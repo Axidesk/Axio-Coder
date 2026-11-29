@@ -1,0 +1,16 @@
+# tool_capturar_print
+
+A descricao curta do registo diz o efeito e o formato; esta e a receita completa, que antes ia inteira no prompt a cada chamada.
+
+## O que faz e quando usar
+
+Tira um print do ecra e entrega-o a VOCE como imagem, para olhar para o que esta desenhado (a interface do Axio, uma janela, um erro visual, uma pagina). A imagem chega no pedido seguinte, como se o utilizador a tivesse enviado. Captura apenas o que estiver VISIVEL: se a janela que interessa estiver tapada ou minimizada, o print nao a mostra - diga isso ao utilizador em vez de concluir a partir do que faltou. TETO POR IMAGEM: a API reduz toda a imagem a ~800x800 pixels equivalentes (384 tokens), logo um ecra inteiro chega esbatido e texto pequeno desaparece, por muito que se aumente a captura. Para ler bem ha dois caminhos: (a) capture um RETANGULO ESTREITO em volta do que quer ler - abaixo de ~640 000 px (ex: 1200x520) chega em tamanho original; (b) passe detalhe='tiles' para partir a captura em pedacos, cada um dentro do teto e por isso em tamanho original - e o unico caminho para ler um ecra inteiro de uma vez, ao custo de 384 tokens por pedaco. O retorno declara sempre o tamanho que chegou ao modelo e, havendo mais do que um monitor, o mapa dos ecras (numero, tamanho e posicao): use esse numero em 'ecra' para capturar so o que interessa. PARA OLHAR PARA UMA JANELA ESPECIFICA passe 'janela' (um trecho do titulo como 'Axio Coder', o hwnd, ou 'pid:1234'): o print e dessa janela, lida por ela propria a desenhar-se - funciona mesmo tapada ou minimizada e NAO lhe rouba o foco, por isso fotografa-se uma janela enquanto se trabalha noutra. Com 'janela', o 'regiao' passa a ser contado do canto dela (0,0).
+
+## Parametros
+
+- `janela` (STRING) - Trecho do titulo de uma janela nativa do Windows ('Axio Coder', 'Control Panel'), o hwnd dela ou 'pid:1234'. Preenchido, o print e dessa janela (lida por ela propria, mesmo tapada ou minimizada, sem roubar o foco) e 'regiao' conta do canto dela. Vazio, o print e do ecra.
+- `regiao` (STRING) - Retangulo a capturar, 'x,y,largura,altura' em pixeis, nas coordenadas da area total dos monitores (podem ser negativas, quando ha um ecra a esquerda do principal). Vazio captura o ecra inteiro. Quanto menor a regiao, mais nitida ela chega ao modelo: abaixo de ~640 000 px chega em tamanho original - use uma tira estreita para ler texto fino.
+- `ecra` (STRING) - 'principal' captura o monitor principal; 'todos' captura a area dos monitores juntos; o NUMERO de um monitor (1, 2...) captura so esse, na ordem que o retorno da captura lista. Escolha o monitor que interessa: num ecra pequeno as faixas em volta vem pretas e pagam-se em pedacos vazios.
+- `detalhe` (STRING) - 'unico' entrega uma imagem (barato). 'tiles' parte a captura em pedacos que chegam em tamanho original - use para ler um ecra inteiro, ao custo de 384 tokens por pedaco. Valores: `unico`, `tiles`.
+- `regioes` (STRING) - VARIAS capturas numa so chamada: uma regiao por linha, 'x,y,largura,altura' ou 'nome = x,y,largura,altura'. Todas seguem com esta resposta, na ordem pedida - e o caminho para comparar varias zonas (ou varios cantos de uma janela) sem uma chamada por zona. Preenchido, 'regiao' e ignorado e o mesmo 'ecra'/'janela' vale para todas.
+

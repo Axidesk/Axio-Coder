@@ -220,24 +220,7 @@ def _imagens_em_pedacos(imagem, relativo, caixas):
 
 @register(
     "tool_capturar_print",
-    "Tira um print do ecra e entrega-o a VOCE como imagem, para olhar para o que esta "
-    "desenhado (a interface do Axio, uma janela, um erro visual, uma pagina). A imagem "
-    "chega no pedido seguinte, como se o utilizador a tivesse enviado. Captura apenas o "
-    "que estiver VISIVEL: se a janela que interessa estiver tapada ou minimizada, o print "
-    "nao a mostra - diga isso ao utilizador em vez de concluir a partir do que faltou. "
-    "TETO POR IMAGEM: a API reduz toda a imagem a ~800x800 pixels equivalentes (384 tokens), "
-    "logo um ecra inteiro chega esbatido e texto pequeno desaparece, por muito que se aumente "
-    "a captura. Para ler bem ha dois caminhos: (a) capture um RETANGULO ESTREITO em volta do "
-    "que quer ler - abaixo de ~640 000 px (ex: 1200x520) chega em tamanho original; (b) passe "
-    "detalhe='tiles' para partir a captura em pedacos, cada um dentro do teto e por isso em "
-    "tamanho original - e o unico caminho para ler um ecra inteiro de uma vez, ao custo de "
-    "384 tokens por pedaco. O retorno declara sempre o tamanho que chegou ao modelo e, havendo "
-    "mais do que um monitor, o mapa dos ecras (numero, tamanho e posicao): use esse numero em "
-    "'ecra' para capturar so o que interessa. PARA OLHAR PARA UMA JANELA ESPECIFICA passe 'janela' "
-    "(um trecho do titulo como 'Axio Coder', o hwnd, ou 'pid:1234'): o print e dessa janela, lida "
-    "por ela propria a desenhar-se - funciona mesmo tapada ou minimizada e NAO lhe rouba o foco, "
-    "por isso fotografa-se uma janela enquanto se trabalha noutra. Com 'janela', o 'regiao' passa "
-    "a ser contado do canto dela (0,0).",
+    "Tira um print do ecra e entrega a imagem ao modelo. Com 'janela' fotografa uma janela especifica (mesmo tapada) sem lhe roubar o foco. A API reduz a imagem, logo texto pequeno desaparece: capture um retangulo estreito ou use detalhe='tiles'. LEIA O MANUAL: tool_manual('tool_capturar_print').",
     {
         "janela": {
             "tipo": "STRING", "obrig": False, "padrao": "",

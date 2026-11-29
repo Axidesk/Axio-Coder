@@ -146,19 +146,7 @@ def _teto(segundos_max):
 
 @register(
     "tool_aguardar_confirmacao",
-    "Espera, com teto de tempo, que uma CONFIRMACAO que depende do utilizador aconteca - e devolve a "
-    "EVIDENCIA de que aconteceu. Use quando o servico interromper o trabalho a pedir algo a ele: segundo "
-    "fator (2FA), codigo de confirmacao no email, consentimento/OAuth no site, ou um processo que fica a "
-    "espera de autenticacao (ex: firebase login, gcloud auth login). A ferramenta TRAZ A JANELA DO PREVIEW "
-    "PARA A FRENTE e avisa no ecra o que se espera, para o utilizador poder agir. Diga o que espera com uma "
-    "condicao de evidencia: 'url_contem' (o endereco passa a conter isto - tipico de um login que avanca), "
-    "'seletor' (um elemento aparece; com 'sumir'=true, desaparece - tipico do formulario de 2FA a fechar), "
-    "'js' (uma expressao que fica verdadeira), ou 'pid' (+'saida_contem' para esperar um texto na saida, ou "
-    "sozinho para esperar o processo terminar). Pode combinar condicoes: devolve a PRIMEIRA que chegar, "
-    "dizendo qual foi. 'segundos_max' limita a espera (padrao 180s, maximo 600): escolha um valor curto "
-    "quando o utilizador estiver a espera de algo que ja pediu. QUANDO O TEMPO ESGOTAR, nao insista nem "
-    "repita a espera: siga com todo o trabalho que nao dependa desse passo e reporte no fim o que ficou "
-    "pendente. NAO use para esperar um carregamento de pagina seu (para isso, recarregue e leia 'estado').",
+    "Espera, com teto de tempo, uma confirmacao que depende do utilizador (2FA, codigo no email, OAuth) e devolve a EVIDENCIA de que aconteceu. Traz a janela para a frente e avisa no ecra. Tempo esgotado: nao repita a espera - siga o resto e reporte o que ficou. LEIA O MANUAL: tool_manual('tool_aguardar_confirmacao').",
     {
         "motivo": {
             "tipo": "STRING", "obrig": False, "padrao": "",
