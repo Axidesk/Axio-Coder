@@ -107,7 +107,7 @@ function montarFormulario(servidor) {
     const caixa = el('div', 'mcp-form hidden');
     caixa.dataset.form = servidor.nome;
 
-    caixa.appendChild(el('div', 'mcp-form-rotulo', 'Argumentos (um por linha)'));
+    caixa.appendChild(el('div', 'mcp-form-rotulo', 'Argumentos (um por linha, {projeto} = pasta do projeto aberto)'));
     const linhaArgs = el('div', 'mcp-form-linha');
     const campoArgs = el('textarea', 'settings-input mcp-form-area');
     campoArgs.rows = 2;

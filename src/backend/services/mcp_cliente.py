@@ -9,6 +9,8 @@ import time
 import urllib.error
 import urllib.request
 
+from src.backend.state import estado
+
 VERSAO_DO_PROTOCOLO = "2025-06-18"
 TEMPO_LIMITE = 60
 
@@ -271,6 +273,18 @@ def _ambiente_do(registro):
     }
 
 
+def _argumentos_do(registro):
+    argumentos = [str(parte) for parte in (registro.get("argumentos") or [])]
+    if not any("{projeto}" in parte for parte in argumentos):
+        return argumentos
+    raiz = (estado.get("pasta_raiz") or "").strip()
+    if not raiz or not os.path.isdir(raiz):
+        raise ErroMcp(
+            f"o MCP {registro.get('nome')} usa {{projeto}}, mas nao ha pasta de projeto aberta"
+        )
+    return [parte.replace("{projeto}", raiz) for parte in argumentos]
+
+
 def abrir_servidor(registro, tempo_limite=TEMPO_LIMITE):
     if not registro:
         raise ErroMcp("servidor desconhecido")
@@ -286,7 +300,7 @@ def abrir_servidor(registro, tempo_limite=TEMPO_LIMITE):
     comando = list(registro.get("comando") or [])
     if not comando:
         raise ErroMcp(f"o MCP {registro.get('nome')} nao tem comando nem url")
-    comando.extend(registro.get("argumentos") or [])
+    comando.extend(_argumentos_do(registro))
     return ServidorStdio(comando, ambiente, tempo_limite)
 
 
