@@ -1,7 +1,6 @@
 // sessionStorage: sobrevive a recarregar a janela e morre quando ela fecha - e isso que faz a conversa voltar so no reinicio pedido, e nunca numa abertura limpa.
 const CHAVE = 'axio-conversa-viva';
-const RODADAS_GUARDADAS = 14;
-const TAMANHOS_DE_EMERGENCIA = [RODADAS_GUARDADAS, 6, 2];
+const TAMANHOS_DE_EMERGENCIA = [Infinity, 120, 40, 14];
 const CLASSES_TRANSIENTES = ['conversa-saindo', 'conversa-busca-fora', 'conversa-busca-casa'];
 const ATRIBUTO_DE_ESCUTA = 'data-listener-attached';
 

@@ -22,23 +22,18 @@ const { alertPopup, alertPopupContent, btnSend, chatContainerLeft, chatContainer
 let currentPlanContainer = null;
 
 const MARCA_CONTEUDO = 'mensagem-conteudo';
-const MARCA_TOGGLE = 'mensagem-toggle';
-const ALTURA_RECOLHIDA = '150px';
 
 function normalizarMensagens(painel) {
     if (!painel) return 0;
     let corrigidas = 0;
     painel.querySelectorAll('.message').forEach((msg) => {
-        if (msg.querySelector('.' + MARCA_CONTEUDO)) return;
-        const filhos = [...msg.children];
-        const conteudo = filhos.find((el) => el.tagName === 'DIV' && el.style && el.style.maxHeight);
-        const toggle = filhos.find((el) => el.tagName === 'BUTTON' && el.querySelector('svg'));
-        if (!conteudo || !toggle) return;
+        const conteudo = [...msg.children].find((el) => el.tagName === 'DIV' && el.style && el.style.maxHeight);
+        if (!conteudo) return;
         conteudo.classList.add(MARCA_CONTEUDO);
-        toggle.classList.add(MARCA_TOGGLE);
-        if (!toggle.title) toggle.title = 'Mostrar a mensagem inteira';
-        [...conteudo.querySelectorAll('div')].forEach((div) => {
-            if (div.className.includes('pointer-events-none')) div.classList.add('mensagem-fade');
+        conteudo.style.maxHeight = 'none';
+        conteudo.querySelectorAll('.mensagem-fade, [class*="pointer-events-none"]').forEach((no) => no.remove());
+        [...msg.children].forEach((el) => {
+            if (el.tagName === 'BUTTON' && el.querySelector('svg')) el.remove();
         });
         corrigidas += 1;
     });
@@ -52,28 +47,10 @@ aoRestaurar(() => {
     });
 });
 
-function alternarMensagemLonga(botao) {
-    const msgDiv = botao.closest('.message');
-    if (!msgDiv) return;
-    normalizarMensagens(msgDiv.parentElement);
-    const contentDiv = msgDiv.querySelector('.' + MARCA_CONTEUDO);
-    if (!contentDiv) return;
-    const aberta = contentDiv.classList.toggle('mensagem-aberta');
-    contentDiv.style.maxHeight = aberta ? 'none' : ALTURA_RECOLHIDA;
-    const seta = botao.querySelector('svg');
-    if (seta) seta.classList.toggle('rotate-180', aberta);
-    botao.title = aberta ? 'Recolher a mensagem' : 'Mostrar a mensagem inteira';
-    const fade = contentDiv.querySelector('.mensagem-fade');
-    if (fade) fade.classList.toggle('opacity-0', aberta);
-    if (aberta) {
-        setTimeout(() => msgDiv.scrollIntoView({ behavior: 'smooth', block: 'end' }), 310);
-    }
-}
-
 function copiarMensagem(botao) {
     const msgDiv = botao.closest('.message');
     const contentDiv = msgDiv ? msgDiv.querySelector('.mensagem-conteudo') : null;
-    const texto = (msgDiv && msgDiv._textoOriginal) || (contentDiv ? contentDiv.innerText : '');
+    const texto = (msgDiv && msgDiv._textoOriginal) || (contentDiv ? contentDiv.innerText : (msgDiv ? msgDiv.innerText : ''));
     navigator.clipboard.writeText(texto);
     const original = botao.innerHTML;
     botao.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-[var(--oliva)]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>`;
@@ -84,12 +61,6 @@ function ligarAcoesDasMensagens(painel) {
     if (!painel || painel.dataset.acoesDasMensagens) return;
     painel.dataset.acoesDasMensagens = '1';
     painel.addEventListener('click', (evento) => {
-        const toggle = evento.target.closest('.mensagem-toggle')
-            || evento.target.closest('.message > button');
-        if (toggle && !toggle.classList.contains('btn-copy-msg')) {
-            alternarMensagemLonga(toggle);
-            return;
-        }
         const copiar = evento.target.closest('.btn-copy-msg');
         if (copiar) copiarMensagem(copiar);
     });
@@ -976,28 +947,8 @@ window.__axioEstadoDoTurno = { ler: estadoDoTurno, por: aplicarEstadoDoTurno };
             const agentColor = 'text-[var(--oliva)]';
             prefix = `<div class="flex items-center gap-2 mb-1"><span class="${agentColor} font-bold cursor-pointer hover:underline" onclick="event.stopPropagation(); const logId = this.closest('.message').dataset.logId; if(logId) { const log = window.sessionLogsData.find(l => l.id === logId); if(log) { if(document.getElementById('panel-log-session').classList.contains('panel-col-closed')) document.getElementById('btn-open-log').click(); setTimeout(() => log.domElement.click(), 100); } }" title="Ver análise desta resposta">${agentName}</span><button class="btn-copy-msg text-[var(--text-mutado)] hover:text-[var(--text-branco)] transition-colors" title="Copiar mensagem"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg></button></div>`;
         }
-        const linhas = text.split('\n').length;
         msgDiv._textoOriginal = text;
-        if (role === 'user' && linhas > 7) {
-            const contentDiv = document.createElement('div');
-            contentDiv.className = 'mensagem-conteudo overflow-hidden transition-all duration-[var(--dur-7)] relative';
-            contentDiv.style.maxHeight = '150px';
-            contentDiv.innerHTML = formatMessage(text, true);
-            const fadeDiv = document.createElement('div');
-            fadeDiv.className = 'mensagem-fade absolute bottom-0 left-0 w-full h-16 bg-gradient-to-t from-[var(--bg)] to-transparent pointer-events-none transition-opacity duration-[var(--dur-7)]';
-            contentDiv.appendChild(fadeDiv);
-            const toggleBtn = document.createElement('button');
-            toggleBtn.type = 'button';
-            toggleBtn.className = 'mensagem-toggle mt-2 text-[var(--text-branco-suave)] hover:text-[var(--text-branco)] focus:outline-none w-full flex justify-center transition-colors';
-            toggleBtn.title = 'Mostrar a mensagem inteira';
-            toggleBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 transform transition-transform duration-[var(--dur-7)]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>`;
-            msgDiv.appendChild(contentDiv);
-            msgDiv.appendChild(toggleBtn);
-            contentDiv.querySelectorAll('pre code').forEach((block) => {
-                if (typeof hljs !== 'undefined') hljs.highlightElement(block);
-            });
-            attachCodeBlockListeners(contentDiv);
-        } else if (role === 'ai' || role === 'user') {
+        if (role === 'ai' || role === 'user') {
             msgDiv.innerHTML = prefix + formatMessage(text, role === 'user');
             msgDiv.querySelectorAll('pre code').forEach((block) => {
                 if (typeof hljs !== 'undefined') hljs.highlightElement(block);
