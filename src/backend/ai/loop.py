@@ -650,7 +650,14 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
                 if ferramentas_usadas_rodada:
                     linhas_sistema.append("[SISTEMA] Ferramentas usadas na rodada anterior: " + " | ".join(ferramentas_usadas_rodada))
                 if resumo_semantico:
-                    linhas_sistema.append("[SISTEMA] Resumo da rodada: " + resumo_semantico)
+                    linhas_sistema.append(
+                        "===== [SISTEMA - CONTEXTO DE FUNDO, NAO E PEDIDO] ===== "
+                        "Resumo da rodada anterior, gravado em " + _relogio_do_prompt() + ": "
+                        + resumo_semantico +
+                        " || Isto e memoria do que ja foi feito e respondido numa rodada passada: NAO retome "
+                        "este assunto, NAO repita o que ele diz e NAO o trate como pedido - responda so ao que "
+                        "o pedido acima tocar. ====="
+                    )
                 elif any(f in (" | ".join(ferramentas_usadas_rodada)) for f in ("tool_salvar_arquivo", "tool_substituir_texto", "tool_substituir_tudo", "tool_deletar_arquivo", "tool_mover_funcao_verbatim", "tool_mover_bloco_verbatim")):
                     linhas_sistema.append("[SISTEMA] ⚠️ Resumo obrigatório ausente nesta rodada (houve edição).")
                 if linhas_sistema:

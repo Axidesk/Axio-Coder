@@ -806,8 +806,8 @@
         "arquivo": "src/backend/tools/process.py",
         "linha": 362,
         "conferido": [
-          1795896564.786,
-          72784
+          1795925857.639,
+          72194
         ]
       }
     },
@@ -920,8 +920,8 @@
         "arquivo": "src/backend/tools/comments.py",
         "linha": 307,
         "conferido": [
-          1789414433.704,
-          19608
+          1795925830.476,
+          19036
         ]
       }
     },
@@ -1173,10 +1173,10 @@
       "descricao": "tool_executar_python e tool_executar_js correm o trecho num processo novo (ficheiro temporario do sistema, apagado no fim) e devolvem o relatorio ao modelo; espelham no terminal da doc o que corre (process_started -> process_output -> process_finished, via _espelhar_teste_no_terminal). Substituem o padrao de criar scripts de prova na raiz. Desde 2026-10-01 vivem em src/backend/tools/harness.py (antes no modulo dos processos, process.py): o NUCLEO e _correr_trecho e o mapa _TRECHOS (rotulo, executavel, prefixo, sufixo, snippet, interpretador), por isso uma correcao no timeout ou no relatorio vale para os dois; os handlers sao cascas de 4 linhas. Os textos injetados antes do trecho (cabecalho Python, cabecalho JS e o DOM falso) vivem no mesmo modulo. O cwd do trecho e a raiz do projeto aberto, logo os caminhos relativos sao os mesmos das ferramentas. ARMADILHA: no trecho JS o cwd e a raiz do projeto, MAS um import relativo e resolvido a partir da PASTA DO FICHEIRO TEMPORARIO (%TEMP%) e falha com ERR_MODULE_NOT_FOUND; o cabecalho JS injeta importarProjeto(rel), que resolve o caminho contra o cwd. Para importar um modulo do FRONTEND e preciso stubbares document/window ANTES do await.",
       "localizacao": {
         "arquivo": "src/backend/tools/harness.py",
-        "linha": 2036,
+        "linha": 373,
         "conferido": [
-          1795925486.038,
-          99024
+          1795925991.696,
+          23382
         ]
       }
     },
@@ -2246,10 +2246,10 @@
       "descricao": "document/window/location minimos que o cabecalho do harness de trechos injeta antes do codigo do tool_executar_js, para testar codigo de browser num processo Node sem reescrever o stub a mao. Vive em src/backend/tools/harness.py (constante _DOM_FALSO_JS, ~1088 linhas de JavaScript dentro de uma string Python; ate 2026-10-01 vivia no modulo dos processos). Instala os globais (document, window, location, HTMLElement, Event, getComputedStyle, requestAnimationFrame, localStorage) e devolve o handle: dom.el(tag,{id,class,texto,html,style,dataset,attrs},...filhos), dom.porId/sel/selTodos, dom.medir(el,{top,left,width,height,clientHeight,scrollHeight,scrollWidth}), dom.estilo(el,{color}), dom.disparar(tipo,alvo,props), dom.evento(tipo,alvo,props), dom.serializar/el.outerHTML, dom.html(markup) (o inverso: monta nos a partir de markup e devolve um array de nos soltos), dom.agora(), await dom.aguardar(), dom.remover(). O SELETOR suporta tag, #id, .classe, [attr=valor], :not(), :nth-child(n) e :nth-of-type(n). Resolve as armadilhas ja conhecidas: appendChild/insertBefore SOLTAM o no do pai, className e classList sao a MESMA fonte, classList.toggle respeita a forca, getBoundingClientRect e CALCULADO a cada pedido a partir dos offset*, e dispatchEvent propaga captura->alvo->bolha. LIMITES: nao ha layout nem motor de CSS (as medidas declaram-se com dom.medir) nem navegacao/canvas/MutationObserver. Como a constante vive em RAM no Flask, para testar o fake DO DISCO extraia o bloco entre _DOM_FALSO_JS = r''' e o ''' seguinte e avalie-o.",
       "localizacao": {
         "arquivo": "src/backend/tools/harness.py",
-        "linha": 1493,
+        "linha": 121,
         "conferido": [
-          1795925486.038,
-          99024
+          1795925991.696,
+          23382
         ]
       }
     },
@@ -2331,8 +2331,8 @@
         "arquivo": "src/backend/tools/process.py",
         "linha": 524,
         "conferido": [
-          1795896564.786,
-          72784
+          1795925857.639,
+          72194
         ]
       }
     },
@@ -2376,8 +2376,8 @@
         "arquivo": "src/backend/tools/vision.py",
         "linha": 248,
         "conferido": [
-          1795925492.025,
-          34735
+          1795925960.518,
+          33779
         ]
       }
     },
@@ -2421,8 +2421,8 @@
         "arquivo": "src/backend/tools/vision.py",
         "linha": 400,
         "conferido": [
-          1795925492.025,
-          34735
+          1795925960.518,
+          33779
         ]
       }
     },
@@ -2889,8 +2889,8 @@
         "arquivo": "src/backend/tools/modelagem.py",
         "linha": 58,
         "conferido": [
-          1789826823.98,
-          11504
+          1795925851.154,
+          10894
         ]
       }
     },
@@ -2993,8 +2993,8 @@
         "arquivo": "src/backend/tools/memory_tools.py",
         "linha": 111,
         "conferido": [
-          1795924166.9,
-          21453
+          1795925878.474,
+          19653
         ]
       }
     },
@@ -3012,8 +3012,8 @@
         "arquivo": "src/backend/tools/vision.py",
         "linha": 437,
         "conferido": [
-          1795925492.025,
-          34735
+          1795925960.518,
+          33779
         ]
       }
     },
@@ -3130,8 +3130,8 @@
         "arquivo": "src/backend/tools/pacotes.py",
         "linha": 1235,
         "conferido": [
-          1795908265.518,
-          56138
+          1795925887.104,
+          55034
         ]
       }
     },
@@ -3861,10 +3861,10 @@
       "descricao": "Acao de escrever no repositorio: poe em stage, grava o commit, cria a etiqueta e empurra para o remoto (recusa se houver credencial entre os ficheiros).",
       "localizacao": {
         "arquivo": "src/backend/tools/git.py",
-        "linha": 618,
+        "linha": 608,
         "conferido": [
-          1795925497.727,
-          43440
+          1795925840.344,
+          42635
         ]
       }
     },
@@ -3881,10 +3881,10 @@
       "descricao": "Leitura: raiz, branch e relacao com o remoto, ultimo commit, tags e o que esta em stage. Nao escreve nada.",
       "localizacao": {
         "arquivo": "src/backend/tools/git.py",
-        "linha": 591,
+        "linha": 581,
         "conferido": [
-          1795925497.727,
-          43440
+          1795925840.344,
+          42635
         ]
       }
     },
@@ -3903,8 +3903,8 @@
         "arquivo": "src/backend/tools/vision.py",
         "linha": 591,
         "conferido": [
-          1795925492.025,
-          34735
+          1795925960.518,
+          33779
         ]
       }
     },
@@ -3961,10 +3961,10 @@
       "descricao": "Le o ficheiro no endereco de leitura do remoto e confere-o contra o disco: pede CADA imagem referenciada com o status HTTP e as dimensoes reais (e o que denuncia a imagem servida por um endereco em cache) e lista os blocos do disco que ainda nao aparecem inteiros no publicado. Uma imagem que o utilizador jura estar desatualizada no GitHub, quando a medida diz que o publicado e byte a byte o do disco, e cache da URL - e o conserto e mudar o nome do ficheiro.",
       "localizacao": {
         "arquivo": "src/backend/tools/git.py",
-        "linha": 931,
+        "linha": 921,
         "conferido": [
-          1795925497.727,
-          43440
+          1795925840.344,
+          42635
         ]
       }
     },
@@ -3981,10 +3981,10 @@
       "descricao": "O que o GitHub mostra a quem chega de fora: descricao, topics, licenca, estrelas, quem segue, discussions e os Releases publicados (cruzados com as tags locais). Sai dentro do tool_estado_git.",
       "localizacao": {
         "arquivo": "src/backend/tools/git.py",
-        "linha": 783,
+        "linha": 773,
         "conferido": [
-          1795925497.727,
-          43440
+          1795925840.344,
+          42635
         ]
       }
     },
@@ -4001,10 +4001,10 @@
       "descricao": "Publica o Release de uma etiqueta ja empurrada: e o Release (e nao a etiqueta) que aparece na aba /releases e notifica quem segue o repositorio. Le a chave do GitHub do cofre (cartao 'github', campo 'chave') e, sem notas, gera o corpo das mensagens dos commits desde a etiqueta anterior. Correr duas vezes na mesma etiqueta atualiza em vez de duplicar.",
       "localizacao": {
         "arquivo": "src/backend/tools/git.py",
-        "linha": 652,
+        "linha": 642,
         "conferido": [
-          1795925497.727,
-          43440
+          1795925840.344,
+          42635
         ]
       }
     },
@@ -4024,10 +4024,10 @@
       "descricao": "Publica num canal externo (dev.to ou Bluesky), com as credenciais do cofre lidas pelo cartao que cada canal declara. O canal e DADO no registo CANAIS (services/publicacao.py): cada entrada diz as `credenciais` que precisa, se tem `rascunho`, se `precisa_titulo`, se `recebe_imagem`, o `limite` de caracteres e, quando a conversa nao e um POST simples, a sua propria funcao `publica` (o Bluesky faz sessao antes de escrever). O dev.to sai como rascunho por omissao; o Bluesky nao tem rascunho e exige publicado=true. Antes de sair para a rede, cada imagem e conferida (carrega? ja foi olhada?).",
       "localizacao": {
         "arquivo": "src/backend/tools/publicacao.py",
-        "linha": 94,
+        "linha": 85,
         "conferido": [
-          1789869128.686,
-          7359
+          1795925859.601,
+          6573
         ]
       }
     },
@@ -4495,10 +4495,10 @@
       "descricao": "Le um .obj/.glb/.gltf/.stl/.ply e devolve a caixa por eixo, o eixo mais longo, as pecas LIGADAS por arestas (tamanho, centro, volume e fatia de faces de cada uma), os eixos principais (PCA) e, com 'rodar', grava uma copia rodada medindo antes e depois. E o que responde 'as duas bolas eram os globos oculares' sem adivinhar por sombra.",
       "localizacao": {
         "arquivo": "src/backend/tools/malha.py",
-        "linha": 48,
+        "linha": 39,
         "conferido": [
-          1795903571.289,
-          9167
+          1795925847.066,
+          8409
         ]
       }
     },
@@ -4544,8 +4544,8 @@
         "arquivo": "src/backend/tools/referencia.py",
         "linha": 63,
         "conferido": [
-          1795925506.247,
-          12080
+          1795925867.269,
+          11637
         ]
       }
     },
@@ -4563,10 +4563,10 @@
       "descricao": "Mede o modelo num render e a referencia pelo mesmo instrumento e devolve as duas lado a lado em numeros, com a diferenca faixa a faixa e um veredicto. O lado a lado SO para os olhos continua em tool_ver_imagem(comparar_com).",
       "localizacao": {
         "arquivo": "src/backend/tools/referencia.py",
-        "linha": 139,
+        "linha": 133,
         "conferido": [
-          1795925506.247,
-          12080
+          1795925867.269,
+          11637
         ]
       }
     },
@@ -4606,8 +4606,8 @@
         "arquivo": "src/backend/tools/vision.py",
         "linha": 701,
         "conferido": [
-          1795925492.025,
-          34735
+          1795925960.518,
+          33779
         ]
       }
     },
@@ -4676,8 +4676,8 @@
         "arquivo": "src/backend/tools/process.py",
         "linha": 552,
         "conferido": [
-          1795896564.786,
-          72784
+          1795925857.639,
+          72194
         ]
       }
     },
@@ -5083,8 +5083,8 @@
         "arquivo": "src/backend/tools/cpp_auditoria.py",
         "linha": 179,
         "conferido": [
-          1795364925.934,
-          11129
+          1795925832.718,
+          10280
         ]
       }
     },
@@ -5697,10 +5697,10 @@
       "descricao": "A ferramenta de transferencias: MEDE primeiro (conta os ficheiros e copia uma amostra real de 24 para cronometrar), decide se faz sozinha (limite 2 min: acima disso recusa e manda arrastar no Explorador, ou aceita forcar=True) e corre como card do terminal, com a barra de progresso e o tempo que falta. Nao existe 'copiar a olho': se demora mais de 2 minutos, o trabalho e' do utilizador.",
       "localizacao": {
         "arquivo": "src/backend/tools/transfer.py",
-        "linha": 52,
+        "linha": 44,
         "conferido": [
-          1790630299.709,
-          13101
+          1795925874.103,
+          12414
         ]
       }
     },
@@ -6026,8 +6026,8 @@
         "arquivo": "src/backend/tools/html_ligacoes.py",
         "linha": 159,
         "conferido": [
-          1790920969.433,
-          12997
+          1795925844.464,
+          12407
         ]
       }
     },
@@ -6335,10 +6335,10 @@
       "descricao": "Le a tabela de importacao do .exe/.dll e diz o que ele pede, onde cada biblioteca existe e quais faltam.",
       "localizacao": {
         "arquivo": "src/backend/tools/binarios.py",
-        "linha": 59,
+        "linha": 51,
         "conferido": [
-          1793315021.53,
-          18105
+          1795925828.299,
+          17464
         ]
       }
     },
@@ -6479,8 +6479,8 @@
         "arquivo": "src/backend/tools/browse.py",
         "linha": 156,
         "conferido": [
-          1795925494.625,
-          27427
+          1795925824.02,
+          26887
         ]
       }
     },

@@ -760,7 +760,8 @@ def build_system_instructions(modo, contexto_memoria, contexto_ai_memory, bloco_
 
     instrucao += (
         "25. ANTI-REPETICAO NO RELATORIO FINAL (REGRA PERMANENTE): o historico da sessao ja contem, na integra, "
-        "as suas respostas anteriores, e o bloco '[SISTEMA] Resumo da rodada' resume a rodada anterior. "
+        "as suas respostas anteriores, e o bloco '[SISTEMA - CONTEXTO DE FUNDO] Resumo da rodada' resume a rodada anterior. "
+        "25.0 CONTEXTO NAO E PEDIDO: esse resumo e o 'CONTEXTO DE MEMORIAS RECUPERADAS' sao memoria de fundo, NUNCA pedido; se o pedido atual nao mencionar um assunto que aparece neles, NAO fale desse assunto - nem quando a nota esta datada de HOJE (nota de hoje = facto registado hoje, nao tarefa pendente). O relogio traz a data de agora: compare e so retome um assunto quando o pedido o tocar. "
         "Fato ja reportado em rodada anterior esta REPORTADO: NAO o repita. E PROIBIDO recapitular, no fim da rodada, "
         "(a) explicacoes de causa ja dadas (ex: 'o -journal do SQLite e normal', 'o erro era a fila global de eventos'), "
         "(b) numeros e estado de rodadas anteriores (ex: tabelas 'antes/depois' de limpezas ja concluidas), "
