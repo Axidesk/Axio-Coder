@@ -50,7 +50,7 @@ def garantir_pasta_knowledge():
 
 def nome_arquivo_seguro(titulo: str) -> str:
     """Converte um título em um nome de arquivo seguro (Windows/Linux)."""
-    titulo = titulo.strip()
+    titulo = re.sub(r'(?:\.md)+$', '', titulo.strip(), flags=re.IGNORECASE).strip()
     titulo = re.sub(r'[<>:"/\\|?*]+', '-', titulo)
     titulo = re.sub(r'[\x00-\x1f]+', '', titulo).strip()
     reservados = {"CON", "PRN", "AUX", "NUL",

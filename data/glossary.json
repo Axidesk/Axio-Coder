@@ -1147,10 +1147,10 @@
       "descricao": "Bloco injetado a cada rodada. Passa por tres cortes antes de entrar: relevancia (transcricao 0,60; nota curada 0,45 - uma pergunta sem relacao devolvia 8 hits entre 0,467 e 0,524, e o limiar antigo de 0,45 deixava passar tudo), conversa viva (transcricao gravada depois do inicio da sessao e eco da conversa de agora) e repeticao (texto ja injetado nesta sessao nao volta; o registo vive em estado['memorias_injetadas'] e morre ao abrir pasta ou limpar a conversa). Limite de 1 transcricao por rodada. A sobra sai declarada na linha '[filtro] fora: ...'.",
       "localizacao": {
         "arquivo": "src/backend/ai/coleta.py",
-        "linha": 242,
+        "linha": 283,
         "conferido": [
-          1792609670.221,
-          15995
+          1795923739.225,
+          18081
         ]
       }
     },
@@ -2717,8 +2717,8 @@
         "arquivo": "src/backend/tools/preview.py",
         "linha": 725,
         "conferido": [
-          1795903479.134,
-          87888
+          1795923342.497,
+          85833
         ]
       }
     },
@@ -2738,8 +2738,8 @@
         "arquivo": "src/backend/tools/preview.py",
         "linha": 320,
         "conferido": [
-          1795903479.134,
-          87888
+          1795923342.497,
+          85833
         ]
       }
     },
@@ -2801,10 +2801,10 @@
       "descricao": "Ferramenta generica para VER e OPERAR qualquer programa nativo do Windows pela interface (UI Automation, via pywinauto) - uma so ferramenta, zero codigo por programa. Vocabulario igual ao do preview: janelas, mapa, elemento, clicar, escrever, teclas, print. Alvo por '#AutomationId', 'n:<indice do mapa>', 'tipo:Document' ou um trecho do nome. Prefere SEMPRE os padroes UIA (invoke/value/toggle), que nao injectam input e funcionam com o ecra trancado; click_input e type_keys sao ultimo recurso e o retorno diz qual foi usado. Fala com a janela pelo hwnd, onde ela estiver - nao precisa de a embutir no Axio. Onde a arvore acaba (canvas de CAD, viewport 3D, jogo) nao ha alvo por nome.",
       "localizacao": {
         "arquivo": "src/backend/tools/janelas.py",
-        "linha": 2246,
+        "linha": 2217,
         "conferido": [
-          1795816141.903,
-          108180
+          1795923341.914,
+          105862
         ]
       }
     },
@@ -2824,8 +2824,8 @@
         "arquivo": "src/backend/tools/janelas.py",
         "linha": 1119,
         "conferido": [
-          1795816141.903,
-          108180
+          1795923341.914,
+          105862
         ]
       }
     },
@@ -2846,8 +2846,8 @@
         "arquivo": "src/backend/tools/janelas.py",
         "linha": 1902,
         "conferido": [
-          1795816141.903,
-          108180
+          1795923341.914,
+          105862
         ]
       }
     },
@@ -2991,10 +2991,10 @@
       "descricao": "Quanto de conversa cabe antes de o Axio resumir e perder detalhe. Padrao no .env (LIMITE_TOKENS_HISTORICO=200000), maximo do modelo em LIMITE_TOKENS_HISTORICO_MAX (1000000). Numa tarefa longa (modelagem com varias iteracoes), subir o teto ANTES de chegar ao padrao evita compactar a conversa a meio. O ajuste vale so para a sessao.",
       "localizacao": {
         "arquivo": "src/backend/tools/memory_tools.py",
-        "linha": 87,
+        "linha": 111,
         "conferido": [
-          1790377608.978,
-          19856
+          1795924166.9,
+          21453
         ]
       }
     },
@@ -3613,8 +3613,8 @@
         "arquivo": "src/backend/tools/janelas.py",
         "linha": 1042,
         "conferido": [
-          1795816141.903,
-          108180
+          1795923341.914,
+          105862
         ]
       }
     },
@@ -3697,8 +3697,8 @@
         "arquivo": "src/backend/ai/context.py",
         "linha": 58,
         "conferido": [
-          1795904023.342,
-          11544
+          1795923718.403,
+          11686
         ]
       }
     },
@@ -5198,8 +5198,8 @@
         "arquivo": "src/frontend/css/editor.css",
         "linha": 345,
         "conferido": [
-          1795909442.556,
-          31262
+          1795910110.365,
+          31475
         ]
       }
     },
@@ -5217,8 +5217,8 @@
         "arquivo": "src/frontend/css/editor.css",
         "linha": 384,
         "conferido": [
-          1795909442.556,
-          31262
+          1795910110.365,
+          31475
         ]
       }
     },
@@ -5255,8 +5255,8 @@
         "arquivo": "src/frontend/css/editor.css",
         "linha": 402,
         "conferido": [
-          1795909442.556,
-          31262
+          1795910110.365,
+          31475
         ]
       }
     },
@@ -5380,8 +5380,8 @@
         "arquivo": "src/frontend/css/editor.css",
         "linha": 328,
         "conferido": [
-          1795909442.556,
-          31262
+          1795910110.365,
+          31475
         ]
       }
     },
@@ -5420,10 +5420,10 @@
       "descricao": "A ponte do preview ganhou um SEGUNDO ALVO: tela='janela' aponta as MESMAS acoes a PROPRIA interface do Axio (mainWindow.webContents) em vez da pagina do visualizador - com isso o mapa, a consola, a rede, o estilo, o print, o avaliar e o quadros passam a funcionar na janela, sem ferramenta nova. A acao 'quadros' mede o desenho a serio por requestAnimationFrame e devolve quadros, fps, intervalo medio/mediano, p95, pior e quantos passaram dos 32 ms: e o que transforma 'parece lento' em numero. O alvo escolhe-se no parametro 'tela' das duas ferramentas; sem ele tudo continua no preview, como antes.",
       "localizacao": {
         "arquivo": "src/backend/tools/preview.py",
-        "linha": 1248,
+        "linha": 1223,
         "conferido": [
-          1795903479.134,
-          87888
+          1795923342.497,
+          85833
         ]
       }
     },
@@ -5970,10 +5970,10 @@
       "descricao": "Mede o ritmo de desenho (fps, mediana, p95, quadros acima de 32 ms) de qualquer app Chromium - janela Tauri/WebView2, Electron, Edge, Chrome - de FORA, pela porta de depuracao (CDP) que a app abre com --remote-debugging-port=N. porta=0 procura nos portos habituais (9222, 9223, 9229, 9333 - o do painel do Tibia74). 'js' corre uma expressao ANTES de medir, e o resultado dela sai no relato: e assim que se mede um efeito a acontecer (agendar o clique com setTimeout para ele cair DENTRO da janela de medicao). A janela tem de estar a vista - em segundo plano o Chromium para o requestAnimationFrame e a ferramenta di-lo em vez de inventar um numero. Para a janela do PROPRIO Axio a via e o tool_observar_preview (acao='quadros').",
       "localizacao": {
         "arquivo": "src/backend/tools/fluidez.py",
-        "linha": 721,
+        "linha": 682,
         "conferido": [
-          1791576853.27,
-          39841
+          1795923328.538,
+          36401
         ]
       }
     },
@@ -6297,10 +6297,10 @@
       "descricao": "Operar um programa nativo (jogo, cliente, app desenhada a mao) por gestos reais: abrir, arrumar as janelas lado a lado, correr um roteiro de cliques/teclas e olhar para o resultado. Os caracteres especiais do teclado vao escapados e as janelas com o mesmo titulo escolhem-se por '#N'.",
       "localizacao": {
         "arquivo": "src/backend/tools/janelas.py",
-        "linha": 2246,
+        "linha": 2217,
         "conferido": [
-          1795816141.903,
-          108180
+          1795923341.914,
+          105862
         ]
       }
     },
@@ -6566,10 +6566,10 @@
       "descricao": "Tira a linha do resumo do que fica a vista no chat e guarda-a para o contexto da rodada seguinte.",
       "localizacao": {
         "arquivo": "src/backend/ai/loop.py",
-        "linha": 312,
+        "linha": 313,
         "conferido": [
-          1795906985.322,
-          33164
+          1795922902.867,
+          33177
         ]
       }
     },
@@ -6819,10 +6819,10 @@
       "descricao": "Poe a pagina na largura pedida (390 = celular, 360 = telefone pequeno, 768 = tablet) antes de medir, para a media query disparar de verdade, e mede o que o browser faz a essa largura. A emulacao e desfeita no fim do pedido.",
       "localizacao": {
         "arquivo": "src/backend/tools/preview.py",
-        "linha": 1248,
+        "linha": 1223,
         "conferido": [
-          1795903479.134,
-          87888
+          1795923342.497,
+          85833
         ]
       }
     },
@@ -6859,10 +6859,10 @@
       "descricao": "Lê um ficheiro .rec do TibiaCAM e devolve os eventos em texto com hora ao milésimo (dano com valor/cor/tile, efeito por id e tile, vida, fala, loot, magia), filtrável por intervalo de tempo e por grupo.",
       "localizacao": {
         "arquivo": "src/backend/tools/gravacoes.py",
-        "linha": 250,
+        "linha": 206,
         "conferido": [
-          1795792046.618,
-          108795
+          1795922891.541,
+          105426
         ]
       }
     },

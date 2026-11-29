@@ -64,9 +64,7 @@ _CLIENTES = {}
             "tipo": "STRING",
             "desc": "NAO abre uma gravacao: varre TODAS as gravacoes da pasta e diz quais tem "
             "corpos daquele monstro, com quantos cada uma. Aceita o nome ('demon') ou o id do "
-            "corpo. Le cada ficheiro uma vez e guarda o resumo em cache (data/indice_recs.json), "
-            "por isso a primeira chamada demora e as seguintes sao instantaneas. E o caminho "
-            "para escolher QUAL gravacao abrir antes de analisar um monstro.",
+            "corpo. Receita: tool_manual('tool_ler_rec').",
             "padrao": "",
         },
         "gravacao": {
@@ -108,92 +106,51 @@ _CLIENTES = {}
         },
         "loot": {
             "tipo": "STRING",
-            "desc": "Soma o loot dos corpos abertos na gravacao e devolve DUAS tabelas: o que caiu "
-            "NO CORPO e o que caiu DENTRO DO SACO, cada uma com a frequencia dos itens e as pilhas "
-            "de ouro. Separa-as porque o saco so aparece numa parte dos corpos - a taxa que o "
-            "servidor aplica e a do saco multiplicada por essa fracao. Nome do monstro "
-            "('dragon lord') filtra pelos corpos dele; um numero escolhe o id do corpo; 'todos' "
-            "soma tudo.",
+            "desc": "Soma o loot dos corpos em DUAS tabelas: o que caiu NO CORPO e o que caiu "
+            "DENTRO DO SACO, com a frequencia dos itens e as pilhas de ouro. Nome do monstro, "
+            "id do corpo ou 'todos'. Receita: tool_manual('tool_ler_rec').",
             "padrao": "",
         },
         "raca": {
             "tipo": "STRING",
-            "desc": "Mede a RACE (o sangue) de um monstro na gravacao, atribuindo cada numero de dano "
-            "e cada efeito a criatura que estava naquele tile. E a PROVA contra o campo Blood do .mon, "
-            "que e quem manda quando nao ha gravacao. Como a ligacao e feita: o CreatureMoved vem com "
-            "CreatureId=0 e NAO serve; quem traz id E posicao e o TileObjectAdded (Object.CreatureId + "
-            "TilePosition), que sai so com terreno=true - por isso este pedido liga o terreno sozinho. "
-            "O motor escolhe a cor do numero pela race (game.cpp:4251): TEXTCOLOR_RED=180 blood, "
-            "TEXTCOLOR_LIGHTGREY=129 undead, TEXTCOLOR_LIGHTGREEN=30 venom, TEXTCOLOR_ORANGE=198 fire, "
-            "TEXTCOLOR_LIGHTBLUE=35 energy, 215 experiencia. O EFEITO confirma e desempata: 9 hit_area = "
-            "undead, 16 poison = venom, 0 draw_blood = blood OU fire (ai decide a cor, 180 vs 198). "
-            "Licao medida: o beholder deu 9 numeros vermelhos em 11 e o vampire 4 efeitos 9 em 4 - o "
-            "primeiro provou blood contra o VENOM do datapack, o segundo provou undead. Amostra pequena "
-            "engana: rode em 2-3 gravacoes antes de mudar o XML, e lembre que numero laranja ou verde "
-            "no tile do monstro pode ser dano elemental de outra fonte, nao a race dele.",
+            "desc": "Mede a race (o sangue) do monstro pelo dano e pelo efeito no tile dele. "
+            "Nome do monstro; vazio = todas. Liga o terreno sozinho. "
+            "Receita: tool_manual('tool_ler_rec').",
             "padrao": "",
         },
         "dano": {
             "tipo": "STRING",
-            "desc": "Mede o dano que o JOGADOR LEVA, separado por AUTOR e por TIPO (a cor do numero), "
-            "com os valores e o ritmo de cada um. E o caminho para saber o que um monstro faz de "
-            "verdade sem escrever um leitor de log: com 'green djinn' responde de uma vez quais "
-            "magias ele tem, de quanto e de quanto em quanto tempo. Nome do monstro filtra por "
-            "autor; 'todos' mostra a gravacao inteira. O autor '(sem autor)' e o dano de CONDICAO "
-            "(energia, veneno, fogo), que o cliente NAO atribui a ninguem - e onde a maioria dos "
-            "enganos nasce. O numero e casado com a mensagem por VALOR EXATO e menos de 300ms: "
-            "sem isso, dois numeros no mesmo instante (fogo + dreno) trocam-se e o tipo sai errado. "
-            "As cores sao as do motor (game.cpp): 30 veneno, 35 energia, 198 fogo, 180 sangue/dreno, "
-            "129 undead. Use 2-3 gravacoes antes de concluir: amostra pequena engana.",
+            "desc": "Mede o dano que o JOGADOR LEVA, por autor e por tipo (a cor do numero), "
+            "com os valores e o ritmo de cada um. Nome do monstro filtra o autor; 'todos' = "
+            "gravacao inteira. Receita: tool_manual('tool_ler_rec').",
             "padrao": "",
         },
         "area": {
             "tipo": "STRING",
-            "desc": "Agrupa os numeros de dano pelo INSTANTE e responde 'esta magia sorteia o dano "
-            "uma vez por conjuracao ou uma por alvo?': mostra cada instante com 2+ criaturas feridas "
-            "ao mesmo tempo, os valores e se sao TODOS IGUAIS. Valor igual em todas as criaturas = "
-            "sorteio unico por conjuracao (e o que o original faz: a magia do minotaur mage deu 62 em "
-            "5 criaturas, a do demon 78 em 5); valores espalhados = sorteio por alvo. Aceita o id de "
-            "um efeito grafico ('7' = fogo em area, '5' = explosion) para olhar so os instantes "
-            "daquela magia, ou 'todos'. Ignora instantes com mais de uma cor, porque duas magias "
-            "diferentes caindo no mesmo segundo nao se comparam.",
+            "desc": "Diz se a magia sorteia o dano uma vez por conjuracao ou uma por alvo: "
+            "cada instante com 2+ criaturas feridas e se os valores sao TODOS iguais. "
+            "Id do efeito ('7' fogo, '5' explosion) ou 'todos'. Receita: tool_manual('tool_ler_rec').",
             "padrao": "",
         },
         "velocidade": {
             "tipo": "STRING",
-            "desc": "Mede a velocidade REAL das criaturas pela serie de CreatureSpeedUpdated da "
-            "gravacao - e o unico jeito de ver o speedchange a acontecer. Devolve, por criatura, a "
-            "velocidade sem efeito (a mais frequente), o minimo e o maximo e a variacao em percentagem "
-            "e por-mil. Nome do monstro filtra ('giant spider'); 'todos' mostra a gravacao inteira. "
-            "MEDIDO a 2026-11-22 e provado contra o .mon: a velocidade sem efeito e exatamente "
-            "2*GoStrength+80 (dragon 170, ghoul 144, cyclops 190, minotaur 168, gargoyle 200, "
-            "bonebeast 218, rotworm 116) e a criatura que usa haste sobe em faixa - giant spider "
-            "240 -> 336..352, behemoth 340 -> 444..470, scarab 160 -> 192..200. O valor da base "
-            "NAO muda com o piso do mapa: o piso entra no passo, nao na velocidade. So aparece a "
-            "criatura que o servidor mandou atualizar; sem leitura nao se conclui nada.",
+            "desc": "Mede a velocidade real das criaturas pela serie de CreatureSpeedUpdated: "
+            "a sem efeito, o minimo, o maximo e a variacao. Nome do monstro; 'todos' = "
+            "gravacao inteira. Receita: tool_manual('tool_ler_rec').",
             "padrao": "",
         },
         "projeteis": {
             "tipo": "STRING",
-            "desc": "Responde 'de onde sai cada projetil' e 'de quem e': agrupa cada MissileFired pela "
-            "posicao de ORIGEM, diz qual criatura ocupava aquele tile naquele instante, e mede o "
-            "intervalo entre tiros consecutivos da MESMA origem (minimo, maximo e os mais comuns). "
-            "E o caminho para medir o ritmo de uma torre ou de um mago sem que o fogo de outro bicho "
-            "no mesmo tile contamine a conta - um numero de dano no alvo nao diz quem atirou, a origem "
-            "diz. Nome do monstro filtra por quem atira (ex: 'flamethrower'); vazio mostra todas as "
-            "origens da gravacao. Liga o terreno sozinho, porque e o TileObjectAdded que traz "
-            "CreatureId junto da posicao. Origem sem criatura aparece como '(origem sem dono)' e e "
-            "contada em separado: e campo ou armadilha, e nao se mistura com o que tem dono.",
+            "desc": "Agrupa cada projetil pela posicao de ORIGEM, diz de quem e e mede o "
+            "intervalo entre tiros da mesma origem. Nome de quem atira; vazio = todas. "
+            "Liga o terreno sozinho. Receita: tool_manual('tool_ler_rec').",
             "padrao": "",
         },
         "texto": {
             "tipo": "STRING",
-            "desc": "Filtra a listagem pelo TEXTO de cada evento, um termo por linha (ou separados por "
-            "'|'), sem distinguir maiusculas. E o caminho para achar uma mensagem do cliente dentro de "
-            "uma gravacao longa - 'You are poisoned', 'due to an attack by a scorpion', 'You lose' - em "
-            "vez de despejar milhares de linhas e cortar no 'limite'. Combina com 'grupo' (ex: "
-            "grupo='chat' para avisos E falas, 'dano' para os numeros) e com 'inicio'/'fim'. Para "
-            "saber se o jogador curou a meio, procure 'exana pox|exura' com grupo='chat'.",
+            "desc": "Filtra a listagem pelo texto de cada evento: um termo por linha ou "
+            "separados por '|', sem distinguir maiusculas. Combina com 'grupo', 'inicio' e "
+            "'fim'. Receita: tool_manual('tool_ler_rec').",
             "padrao": "",
         },
         "terreno": {

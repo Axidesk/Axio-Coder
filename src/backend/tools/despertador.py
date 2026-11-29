@@ -13,26 +13,7 @@ from src.backend.tools.registry import register
 
 @register(
     "tool_agendar_despertar",
-    "Agenda um despertar: FECHA a rodada e o Axio volta sozinho quando a condicao se cumprir, "
-    "com a 'nota' como primeira mensagem da rodada nova. SO SERVE PARA DUAS COISAS: operacao LONGA "
-    "(30 min ou mais - um download de GB, um treino, uma copia enorme) ou EVENTO DO MUNDO (um email "
-    "que vai chegar, um anuncio que so muda amanha). NUNCA para compilar, instalar, rodar um teste "
-    "ou qualquer coisa que termine em minutos: isso resolve-se NA MESMA RODADA, com "
-    "tool_executar_processo em modo 'aguardar' ou com tool_listar_processos - dormir 2 minutos "
-    "gasta uma rodada inteira e nao adianta nada. Para o que ja esta a correr, arme em "
-    "quando_processo=<pid>, nunca no relogio. Escolha UM gatilho: 'depois_de' (intervalo: '90' minutos, '45s', '30m', '2h', "
-    "'1h30'), 'quando' (instante: 'HH:MM' ou 'AAAA-MM-DD HH:MM') ou 'quando_processo' (o pid que "
-    "tool_executar_processo devolveu - acorda quando ele terminar) ou 'quando_ficheiro' (acorda "
-    "quando o caminho aparecer). PARA UMA OPERACAO QUE ESTA A CORRER, ARME NO PROCESSO E NAO NO "
-    "RELOGIO: 'depois_de' nao sabe se ela falhou, 'quando_processo' acorda assim que ela morre - "
-    "com o codigo de saida e as ultimas linhas ja na nota. 'sinal' vigia a saida do processo e "
-    "acorda MAIS CEDO, mesmo com ele vivo (ex: 'ERRO|Fatal|Traceback'): e o que evita dormir 10 "
-    "horas sobre um download que rebentou aos 10 minutos. 'prazo' e o teto: acorda mesmo sem a "
-    "condicao se cumprir, para nao dormir sobre um processo pendurado. A 'nota' e o que eu "
-    "proprio vou ler ao acordar: escreva-a como uma instrucao a mim mesmo, com o que ja esta "
-    "feito e o que falta (ex: 'O download do boost acabou em _baixar/boost.zip: descompactar e "
-    "compilar'). acao='estado' mostra o agendamento em vigor, 'cancelar' desarma o que estiver "
-    "marcado. O agendamento sobrevive a fechar o Axio.",
+    "Agenda um despertar: FECHA a rodada e o Axio volta sozinho quando a condicao se cumprir, com a 'nota' como primeira mensagem da rodada nova. SO serve para operacao LONGA (30 min ou mais) ou evento do mundo - nunca para compilar, instalar ou testar, que se resolvem na mesma rodada. Gatilhos: depois_de, quando, quando_processo (o preferido para o que ja corre), quando_ficheiro; 'sinal' acorda mais cedo e 'prazo' e o teto. Detalhe de cada um: tool_manual('tool_agendar_despertar').",
     {
         "acao": {
             "tipo": "STRING",

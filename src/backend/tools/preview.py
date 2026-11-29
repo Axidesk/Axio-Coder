@@ -1381,28 +1381,7 @@ def _quadro_do_canvas(dados):
 
 @register(
     "tool_operar_preview",
-    "Age numa pagina do Axio com eventos a serio, nao simulados por JavaScript - no preview "
-    "(por omissao) ou, com 'tela'='janela', na propria interface do Axio, com a mesma mecanica "
-    "e o mesmo relato de efeito. O clique e um evento de rato do Chromium e o texto entra pelo caminho de "
-    "insercao do browser, por isso funciona com React, Vue e ouvintes nativos. Use "
-    "tool_observar_preview primeiro para saber ONDE esta o elemento (la, acao='mapa' devolve o "
-    "indice da pagina inteira de uma so vez). acao='clicar' (por "
-    "'seletor' ou pelo 'ponto' x,y), 'escrever' (texto num campo; limpar=true substitui o que "
-    "la esta e, sem 'texto', esvazia-o), 'teclar' (Enter, Tab, Escape, setas), 'roteiro' (a lista "
-    "dos gestos que ja sabe de antemao, numa so chamada - e a via rapida: dez gestos seguidos "
-    "custam uma chamada em vez de dez, e para no primeiro que falhar), 'carregar' (abre um "
-    "endereco ou um ficheiro no preview), 'recarregar' (recarrega a pagina IGNORANDO a cache, para ver codigo "
-    "recem-editado sem testar uma versao velha), 'mostrar' (traz a janela do preview para a "
-    "frente, para o utilizador ver o que esta a ser feito) e 'ficheiro' (poe um ficheiro do disco "
-    "num campo de ficheiro da pagina - envio de imagem, anexo - SEM abrir a janela do Windows: o "
-    "campo recebe o ficheiro e o evento de mudanca, e a pagina reage como se o utilizador o tivesse escolhido). "
-    "'arrastar' cobre o gesto que um canvas exige e que um clique nao substitui: press no "
-    "primeiro ponto, movimentos e release no ultimo, com o botao premido todo o caminho "
-    "(desenhar, panoramizar, arrastar um objeto); 'roda' e a roda do rato por cima de um ponto "
-    "(o zoom de um mapa ou de um desenho). 'clicar', 'escrever', 'teclar', 'arrastar' e 'roda' "
-    "devolvem ja o EFEITO do gesto - se a pagina mudou, se o campo guardou mesmo o texto e os "
-    "erros ou pedidos falhados que ele causou - por isso nao precisa de uma segunda chamada "
-    "so para saber o que aconteceu.",
+    "Age numa pagina do Axio com eventos a serio (clique e escrita do Chromium, nao JavaScript simulado): no preview ou, com 'tela'='janela', na propria interface. Acoes: clicar, escrever, teclar, roteiro, carregar, recarregar, ficheiro, arrastar, roda, mostrar, largar, imprimir. Devolve ja o EFEITO do gesto. Use tool_observar_preview antes para saber ONDE esta o elemento. Detalhe de cada acao: tool_manual('tool_operar_preview').",
     {
         "acao": {
             "tipo": "STRING", "obrig": True, "padrao": "",
