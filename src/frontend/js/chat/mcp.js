@@ -206,23 +206,43 @@ function pintarCatalogo() {
     lista.innerHTML = '';
     if (!estado.catalogo.length) {
         lista.appendChild(el('div', 'mcp-vazio', estado.pedindo ? 'A procurar...' : 'Nenhum MCP encontrado.'));
+        pintarContagem();
         return;
     }
     estado.catalogo.forEach((servidor) => lista.appendChild(cartaoDoCatalogo(servidor)));
     vigiarFim(lista);
+    pintarContagem();
 }
 
 function pintarInstalados() {
     const lista = document.getElementById('mcp-instalados-lista');
-    const contagem = document.getElementById('mcp-contagem');
-    if (contagem) contagem.textContent = `${estado.instalados.length} instalado(s)`;
     if (!lista) return;
     lista.innerHTML = '';
     if (!estado.instalados.length) {
         lista.appendChild(el('div', 'mcp-vazio', 'Nenhum MCP instalado. Use a aba Buscar e clique em Instalar.'));
+        pintarContagem();
         return;
     }
     estado.instalados.forEach((servidor) => lista.appendChild(cartaoInstalado(servidor)));
+    pintarContagem();
+}
+
+function pintarContagem() {
+    const contagem = document.getElementById('mcp-contagem');
+    if (!contagem) return;
+    const instalados = document.getElementById('mcp-vista-instalados');
+    if (instalados && !instalados.classList.contains('hidden')) {
+        contagem.textContent = `${estado.instalados.length} instalado(s)`;
+        return;
+    }
+    const catalogo = document.getElementById('mcp-vista-catalogo');
+    if (!catalogo || catalogo.classList.contains('hidden')) return;
+    if (!estado.catalogo.length) {
+        contagem.textContent = estado.pedindo ? 'a procurar...' : '';
+        return;
+    }
+    const total = estado.cursor ? `${estado.catalogo.length}+` : String(estado.catalogo.length);
+    contagem.textContent = `${estado.catalogo.length} de ${total} MCPs`;
 }
 
 function pintarCadeado() {
@@ -261,6 +281,7 @@ async function buscar(termo, acrescentar) {
             lista.appendChild(el('div', 'mcp-vazio', 'Não consegui consultar o registry: ' + e.message));
         }
         estado.pedindo = false;
+        pintarContagem();
         return;
     }
     estado.pedindo = false;
@@ -454,6 +475,7 @@ function ligarEventos() {
             const instalados = document.getElementById('mcp-vista-instalados');
             if (catalogo) catalogo.classList.toggle('hidden', botao.dataset.mcpAba !== 'catalogo');
             if (instalados) instalados.classList.toggle('hidden', botao.dataset.mcpAba !== 'instalados');
+            pintarContagem();
         });
     });
 

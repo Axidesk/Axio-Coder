@@ -169,15 +169,20 @@ body.inspect-mode * {
     min-width: 0;
 }
 .cofre-nova {
-    font-size: 0.68rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
     color: var(--oliva);
     border: none;
     background: transparent;
     border-radius: 9999px;
-    padding: 2px 10px;
     transition: background 0.2s var(--ease-fluid), color 0.2s var(--ease-fluid);
 }
 .cofre-nova:hover { background: var(--bg-hover-suave); }
+.cofre-nova svg { width: 14px; height: 14px; }
 .cofre-vazio {
     font-size: 0.72rem;
     color: var(--text-mutado);
@@ -207,16 +212,28 @@ body.inspect-mode * {
     font-weight: 600;
     color: var(--text);
 }
+.cofre-acoes {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin-left: auto;
+    flex-shrink: 0;
+}
 .cofre-acao {
-    font-size: 0.68rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
     color: var(--text-suave);
     border: none;
     background: transparent;
     border-radius: 9999px;
-    padding: 2px 10px;
     transition: background 0.2s var(--ease-fluid), color 0.2s var(--ease-fluid);
 }
 .cofre-acao:hover { background: var(--bg-hover-suave); color: var(--text); }
+.cofre-acao svg { width: 14px; height: 14px; }
+.cofre-acao.cofre-apagar:hover { color: var(--vermelho-excluir); }
 .cofre-apagar-armado { color: var(--vermelho-excluir); }
 .cofre-campos {
     display: grid;

@@ -1,6 +1,6 @@
 import * as dom from './dom.js';
 import { showAlert } from './ui.js';
-import { SVG_OLHO, SVG_OLHO_RISCADO } from './icones.js';
+import { SVG_OLHO, SVG_OLHO_RISCADO, svgDoLapis, svgDaLixeira, svgDoSalvar, svgDoMais } from './icones.js';
 
 const ORDEM = ['identidade', 'pagamento', 'email', 'site', 'servidor'];
 const ESPERA_DO_ARMADO = 4000;
@@ -61,14 +61,19 @@ function _secao(chave, meta, anterior) {
     const rotulo = document.createElement('span');
     rotulo.textContent = meta.rotulo || chave;
     esquerda.appendChild(rotulo);
-    if (meta.dica) esquerda.appendChild(_botaoDaDica(chave));
 
     const botao = document.createElement('button');
     botao.type = 'button';
     botao.className = 'cofre-nova';
     botao.dataset.categoria = chave;
-    botao.textContent = '+ nova';
-    titulo.append(esquerda, botao);
+    botao.title = 'Adicionar entrada';
+    botao.setAttribute('aria-label', 'Adicionar entrada');
+    botao.innerHTML = svgDoMais();
+    esquerda.appendChild(botao);
+
+    if (meta.dica) esquerda.appendChild(_botaoDaDica(chave));
+
+    titulo.append(esquerda);
     secao.appendChild(titulo);
 
     if (meta.dica) secao.appendChild(_textoDaDica(chave, meta.dica));
@@ -151,15 +156,23 @@ function _cartao(entrada, categoria, estado) {
     editar.type = 'button';
     editar.className = 'cofre-acao';
     editar.dataset.acao = 'editar';
-    editar.textContent = 'Editar';
+    editar.title = 'Editar';
+    editar.setAttribute('aria-label', 'Editar');
+    editar.innerHTML = svgDoLapis();
 
     const apagar = document.createElement('button');
     apagar.type = 'button';
     apagar.className = 'cofre-acao cofre-apagar';
     apagar.dataset.acao = 'apagar';
-    apagar.textContent = 'excluir';
+    apagar.title = 'Excluir';
+    apagar.setAttribute('aria-label', 'Excluir');
+    apagar.innerHTML = svgDaLixeira();
 
-    cabecalho.append(alternar, titulo, falta, editar, apagar);
+    const acoes = document.createElement('div');
+    acoes.className = 'cofre-acoes';
+    acoes.append(editar, apagar);
+
+    cabecalho.append(alternar, titulo, falta, acoes);
     cartao.appendChild(cabecalho);
 
     const corpo = document.createElement('div');
@@ -198,7 +211,9 @@ function _aplicarEstado(cartao) {
     const botao = cartao.querySelector('[data-acao="guardar"], [data-acao="editar"]');
     if (botao) {
         botao.dataset.acao = editando ? 'guardar' : 'editar';
-        botao.textContent = editando ? 'Guardar' : 'Editar';
+        botao.title = editando ? 'Guardar' : 'Editar';
+        botao.setAttribute('aria-label', botao.title);
+        botao.innerHTML = editando ? svgDoSalvar() : svgDoLapis();
     }
     cartao.querySelectorAll('input').forEach((campo) => {
         campo.disabled = !editando;
@@ -388,12 +403,12 @@ async function guardarEntrada(cartao) {
 async function apagarEntrada(cartao, botao) {
     if (botao.dataset.confirmar !== '1') {
         botao.dataset.confirmar = '1';
-        botao.textContent = 'confirmar?';
+        botao.title = 'Clique de novo para excluir';
         botao.classList.add('cofre-apagar-armado');
         setTimeout(() => {
             if (!botao.isConnected) return;
             botao.dataset.confirmar = '';
-            botao.textContent = 'excluir';
+            botao.title = 'Excluir';
             botao.classList.remove('cofre-apagar-armado');
         }, ESPERA_DO_ARMADO);
         return;

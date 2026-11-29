@@ -491,7 +491,9 @@ function pintarCadeado(travada) {
     botao.innerHTML = travada ? SVG_CADEADO : SVG_CADEADO_ABERTO;
 }
 
-let soLigadas = false;
+const CHAVE_DO_FILTRO = 'axio.skills.soLigadas';
+
+let soLigadas = filtroGuardado();
 
 function pintarFiltro() {
     const botao = document.getElementById('btn-skills-todas');
@@ -500,6 +502,22 @@ function pintarFiltro() {
     botao.setAttribute('aria-pressed', soLigadas ? 'true' : 'false');
     botao.title = soLigadas ? 'Mostrar todas as skills' : 'Mostrar apenas as skills ligadas';
     botao.innerHTML = soLigadas ? SVG_OLHO_RISCADO : SVG_OLHO;
+}
+
+function filtroGuardado() {
+    try {
+        return localStorage.getItem(CHAVE_DO_FILTRO) === '1';
+    } catch (e) {
+        return false;
+    }
+}
+
+function guardarFiltro(valor) {
+    try {
+        localStorage.setItem(CHAVE_DO_FILTRO, valor ? '1' : '0');
+    } catch (e) {
+        return;
+    }
 }
 
 function aplicarFiltro() {
@@ -522,7 +540,8 @@ export async function carregarSkills() {
         if (!dados.ok) throw new Error(dados.error || 'falha ao ler as skills');
         const skills = dados.skills || [];
         const ligadas = skills.filter((s) => s.ligada).length;
-        if (contagem) contagem.textContent = skills.length ? `${ligadas} de ${skills.length} ligadas` : '';
+        const naBusca = !!vistaBusca && !vistaBusca.classList.contains('hidden');
+        if (contagem && !naBusca) contagem.textContent = skills.length ? `${ligadas} de ${skills.length} ligadas` : '';
         const botaoFiltro = document.getElementById('btn-skills-todas');
         if (botaoFiltro) botaoFiltro.classList.toggle('hidden', !skills.length);
         pintarFiltro();
@@ -626,6 +645,7 @@ const btnSkillsTodas = document.getElementById('btn-skills-todas');
 if (btnSkillsTodas) {
     btnSkillsTodas.addEventListener('click', () => {
         soLigadas = !soLigadas;
+        guardarFiltro(soLigadas);
         pintarFiltro();
         aplicarFiltro();
         const corpo = document.getElementById('skills-corpo');
@@ -638,6 +658,10 @@ if (btnSkillsTodas) {
 
 document.addEventListener('axio-skills-mudaram', () => {
     carregarSkills();
+});
+
+document.addEventListener('axio-skills-aba', (evento) => {
+    if (evento.detail === 'adicionadas') carregarSkills();
 });
 
 const btnSkillsCadeado = document.getElementById('btn-skills-cadeado');

@@ -82,7 +82,7 @@ function cartaoDaSkill(skill) {
         acoes.appendChild(el('span', 'item-meta', 'instalada'));
     } else {
         const ocupado = estado.ocupados.has(skill.id);
-        const botao = el('button', 'item-botao', ocupado ? 'a instalar...' : 'Instalar');
+        const botao = el('button', 'item-botao', ocupado ? 'a adicionar...' : 'Adicionar');
         botao.type = 'button';
         botao.dataset.acao = 'instalar';
         botao.dataset.id = String(skill.id);
@@ -113,10 +113,24 @@ function pintar() {
     lista.innerHTML = '';
     if (!estado.itens.length) {
         lista.appendChild(el('div', 'item-vazio', estado.pedindo ? 'A procurar...' : 'Nenhuma skill encontrada.'));
+        pintarContagem();
         return;
     }
     estado.itens.forEach((skill) => lista.appendChild(cartaoDaSkill(skill)));
     vigiarFim(lista);
+    pintarContagem();
+}
+
+function pintarContagem() {
+    const alvo = document.getElementById('skills-contagem');
+    const vista = document.getElementById('skills-vista-buscar');
+    if (!alvo || !vista || vista.classList.contains('hidden')) return;
+    if (!estado.itens.length) {
+        alvo.textContent = estado.pedindo ? 'a procurar...' : '';
+        return;
+    }
+    const total = estado.total ? Number(estado.total).toLocaleString('pt-BR') : '?';
+    alvo.textContent = `${estado.itens.length} de ${total} skills`;
 }
 
 async function buscar(termo, acrescentar) {
@@ -151,6 +165,7 @@ async function buscar(termo, acrescentar) {
             lista.innerHTML = '';
             lista.appendChild(el('div', 'item-vazio', 'Não consegui consultar o catálogo: ' + e.message));
         }
+        pintarContagem();
         return;
     }
     estado.pedindo = false;
@@ -216,6 +231,7 @@ function ligarEventos() {
             if (adicionadas) adicionadas.classList.toggle('hidden', naBusca);
             if (buscarVista) buscarVista.classList.toggle('hidden', !naBusca);
             if (naBusca) carregarCatalogoSkills();
+            else document.dispatchEvent(new CustomEvent('axio-skills-aba', { detail: 'adicionadas' }));
         });
     });
 
