@@ -13,24 +13,44 @@ function animar(elemento, de, para) {
     });
 }
 
-function cancelarSaida(alvo) {
+function pararAnimacao(alvo) {
     const entrada = saidas.get(alvo);
     if (!entrada) return;
     clearTimeout(entrada.relogio);
     if (entrada.animacao) entrada.animacao.cancel();
     saidas.delete(alvo);
+}
+
+function soltar(alvo) {
     alvo.classList.remove('vista-saindo');
+    alvo.style.left = '';
+    alvo.style.top = '';
+    alvo.style.width = '';
+    alvo.style.height = '';
+}
+
+function congelar(alvo) {
+    const pai = alvo.offsetParent || alvo.parentElement;
+    if (!pai) return;
+    const caixa = alvo.getBoundingClientRect();
+    if (!caixa.width || !caixa.height) return;
+    const doPai = pai.getBoundingClientRect();
+    alvo.classList.add('vista-saindo');
+    alvo.style.left = (caixa.left - doPai.left - pai.clientLeft + pai.scrollLeft) + 'px';
+    alvo.style.top = (caixa.top - doPai.top - pai.clientTop + pai.scrollTop) + 'px';
+    alvo.style.width = caixa.width + 'px';
+    alvo.style.height = caixa.height + 'px';
 }
 
 function iniciarSaida(alvo) {
-    cancelarSaida(alvo);
-    alvo.classList.add('vista-saindo');
+    pararAnimacao(alvo);
+    if (!alvo.classList.contains('vista-saindo')) congelar(alvo);
     const entrada = { relogio: 0, animacao: animar(alvo, 1, 0) };
     const terminar = () => {
         if (saidas.get(alvo) !== entrada) return;
         saidas.delete(alvo);
         alvo.classList.add('hidden');
-        alvo.classList.remove('vista-saindo');
+        soltar(alvo);
         if (entrada.animacao) entrada.animacao.cancel();
     };
     if (entrada.animacao) entrada.animacao.onfinish = terminar;
@@ -53,16 +73,17 @@ export function surgirTexto(elemento) {
 }
 
 export function trocarVista(alvos, alvoVisivel) {
-    for (const alvo of alvos) {
-        if (!alvo) continue;
-        if (alvo === alvoVisivel) {
-            const escondido = alvo.classList.contains('hidden');
-            cancelarSaida(alvo);
-            alvo.classList.remove('hidden');
-            if (escondido) surgirSuave(alvo);
-            continue;
-        }
+    const lista = [...alvos].filter(Boolean);
+    for (const alvo of lista) {
+        if (alvo === alvoVisivel) continue;
         if (alvo.classList.contains('hidden')) continue;
         iniciarSaida(alvo);
     }
+    if (!lista.includes(alvoVisivel)) return;
+    pararAnimacao(alvoVisivel);
+    const voltando = alvoVisivel.style.left !== '';
+    const escondido = alvoVisivel.classList.contains('hidden');
+    soltar(alvoVisivel);
+    alvoVisivel.classList.remove('hidden');
+    if (escondido || voltando) surgirSuave(alvoVisivel);
 }
