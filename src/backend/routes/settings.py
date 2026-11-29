@@ -1,8 +1,10 @@
 from flask import Blueprint, jsonify, request
+from src.backend.memory import skills_catalogo
 from src.backend.memory.skills import (
     definir_ligada,
     definir_todas,
     definir_travada,
+    escrever_skill,
     esta_travada,
     importar_skill,
     ler_skill,
@@ -84,6 +86,30 @@ def remover_uma_skill():
     except Exception as e:
         return jsonify({"ok": False, "error": str(e)}), 400
 
+@settings_bp.route('/api/skills/buscar', methods=['GET'])
+def buscar_skills_no_catalogo():
+    try:
+        resultado = skills_catalogo.buscar(
+            request.args.get("q", ""),
+            request.args.get("cat", ""),
+            request.args.get("limite", 30),
+            request.args.get("offset", 0),
+        )
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 502
+    return jsonify({"ok": True, **resultado})
+
+
+@settings_bp.route('/api/skills/catalogo/instalar', methods=['POST'])
+def instalar_uma_skill_do_catalogo():
+    dados = request.json or {}
+    try:
+        nome = skills_catalogo.instalar_do_catalogo(dados.get("id"), dados.get("autor", ""))
+        return jsonify({"ok": True, "nome": nome})
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 400
+
+
 @settings_bp.route('/api/skills/ver', methods=['GET'])
 def ver_o_corpo_de_uma_skill():
     dados = ler_skill(request.args.get("nome", ""))
@@ -96,6 +122,22 @@ def ver_o_corpo_de_uma_skill():
         "corpo": dados["corpo"],
         "extras": dados["extras"],
     })
+
+
+@settings_bp.route('/api/skills/editar', methods=['POST'])
+def editar_o_corpo_de_uma_skill():
+    dados = request.json or {}
+    nome = dados.get("nome", "")
+    atual = ler_skill(nome)
+    if not atual:
+        return jsonify({"ok": False, "error": "skill inexistente"}), 404
+    descricao = dados.get("descricao")
+    if descricao is None:
+        descricao = atual["descricao"]
+    try:
+        return jsonify({"ok": True, "nome": escrever_skill(nome, descricao, dados.get("corpo", ""))})
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 400
 
 
 @settings_bp.route('/api/settings', methods=['GET'])

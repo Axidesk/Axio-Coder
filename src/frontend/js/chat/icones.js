@@ -25,3 +25,19 @@ export function svgDoAviao(classe) {
 export function svgDoRestauro(classe) {
     return icone(CAMINHOS_DO_RESTAURO, classe);
 }
+
+const CAMINHOS_DO_LAPIS = '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/>';
+const CAMINHOS_DA_LIXEIRA = '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/>';
+const CAMINHOS_DO_SALVAR = '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>';
+
+export function svgDoLapis(classe) {
+    return icone(CAMINHOS_DO_LAPIS, classe || 'h-3.5 w-3.5');
+}
+
+export function svgDaLixeira(classe) {
+    return icone(CAMINHOS_DA_LIXEIRA, classe || 'h-3.5 w-3.5');
+}
+
+export function svgDoSalvar(classe) {
+    return icone(CAMINHOS_DO_SALVAR, classe || 'h-3.5 w-3.5');
+}

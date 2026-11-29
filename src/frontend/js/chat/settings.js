@@ -3,7 +3,16 @@ import * as dom from './dom.js';
 import { showAlert } from './ui.js';
 import { carregarCofre, ligarEventosCofre } from './cofre.js';
 import { carregarMcp } from './mcp.js';
-import { SVG_CADEADO, SVG_CADEADO_ABERTO, SVG_OLHO, SVG_OLHO_RISCADO } from './icones.js';
+import { seloDeItem } from './selo.js';
+import {
+    SVG_CADEADO,
+    SVG_CADEADO_ABERTO,
+    SVG_OLHO,
+    SVG_OLHO_RISCADO,
+    svgDaLixeira,
+    svgDoLapis,
+    svgDoSalvar,
+} from './icones.js';
 import { formatMessage } from './markdown.js';
 
 const { btnRevealKeys, inputDeepseekKey, inputGeminiKey, inputTavilyKey } = dom;
@@ -322,6 +331,12 @@ function linhaDeSkill(skill, escolhida) {
     meta.textContent = `${skill.kb} KB` + (skill.extras && skill.extras.length ? ` · ${skill.extras.join(', ')}` : '');
     texto.appendChild(meta);
 
+    linha.appendChild(seloDeItem(skill.nome));
+    linha.appendChild(texto);
+
+    const acoes = document.createElement('div');
+    acoes.className = 'skills-acoes';
+
     const olho = document.createElement('button');
     olho.type = 'button';
     olho.className = 'skills-acao';
@@ -329,18 +344,96 @@ function linhaDeSkill(skill, escolhida) {
     olho.title = skill.ligada ? 'Desligar' : 'Ligar';
     olho.setAttribute('aria-pressed', skill.ligada ? 'true' : 'false');
     olho.innerHTML = skill.ligada ? SVG_OLHO : SVG_OLHO_RISCADO;
+    acoes.appendChild(olho);
+
+    const lapis = document.createElement('button');
+    lapis.type = 'button';
+    lapis.className = 'skills-acao';
+    lapis.dataset.acao = 'editar';
+    lapis.title = 'Editar o texto da skill';
+    lapis.innerHTML = svgDoLapis();
+    acoes.appendChild(lapis);
 
     const remover = document.createElement('button');
     remover.type = 'button';
     remover.className = 'skills-acao skills-remover';
     remover.dataset.acao = 'remover';
     remover.title = 'Remover a skill';
-    remover.textContent = '×';
+    remover.innerHTML = svgDaLixeira();
+    acoes.appendChild(remover);
 
-    linha.appendChild(texto);
-    linha.appendChild(olho);
-    linha.appendChild(remover);
+    linha.appendChild(acoes);
     return linha;
+}
+
+const corpoDaSkill = {};
+
+async function dadosDaSkill(nome) {
+    const resp = await fetch(`/api/skills/ver?nome=${encodeURIComponent(nome)}`);
+    const dados = await resp.json();
+    if (!dados.ok) throw new Error(dados.error || 'falha ao ler a skill');
+    return dados;
+}
+
+function marcarEdicao(nome) {
+    const corpo = document.getElementById('skills-corpo');
+    if (!corpo) return;
+    const editando = !!nome;
+    corpo.dataset.editando = editando ? nome : '';
+    corpo.querySelectorAll('.skills-linha').forEach((linha) => {
+        const botao = linha.querySelector('[data-acao="editar"], [data-acao="guardar"]');
+        if (!botao) return;
+        const desta = editando && linha.dataset.skill === nome;
+        botao.dataset.acao = desta ? 'guardar' : 'editar';
+        botao.title = desta ? 'Salvar as alterações' : 'Editar o texto da skill';
+        botao.innerHTML = desta ? svgDoSalvar() : svgDoLapis();
+    });
+}
+
+async function entrarEmEdicao(nome) {
+    const previa = document.getElementById('skills-previa');
+    const corpo = document.getElementById('skills-corpo');
+    if (!previa || !corpo) return;
+    corpo.dataset.selecionada = nome;
+    corpo.querySelectorAll('.skills-linha').forEach((linha) => {
+        linha.classList.toggle('escolhida', linha.dataset.skill === nome);
+    });
+    mensagemNaPrevia('A carregar...');
+    let dados = corpoDaSkill[nome];
+    if (!dados) {
+        try {
+            dados = await dadosDaSkill(nome);
+            corpoDaSkill[nome] = dados;
+        } catch (e) {
+            mensagemNaPrevia(`Não consegui abrir esta skill: ${e.message}`);
+            return;
+        }
+    }
+    if (corpo.dataset.selecionada !== nome) return;
+    previa.innerHTML = '';
+    const area = document.createElement('textarea');
+    area.className = 'skills-editor';
+    area.spellcheck = false;
+    area.value = dados.corpo || '';
+    previa.appendChild(area);
+    area.focus();
+    marcarEdicao(nome);
+}
+
+async function guardarEdicao(nome) {
+    const area = document.querySelector('#skills-previa .skills-editor');
+    if (!area) return;
+    const dados = corpoDaSkill[nome] || {};
+    const resp = await fetch('/api/skills/editar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nome, descricao: dados.descricao || '', corpo: area.value }),
+    });
+    const resposta = await resp.json();
+    if (!resposta.ok) throw new Error(resposta.error || 'falha ao salvar');
+    corpoDaSkill[nome] = { ...dados, corpo: area.value };
+    marcarEdicao('');
+    await carregarSkills();
 }
 
 function mensagemNaPrevia(texto) {
@@ -356,15 +449,23 @@ function mensagemNaPrevia(texto) {
 async function selecionarSkill(nome) {
     const corpo = document.getElementById('skills-corpo');
     if (!corpo || !nome) return;
+    const emEdicao = corpo.dataset.editando;
+    if (emEdicao && emEdicao !== nome) {
+        const area = document.querySelector('#skills-previa .skills-editor');
+        const original = corpoDaSkill[emEdicao];
+        if (area && original && area.value !== original.corpo) {
+            if (!confirm('Descartar as alterações que não foram salvas?')) return;
+        }
+    }
     corpo.dataset.selecionada = nome;
     corpo.querySelectorAll('.skills-linha').forEach((linha) => {
         linha.classList.toggle('escolhida', linha.dataset.skill === nome);
     });
     mensagemNaPrevia('A carregar...');
+    marcarEdicao('');
     try {
-        const resp = await fetch(`/api/skills/ver?nome=${encodeURIComponent(nome)}`);
-        const dados = await resp.json();
-        if (!dados.ok) throw new Error(dados.error || 'falha ao ler a skill');
+        const dados = await dadosDaSkill(nome);
+        corpoDaSkill[nome] = dados;
         const previa = document.getElementById('skills-previa');
         if (!previa || corpo.dataset.selecionada !== nome) return;
         previa.innerHTML = formatMessage(dados.corpo || '', true);
@@ -495,6 +596,10 @@ if (skillsCorpo) {
                     await alternarSkill(nome, !estavaLigada);
                 } else if (botao.dataset.acao === 'remover') {
                     await removerSkill(nome);
+                } else if (botao.dataset.acao === 'editar') {
+                    await entrarEmEdicao(nome);
+                } else if (botao.dataset.acao === 'guardar') {
+                    await guardarEdicao(nome);
                 }
             } catch (e) {
                 showAlert(e.message);
@@ -515,6 +620,10 @@ if (btnSkillsTodas) {
         }
     });
 }
+
+document.addEventListener('axio-skills-mudaram', () => {
+    carregarSkills();
+});
 
 const btnSkillsCadeado = document.getElementById('btn-skills-cadeado');
 if (btnSkillsCadeado) {

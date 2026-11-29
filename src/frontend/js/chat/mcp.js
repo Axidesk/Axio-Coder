@@ -1,4 +1,5 @@
 import { SVG_CADEADO, SVG_CADEADO_ABERTO, SVG_OLHO, SVG_OLHO_RISCADO } from './icones.js';
+import { seloDeItem } from './selo.js';
 import { showAlert } from './ui.js';
 
 const LIMITE = 30;
@@ -36,42 +37,9 @@ function correr(acao, corpo) {
     });
 }
 
-function iniciaisDoServidor(nome) {
-    const produto = (nome || '').includes('/') ? nome.split('/').pop() : (nome || '');
-    const partes = (produto || nome || '?').split(/[-_.\s]+/).filter(Boolean);
-    if (!partes.length) return '?';
-    const letras = partes.length > 1 ? partes[0][0] + partes[1][0] : partes[0].slice(0, 2);
-    return letras.toUpperCase();
-}
-
-function tomDoServidor(nome) {
-    let soma = 0;
-    for (let i = 0; i < (nome || '').length; i += 1) soma = (soma * 31 + nome.charCodeAt(i)) % 360;
-    return soma;
-}
-
-function seloDoServidor(servidor) {
-    const nome = servidor.nome || '';
-    const selo = el('div', 'mcp-selo', iniciaisDoServidor(nome));
-    const tom = tomDoServidor(nome);
-    selo.style.background = `hsl(${tom} 42% 28%)`;
-    selo.style.color = `hsl(${tom} 62% 86%)`;
-    if (servidor.icone) {
-        const marca = el('img', 'mcp-selo-marca');
-        marca.src = servidor.icone;
-        marca.alt = '';
-        marca.loading = 'lazy';
-        marca.referrerPolicy = 'no-referrer';
-        marca.addEventListener('error', () => marca.remove());
-        marca.addEventListener('load', () => selo.classList.add('com-marca'));
-        selo.appendChild(marca);
-    }
-    return selo;
-}
-
 function cartaoDoCatalogo(servidor) {
     const cartao = el('div', 'mcp-cartao');
-    cartao.appendChild(seloDoServidor(servidor));
+    cartao.appendChild(seloDeItem(servidor.nome, servidor.icone));
     const texto = el('div', 'mcp-cartao-texto');
     texto.appendChild(el('div', 'mcp-cartao-titulo', servidor.titulo || servidor.nome));
     if (servidor.descricao) texto.appendChild(el('div', 'mcp-cartao-desc', servidor.descricao));
@@ -161,7 +129,7 @@ function montarFormulario(servidor) {
 
 function cartaoInstalado(servidor) {
     const cartao = el('div', 'mcp-cartao' + (servidor.ligado ? '' : ' desligado'));
-    cartao.appendChild(seloDoServidor(servidor));
+    cartao.appendChild(seloDeItem(servidor.nome, servidor.icone));
     const texto = el('div', 'mcp-cartao-texto');
     texto.appendChild(el('div', 'mcp-cartao-titulo', servidor.titulo || servidor.nome));
     if (servidor.descricao) texto.appendChild(el('div', 'mcp-cartao-desc', servidor.descricao));

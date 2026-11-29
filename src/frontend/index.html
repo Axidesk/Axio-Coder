@@ -866,13 +866,29 @@
                             <code>SKILL.md</code> e pode ser <strong>ligada ou desligada</strong> aqui. As ligadas
                             entram no meu contexto em toda rodada (só o nome e a descrição - o corpo eu leio quando
                             o assunto pede); as desligadas não existem para mim. É o formato aberto das skills do
-                            Claude e do Cursor, por isso uma pasta de fora entra e funciona.
+                            Claude e do Cursor, por isso uma pasta de fora entra e funciona. Na aba
+                            <strong>Buscar</strong> eu consulto um catálogo público com milhares de skills
+                            (agentskills.codes) e instalo com um clique - o que chega de fora entra
+                            <strong>desligado</strong>, para você decidir se quer no seu contexto.
                         </div>
                     </div>
-                    <div class="skills-duas-colunas">
-                        <div id="skills-corpo" class="skills-coluna"></div>
-                        <div class="skills-divisor"></div>
-                        <div id="skills-previa" class="skills-coluna skills-previa"></div>
+                    <div class="item-abas">
+                        <button type="button" class="item-aba active" data-skills-aba="adicionadas">Adicionadas</button>
+                        <button type="button" class="item-aba" data-skills-aba="buscar">Buscar</button>
+                    </div>
+                    <div id="skills-vista-adicionadas" class="item-vista">
+                        <div class="skills-duas-colunas">
+                            <div id="skills-corpo" class="skills-coluna"></div>
+                            <div class="skills-divisor"></div>
+                            <div id="skills-previa" class="skills-coluna skills-previa"></div>
+                        </div>
+                    </div>
+                    <div id="skills-vista-buscar" class="item-vista hidden">
+                        <div class="item-busca">
+                            <input id="skills-busca" type="text" class="settings-input" placeholder="ex.: fastapi, docker, git, unreal" autocomplete="off" />
+                        </div>
+                        <div id="skills-resultados" class="item-lista"></div>
+                        <button type="button" id="btn-skills-mais" class="item-mais hidden">Exibir mais</button>
                     </div>
                 </div>
                 <div data-settings-panel="mcp" class="hidden flex-1 min-h-0 flex flex-col px-6 pt-[18px] pb-5">

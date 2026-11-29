@@ -1,0 +1,183 @@
+import { seloDeItem } from './selo.js';
+import { showAlert } from './ui.js';
+
+const PAGINA = 30;
+
+const estado = {
+    termo: '',
+    itens: [],
+    total: 0,
+    proximo: 0,
+    pedindo: false,
+    ocupados: new Set(),
+    instaladas: new Set(),
+};
+
+function el(tag, classe, texto) {
+    const no = document.createElement(tag);
+    if (classe) no.className = classe;
+    if (texto != null) no.textContent = texto;
+    return no;
+}
+
+async function pedirJson(endereco, opcoes) {
+    const resposta = await fetch(endereco, opcoes);
+    const dados = await resposta.json().catch(() => ({ ok: false, error: 'resposta inválida do servidor' }));
+    if (!dados.ok) throw new Error(dados.error || 'falha na chamada');
+    return dados;
+}
+
+function anunciarMudanca() {
+    document.dispatchEvent(new CustomEvent('axio-skills-mudaram'));
+}
+
+function cartaoDaSkill(skill) {
+    const cartao = el('div', 'item-cartao');
+    cartao.appendChild(seloDeItem(skill.nome));
+    const texto = el('div', 'item-texto');
+    texto.appendChild(el('div', 'item-titulo', skill.titulo || skill.nome));
+    if (skill.descricao) texto.appendChild(el('div', 'item-desc', skill.descricao));
+    const meta = [];
+    if (skill.autor) meta.push(skill.autor);
+    if (skill.categoria) meta.push(skill.categoria);
+    if (skill.instalacoes) meta.push(skill.instalacoes + ' instalações');
+    if (meta.length) texto.appendChild(el('div', 'item-meta', meta.join(' · ')));
+    cartao.appendChild(texto);
+
+    const acoes = el('div', 'item-acoes');
+    const instalada = estado.instaladas.has(skill.nome);
+    if (instalada) {
+        acoes.appendChild(el('span', 'item-meta', 'instalada'));
+    } else {
+        const ocupado = estado.ocupados.has(skill.id);
+        const botao = el('button', 'item-botao', ocupado ? 'a instalar...' : 'Instalar');
+        botao.type = 'button';
+        botao.dataset.acao = 'instalar';
+        botao.dataset.id = String(skill.id);
+        botao.disabled = ocupado;
+        acoes.appendChild(botao);
+    }
+    cartao.appendChild(acoes);
+    return cartao;
+}
+
+function pintar() {
+    const lista = document.getElementById('skills-resultados');
+    if (!lista) return;
+    lista.innerHTML = '';
+    if (!estado.itens.length) {
+        lista.appendChild(el('div', 'item-vazio', estado.pedindo ? 'A procurar...' : 'Nenhuma skill encontrada.'));
+        const mais = document.getElementById('btn-skills-mais');
+        if (mais) mais.classList.add('hidden');
+        return;
+    }
+    estado.itens.forEach((skill) => lista.appendChild(cartaoDaSkill(skill)));
+    const mais = document.getElementById('btn-skills-mais');
+    if (mais) mais.classList.toggle('hidden', !estado.proximo);
+}
+
+async function buscar(termo, acrescentar) {
+    if (estado.pedindo) return;
+    estado.pedindo = true;
+    const lista = document.getElementById('skills-resultados');
+    if (lista && !acrescentar) {
+        lista.innerHTML = '';
+        lista.appendChild(el('div', 'item-vazio', 'A procurar...'));
+    }
+    try {
+        const parametros = new URLSearchParams({ q: termo || '', limite: String(PAGINA) });
+        if (acrescentar && estado.proximo) parametros.set('offset', String(estado.proximo));
+        const dados = await pedirJson('/api/skills/buscar?' + parametros.toString());
+        estado.itens = acrescentar ? estado.itens.concat(dados.skills || []) : (dados.skills || []);
+        estado.total = dados.total || 0;
+        estado.proximo = dados.proximo || 0;
+        estado.termo = termo || '';
+    } catch (e) {
+        estado.itens = [];
+        estado.proximo = 0;
+        estado.pedindo = false;
+        if (lista) {
+            lista.innerHTML = '';
+            lista.appendChild(el('div', 'item-vazio', 'Não consegui consultar o catálogo: ' + e.message));
+        }
+        return;
+    }
+    estado.pedindo = false;
+    pintar();
+}
+
+async function instalar(skill) {
+    estado.ocupados.add(skill.id);
+    pintar();
+    try {
+        const dados = await pedirJson('/api/skills/catalogo/instalar', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: skill.id, autor: skill.autor }),
+        });
+        estado.instaladas.add(dados.nome || skill.nome);
+        anunciarMudanca();
+    } catch (e) {
+        showAlert('Não consegui instalar: ' + e.message);
+    } finally {
+        estado.ocupados.delete(skill.id);
+        pintar();
+    }
+}
+
+export async function carregarCatalogoSkills() {
+    try {
+        const dados = await pedirJson('/api/skills');
+        estado.instaladas = new Set((dados.skills || []).map((s) => s.nome));
+    } catch (e) {
+        estado.instaladas = new Set();
+    }
+    if (!estado.itens.length) await buscar(estado.termo, false);
+    else pintar();
+}
+
+function ligarEventos() {
+    document.querySelectorAll('[data-skills-aba]').forEach((botao) => {
+        botao.addEventListener('click', () => {
+            document.querySelectorAll('[data-skills-aba]').forEach((outro) => {
+                outro.classList.toggle('active', outro === botao);
+            });
+            const adicionadas = document.getElementById('skills-vista-adicionadas');
+            const buscarVista = document.getElementById('skills-vista-buscar');
+            const naBusca = botao.dataset.skillsAba === 'buscar';
+            if (adicionadas) adicionadas.classList.toggle('hidden', naBusca);
+            if (buscarVista) buscarVista.classList.toggle('hidden', !naBusca);
+            if (naBusca) carregarCatalogoSkills();
+        });
+    });
+
+    const campo = document.getElementById('skills-busca');
+    if (campo) {
+        let relogio = null;
+        campo.addEventListener('input', () => {
+            clearTimeout(relogio);
+            relogio = setTimeout(() => buscar(campo.value.trim(), false), 400);
+        });
+        campo.addEventListener('keydown', (evento) => {
+            if (evento.key !== 'Enter') return;
+            evento.preventDefault();
+            clearTimeout(relogio);
+            buscar(campo.value.trim(), false);
+        });
+    }
+
+    const mais = document.getElementById('btn-skills-mais');
+    if (mais) mais.addEventListener('click', () => buscar(estado.termo, true));
+
+    const resultados = document.getElementById('skills-resultados');
+    if (resultados) {
+        resultados.addEventListener('click', async (evento) => {
+            const botao = evento.target.closest('[data-acao="instalar"]');
+            if (!botao) return;
+            const skill = estado.itens.find((s) => String(s.id) === botao.dataset.id);
+            if (skill) await instalar(skill);
+        });
+    }
+}
+
+ligarEventos();
