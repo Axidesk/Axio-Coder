@@ -144,6 +144,24 @@ import './busca_chat.js';
             }
         });
     }
+    const btnMultiAgentes = document.getElementById('btn-multi-agentes');
+    if (btnMultiAgentes) {
+        const pintarMulti = () => {
+            btnMultiAgentes.classList.toggle('aceso', !!state.multiAgentes);
+            btnMultiAgentes.title = state.multiAgentes
+                ? 'Multi Agentes: ligado'
+                : 'Multi Agentes: desligado';
+        };
+        pintarMulti();
+        btnMultiAgentes.addEventListener('click', (e) => {
+            e.stopPropagation();
+            state.multiAgentes = !state.multiAgentes;
+            try { localStorage.setItem('axio-multi-agentes', state.multiAgentes ? '1' : '0'); } catch (err) {}
+            pintarMulti();
+            if (plusMenu) plusMenu.classList.remove('menu-open');
+        });
+    }
+
     if (btnModeSelect && modeSubmenu) {
         btnModeSelect.addEventListener('click', (e) => {
             e.stopPropagation();

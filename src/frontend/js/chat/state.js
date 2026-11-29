@@ -4,6 +4,7 @@ export const state = {
     lastScrollTop: chatContainerLeft ? chatContainerLeft.scrollTop : 0,
     currentMode: 'auto',
     selectedModel: localStorage.getItem('axio-selected-model') || 'deepseek',
+    multiAgentes: localStorage.getItem('axio-multi-agentes') === '1',
     isGenerating: false,
     currentTurnId: null,
     historySearchInlineActive: false,

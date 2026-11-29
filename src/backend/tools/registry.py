@@ -39,6 +39,7 @@ import threading
 import time
 import traceback
 
+from src.backend.ai import territorio
 from src.backend.services.transferencia import duracao_texto
 from src.backend.state import emit_event, set_turn_id, turn_id_atual
 
@@ -57,8 +58,13 @@ def _origem(fn):
 
 
 def register(nome, descricao, params=None, disponivel="sempre"):
-    """Registra a ferramenta decorada. `params` None = declaracao sem parametros."""
-    if disponivel not in _DISPONIBILIDADES:
+    """Registra a ferramenta decorada. `params` None = declaracao sem parametros.
+
+    `disponivel` aceita tambem uma funcao sem argumentos, para a ferramenta
+    existir no prompt so quando o estado do turno a justifica (ex: multiagentes
+    ligado). E avaliada em cada montagem das declaracoes.
+    """
+    if not callable(disponivel) and disponivel not in _DISPONIBILIDADES:
         raise ValueError(f"disponibilidade invalida: {disponivel!r} (use {_DISPONIBILIDADES})")
 
     def decorator(fn):
@@ -139,6 +145,11 @@ def peso_das_descricoes():
 
 
 def _disponivel_agora(disponivel, modo, use_deepseek, web_ok, ai_model):
+    if callable(disponivel):
+        try:
+            return bool(disponivel())
+        except Exception:
+            return False
     if disponivel == "sempre":
         return True
     if disponivel == "edicao":
@@ -274,6 +285,9 @@ def dispatch(nome, args):
     if entry is None:
         return None, False
     args = _adotar_nomes(entry["params"], args or {})
+    bloqueio = territorio.bloqueio(nome, args)
+    if bloqueio:
+        return bloqueio, True
     try:
         resultado = _com_vigia(nome, entry["handler"], resolver_kwargs(entry["params"], args or {}))
     except (KeyboardInterrupt, SystemExit):

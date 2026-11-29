@@ -178,7 +178,7 @@ async function sendMessage() {
 
         state.currentTurnId = Date.now() + '-' + Math.random().toString(36).slice(2);
         state.areaDoTurnoDoEstado = window.__axioAreaAtiva ? window.__axioAreaAtiva() : '';
-        const payload = { message: text, mode: state.currentMode, use_deepseek: state.selectedModel === 'deepseek' || state.selectedModel === 'deepseek-v4-pro', ai_model: state.selectedModel, turn_id: state.currentTurnId };
+        const payload = { message: text, mode: state.currentMode, use_deepseek: state.selectedModel === 'deepseek' || state.selectedModel === 'deepseek-v4-pro', ai_model: state.selectedModel, turn_id: state.currentTurnId, multi_agentes: !!state.multiAgentes };
         if (state.attachedImages.length > 0) {
             payload.images = state.attachedImages.map(img => ({ base64: img.base64, name: img.name, mime: img.mime }));
         }

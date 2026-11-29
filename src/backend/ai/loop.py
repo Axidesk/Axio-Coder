@@ -16,13 +16,17 @@ from src.backend.services.session import (carregar_checkpoint, emitir_diffs_dos_
 from src.backend.ai.context import ErroContextoExcedido, compactar_historico, contar_tokens, texto_de_ferramentas, medir_contexto, podar_historico_global, truncar_mensagem_historico
 from src.backend.ai.coleta import coletar_contexto
 from src.backend.ai.atrito import registrar_uso_ferramenta, fechar_rodada
+from src.backend.ai import paralelo
 from src.backend.ai.base import chamar_api_com_retry, mensagem_amigavel_de_erro
+from src.backend.ai.turno import (config_do_turno, extrair_pensamentos_e_textos,
+                                  partes_das_imagens, separar_imagem_do_resultado)
 from src.backend.services.imagem import partes_da_imagem
 from src.backend.ai.instructions import build_system_instructions
 from src.backend.tools.bootstrap import tool_gerenciar_bootstrap
 from src.backend.tools.web import busca_configurada
 from src.backend.tools.code_index import disparar_indexacao_background
 from src.backend.tools import (
+    agentes,
     binarios,
     browse,
     builds,
@@ -209,45 +213,6 @@ def _registar_resumo_da_ferramenta(nome_func, args_dict, ferramentas_usadas_roda
         resumo_acao += f". Trecho: '{texto_novo}'"
     ferramentas_usadas_rodada.append(resumo_acao)
 
-def _extrair_pensamentos_e_textos(partes, tem_calls):
-    """Separa as partes da resposta em pensamentos e texto final."""
-    pensamentos = []
-    textos_finais = []
-    for i, p in enumerate(partes):
-        rc = getattr(p, 'reasoning_content', None)
-        if rc:
-            pensamentos.append(rc.strip())
-            continue
-        if not (hasattr(p, 'text') and p.text):
-            continue
-        texto = p.text
-        if getattr(p, 'thought', False) or getattr(p, 'is_thought', False):
-            pensamentos.append(texto)
-        elif '<think>' in texto:
-            match = re.search(r'<think>(.*?)</think>', texto, re.DOTALL)
-            if match:
-                pensamentos.append(match.group(1).strip())
-                texto_sem_think = re.sub(r'<think>.*?</think>', '', texto, flags=re.DOTALL).strip()
-                if texto_sem_think:
-                    textos_finais.append(texto_sem_think)
-            else:
-                partes_think = texto.split('<think>')
-                if len(partes_think) > 1:
-                    pensamentos.append(partes_think[1].strip())
-                if partes_think[0].strip():
-                    textos_finais.append(partes_think[0].strip())
-        elif len(partes) > 1 and i == 0 and not tem_calls:
-            tem_outro_texto = any(hasattr(p_next, 'text') and p_next.text for p_next in partes[i+1:])
-            if tem_outro_texto:
-                pensamentos.append(texto)
-            else:
-                textos_finais.append(texto)
-        elif len(partes) > 1 and i == 0 and tem_calls:
-            pensamentos.append(texto)
-        else:
-            textos_finais.append(texto)
-    return pensamentos, textos_finais
-
 def _extrair_citacoes_grounding(response, textos_finais):
     """Citacoes inline (trecho -> URL) devolvidas pelo grounding do Gemini.
 
@@ -353,28 +318,6 @@ def _montar_bloco_continuidade():
         )
     return contexto_continuidade, bloco_continuidade
 
-def _montar_config_do_turno(instrucao, modo, use_deepseek, ai_model):
-    """Declaracoes das ferramentas disponiveis + config de geracao do turno."""
-    ferramentas_base = build_function_declarations(
-        types, modo=modo, use_deepseek=use_deepseek, web_ok=busca_configurada(), ai_model=ai_model
-    )
-    if use_deepseek:
-        lista_tools = [types.Tool(function_declarations=ferramentas_base)]
-    else:
-        lista_tools = [
-            types.Tool(function_declarations=ferramentas_base),
-            types.Tool(google_search=types.GoogleSearch()),
-        ]
-
-    config = types.GenerateContentConfig(
-        system_instruction=instrucao,
-        tools=lista_tools,
-        temperature=0.1,
-        thinking_config=types.ThinkingConfig(include_thoughts=True),
-        automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True)
-    )
-    return ferramentas_base, config
-
 def _bruto_da_imagem_anexada(img_data):
     """(bytes, nome) de um anexo do frontend: o dict {base64, name, mime} ou a propria string base64."""
     if isinstance(img_data, dict):
@@ -411,45 +354,48 @@ def _guardar_imagem_anexada(bruto, nome):
     except OSError:
         return ""
 
-def _separar_imagem_do_resultado(resultado):
-    """(texto, imagens) de um resultado de ferramenta.
+def _executar_chamada(call):
+    """Uma chamada de ferramenta: (parte da resposta, imagens, linhas de resumo).
 
-    Uma ferramenta de visao devolve {'texto', 'imagem'} ou {'texto', 'imagens'};
-    as restantes devolvem texto. As imagens NAO podem seguir no corpo da resposta
-    da ferramenta (a API so aceita imagens em mensagens do utilizador), por isso
-    saem daqui e sao entregues a parte, no pedido seguinte.
+    Modulo-level e sem estado proprio para poder correr em varias threads ao
+    mesmo tempo (paralelo.correr). O que ela devolve e juntado pela thread do
+    turno, na ordem em que o modelo pediu - e assim que eventos e resumos nao se
+    cruzam entre chamadas.
     """
-    if not isinstance(resultado, dict):
-        return resultado, []
-    if "imagens" in resultado:
-        return str(resultado.get("texto", "")), [i for i in (resultado.get("imagens") or []) if i]
-    if "imagem" in resultado:
-        imagem = resultado.get("imagem")
-        return str(resultado.get("texto", "")), [imagem] if imagem else []
-    if "texto" in resultado:
-        return str(resultado["texto"]), []
-    return resultado, []
+    nome_func = call.name
+    args = call.args if call.args else {}
+    args_dict = {k: v for k, v in args.items()} if hasattr(args, 'items') else args
 
-def _partes_das_imagens(imagens):
-    """Partes de uma mensagem do utilizador com as imagens que as ferramentas entregaram."""
-    partes = []
-    for imagem in imagens:
-        dados = (imagem or {}).get("base64")
-        if not dados:
-            continue
-        partes.append(types.Part.from_text(text=imagem.get("rotulo") or "[Imagem entregue pela ferramenta]"))
-        partes.append(types.Part.from_bytes(
-            data=base64.b64decode(dados),
-            mime_type=imagem.get("mime") or "image/png",
-        ))
-    return partes
+    _emitir_status_da_ferramenta(nome_func, args)
+    emit_event("tool_used", name=nome_func, args=args_dict)
+    registrar_uso_ferramenta(nome_func, args_dict)
 
-def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepseek=False, turn_id=None, ai_model="gemini"):
+    resumos = []
+    _registar_resumo_da_ferramenta(nome_func, args_dict, resumos)
+
+    resultado, conhecida = dispatch(nome_func, args)
+    if not conhecida:
+        resultado = "Ferramenta desconhecida."
+    texto_resultado, imagens_resultado = separar_imagem_do_resultado(resultado)
+
+    parte = types.Part(
+        function_response=types.FunctionResponse(
+            name=nome_func,
+            response={"result": texto_resultado},
+            id=getattr(call, 'id', None),
+        )
+    )
+    return parte, imagens_resultado, resumos
+
+
+def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepseek=False, turn_id=None, ai_model="gemini", multi_agentes=False):
     set_turn_id(turn_id)
     texto_da_rodada = ""
     estado["bloquear_edicao"] = (modo == "semi")
     estado["urls_navegadas_turno"] = set()
     estado["indice_antes_do_script"] = None
+    estado["multi_agentes"] = bool(multi_agentes)
+    estado["modelo_do_turno"] = {"modo": modo, "use_deepseek": bool(use_deepseek), "ai_model": ai_model}
 
     emit_event("status", message="Coletando memória...")
 
@@ -479,7 +425,7 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
 
     instrucao = build_system_instructions(modo, contexto_memoria, contexto_ai_memory, bloco_continuidade, contexto_projeto, contexto_codigo, contexto_edicoes, tem_web_search=busca_configurada(), use_deepseek=use_deepseek, mensagem_usuario=prompt_usuario, ai_model=ai_model, contexto_skills=contexto_skills)
 
-    ferramentas_base, config = _montar_config_do_turno(instrucao, modo, use_deepseek, ai_model)
+    ferramentas_base, config = config_do_turno(instrucao, modo, use_deepseek, ai_model)
     
     partes_usuario = [types.Part.from_text(text=prompt_usuario)]
     for img_data in imagens_b64 or []:
@@ -578,7 +524,7 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
             
             if response.candidates and response.candidates[0].content.parts:
                 partes = response.candidates[0].content.parts
-                pensamentos, textos_finais = _extrair_pensamentos_e_textos(partes, bool(response.function_calls))
+                pensamentos, textos_finais = extrair_pensamentos_e_textos(partes, bool(response.function_calls))
                 citacoes_grounding = _extrair_citacoes_grounding(response, textos_finais)
                             
             if pensamentos:
@@ -590,42 +536,20 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
                 imagens_das_ferramentas = []
                 medir_contexto(historico=historico_sessao, tokens_base=_tokens_fixos, fase="execucao")
                 
-                for call in response.function_calls:
-                    if estado.get("cancel_requested"):
-                        estado["cancel_requested"] = False
-                        emit_event("status", message=" ")
-                        emit_event("cancel")
-                        return
-                        
-                    nome_func = call.name
-                    args = call.args if call.args else {}
-                    
-                    _emitir_status_da_ferramenta(nome_func, args)
-                    
-                    args_dict = {k: v for k, v in args.items()} if hasattr(args, 'items') else args
-                    emit_event("tool_used", name=nome_func, args=args_dict)
-                    registrar_uso_ferramenta(nome_func, args_dict)
-                    
-                    _registar_resumo_da_ferramenta(nome_func, args_dict, ferramentas_usadas_rodada)
-                    
-                    resultado, conhecida = dispatch(nome_func, args)
-                    if not conhecida:
-                        resultado = "Ferramenta desconhecida."
-                    texto_resultado, imagens_resultado = _separar_imagem_do_resultado(resultado)
+                if estado.get("cancel_requested"):
+                    estado["cancel_requested"] = False
+                    emit_event("status", message=" ")
+                    emit_event("cancel")
+                    return
+
+                for parte, imagens_resultado, resumos in paralelo.correr(response.function_calls, _executar_chamada):
+                    partes_resposta.append(parte)
                     imagens_das_ferramentas.extend(imagens_resultado)
-                    
-                    call_id = getattr(call, 'id', None)
-                    partes_resposta.append(types.Part(
-                        function_response=types.FunctionResponse(
-                            name=nome_func,
-                            response={"result": texto_resultado},
-                            id=call_id,
-                        )
-                    ))
+                    ferramentas_usadas_rodada.extend(resumos)
                 
                 historico_sessao.append(types.Content(role="user", parts=partes_resposta))
                 if imagens_das_ferramentas:
-                    partes_visao = _partes_das_imagens(imagens_das_ferramentas)
+                    partes_visao = partes_das_imagens(imagens_das_ferramentas)
                     if partes_visao:
                         historico_sessao.append(types.Content(role="user", parts=partes_visao))
                 emit_event("status")

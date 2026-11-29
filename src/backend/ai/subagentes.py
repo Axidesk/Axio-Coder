@@ -1,0 +1,181 @@
+"""Subagentes: varios raciocinios em paralelo, cada um com o seu contexto.
+
+O que vem dos grandes (Claude Code, Codex, CrewAI): um subagente tem janela de
+contexto propria, ferramentas restritas ao papel dele e devolve ao pai SO o
+resumo - nunca a conversa inteira. O que entupiria a conversa principal (varrer
+dezenas de arquivos, ler logs enormes) fica do lado de la.
+
+O que acrescentamos: a divisa de escrita e imposta pelo codigo (territorio.py),
+nao pedida ao modelo; e os recursos unicos do programa (terminal, preview,
+janelas, git, MCP) nunca entram no conjunto de um subagente.
+"""
+
+from concurrent.futures import ThreadPoolExecutor
+
+from google.genai import types
+
+from src.backend.ai import territorio
+from src.backend.ai.base import chamar_api_com_retry
+from src.backend.ai.paralelo import pode_correr_junto
+from src.backend.ai.turno import (config_do_turno, extrair_pensamentos_e_textos,
+                                  partes_das_imagens, separar_imagem_do_resultado)
+from src.backend.state import (desligar_workspace, emit_event, ligar_workspace,
+                               chave_do_workspace, set_turn_id, turn_id_atual)
+from src.backend.tools.registry import dispatch, tool_names
+
+TETO_DE_AGENTES = 4
+LIMITE_DE_PASSOS = 12
+TETO_DO_RESUMO = 3500
+
+
+def executar(tarefas, modo="auto", use_deepseek=False, ai_model="gemini"):
+    """Corre as tarefas em paralelo e devolve o resumo de cada uma, na ordem pedida."""
+    validas = [t for t in (tarefas or []) if isinstance(t, dict) and str(t.get("instrucao") or "").strip()]
+    if not validas:
+        return {"ok": False, "erro": "Nenhuma tarefa valida: cada item precisa de 'instrucao'.", "resultados": []}
+
+    cortadas = max(0, len(validas) - TETO_DE_AGENTES)
+    validas = validas[:TETO_DE_AGENTES]
+
+    chave = chave_do_workspace()
+    turno = turn_id_atual()
+
+    with ThreadPoolExecutor(max_workers=len(validas)) as pool:
+        futuros = [pool.submit(_correr_um, t, modo, use_deepseek, ai_model, chave, turno) for t in validas]
+        resultados = []
+        for tarefa, futuro in zip(validas, futuros):
+            try:
+                resultados.append(futuro.result())
+            except Exception as erro:
+                resultados.append({
+                    "nome": _nome(tarefa),
+                    "ok": False,
+                    "resumo": f"falhou: {type(erro).__name__}: {erro}",
+                })
+    return {"ok": True, "resultados": resultados, "cortadas": cortadas}
+
+
+def descrever(resultado):
+    """Texto que o agente principal recebe de volta: um bloco por subagente."""
+    if not resultado.get("ok"):
+        return resultado.get("erro", "Falha ao executar os subagentes.")
+
+    linhas = []
+    for item in resultado.get("resultados", []):
+        estado_txt = "concluiu" if item.get("ok") else "falhou"
+        linhas.append(f"### {item.get('nome', 'agente')} - {estado_txt}")
+        linhas.append(item.get("resumo") or "(sem resumo)")
+        if item.get("passos"):
+            linhas.append(f"_({item['passos']} passo(s) de ferramenta)_")
+        linhas.append("")
+    if resultado.get("cortadas"):
+        linhas.append(
+            f"({resultado['cortadas']} tarefa(s) ficaram de fora: o teto e {TETO_DE_AGENTES} agentes por chamada.)"
+        )
+    return "\n".join(linhas).strip()
+
+
+def _nome(tarefa):
+    return str(tarefa.get("nome") or "agente").strip()[:40] or "agente"
+
+
+def _instrucao_do_agente(tarefa, permitidas):
+    papel = str(tarefa.get("papel") or "engenheiro de software senior").strip()
+    divisa = ", ".join(tarefa.get("territorio") or []) or "(nenhum arquivo)"
+    return (
+        f"Voce e o subagente '{_nome(tarefa)}' do Axio, no papel de {papel}.\n"
+        "Trabalha sozinho: nao fala com o usuario, nao pede aprovacao e nao espera resposta.\n"
+        f"Os arquivos em que podes escrever sao apenas: {divisa}. "
+        "Qualquer escrita fora disso e bloqueada pelo programa - se precisares de mexer "
+        "fora, descreve no resumo o que era preciso e deixa para quem e dono.\n"
+        f"Ferramentas disponiveis: {', '.join(permitidas) or '(nenhuma)'}.\n"
+        "O teu resultado e um RESUMO curto e factual para o agente principal: o que fizeste, "
+        "o que encontraste (com caminho e linha quando for codigo) e o que ficou pendente. "
+        "Sem narrar o processo, sem repetir a instrucao, sem pedir desculpa."
+    )
+
+
+def _ferramentas_do_agente(tarefa):
+    """As ferramentas de um subagente: todas as que nao disputam estado partilhado."""
+    disponiveis = [n for n in tool_names() if pode_correr_junto(n)]
+    pedidas = [str(p).strip() for p in (tarefa.get("ferramentas") or []) if str(p).strip()]
+    if not pedidas:
+        return disponiveis
+    return [n for n in disponiveis if n in set(pedidas)]
+
+
+def _correr_um(tarefa, modo, use_deepseek, ai_model, chave, turno):
+    nome = _nome(tarefa)
+    ligar_workspace(chave)
+    set_turn_id(turno)
+    territorio.definir(tarefa.get("territorio") or [])
+    try:
+        emit_event("agente", nome=nome, estado="a comecar", acao="")
+        return _raciocinar(tarefa, modo, use_deepseek, ai_model)
+    except Exception as erro:
+        emit_event("agente", nome=nome, estado="falhou", acao=str(erro)[:160])
+        return {"nome": nome, "ok": False, "resumo": f"falhou: {type(erro).__name__}: {erro}"}
+    finally:
+        territorio.limpar()
+        desligar_workspace()
+
+
+def _raciocinar(tarefa, modo, use_deepseek, ai_model):
+    nome = _nome(tarefa)
+    permitidas = _ferramentas_do_agente(tarefa)
+    instrucao = _instrucao_do_agente(tarefa, permitidas)
+    _declaracoes, config = config_do_turno(instrucao, modo, use_deepseek, ai_model, apenas=permitidas)
+
+    historico = [types.Content(role="user", parts=[types.Part.from_text(text=str(tarefa["instrucao"]))])]
+    resumo = ""
+    passos = 0
+
+    for _passo in range(LIMITE_DE_PASSOS):
+        resposta = chamar_api_com_retry(historico, config, use_deepseek=use_deepseek, ai_model=ai_model)
+        if resposta is None:
+            resumo = "A API nao devolveu resposta."
+            break
+
+        chamadas = list(getattr(resposta, "function_calls", None) or [])
+        conteudo = resposta.candidates[0].content if resposta.candidates else None
+
+        if chamadas and conteudo is not None:
+            historico.append(conteudo)
+            partes_resposta = []
+            imagens = []
+            for chamada in chamadas:
+                passos += 1
+                nome_func = chamada.name
+                args = chamada.args if chamada.args else {}
+                args_dict = {k: v for k, v in args.items()} if hasattr(args, "items") else args
+                emit_event("agente", nome=nome, estado="a trabalhar", acao=nome_func)
+                resultado, conhecida = dispatch(nome_func, args_dict)
+                if not conhecida:
+                    resultado = "Ferramenta indisponivel para este subagente."
+                texto_resultado, imagens_resultado = separar_imagem_do_resultado(resultado)
+                imagens.extend(imagens_resultado)
+                partes_resposta.append(types.Part(
+                    function_response=types.FunctionResponse(
+                        name=nome_func,
+                        response={"result": texto_resultado},
+                        id=getattr(chamada, "id", None),
+                    )
+                ))
+            historico.append(types.Content(role="user", parts=partes_resposta))
+            if imagens:
+                partes_visao = partes_das_imagens(imagens)
+                if partes_visao:
+                    historico.append(types.Content(role="user", parts=partes_visao))
+            continue
+
+        _pensamentos, textos = extrair_pensamentos_e_textos(conteudo.parts if conteudo else [], False)
+        resumo = "\n".join(textos).strip()
+        break
+    else:
+        resumo = f"Parou no limite de {LIMITE_DE_PASSOS} passos sem fechar a tarefa."
+
+    if not resumo:
+        resumo = "Terminou sem escrever resumo."
+
+    emit_event("agente", nome=nome, estado="concluiu", acao="")
+    return {"nome": nome, "ok": True, "resumo": resumo[:TETO_DO_RESUMO], "passos": passos}
