@@ -671,35 +671,39 @@ body.inspect-mode * {
     gap: 0;
 }
 
-.lista-plana .skills-linha {
+.lista-plana .skills-linha,
+.lista-plana .mcp-cartao,
+.lista-plana .item-cartao {
+    position: relative;
     padding: 9px 0;
-    border-radius: 0;
+    border-radius: 10px;
     background: transparent;
-    border-bottom: 1px solid var(--border-suave);
+    border-bottom: 0;
+    margin-bottom: 5px;
+    transition: background var(--dur-3) var(--ease-fluid);
 }
 
-.lista-plana .skills-linha:hover {
+.lista-plana .skills-linha::after,
+.lista-plana .mcp-cartao::after,
+.lista-plana .item-cartao::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -2px;
+    height: 1px;
+    background: var(--border-suave);
+    pointer-events: none;
+}
+
+.lista-plana .skills-linha:hover,
+.lista-plana .mcp-cartao:hover,
+.lista-plana .item-cartao:hover {
     background: var(--bg-hover-suave);
-    border-radius: 10px;
 }
 
 .lista-plana .skills-linha.escolhida {
     background: var(--bg-selecao);
-    border-radius: 10px;
-}
-
-.lista-plana .mcp-cartao,
-.lista-plana .item-cartao {
-    padding: 9px 0;
-    border-radius: 0;
-    background: transparent;
-    border-bottom: 1px solid var(--border-suave);
-}
-
-.lista-plana .mcp-cartao:hover,
-.lista-plana .item-cartao:hover {
-    background: var(--bg-hover-suave);
-    border-radius: 10px;
 }
 
 .mcp-selo,

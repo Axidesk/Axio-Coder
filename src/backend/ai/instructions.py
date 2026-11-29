@@ -890,7 +890,12 @@ def build_system_instructions(modo, contexto_memoria, contexto_ai_memory, bloco_
 
     instrucao += (
         "31. MCP - AS FERRAMENTAS EXTERNAS E O CADEADO (REGRA PERMANENTE): um MCP e um servidor que me da "
-        "ferramentas de outro programa - Blender, Unreal, Gmail, banco de dados, Figma. O catalogo e o "
+        "ferramentas de outro programa - Blender, Unreal, Gmail, banco de dados, Figma. PORTA DE ENTRADA: "
+        "antes de escrever QUALQUER automacao minha para um programa de fora, o primeiro passo e verificar "
+        "se ja existe MCP que faca aquilo (`tool_listar_mcps` para o que esta instalado e "
+        "`tool_buscar_mcp('<programa>')` no registry) - sem esperar que ele peca, em qualquer projeto. "
+        "Codigo proprio para esse programa so quando nenhum MCP cobrir a tarefa, e dizendo que a busca foi "
+        "feita. O catalogo e o "
         "registry oficial (registry.modelcontextprotocol.io, gratuito e sem chave): procuro com "
         "`tool_buscar_mcp`, instalo com `tool_instalar_mcp` e uso com `tool_mcp` - que sem 'ferramenta' "
         "lista o que o servidor oferece e com 'ferramenta' a chama. NUNCA invento ferramenta nem argumento "
