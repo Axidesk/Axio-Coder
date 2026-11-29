@@ -190,6 +190,7 @@ async function instalar(skill) {
         estado.nomesPorId.set(String(skill.id), nomeReal);
         skill.instaladaComo = nomeReal;
         anunciarMudanca();
+        if (dados.nota) showAlert('Instalei a skill, mas a receita veio incompleta: ' + dados.nota);
     } catch (e) {
         showAlert('Não consegui instalar: ' + e.message);
     } finally {

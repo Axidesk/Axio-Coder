@@ -132,8 +132,9 @@ def instalar_do_catalogo(id_skill, autor=""):
     temporaria = tempfile.mkdtemp(prefix="axio-skill-")
     try:
         _extrair_seguro(conteudo, temporaria)
-        _completar_do_repositorio(temporaria, _campos_da_skill(temporaria))
-        return _importar_com_colisao(temporaria, nome_de_skill(autor) or "catalogo", autor)
+        relatorio = _completar_do_repositorio(temporaria, _campos_da_skill(temporaria))
+        nome = _importar_com_colisao(temporaria, nome_de_skill(autor) or "catalogo", autor)
+        return {"nome": nome, "ficheiros": relatorio["ficheiros"], "nota": relatorio["nota"]}
     finally:
         shutil.rmtree(temporaria, ignore_errors=True)
 
@@ -249,20 +250,24 @@ def _copiar_sem_skill(origem, destino):
 
 def _completar_do_repositorio(pasta, campos):
     """O catalogo entrega o SKILL.md sozinho; a receita costuma viver em scripts/ ao lado."""
+    nada = {"ficheiros": 0, "nota": ""}
     if [n for n in os.listdir(pasta) if n != "SKILL.md"]:
-        return []
+        return nada
     fonte = str(campos.get("source") or "")
     casamento = _RE_GITHUB.match(fonte)
     if not casamento:
-        return []
+        return nada
     partes = urllib.parse.urlparse(fonte).path.strip("/").split("/")
     caminho = "/".join(partes[4:]) if len(partes) >= 5 and partes[2] == "tree" else ""
     extraida = tempfile.mkdtemp(prefix="axio-skill-repo-")
     try:
         conteudo = _baixar_github(casamento.group(1), casamento.group(2))
         _extrair_seguro(conteudo, extraida)
-        return _copiar_sem_skill(_subpasta_do_repositorio(extraida, caminho), pasta)
-    except Exception:
-        return []
+        copiados = _copiar_sem_skill(_subpasta_do_repositorio(extraida, caminho), pasta)
+        if not copiados:
+            return {"ficheiros": 0, "nota": "o repositorio de origem nao trouxe ficheiros ao lado do SKILL.md"}
+        return {"ficheiros": len(copiados), "nota": ""}
+    except Exception as erro:
+        return {"ficheiros": 0, "nota": "nao consegui buscar os scripts ao repositorio de origem (%s)" % erro}
     finally:
         shutil.rmtree(extraida, ignore_errors=True)

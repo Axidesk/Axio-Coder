@@ -95,8 +95,8 @@ def buscar_skills_no_catalogo():
 def instalar_uma_skill_do_catalogo():
     dados = request.json or {}
     try:
-        nome = skills_catalogo.instalar_do_catalogo(dados.get("id"), dados.get("autor", ""))
-        return jsonify({"ok": True, "nome": nome})
+        resultado = skills_catalogo.instalar_do_catalogo(dados.get("id"), dados.get("autor", ""))
+        return jsonify({"ok": True, **resultado})
     except Exception as e:
         return jsonify({"ok": False, "error": str(e)}), 400
 
