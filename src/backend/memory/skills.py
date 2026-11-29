@@ -9,6 +9,7 @@ from src.backend.config import caminho_data
 LIMITE_DESCRICAO = 1024
 LIMITE_DESCRICAO_NO_PROMPT = 130
 FICHEIRO_DA_SKILL = "SKILL.md"
+AUTOR_AXIO = "Axio Coder"
 
 _RE_NOME = re.compile(r"^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$")
 _RE_CABECALHO = re.compile(r"\A---\s*\n(.*?)\n---\s*\n?", re.S)
@@ -171,6 +172,7 @@ def ler_skill(nome):
         "nome": str(nome),
         "titulo": campos.get("name") or str(nome),
         "descricao": campos.get("description") or "",
+        "autor": campos.get("author") or "",
         "corpo": corpo.strip(),
         "caminho": alvo,
         "mtime": os.path.getmtime(alvo),
@@ -242,6 +244,8 @@ def escrever_skill(nome, descricao, corpo, ligada=True):
     extras = _blocos_extras(caminho)
     descricao = " ".join(str(descricao or "").split())[:LIMITE_DESCRICAO]
     cabeca = [f"name: {slug}", f"description: {_valor_yaml(descricao)}"]
+    if not _autor_nos_blocos(extras):
+        cabeca.append(f"author: {_valor_yaml(AUTOR_AXIO)}")
     for bloco in extras:
         cabeca.extend(bloco)
     texto = "---\n" + "\n".join(cabeca) + "\n---\n\n" + str(corpo or "").strip() + "\n"
@@ -252,11 +256,40 @@ def escrever_skill(nome, descricao, corpo, ligada=True):
     return slug
 
 
-def importar_skill(origem, ligada=False):
+def _autor_nos_blocos(blocos):
+    return any(
+        bloco and bloco[0].split(":", 1)[0].strip().lower() == "author"
+        for bloco in blocos
+    )
+
+
+def _gravar_autor(destino, autor):
+    """Grava quem publicou a skill, e so quando o SKILL.md ainda nao diz."""
+    caminho = os.path.join(destino, FICHEIRO_DA_SKILL)
+    if not os.path.isfile(caminho):
+        return False
+    try:
+        with open(caminho, "r", encoding="utf-8") as fh:
+            texto = fh.read()
+    except (OSError, UnicodeError):
+        return False
+    casamento = _RE_CABECALHO.match(texto)
+    if not casamento:
+        return False
+    campos, _corpo = _separar_cabecalho(texto)
+    if (campos.get("author") or "").strip():
+        return False
+    cabeca = casamento.group(1).rstrip("\n") + "\nauthor: " + _valor_yaml(str(autor))
+    with open(caminho, "w", encoding="utf-8") as fh:
+        fh.write("---\n" + cabeca + "\n---\n" + texto[casamento.end():])
+    return True
+
+
+def importar_skill(origem, ligada=True, autor=""):
     """Copia uma pasta de skill de fora para a biblioteca (SKILL.md + scripts/).
 
-    Nasce DESLIGADA: uma skill que chega de fora nao pode passar a gastar
-    contexto sem o utilizador a ver e escolher.
+    Nasce LIGADA: quem instala uma skill quer usa-la. Desligar e um clique na
+    lista, que e onde o utilizador ve o que esta no contexto.
     """
     origem = os.path.abspath(str(origem or ""))
     if not os.path.isfile(os.path.join(origem, FICHEIRO_DA_SKILL)):
@@ -269,6 +302,8 @@ def importar_skill(origem, ligada=False):
     if os.path.isdir(destino):
         raise ValueError(f"ja existe uma skill '{slug}'")
     shutil.copytree(origem, destino)
+    if autor:
+        _gravar_autor(destino, autor)
     if not ligada:
         definir_ligada(slug, False)
     return slug

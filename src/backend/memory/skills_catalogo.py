@@ -112,18 +112,18 @@ def _renomear(destino, sufixo):
     return True
 
 
-def _importar_com_colisao(pasta, sufixo=""):
+def _importar_com_colisao(pasta, sufixo="", autor=""):
     try:
-        return importar_skill(pasta, ligada=False)
+        return importar_skill(pasta, autor=autor)
     except ValueError as erro:
         if "ja existe" not in str(erro) or not sufixo:
             raise
         if not _renomear(pasta, sufixo):
             raise
-        return importar_skill(pasta, ligada=False)
+        return importar_skill(pasta, autor=autor)
 
 
-def instalar_do_catalogo(id_skill, sufixo=""):
+def instalar_do_catalogo(id_skill, autor=""):
     try:
         identidade = int(id_skill)
     except (TypeError, ValueError):
@@ -132,7 +132,7 @@ def instalar_do_catalogo(id_skill, sufixo=""):
     temporaria = tempfile.mkdtemp(prefix="axio-skill-")
     try:
         _extrair_seguro(conteudo, temporaria)
-        return _importar_com_colisao(temporaria, sufixo)
+        return _importar_com_colisao(temporaria, nome_de_skill(autor) or "catalogo", autor)
     finally:
         shutil.rmtree(temporaria, ignore_errors=True)
 
@@ -178,7 +178,9 @@ def instalar_de_link(texto):
     url = (texto or "").strip()
     if not _RE_LINK.match(url):
         raise ValueError("nao e um link http(s)")
-    caminho = urllib.parse.urlparse(url).path.lower()
+    partes_url = urllib.parse.urlparse(url)
+    caminho = partes_url.path.lower()
+    autor = partes_url.hostname or ""
     temporaria = tempfile.mkdtemp(prefix="axio-skill-")
     try:
         if caminho.endswith(".md"):
@@ -193,7 +195,7 @@ def instalar_de_link(texto):
                 )
             with open(os.path.join(temporaria, "SKILL.md"), "w", encoding="utf-8") as fh:
                 fh.write(bruto)
-            return _importar_com_colisao(temporaria, "link")
+            return _importar_com_colisao(temporaria, "link", autor)
         casamento = _RE_GITHUB.match(url)
         if casamento:
             bruto = _baixar_github(casamento.group(1), casamento.group(2))
@@ -204,6 +206,6 @@ def instalar_de_link(texto):
         else:
             raise ValueError("so sei instalar de um SKILL.md, de um .zip ou de um repositorio do GitHub")
         _extrair_seguro(bruto, temporaria)
-        return _importar_com_colisao(_achar_skill(temporaria), sufixo)
+        return _importar_com_colisao(_achar_skill(temporaria), sufixo, autor)
     finally:
         shutil.rmtree(temporaria, ignore_errors=True)

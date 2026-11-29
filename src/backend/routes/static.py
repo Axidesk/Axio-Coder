@@ -15,6 +15,15 @@ def _servir_pasta(subpasta, alvo, mimetype):
     return send_from_directory(os.path.join(APP_ROOT, *subpasta), alvo, mimetype=mimetype)
 
 
+@static_bp.after_request
+def _sempre_do_disco(resposta):
+    """O que e nosso nunca vem de cache: o `no-cache` sozinho ainda devolve 304 e a janela fica com o modulo velho."""
+    if request.path.startswith(("/monaco/", "/xterm/")):
+        return resposta
+    resposta.headers["Cache-Control"] = "no-store, must-revalidate"
+    return resposta
+
+
 @static_bp.route('/editor/<path:p>')
 def serve_editor_module(p):
     return _servir_pasta(('src', 'frontend', 'js', 'editor'), p, 'application/javascript')

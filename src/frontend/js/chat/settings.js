@@ -333,7 +333,10 @@ function linhaDeSkill(skill, escolhida) {
 
     const meta = document.createElement('div');
     meta.className = 'skills-meta';
-    meta.textContent = `${skill.kb} KB` + (skill.extras && skill.extras.length ? ` · ${skill.extras.join(', ')}` : '');
+    const partes = [`${skill.kb} KB`];
+    if ((skill.autor || '').trim()) partes.push(skill.autor.trim());
+    if (skill.extras && skill.extras.length) partes.push(skill.extras.join(', '));
+    meta.textContent = partes.join(' | ');
     texto.appendChild(meta);
 
     linha.appendChild(seloDeItem(skill.nome));

@@ -260,10 +260,10 @@
       "descricao": "Item do menu nativo \"Ferramentas\" (barra superior do Electron) que liga/desliga o modo inspecionar. O botao da sidebar (#btn-inspect) foi REMOVIDO: o unico acesso e este menu. NAO e um item type:'checkbox': o estado aparece no proprio rotulo ('Modo Inspecionar' / 'Modo Inspecionar  ✓', montado em montarMenu, src/main.js:254). MOTIVO (nao reverter para checkbox): no Windows o popup que contem QUALQUER item marcavel reserva uma coluna a esquerda para o visto, e isso empurra os rotulos de TODOS os itens desse menu para a direita - era o que desalinhava 'Dev Tools' e 'Modo Inspecionar' em relacao ao menu 'Exibir' (que nao tem itens marcaveis no seu nivel). Manter o menu Ferramentas sem items checkbox/radio e o que garante o alinhamento. Estado sincronizado: pedirInspect guarda em main.js e avisa o renderer por 'menu:set-inspect'; o renderer (src/frontend/js/chat/inspect.js:definirInspect) e a unica autoridade e devolve por 'inspect:set' (o Esc tambem desmarca). Em modo inspecionar o clique colhe o elemento (conta-gotas); com SHIFT pressionado o clique INTERAGE normalmente (abre paineis, escolhe tarefas) e o painel do inspetor esconde-se - regra no handler de click/mousemove de src/frontend/js/chat/renderer.js.",
       "localizacao": {
         "arquivo": "src/main.js",
-        "linha": 1336,
+        "linha": 1337,
         "conferido": [
-          1795967037.458,
-          55677
+          1795970180.384,
+          55756
         ]
       }
     },
@@ -446,8 +446,8 @@
         "arquivo": "src/main.js",
         "linha": 392,
         "conferido": [
-          1795967037.458,
-          55677
+          1795970180.384,
+          55756
         ]
       }
     },
@@ -1542,10 +1542,10 @@
       "descricao": "Menu nativo da janela do Electron, montado por montarMenu em src/main.js - reconstruido sempre que o tema, o modo inspecionar ou o ASan mudam. Tem dois menus: \"Exibir\" (Tema do Dock, Recarregar, Recarregar ignorando cache, Reiniciar Backend) e \"Ferramentas\" (Dev Tools, Modo Inspecionar e o submenu \"C++\" com Compilar Debug/Release/ASan). A barra visual foi escondida - o menu nativo existe pelos aceleradores; o que se VE e o dropdown HTML #titulo-menu, montado por titulo.js:itensExibir/itensFerramentas.",
       "localizacao": {
         "arquivo": "src/main.js",
-        "linha": 1304,
+        "linha": 1305,
         "conferido": [
-          1795967037.458,
-          55677
+          1795970180.384,
+          55756
         ]
       }
     },
@@ -2463,8 +2463,8 @@
         "arquivo": "src/main.js",
         "linha": 522,
         "conferido": [
-          1795967037.458,
-          55677
+          1795970180.384,
+          55756
         ]
       }
     },
@@ -2504,8 +2504,8 @@
         "arquivo": "src/main.js",
         "linha": 522,
         "conferido": [
-          1795967037.458,
-          55677
+          1795970180.384,
+          55756
         ]
       }
     },
@@ -3312,8 +3312,8 @@
         "arquivo": "src/main.js",
         "linha": 47,
         "conferido": [
-          1795967037.458,
-          55677
+          1795970180.384,
+          55756
         ]
       }
     },
@@ -3391,10 +3391,10 @@
       "descricao": "Antes de uma navegacao que so muda o fragmento (mesma pagina), o main sonda a pagina com executeJavaScript('1') e um prazo de 1500ms. Sem resposta, a linha principal esta bloqueada: a vista e DESCARTADA e recriada, porque uma navegacao same-document ficaria em fila atras do bloqueio. Foi o que se MEDIU: a conversao de arvore_v4.ifc bloqueia a linha principal ~23s.",
       "localizacao": {
         "arquivo": "src/main.js",
-        "linha": 1080,
+        "linha": 1081,
         "conferido": [
-          1795967037.458,
-          55677
+          1795970180.384,
+          55756
         ]
       }
     },
@@ -3551,10 +3551,10 @@
       "descricao": "Guarda que compara o endereco pedido com o que a view ja tem carregado: se for o mesmo, nao ha loadURL nenhum (devolve reutilizado:true) e a pagina - e o seu worker de conversao - fica como esta. E isto que faz voltar a aba do IFC nao reconverter. Ficheiros vivem no hash do endereco do viewer (enderecoDoViewer), por isso trocar de ficheiro mantem o documento e so muda o fragmento (o viewer escuta hashchange e reaproveita o leitor ja aberto).",
       "localizacao": {
         "arquivo": "src/main.js",
-        "linha": 1036,
+        "linha": 1037,
         "conferido": [
-          1795967037.458,
-          55677
+          1795970180.384,
+          55756
         ]
       }
     },
@@ -4128,8 +4128,8 @@
         "arquivo": "src/main.js",
         "linha": 804,
         "conferido": [
-          1795967037.458,
-          55677
+          1795970180.384,
+          55756
         ]
       }
     },
@@ -4238,8 +4238,8 @@
         "arquivo": "src/frontend/js/raciocinio.js",
         "linha": 100,
         "conferido": [
-          1795909823.419,
-          7432
+          1795970186.79,
+          8563
         ]
       }
     },
@@ -5184,8 +5184,8 @@
         "arquivo": "src/frontend/css/editor.css",
         "linha": 345,
         "conferido": [
-          1795967037.559,
-          31475
+          1795970166.616,
+          31380
         ]
       }
     },
@@ -5203,8 +5203,8 @@
         "arquivo": "src/frontend/css/editor.css",
         "linha": 384,
         "conferido": [
-          1795967037.559,
-          31475
+          1795970166.616,
+          31380
         ]
       }
     },
@@ -5241,8 +5241,8 @@
         "arquivo": "src/frontend/css/editor.css",
         "linha": 402,
         "conferido": [
-          1795967037.559,
-          31475
+          1795970166.616,
+          31380
         ]
       }
     },
@@ -5366,8 +5366,8 @@
         "arquivo": "src/frontend/css/editor.css",
         "linha": 328,
         "conferido": [
-          1795967037.559,
-          31475
+          1795970166.616,
+          31380
         ]
       }
     },
@@ -5772,8 +5772,8 @@
         "arquivo": "src/main.js",
         "linha": 220,
         "conferido": [
-          1795967037.458,
-          55677
+          1795970180.384,
+          55756
         ]
       }
     },
@@ -6946,22 +6946,12 @@
     },
     {
       "termo": "catálogo de skills",
-      "aliases": [
-        "buscar skills",
-        "loja de skills",
-        "aba buscar das skills",
-        "instalar skill da internet",
-        "agentskills"
-      ],
+      "aliases": [],
       "identificador": "buscar / instalar_do_catalogo",
-      "descricao": "A aba Buscar da janela de Skills: consulta o registry público agentskills.codes (GET /api/v1/skills?q=&cat=&limit=&offset=, sem chave) e instala o SKILL.md pelo zip em /api/skills/download/{id}. O que entra fica DESLIGADO.",
+      "descricao": "A aba Buscar da janela de Skills: consulta o registry público agentskills.codes (GET /api/v1/skills?q=&cat=&limit=&offset=, sem chave) e instala o SKILL.md pelo zip em /api/skills/download/{id}. O que entra fica LIGADO e leva o autor no frontmatter (author:), que a lista mostra ao lado do tamanho (4.7 KB | K-Dense-AI). Skill criada por mim leva author: Axio Coder.",
       "localizacao": {
         "arquivo": "src/backend/memory/skills_catalogo.py",
-        "linha": 50,
-        "conferido": [
-          1795966344.57,
-          7612
-        ]
+        "linha": 50
       }
     },
     {
@@ -6979,7 +6969,7 @@
         "arquivo": "src/frontend/js/chat/settings.js",
         "linha": 397,
         "conferido": [
-          1795969755.557,
+          1795970166.635,
           30507
         ]
       }
@@ -7000,8 +6990,8 @@
         "arquivo": "src/frontend/js/chat/icones.js",
         "linha": 49,
         "conferido": [
-          1795969314.122,
-          4497
+          1795970180.313,
+          3741
         ]
       }
     },
@@ -7021,7 +7011,7 @@
         "arquivo": "src/frontend/js/chat/settings.js",
         "linha": 497,
         "conferido": [
-          1795969755.557,
+          1795970166.635,
           30507
         ]
       }
