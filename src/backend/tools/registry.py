@@ -34,6 +34,7 @@ acima dela.
 """
 import difflib
 import importlib
+import os
 import threading
 import time
 import traceback
@@ -82,6 +83,53 @@ def tool_names():
 def collisions():
     """Nomes registados por dois handlers diferentes (o segundo sobrescreveu o primeiro)."""
     return list(_COLISOES)
+
+
+TETO_DESCRICAO_COM_MANUAL = 600
+TETO_DESCRICAO_SEM_MANUAL = 700
+TETO_DESCRICAO_PARAMETROS = 2500
+
+
+def _pasta_dos_manuais():
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "manuais")
+
+
+def peso_das_descricoes():
+    """Quanto cada ferramenta ocupa no prompt e quais passaram do teto.
+
+    Uma descricao gorda custa em TODA chamada e nao aparece como defeito em sitio
+    nenhum: sem este medidor ela volta a crescer calada, como ja cresceu ate 1086
+    caracteres numa ferramenta so. O que passa do teto mora no manual.
+    """
+    pasta = _pasta_dos_manuais()
+    itens = []
+    for nome, entry in TOOL_REGISTRY.items():
+        descricao = entry.get("descricao") or ""
+        parametros = sum(
+            len((meta or {}).get("desc") or "")
+            for meta in (entry.get("params") or {}).values()
+        )
+        tem_manual = os.path.isfile(os.path.join(pasta, nome + ".md"))
+        teto = TETO_DESCRICAO_COM_MANUAL if tem_manual else TETO_DESCRICAO_SEM_MANUAL
+        itens.append(
+            {
+                "nome": nome,
+                "descricao": len(descricao),
+                "parametros": parametros,
+                "total": len(descricao) + parametros,
+                "manual": tem_manual,
+                "teto": teto,
+                "acima": len(descricao) > teto or parametros > TETO_DESCRICAO_PARAMETROS,
+            }
+        )
+    itens.sort(key=lambda item: -item["total"])
+    return {
+        "ferramentas": len(itens),
+        "descricoes": sum(item["descricao"] for item in itens),
+        "parametros": sum(item["parametros"] for item in itens),
+        "acima_do_teto": [item for item in itens if item["acima"]],
+        "maiores": itens[:5],
+    }
 
 
 def _disponivel_agora(disponivel, modo, use_deepseek, web_ok, ai_model):

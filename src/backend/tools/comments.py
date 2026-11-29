@@ -287,7 +287,7 @@ def _verificar_hash_esperado(abs_path, rotulo, hash_esperado):
 
 @register(
     "tool_auditar_comentarios",
-    "Lista, substitui ou remove comentarios de codigo por linguagem (Python, JS/TS/Java/C/C++/Go/Rust, CSS, HTML/XML/Vue/Markdown, YAML/TOML/shell/Ruby/INI, SQL). A deteccao e LEXICA: strings, template literals e regex literais nunca sao confundidos com comentarios. acao='listar' mostra cada comentario com linha, tipo (linha/bloco/html/docstring) e um hash curto; 'substituir' troca o corpo de UM comentario (por hash_alvo ou linha_inicio/linha_fim + texto_novo) preservando os delimitadores; 'remover' apaga os comentarios filtrados (tipo, intervalo de linhas, hash_alvo ou filtro_texto) e REVERTE sozinho se a edicao quebrar a sintaxe. Toda a escrita entra na pilha de undo e o retorno traz o SHA-256 antes/depois (passe hash_arquivo_esperado para recusar editar um ficheiro que mudou).",
+    "Lista, substitui ou remove comentarios de codigo por linguagem, com deteccao lexica (string nao e comentario). acao='listar' mostra cada um com hash e linha. LEIA O MANUAL: tool_manual('tool_auditar_comentarios').",
     {
         'caminho_relativo': {"tipo": "STRING", "desc": 'Ficheiro ou pasta (ex: src/backend/tools)', "obrig": True, "padrao": ""},
         'acao': {"tipo": "STRING", "desc": "'listar' (padrao), 'substituir' ou 'remover'", "padrao": "listar"},

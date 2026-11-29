@@ -491,7 +491,7 @@ def tool_verificar_integridade_refatoracao(arquivo_origem, nome_funcao, arquivo_
 
 @register(
     "tool_remover_funcao",
-    'Remove uma funcao, classe ou rota inteira de um ficheiro, por nome, sem redigitar nada: o range sai do AST no Python (ja com os decoradores @ incluidos, que de outro modo ficariam orfaos) no JavaScript pelo balanceamento de chaves e no C/C++ e no Rust pela arvore (tree-sitter), ja com os atributos #[...] e a doc /// que ficam por cima do item. A gravacao entra na pilha de undo. RECUSA quando o nome ainda e usado noutro ponto do MESMO ficheiro e lista as linhas - o uso no projeto inteiro confirma-se com tool_pesquisar_no_projeto. Em Python, em C/C++ e em Rust volta a validar a sintaxe depois de cortar e NAO apaga se o corte a quebrar (ex: o corpo ficava so com a funcao removida). Use preview=true para ver as linhas e o SHA-256 sem tocar em nada. E o caminho para apagar codigo morto (regra 17) sem citar o corpo inteiro no tool_substituir_texto.',
+    "Remove funcao, classe ou rota pelo nome, sem redigitar: o range sai do AST/arvore, com decoradores e atributos; recusa quando o nome ainda e usado no ficheiro. LEIA O MANUAL: tool_manual('tool_remover_funcao').",
     {
         'arquivo': {"tipo": "STRING", "obrig": True, "padrao": ""},
         'nome_funcao': {"tipo": "STRING", "obrig": True, "padrao": ""},
@@ -592,7 +592,7 @@ def tool_remover_funcao(arquivo, nome_funcao, preview=False):
 
 @register(
     "tool_mover_bloco_verbatim",
-    "Move um bloco/range de linhas (ou um bloco delimitado por tags, ex: '<style>...</style>') de um arquivo para outro copiando os bytes exatos do disco (verbatim, sem redigitar). Use OU linha_inicio/linha_fim OU tag_abertura/tag_fechamento (com 'ocorrencia' para escolher qual bloco quando houver mais de um). Remove o bloco da origem e verifica por SHA-256 e por presença/ausência que saiu inteiro da origem e entrou idêntico no destino. Ideal para CSS/HTML/blocos de texto que tool_mover_funcao_verbatim não cobre. Use SEMPRE para mover blocos grandes em vez de fatiar manualmente. Com 'arquivo_destino' VAZIO ele SO APAGA o bloco da origem, sem criar destino nenhum - e o caminho para tirar um trecho grande (corpo de email, bloco de HTML, lista) sem o redigitar no tool_substituir_texto.",
+    "Move um bloco de linhas (ou entre tags, ex: <style>...</style>) entre arquivos copiando os bytes exatos; com destino vazio apaga o bloco da origem. LEIA O MANUAL: tool_manual('tool_mover_bloco_verbatim').",
     {
         'arquivo_origem': {"tipo": "STRING", "obrig": True, "padrao": ""},
         'arquivo_destino': {"tipo": "STRING", "obrig": False, "padrao": ""},

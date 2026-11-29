@@ -143,7 +143,7 @@ def tool_listar_arvore(caminho_relativo="", profundidade_max=4, max_entradas=400
 
 @register(
     "tool_localizar_arquivos",
-    "Acha um arquivo ou uma pasta pelo NOME, no projeto inteiro, sem navegar pasta a pasta: aceita um nome ('Tibia.url', 'Tibia.exe') ou varios padroes com curinga ('*.spr', 'world.otbm'), um por linha. Devolve o caminho relativo com tamanho e data, agrupado por padrao. Use isto SEMPRE que precisar do caminho exato de algo: adivinhar o caminho a partir da estrutura lida da 'nao existe' em arquivo que esta la, e dois arquivos com o mesmo nome (o cliente do jogo e o cliente do instalador) so se distinguem pela pasta onde vivem e pelo tamanho. Com no_sistema=true procura fora do projeto: por omissao no perfil do utilizador (%USERPROFILE%), ou na raiz indicada em 'pasta' - e o caminho para achar os arquivos que um programa instalado guarda fora do projeto.",
+    "Acha arquivo ou pasta pelo NOME no projeto (aceita curingas como '*.spr', um por linha) e devolve caminho, tamanho e data; com no_sistema procura fora do projeto. LEIA O MANUAL: tool_manual('tool_localizar_arquivos').",
     {
         'nome': {"tipo": "STRING", "obrig": True, "padrao": "", "desc": "Um nome ou padrao, ou varios separados por quebra de linha (ex: 'Tibia.url\\n*.spr'). Sem curinga, casa por trecho do nome, sem distinguir maiusculas nem acentos."},
         'pasta': {"tipo": "STRING", "padrao": "", "desc": "Limita a procura a uma subpasta do projeto (ex: 'Tools/Compilador'). Com no_sistema=true, e um caminho absoluto desta maquina ou com variaveis de ambiente (%APPDATA%, %USERPROFILE%)."},

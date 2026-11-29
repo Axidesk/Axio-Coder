@@ -893,7 +893,7 @@ def _variaveis_da_linha(texto):
 
 @register(
     "tool_executar_processo",
-    "Executa processos longos ou de bootstrap: criar venv, instalar dependências (pip/npm) e rodar servidores. Use modo='aguardar' (padrão) para venv/instalações e modo='segundo_plano' para servidores que não terminam (npm start, flask run). Para subir um SERVIDOR FLASK use 'python -m flask --app app run --port N' (a allowlist recusa 'python -c'). ATENÇÃO AO LEVANTAR UMA SEGUNDA INSTÂNCIA DO PRÓPRIO AXIO para testar o código do disco: ela arranca com o estado VAZIO (sem pasta de projeto), logo /preview/<p> responde 403 e tudo o que depende da pasta recusa — quem restaura a pasta no arranque é o frontend, e um servidor sem frontend não o faz. Nesse caso fixe a pasta de dentro da própria página, com um fetch relativo a POST /api/set_folder e {\"folder\":\"<raiz>\"}.",
+    "Corre processos longos ou de bootstrap: venv e instalacoes com modo='aguardar', servidores com modo='segundo_plano' (fica a correr, com pid). LEIA O MANUAL: tool_manual('tool_executar_processo').",
     {
         'comando': {"tipo": "STRING", "obrig": True, "padrao": ""},
         'modo': {"tipo": "STRING", "enum": ['aguardar', 'segundo_plano'], "padrao": "aguardar"},

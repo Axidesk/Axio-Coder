@@ -28,15 +28,7 @@ LIMITE_NA_LISTA = 40
 
 @register(
     "tool_dependencias_do_programa",
-    "Diz que bibliotecas um programa do Windows pede e QUAIS FALTAM ao lado dele - a resposta "
-    "para 'o programa nao arranca' (codigo 0xc0000135), 'faltam ficheiros' ou 'esta biblioteca "
-    "serve?'. Le a tabela de importacao do proprio ficheiro (PE) sem o executar e sem carregar "
-    "nada: diz o que ele pede, onde cada biblioteca existe (pasta do programa, System32, "
-    "SysWOW64, PATH) e o que nao esta em lado nenhum. Com 'funcoes', diz tambem cada funcao "
-    "pedida e quais dessas a biblioteca nao exporta; com 'filtro', mostra so as funcoes que "
-    "contem esse texto - e' a resposta a 'este programa importa o FindWindow?'. Diz tambem se "
-    "o programa arranca como janela ou como consola - e' o que explica a janela de cmd que "
-    "aparece atras de um programa e que, ao ser fechada, leva o programa com ela.",
+    "Diz que bibliotecas um .exe do Windows pede e quais FALTAM ao lado dele (o 'programa nao arranca', 0xc0000135). Aceita 'funcoes' e 'filtro'. LEIA O MANUAL: tool_manual('tool_dependencias_do_programa').",
     {
         "caminho_relativo": {
             "tipo": "STRING",

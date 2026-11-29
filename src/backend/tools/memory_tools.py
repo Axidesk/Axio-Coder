@@ -18,7 +18,7 @@ from src.backend.state import emit_event, estado
 
 @register(
     "tool_gerenciar_memoria",
-    "Acessa a memoria persistente (notas de knowledge). acao='escrever' grava/atualiza uma nota, 'ler' devolve o corpo, 'listar' mostra as notas com idade e tamanho (passe 'filtro' - um ou varios termos, um por linha - para filtrar pelo titulo e pelo corpo, em vez de despejar as centenas de notas do acervo inteiro), 'excluir' apaga, e 'diagnostico' mede TUDO o que e injetado no contexto a cada rodada (glossario com alvos ausentes/duplicados, notas com referencias mortas ou redundantes, tamanho do vetor) e, se passar 'query', mede tambem a busca semantica (hits, quantos a dedup removeu, faixa de similaridade). Use 'diagnostico' quando o usuario quiser saber se a memoria esta limpa.",
+    "Memoria de longo prazo (notas): 'escrever', 'ler', 'listar' (com 'filtro'), 'excluir', 'renomear' e 'diagnostico' (mede o que e injetado por rodada). LEIA O MANUAL: tool_manual('tool_gerenciar_memoria').",
     {
         'acao': {"tipo": "STRING", "enum": ['ler', 'escrever', 'listar', 'excluir', 'renomear', 'diagnostico'], "obrig": True},
         'titulo': {"tipo": "STRING"},
@@ -138,7 +138,7 @@ def tool_ajustar_contexto(limite: int = None):
 
 @register(
     "tool_gerenciar_banco_vetorial",
-    "Gerencia o banco de dados vetorial do mempalace. Use acao='varredura' para listar as drawers e identificar órfãs/obsoletas, acao='limpar_orfaos' para REMOVER as drawers órfãs (source_file já inexistente) e acao='reparar' para reconstruir o índice HNSW (equivale a 'mempalace repair', rodando dentro do Flask sem risco de lock), acao='compactar' para rodar VACUUM no chroma.sqlite3 e devolver ao disco o espaço das drawers apagadas (sem VACUUM o ficheiro continua com o mesmo tamanho depois da limpeza) e acao='status' para acompanhar. A limpeza ABORTA sem apagar nada se as órfãs passarem de 40% do total (proporção tão alta costuma ser bug no detector, não lixo real): para autorizar acima disso, confirme os nomes em 'varredura' e repita passando limite_orfaos=1.0. Use acao='status' para saber se ha uma operacao pesada em curso (e ha quanto tempo) antes de fechar o app.",
+    "Banco vetorial do mempalace: 'varredura', 'limpar_orfaos', 'reparar' (HNSW), 'compactar' (VACUUM) e 'status' (operacao pesada em curso). LEIA O MANUAL: tool_manual('tool_gerenciar_banco_vetorial').",
     {
         'acao': {"tipo": "STRING", "enum": ['ler', 'escrever', 'listar', 'deletar', 'varredura', 'reparar', 'limpar_orfaos', 'compactar', 'status'], "obrig": True},
         'caminho_relativo': {"tipo": "STRING", "padrao": ""},
@@ -220,7 +220,7 @@ def _termos_que_casam(termos, alvos):
 
 @register(
     "tool_gerenciar_glossario",
-    "Gerencia o glossario de termos leigos -> codigo (data/glossary.json). Use quando descobrir um termo leigo do usuario mapeado para um identificador real (ex: 'icone do editor' -> '#btn-editor'). acao='escrever' grava com filtro critico + dedup no backend; acao='listar' mostra os termos (passe 'termo' - um ou varios, um por linha - para filtrar por termo, alias ou identificador, em vez de despejar o acervo inteiro); acao='verificar' remede a linha real de cada identificador, SEGUE o simbolo quando ele mudou de ficheiro (alvo reapontado sozinho quando so ha um sitio que o define; com varios candidatos, fica a proposta no relatorio) e reporta o que continua ausente; acao='remover' apaga. Use com criterio: so salve termos concretos e verificados no codigo, para nao poluir o glossario (ele e injetado no seu contexto toda rodada).",
+    "Glossario termo leigo -> codigo: 'escrever' (termo, identificador, localizacao), 'listar', 'verificar' (remede a linha e segue o simbolo) e 'remover'. LEIA O MANUAL: tool_manual('tool_gerenciar_glossario').",
     {
         'acao': {"tipo": "STRING", "enum": ['listar', 'escrever', 'verificar', 'remover'], "obrig": True},
         'termo': {"tipo": "STRING", "desc": "Termo leigo do usuario (ex: 'icone do editor'). Em acao='listar', filtra por termo, alias e identificador - aceita varios, um por linha"},

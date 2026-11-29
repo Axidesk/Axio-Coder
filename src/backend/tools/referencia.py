@@ -84,13 +84,7 @@ def tool_medir_referencia(imagem, faixas=FAIXAS, marcas=MARCAS, quadro="", desti
 
 @register(
     "tool_comparar_com_referencia",
-    "Poe o MODELO ao lado da REFERENCIA em numeros, os dois medidos pelo mesmo instrumento: "
-    "proporcao, centro de massa, inclinacao e a largura faixa a faixa da altura, com a diferenca "
-    "de cada uma e um veredicto. E o que faltava para julgar forma: olhar cinco rodadas para uma "
-    "imagem de cada vez nao mostra o desvio - as duas ao mesmo tempo, em numeros, mostram. "
-    "Entrega tambem as duas imagens lado a lado com as medicoes desenhadas por cima. O brilho do "
-    "modelo NAO entra na comparacao (depende da luz do desenho, nao da forma), logo compare "
-    "silhueta, nunca iluminacao. Use a MESMA vista que a referencia mostra.",
+    "Poe o modelo e a referencia lado a lado, medidos pelo mesmo instrumento: proporcao, centro de massa, inclinacao e largura faixa a faixa, com veredicto. LEIA O MANUAL: tool_manual('tool_comparar_com_referencia').",
     {
         "modelo": {
             "tipo": "STRING",

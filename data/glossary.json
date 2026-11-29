@@ -1173,10 +1173,10 @@
       "descricao": "tool_executar_python e tool_executar_js correm o trecho num processo novo (ficheiro temporario do sistema, apagado no fim) e devolvem o relatorio ao modelo; espelham no terminal da doc o que corre (process_started -> process_output -> process_finished, via _espelhar_teste_no_terminal). Substituem o padrao de criar scripts de prova na raiz. Desde 2026-10-01 vivem em src/backend/tools/harness.py (antes no modulo dos processos, process.py): o NUCLEO e _correr_trecho e o mapa _TRECHOS (rotulo, executavel, prefixo, sufixo, snippet, interpretador), por isso uma correcao no timeout ou no relatorio vale para os dois; os handlers sao cascas de 4 linhas. Os textos injetados antes do trecho (cabecalho Python, cabecalho JS e o DOM falso) vivem no mesmo modulo. O cwd do trecho e a raiz do projeto aberto, logo os caminhos relativos sao os mesmos das ferramentas. ARMADILHA: no trecho JS o cwd e a raiz do projeto, MAS um import relativo e resolvido a partir da PASTA DO FICHEIRO TEMPORARIO (%TEMP%) e falha com ERR_MODULE_NOT_FOUND; o cabecalho JS injeta importarProjeto(rel), que resolve o caminho contra o cwd. Para importar um modulo do FRONTEND e preciso stubbares document/window ANTES do await.",
       "localizacao": {
         "arquivo": "src/backend/tools/harness.py",
-        "linha": 2051,
+        "linha": 2036,
         "conferido": [
-          1795900554.809,
-          105485
+          1795925486.038,
+          99024
         ]
       }
     },
@@ -2248,8 +2248,8 @@
         "arquivo": "src/backend/tools/harness.py",
         "linha": 1493,
         "conferido": [
-          1795900554.809,
-          105485
+          1795925486.038,
+          99024
         ]
       }
     },
@@ -2374,10 +2374,10 @@
       "descricao": "Ferramenta que tira um print do ecra e o entrega ao agente como imagem (ImageGrab, com o processo declarado consciente de DPI para nao sair esticado). Grava o PNG em .axio/prints em resolucao cheia (maximo 50 ficheiros). O TETO DE RESOLUCAO E DA API: ela reduz toda a imagem a ~800x800 px equivalentes (640 000 px, teto de 384 tokens), logo um ecra 4K chega como 1066x600 e o texto pequeno desaparece. Para ler: (a) regiao estreita abaixo de ~640 000 px chega 1:1; (b) detalhe='tiles' parte a captura em pedacos de ate 1024x625 px que chegam TODOS 1:1. 'ecra' aceita 'principal', 'todos' ou o NUMERO de um monitor, e o retorno declara sempre o mapa dos ecras (numero, tamanho, posicao) - num PC com ecras de tamanhos diferentes, 'todos' inclui faixas pretas que se pagam em pedacos vazios. Captura so o que esta VISIVEL: janela tapada ou minimizada nao aparece.",
       "localizacao": {
         "arquivo": "src/backend/tools/vision.py",
-        "linha": 265,
+        "linha": 248,
         "conferido": [
-          1795903373.113,
-          36104
+          1795925492.025,
+          34735
         ]
       }
     },
@@ -2419,10 +2419,10 @@
       "descricao": "Ferramenta que abre uma imagem que esta no projeto (png, jpg, gif, webp, bmp, ico) e a entrega ao agente como imagem, para ele olhar para um icone, um esquema ou um diagrama. Formato que a API nao aceita e convertido automaticamente para PNG (so a fonte que ja e JPEG continua JPEG). NAO confundir com 'print' (tool_capturar_print), que captura o ecra.",
       "localizacao": {
         "arquivo": "src/backend/tools/vision.py",
-        "linha": 417,
+        "linha": 400,
         "conferido": [
-          1795903373.113,
-          36104
+          1795925492.025,
+          34735
         ]
       }
     },
@@ -2717,8 +2717,8 @@
         "arquivo": "src/backend/tools/preview.py",
         "linha": 725,
         "conferido": [
-          1795923342.497,
-          85833
+          1795925061.198,
+          78812
         ]
       }
     },
@@ -2738,8 +2738,8 @@
         "arquivo": "src/backend/tools/preview.py",
         "linha": 320,
         "conferido": [
-          1795923342.497,
-          85833
+          1795925061.198,
+          78812
         ]
       }
     },
@@ -2803,8 +2803,8 @@
         "arquivo": "src/backend/tools/janelas.py",
         "linha": 2217,
         "conferido": [
-          1795923341.914,
-          105862
+          1795925022.864,
+          101566
         ]
       }
     },
@@ -2824,8 +2824,8 @@
         "arquivo": "src/backend/tools/janelas.py",
         "linha": 1119,
         "conferido": [
-          1795923341.914,
-          105862
+          1795925022.864,
+          101566
         ]
       }
     },
@@ -2846,8 +2846,8 @@
         "arquivo": "src/backend/tools/janelas.py",
         "linha": 1902,
         "conferido": [
-          1795923341.914,
-          105862
+          1795925022.864,
+          101566
         ]
       }
     },
@@ -3010,10 +3010,10 @@
       "descricao": "Parametro da tool_ver_imagem: entrega cada vista do modelo LADO A LADO com a imagem de referencia, na mesma imagem e na mesma altura (a referencia a esquerda). A composicao e a `lado_a_lado` de services/imagem.py. Usar sempre que se modela a partir de uma referencia visual - julgar semelhanca alternando entre duas imagens nao funciona.",
       "localizacao": {
         "arquivo": "src/backend/tools/vision.py",
-        "linha": 454,
+        "linha": 437,
         "conferido": [
-          1795903373.113,
-          36104
+          1795925492.025,
+          34735
         ]
       }
     },
@@ -3613,8 +3613,8 @@
         "arquivo": "src/backend/tools/janelas.py",
         "linha": 1042,
         "conferido": [
-          1795923341.914,
-          105862
+          1795925022.864,
+          101566
         ]
       }
     },
@@ -3677,8 +3677,8 @@
         "arquivo": "src/backend/tools/web.py",
         "linha": 120,
         "conferido": [
-          1795903469.94,
-          40270
+          1795924633.297,
+          38723
         ]
       }
     },
@@ -3718,10 +3718,10 @@
       "descricao": "Aba de Configuracoes onde o utilizador guarda o que eu reuso entre sessoes: identidade, email (com servidor_imap), contas de sites, chaves de API e acessos a servidores. E UM ficheiro so (data/cofre.json no DATA_DIR do Axio), logo partilhado por TODOS os projetos. Cada entrada e um cartao que RECOLHE (so a linha do titulo, clicar expande) e TRAVA depois de guardar (botao vira 'Editar'); o selo 'falta: <campo>' so acende a falta de um campo sensivel. O segredo usa-se sem ser visto: '{{cofre:<id>.<campo>}}' no texto de tool_operar_preview/janela(escrever). Servico em src/backend/services/cofre.py, UI em src/frontend/js/chat/cofre.js.",
       "localizacao": {
         "arquivo": "src/backend/tools/cofre.py",
-        "linha": 64,
+        "linha": 52,
         "conferido": [
-          1792451992.113,
-          8050
+          1795925499.884,
+          6741
         ]
       }
     },
@@ -3861,10 +3861,10 @@
       "descricao": "Acao de escrever no repositorio: poe em stage, grava o commit, cria a etiqueta e empurra para o remoto (recusa se houver credencial entre os ficheiros).",
       "localizacao": {
         "arquivo": "src/backend/tools/git.py",
-        "linha": 634,
+        "linha": 618,
         "conferido": [
-          1795816125.051,
-          44844
+          1795925497.727,
+          43440
         ]
       }
     },
@@ -3883,8 +3883,8 @@
         "arquivo": "src/backend/tools/git.py",
         "linha": 591,
         "conferido": [
-          1795816125.051,
-          44844
+          1795925497.727,
+          43440
         ]
       }
     },
@@ -3901,10 +3901,10 @@
       "descricao": "Prepara uma captura de ecra para publicar: sem 'destino' devolve o mapa de atividade (grelha que mostra onde esta o conteudo aceso e onde a imagem e lisa), e com 'destino' recorta por 'caixa' (x,y,largura,altura da origem), reduz a 'largura' maxima e grava dentro do projeto. A origem pode estar fora dele (a pasta institucional); a escrita, nao. Servico em src/backend/services/capturas.py.",
       "localizacao": {
         "arquivo": "src/backend/tools/vision.py",
-        "linha": 608,
+        "linha": 591,
         "conferido": [
-          1795903373.113,
-          36104
+          1795925492.025,
+          34735
         ]
       }
     },
@@ -3961,10 +3961,10 @@
       "descricao": "Le o ficheiro no endereco de leitura do remoto e confere-o contra o disco: pede CADA imagem referenciada com o status HTTP e as dimensoes reais (e o que denuncia a imagem servida por um endereco em cache) e lista os blocos do disco que ainda nao aparecem inteiros no publicado. Uma imagem que o utilizador jura estar desatualizada no GitHub, quando a medida diz que o publicado e byte a byte o do disco, e cache da URL - e o conserto e mudar o nome do ficheiro.",
       "localizacao": {
         "arquivo": "src/backend/tools/git.py",
-        "linha": 947,
+        "linha": 931,
         "conferido": [
-          1795816125.051,
-          44844
+          1795925497.727,
+          43440
         ]
       }
     },
@@ -3981,10 +3981,10 @@
       "descricao": "O que o GitHub mostra a quem chega de fora: descricao, topics, licenca, estrelas, quem segue, discussions e os Releases publicados (cruzados com as tags locais). Sai dentro do tool_estado_git.",
       "localizacao": {
         "arquivo": "src/backend/tools/git.py",
-        "linha": 799,
+        "linha": 783,
         "conferido": [
-          1795816125.051,
-          44844
+          1795925497.727,
+          43440
         ]
       }
     },
@@ -4001,10 +4001,10 @@
       "descricao": "Publica o Release de uma etiqueta ja empurrada: e o Release (e nao a etiqueta) que aparece na aba /releases e notifica quem segue o repositorio. Le a chave do GitHub do cofre (cartao 'github', campo 'chave') e, sem notas, gera o corpo das mensagens dos commits desde a etiqueta anterior. Correr duas vezes na mesma etiqueta atualiza em vez de duplicar.",
       "localizacao": {
         "arquivo": "src/backend/tools/git.py",
-        "linha": 668,
+        "linha": 652,
         "conferido": [
-          1795816125.051,
-          44844
+          1795925497.727,
+          43440
         ]
       }
     },
@@ -4542,10 +4542,10 @@
       "descricao": "Mede uma imagem de referencia em numeros (silhueta, proporcao, largura por faixas da altura, zonas mais acesas) e entrega o desenho do diagnostico. A medicao de fato vive em src/backend/geometry/referencia.py:medir.",
       "localizacao": {
         "arquivo": "src/backend/tools/referencia.py",
-        "linha": 77,
+        "linha": 63,
         "conferido": [
-          1790040188.766,
-          13185
+          1795925506.247,
+          12080
         ]
       }
     },
@@ -4563,10 +4563,10 @@
       "descricao": "Mede o modelo num render e a referencia pelo mesmo instrumento e devolve as duas lado a lado em numeros, com a diferenca faixa a faixa e um veredicto. O lado a lado SO para os olhos continua em tool_ver_imagem(comparar_com).",
       "localizacao": {
         "arquivo": "src/backend/tools/referencia.py",
-        "linha": 153,
+        "linha": 139,
         "conferido": [
-          1790040188.766,
-          13185
+          1795925506.247,
+          12080
         ]
       }
     },
@@ -4604,10 +4604,10 @@
       "descricao": "Recorta 'x,y,largura,altura' em pixels e amplia ate 8x: a imagem inteira chega ao modelo num teto de ~800x800 px equivalentes e a letra de 8-10 px desaparece la dentro; recortada e ampliada, fica legivel.",
       "localizacao": {
         "arquivo": "src/backend/tools/vision.py",
-        "linha": 718,
+        "linha": 701,
         "conferido": [
-          1795903373.113,
-          36104
+          1795925492.025,
+          34735
         ]
       }
     },
@@ -5422,8 +5422,8 @@
         "arquivo": "src/backend/tools/preview.py",
         "linha": 1223,
         "conferido": [
-          1795923342.497,
-          85833
+          1795925061.198,
+          78812
         ]
       }
     },
@@ -5472,10 +5472,10 @@
       "descricao": "Sessao de depuracao: C++ pelo cdb, Python pelo pdb em card do terminal. Quando a execucao para (ou rebenta), o vigia emite 'debug_stop' com o caminho e a linha; abrirParagemDoDepurador (workspace.js) abre o ficheiro numa aba e pinta a linha (vermelha se foi erro). Numa queda vale o sitio do ERRO - o ultimo quadro do traceback - e nao o sitio onde o depurador ficou parado: um erro de sintaxe dentro de um modulo importado nao tem quadro proprio, e o pdb fica no import que o chamou.",
       "localizacao": {
         "arquivo": "src/backend/tools/builds.py",
-        "linha": 736,
+        "linha": 718,
         "conferido": [
-          1795896933.076,
-          45259
+          1795925488.023,
+          43845
         ]
       }
     },
@@ -5674,10 +5674,10 @@
       "descricao": "",
       "localizacao": {
         "arquivo": "src/backend/tools/builds.py",
-        "linha": 505,
+        "linha": 487,
         "conferido": [
-          1795896933.076,
-          45259
+          1795925488.023,
+          43845
         ]
       }
     },
@@ -5972,8 +5972,8 @@
         "arquivo": "src/backend/tools/fluidez.py",
         "linha": 682,
         "conferido": [
-          1795923328.538,
-          36401
+          1795925022.49,
+          33698
         ]
       }
     },
@@ -6191,10 +6191,10 @@
       "descricao": "O nome que o card do terminal mostra num build: \"Compiler: <ferramenta> - <Configuracao> <plataforma>\". CMake nomeia o gerador, MSBuild o produto, Qt o kit; o comando cru fica no title do card.",
       "localizacao": {
         "arquivo": "src/backend/tools/builds.py",
-        "linha": 592,
+        "linha": 574,
         "conferido": [
-          1795896933.076,
-          45259
+          1795925488.023,
+          43845
         ]
       }
     },
@@ -6299,8 +6299,8 @@
         "arquivo": "src/backend/tools/janelas.py",
         "linha": 2217,
         "conferido": [
-          1795923341.914,
-          105862
+          1795925022.864,
+          101566
         ]
       }
     },
@@ -6479,8 +6479,8 @@
         "arquivo": "src/backend/tools/browse.py",
         "linha": 156,
         "conferido": [
-          1795783075.735,
-          28062
+          1795925494.625,
+          27427
         ]
       }
     },
@@ -6821,8 +6821,8 @@
         "arquivo": "src/backend/tools/preview.py",
         "linha": 1223,
         "conferido": [
-          1795923342.497,
-          85833
+          1795925061.198,
+          78812
         ]
       }
     },
@@ -6859,10 +6859,10 @@
       "descricao": "Lê um ficheiro .rec do TibiaCAM e devolve os eventos em texto com hora ao milésimo (dano com valor/cor/tile, efeito por id e tile, vida, fala, loot, magia), filtrável por intervalo de tempo e por grupo.",
       "localizacao": {
         "arquivo": "src/backend/tools/gravacoes.py",
-        "linha": 206,
+        "linha": 163,
         "conferido": [
-          1795922891.541,
-          105426
+          1795924560.498,
+          100848
         ]
       }
     },

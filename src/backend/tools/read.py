@@ -262,7 +262,7 @@ def _ler_varios_trechos(caminho_relativo, linhas, trechos):
 
 @register(
     "tool_ler_trecho_arquivo",
-    'Lê linhas específicas de um arquivo. Aceita VARIOS intervalos numa so chamada no campo trechos (ex: "12-60;210-320;1180-1240"): o ficheiro e lido uma vez e cada intervalo sai com o seu cabecalho - use-o em vez de repetir a chamada por bloco. Cada cabecalho diz tambem a definicao mais proxima acima do trecho ("dentro de: ..."), para nao confundir a funcao onde o trecho vive com a que vem antes dele. Passa o parametro revisao (ex: HEAD) para ler a versao do git em vez do disco. Aceita VARIOS ARQUIVOS numa so chamada: um caminho por linha (o caminho pode ter espacos), e cada um pode trazer os seus proprios intervalos depois de \" :: \" (ex: \"src/a.py :: 10-40;90-120\"). E o caminho para nao repetir a chamada arquivo a arquivo.',
+    "Le linhas de um arquivo; aceita VARIOS intervalos em 'trechos' ('12-60;210-320') e VARIOS arquivos (um por linha, intervalos depois de ' :: '). LEIA O MANUAL: tool_manual('tool_ler_trecho_arquivo').",
     {
         'caminho_relativo': {"tipo": "STRING", "obrig": True, "padrao": ""},
         'linha_inicio': {"tipo": "INTEGER", "padrao": 1},

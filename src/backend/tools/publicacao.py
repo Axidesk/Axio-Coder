@@ -69,16 +69,7 @@ def _recusa_de_imagem(item):
 
 @register(
     "tool_publicar_artigo",
-    "Publica um artigo ou um post num canal externo de divulgacao, com a chave de API lida do cofre. "
-    "Sem 'id_artigo' cria (exige 'corpo'; 'titulo' so nos canais que o pedem); com 'id_artigo' atualiza "
-    "o que ja existe. Cada canal diz o que aceita: o dev.to aceita rascunho - sai como RASCUNHO por "
-    "omissao ('publicado'=false) para o utilizador rever antes de ir para o ar - e o Bluesky nao tem "
-    "rascunho, logo exige 'publicado'=true e fica visivel no momento. Os 4 primeiros itens de 'tags' "
-    "sao os que contam no dev.to; no Bluesky as etiquetas vao no texto do proprio post como hashtags. "
-    "As imagens tem de ser enderecos absolutos (o repositorio serve as do README pelo raw do GitHub). "
-    "Antes de sair para a rede, cada imagem - a capa e as que o corpo mostra - e CONFERIDA pelo conteudo: "
-    "tem de carregar e de ja ter sido OLHADA por mim com tool_ver_imagem; publicar uma imagem que nunca vi, "
-    "ou que responde 404, fica recusado.",
+    "Publica artigo ou post num canal externo (dev.to, Bluesky) com a chave do cofre; sem 'id_artigo' cria, com ele atualiza; 'publicado' decide rascunho. LEIA O MANUAL: tool_manual('tool_publicar_artigo').",
     {
         'canal': {"tipo": "STRING", "desc": "Canal de destino. Sem indicar, 'devto' (a DEV Community).", "padrao": "devto"},
         'titulo': {"tipo": "STRING", "desc": "Titulo do artigo (so nos canais que o pedem, como o dev.to)", "padrao": ""},

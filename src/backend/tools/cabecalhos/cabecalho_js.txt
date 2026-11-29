@@ -1,0 +1,247 @@
+// Gerado por tool_executar_js num ficheiro temporario; apagado no fim.
+// ESM (Node): fs, path e assert JA VEM IMPORTADOS aqui (NAO os reimporte: daria
+// "Identifier already declared") e top-level await esta disponivel.
+// Caminhos relativos sao a raiz do projeto.
+// ATENCAO: um "import './src/...'" e resolvido a partir da PASTA DESTE ficheiro
+// (%TEMP%), nunca do cwd. Para carregar um modulo do projeto use a funcao abaixo:
+//   const m = await importarProjeto("src/frontend/js/editor/terminal.js");
+// Um modulo que LE O DOM ao importar (o state.js do frontend e o caso) rebenta
+// DENTRO do import, numa linha qualquer. Ha dois caminhos, e nenhum deles e
+// adivinhar: (a) tornar o getElementById tolerante antes de importar (ver a nota
+// do criarDomFalso); ou (b) -- melhor para testar VARIAS funcoes do mesmo modulo
+// -- extrair o CORPO do ficheiro do disco e avalia-lo com new Function, tirando
+// as linhas de import E a palavra export (esquecer os export da
+// "SyntaxError: Unexpected token 'export'"):
+//   const corpo = fs.readFileSync("src/frontend/js/editor/preview_abas.js", "utf8")
+//       .replace(/^import[^\n]*\n/gm, "").replace(/^export /gm, "");
+//   const f = new Function("state", corpo + "return [abrirAbaWeb, abaAtiva];");
+//   const m = f(stateFalso, ...);   // os argumentos sao as dependencias do modulo
+// ARMADILHA (custou uma rodada a 2026-09-26): uma funcao que o PROPRIO corpo
+// declara SOMBREIA o argumento homonimo - passar animateViewTransition como
+// dependencia nao impede o corpo de usar a dele, logo o stub nunca corre e o
+// erro aparece em codigo que nao e o teu ("Cannot read properties of undefined
+// (reading 'toggle')"). So os nomes que o corpo apenas REFERENCIA podem vir do
+// new Function; quando a dependencia e DECLARADA la dentro, quem a chama tem de
+// receber objetos a serio (classList, offsetWidth, style...) e nao stubs vazios.
+import process from "node:process";
+import fs from "node:fs";
+import path from "node:path";
+import assert from "node:assert";
+import { execFileSync } from "node:child_process";
+import { pathToFileURL as __paraUrl } from "node:url";
+import { join as __juntar } from "node:path";
+import { createRequire as __criarRequire } from "node:module";
+
+// o cabecalho deste harness manda importar modulos do projeto por
+// pathToFileURL(...).href - o nome tem de existir, e nao so o __paraUrl
+const pathToFileURL = __paraUrl;
+
+// o corpo extraido do disco pode chamar require(...): sem isto o new Function rebenta com ReferenceError
+globalThis.require = __criarRequire(import.meta.url);
+
+try {
+    process.chdir({RAIZ_JS});
+} catch (_erro) {
+    // raiz indisponivel: o trecho corre no cwd atual
+}
+
+const importarProjeto = (rel) => import(__paraUrl(__juntar(process.cwd(), rel)));
+
+// Carrega um modulo do PROJETO sem os imports dele: as dependencias entram como
+// argumentos e o corpo corre em new Function. Substitui o passo manual (tirar as
+// linhas de import e a palavra export) que se repetia em cada harness de UI.
+//   const m = moduloDoDisco("src/frontend/js/editor/x.js",
+//       { state: estadoFalso, dom: meuDom }, ["iniciar", "trocarPara"]);
+// Os nomes pedidos volvem num objeto; o que o corpo DECLARA nao pode vir por
+// dependencia (sombreia o argumento) - ver a armadilha do cabecalho.
+const moduloDoDisco = (rel, deps = {}, devolver = []) => {
+    const alvo = path.isAbsolute(rel) ? rel : path.join(process.cwd(), rel);
+    let texto = fs.readFileSync(alvo, "utf8");
+    texto = texto
+        .replace(/^[ \t]*import\s+[\s\S]*?from\s*["'][^"']+["'];?[ \t]*$/gm, "")
+        .replace(/^[ \t]*import\s*["'][^"']+["'];?[ \t]*$/gm, "")
+        .replace(/^[ \t]*export\s*\{[\s\S]*?\};?[ \t]*$/gm, "")
+        .replace(/^[ \t]*export\s+default\s+/gm, "const __padrao = ")
+        .replace(/^([ \t]*)export\s+(?=(async\s+)?(const|let|var|function|class))/gm, "$1");
+    const nomes = Object.keys(deps);
+    const pedidos = Array.isArray(devolver) ? devolver : Object.keys(devolver);
+    const corpo = texto + "\nreturn { " + pedidos.join(", ") + " };";
+    return new Function(...nomes, corpo)(...nomes.map((n) => deps[n]));
+};
+
+// Extrai do disco o corpo EXATO de uma funcao nomeada, pronto para new Function.
+// Inclui o 'async' quando existe (esquece-lo da um SyntaxError que nao aponta para
+// a causa) e equilibra chaves - nao distingue chaves dentro de strings.
+const __fechaOsParametros = (texto, inicio) => {
+    let nivel = 0;
+    for (let i = texto.indexOf("(", inicio); i >= 0 && i < texto.length; i++) {
+        if (texto[i] === "(") nivel++;
+        else if (texto[i] === ")" && --nivel === 0) return i;
+    }
+    return -1;
+};
+
+const __corpoDeFuncao = (texto, nome) => {
+    let inicio = texto.indexOf("function " + nome + "(");
+    if (inicio < 0) return "";
+    if (texto.slice(inicio - 6, inicio) === "async ") inicio -= 6;
+    const assinatura = __fechaOsParametros(texto, inicio);
+    if (assinatura < 0) return "";
+    const abre = texto.indexOf("{", assinatura);
+    let nivel = 0;
+    for (let i = abre; i < texto.length; i++) {
+        if (texto[i] === "{") nivel++;
+        else if (texto[i] === "}" && --nivel === 0) return texto.slice(inicio, i + 1);
+    }
+    return "";
+};
+
+// Quem define `nome` nos outros .js da MESMA pasta: o import diz de onde o modulo
+// a TIRA, nao onde ela vive (messages.js pode reexportar de escape.js), e o erro
+// "funcao nao encontrada" sem esta pista custa uma pesquisa ao modelo.
+const __vizinhosQueDefinem = (caminho, nome) => {
+    const alvo = "function " + nome + "(";
+    let ficheiros = [];
+    try {
+        ficheiros = fs.readdirSync(path.dirname(caminho));
+    } catch (_erro) {
+        return [];
+    }
+    return ficheiros
+        .filter((f) => f.endsWith(".js"))
+        .map((f) => path.join(path.dirname(caminho), f))
+        .filter((f) => f !== caminho && fs.readFileSync(f, "utf8").includes(alvo));
+};
+
+const funcaoDoDisco = (rel, nome) => {
+    const caminho = path.isAbsolute(rel) ? rel : path.join(process.cwd(), rel);
+    if (!fs.existsSync(caminho)) {
+        throw new Error("ficheiro nao encontrado: " + rel
+            + (path.isAbsolute(rel) ? "" : " (o caminho e relativo a raiz do projeto)"));
+    }
+    const corpo = __corpoDeFuncao(fs.readFileSync(caminho, "utf8"), nome);
+    if (corpo) return corpo;
+    const vizinhos = __vizinhosQueDefinem(caminho, nome);
+    if (vizinhos.length === 1) return __corpoDeFuncao(fs.readFileSync(vizinhos[0], "utf8"), nome);
+    const onde = vizinhos.length
+        ? " - ela vive em " + vizinhos.map((v) => path.relative(process.cwd(), v).split(path.sep).join("/")).join(" e ") + " (passe esse ficheiro)"
+        : "";
+    throw new Error("funcao nao encontrada no disco: " + nome + " em " + rel + onde);
+};
+
+const funcoesDoDisco = (rel, ...nomes) => nomes.map((n) => funcaoDoDisco(rel, n)).join(String.fromCharCode(10));
+
+// As declaracoes de TOPO do modulo (module-locals) que uma funcao extraida fecha
+// por cima: funcoesDoDisco traz so a funcao, e escrever a mao `let x = false;` no
+// teste e o caminho para o teste provar uma regra que ja nao e a do disco. So
+// devolve o que cabe NUMA linha e termina em ';' - uma declaracao partida em
+// varias linhas e RECUSADA com o texto a vista, em vez de copiada as cegas.
+//   const preludio = declaracoesDoDisco("src/frontend/js/editor/workspace.js", "arvoreAgrupada", "raizDoDock");
+const declaracoesDoDisco = (rel, ...nomes) => {
+    const caminho = path.isAbsolute(rel) ? rel : path.join(process.cwd(), rel);
+    const linhas = fs.readFileSync(caminho, "utf8").split(String.fromCharCode(10));
+    return nomes.map((nome) => {
+        const inicio = new RegExp("^(?:let|const|var) " + nome + "[^A-Za-z0-9_$]");
+        const i = linhas.findIndex((l) => inicio.test(l));
+        if (i < 0) throw new Error("declaracao de topo nao encontrada: " + nome + " em " + rel);
+        const linha = linhas[i].trim();
+        if (!linha.endsWith(";")) {
+            throw new Error("a declaracao de " + nome + " em " + rel + " nao cabe numa linha (" + linha + "): copia-a a mao deste ficheiro");
+        }
+        return linha;
+    }).join(String.fromCharCode(10));
+};
+
+// O que a funcao extraida chama de FORA: os nomes que ela usa e nao declara
+// dentro. E a resposta a "o que tenho de injetar no new Function?", em vez de a
+// descobrir um ReferenceError de cada vez:
+//   const faltam = dependenciasDeDisco("src/frontend/js/chat/git_panel.js", "montarPainel");
+//   // -> ["RASCUNHOS", "escapeHtml", "state", "svgDoPonto", "tituloDaTarefaDoCommit", ...]
+//   const api = new Function(...faltam, fonte + "return {montarPainel};")(...faltam.map(duble));
+// E heuristica (nao e um parser): pode apanhar um nome que ja vem de dentro de
+// uma funcao extraida a parte, e nao ve nomes obtidos por indice (obj[nome]).
+// Serve para dar a LISTA, nunca para decidir sozinha o que existe - o assert e
+// do modelo. Os literais de template CONTAM: o ${X} de uma template string e
+// codigo vivo, e apagar a template inteira escondia um SVG_RAMO de verdade.
+const __GLOBaisConhecidos = new Set(("Array ArrayBuffer Boolean Date decodeURI decodeURIComponent " +
+    "encodeURI encodeURIComponent Error EvalError Function Infinity Intl isFinite isNaN JSON Map Math " +
+    "Number Object parseFloat parseInt Promise Proxy RangeError ReferenceError Reflect RegExp Set " +
+    "String Symbol SyntaxError TypeError URIError WeakMap WeakSet console document window globalThis " +
+    "process require module exports localStorage sessionStorage fetch setTimeout clearTimeout " +
+    "setInterval clearInterval requestAnimationFrame cancelAnimationFrame queueMicrotask structuredClone " +
+    "URL URLSearchParams FormData Blob File FileReader AbortController TextEncoder TextDecoder " +
+    "arguments undefined NaN null true false this super new typeof instanceof void delete in of return function class " +
+    "const let var if else for while do switch case break continue try catch finally throw await async " +
+    "yield import export default static get set").split(" "));
+
+const dependenciasDeDisco = (rel, ...nomes) => {
+    const texto = funcoesDoDisco(rel, ...nomes)
+        .replace(/\/\*[\s\S]*?\*\//g, " ")
+        .replace(/\/\/.*/g, " ")
+        .replace(/`(?:[^`\\]|\\[\s\S])*`/g, (t) => (t.match(/\$\{[^}]*\}/g) || []).join(" "))
+        .replace(/'(?:[^'\n]|\.)*'/g, " ")
+        .replace(/"(?:[^"\n]|\.)*"/g, " ");
+    const declarados = new Set();
+    let m;
+    const varrer = (re, grupo) => {
+        while ((m = re.exec(texto))) {
+            const bruto = m[grupo].replace(/[{}[\]]/g, ",");
+            bruto.split(",").forEach((p) => {
+                const nome = p.trim().replace(/^\.\.\./, "").split(/[\s=:]/)[0];
+                if (nome) declarados.add(nome);
+            });
+        }
+    };
+    varrer(/(?:function|class)\s+([A-Za-z_$][\w$]*)/g, 1);
+    varrer(/(?:const|let|var)\s+([A-Za-z_$][\w$]*)/g, 1);
+    varrer(/(?:const|let|var)\s*(\{[^}]*\})/g, 1);
+    varrer(/\bfunction\s*[A-Za-z_$\w]*\s*\(([^()]*)\)/g, 1);
+    varrer(/\(([^()]*)\)\s*=>/g, 1);
+    varrer(/([A-Za-z_$][\w$]*)\s*=>/g, 1);
+    const semMembro = texto
+        .replace(/[A-Za-z_$][\w$]*(?:-[A-Za-z_$][\w$]*)+/g, " ")
+        .replace(/\.\s*[A-Za-z_$][\w$]*/g, " ")
+        .replace(/[A-Za-z_$][\w$]*\s*:/g, " ")
+        .replace(/\$\{/g, " ");
+    const usados = new Set();
+    const nomesUsados = /[A-Za-z_$][\w$]*/g;
+    while ((m = nomesUsados.exec(semMembro))) usados.add(m[0]);
+    return Array.from(usados)
+        .filter((n) => !declarados.has(n) && !__GLOBaisConhecidos.has(n))
+        .sort();
+};
+
+// Le o repositorio git do projeto sem passar pelo shell: os argumentos chegam um a
+// um ao executavel, logo o '%' de um --pretty=format:%cI chega intacto - num
+// execSync do Windows quem o come e o cmd.exe, e o erro que sai ("'%cI' nao e
+// reconhecido como um comando") nao aponta para o formato. Um teste que mede
+// commits, tags ou o repo real passa a ser uma linha:
+//   const linhas = gitDoDisco(["log", "--pretty=format:%H|%cI", "-n", "500"]).split("\n");
+const gitDoDisco = (args) => execFileSync("git", args, { encoding: "utf8", cwd: process.cwd() });
+
+// A MESMA extracao das funcoes, mas de uma REVISAO do repositorio em vez do disco:
+// e o que permite comparar o ANTES e o DEPOIS de uma mudanca com o codigo real das
+// duas versoes, em vez de reescrever a regra antiga de memoria (e sem o modelo ter
+// de inventar um balanceador de chaves para a arrancar do texto do git show).
+//   const velha = funcoesDoGit("HEAD", "src/frontend/js/x.js", "nomear");
+//   const nova  = funcoesDoDisco("src/frontend/js/x.js", "nomear");
+const funcaoDoGit = (rev, rel, nome) => {
+    const ficheiro = rel.split(path.sep).join("/");
+    const texto = gitDoDisco(["show", rev + ":" + ficheiro]);
+    const corpo = __corpoDeFuncao(texto, nome);
+    if (!corpo) throw new Error("funcao nao encontrada em " + rev + ": " + nome + " (" + ficheiro + ")");
+    return corpo;
+};
+
+const funcoesDoGit = (rev, rel, ...nomes) => nomes.map((n) => funcaoDoGit(rev, rel, n)).join(String.fromCharCode(10));
+
+// A pergunta que se faz mesmo ("esta funcao mudou desde aquela revisao?"), com o
+// fim de linha neutralizado: o working tree do Windows tem CRLF e o blob do git
+// guarda LF, logo um === cru entre os dois textos acusa mudanca numa funcao
+// identica (medido: a diferenca comeca sempre no primeiro retorno de carro, que
+// cai no byte 36 do corpo de uma funcao curta).
+//   funcaoMudou("HEAD~1", "src/frontend/js/x.js", "nomear")   // -> true/false
+const funcaoMudou = (rev, rel, nome) => {
+    const limpar = (t) => t.split(String.fromCharCode(13) + String.fromCharCode(10)).join(String.fromCharCode(10));
+    return limpar(funcaoDoGit(rev, rel, nome)) !== limpar(funcaoDoDisco(rel, nome));
+};

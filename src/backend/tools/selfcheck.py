@@ -32,6 +32,7 @@ from src.backend.tools.registry import (
     build_function_declarations,
     collisions,
     dispatch,
+    peso_das_descricoes,
     register,
 )
 
@@ -402,6 +403,14 @@ def tool_verificar_ferramentas(detalhado=False, ferramenta=""):
     for nome, antes, depois in colisoes:
         problemas.append(f"{nome}: registado por dois handlers ({antes} e {depois})")
 
+    peso = peso_das_descricoes()
+    for item in peso["acima_do_teto"]:
+        quem = "com manual" if item["manual"] else "SEM manual"
+        problemas.append(
+            f"{item['nome']}: descricao {item['descricao']} chars (teto {item['teto']}, {quem}) "
+            f"e parametros {item['parametros']} chars - o excesso mora no manual, nao no prompt"
+        )
+
     linhas = [
         f"Ferramentas registadas: {len(TOOL_REGISTRY)}",
         f"Modulos de tools/ com @register: {len(modulos)}",
@@ -410,6 +419,9 @@ def tool_verificar_ferramentas(detalhado=False, ferramenta=""):
         "Declaracoes para o modelo (todos os escopos): " + (str(len(decls)) if decls else "indisponivel"),
         f"Colisoes de nome no registo: {len(colisoes)}",
         "Sonda de despacho (resolucao de argumentos): executada",
+        f"Peso do prompt: {peso['descricoes'] + peso['parametros']} chars "
+        f"({peso['descricoes']} de descricoes + {peso['parametros']} de parametros) "
+        f"em {peso['ferramentas']} ferramentas",
     ]
     if detalhado:
         linhas.append("")

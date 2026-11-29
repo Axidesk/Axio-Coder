@@ -362,7 +362,7 @@ def _print_de_janela(janela, regiao):
         "pagina": {"tipo": "INTEGER", "desc": "Pagina do PDF a mostrar (1 = a primeira).", "padrao": 1},
         "vista": {
             "tipo": "STRING",
-            "desc": "Angulo de um modelo 3D: frente, lado, costas, 3q, topo, ou 'azimute,elevacao'. Varios separados por ';' (ex: 'frente;3q'), ate 4 - cada um custa uma imagem.",
+            "desc": "Angulo do modelo 3D: frente, lado, costas, 3q, topo, ou 'azimute,elevacao'; varios com ';' (ex: 'frente;3q'), ate 4.",
             "padrao": "3q",
         },
         "focar": {
@@ -372,27 +372,27 @@ def _print_de_janela(janela, regiao):
         },
         "cima": {
             "tipo": "STRING",
-            "desc": "Para modelos 3D: qual o eixo que aponta para CIMA no ficheiro - 'y' ou 'z'. O desenhador e Z-para-cima (IFC, CAD) e o three.js/glTF e Y-para-cima: sem isto um busto .glb sai DEITADO e o julgamento sai ao contrario do verdadeiro. Vazio decide pela extensao (.glb/.gltf -> y) e a legenda diz sempre qual foi usada - se o desenho aparecer deitado, repita com o outro valor.",
+            "desc": "Para modelo 3D: eixo que aponta para CIMA no ficheiro - 'y' ou 'z'. Vazio decide pela extensao (.glb/.gltf -> y).",
             "padrao": "",
         },
         "comparar_com": {
             "tipo": "STRING",
-            "desc": "Caminho de uma imagem de referencia (foto, render, prancha). Cada vista sai LADO A LADO com ela, a referencia a esquerda - e a forma de julgar semelhanca sem alternar entre duas imagens. Use sempre que estiver a modelar a partir de uma referencia visual.",
+            "desc": "Imagem de referencia: cada vista sai lado a lado com ela, a referencia a esquerda.",
             "padrao": "",
         },
         "regiao": {
             "tipo": "STRING",
-            "desc": "Olha so para um recorte: 'x,y,largura,altura' em pixels da imagem (ex: '590,330,220,80'). E o caminho para LER letra pequena: a imagem inteira chega ao modelo dentro de um teto de ~800x800 px equivalentes e um texto de 8 px de altura desaparece la dentro, enquanto o mesmo texto recortado e ampliado fica legivel. Vale para imagem e para pagina de PDF; num modelo 3D e ignorado.",
+            "desc": "Recorte 'x,y,largura,altura' em pixels (ex: '590,330,220,80') - o caminho para ler letra pequena. Vale para imagem e PDF.",
             "padrao": "",
         },
         "ampliar": {
             "tipo": "INTEGER",
-            "desc": "Quantas vezes ampliar o recorte (1 a 8). A ampliacao nao inventa detalhe nenhum: torna grande o que ja la esta.",
+            "desc": "Quantas vezes ampliar o recorte (1 a 8); nao inventa detalhe.",
             "padrao": 1,
         },
         "perfil": {
             "tipo": "BOOLEAN",
-            "desc": "Devolve, junto da imagem, a leitura NUMERICA dela: variancia por linha e por coluna, quantas linhas e colunas sao constantes, e um aviso quando um dos eixos tem variacao ~0. E o que denuncia uma projecao colapsada ou invertida (uma imagem de riscas verticais) sem gastar tres tentativas a olhar.",
+            "desc": "Junto da imagem, a leitura numerica dela (variancia por linha e coluna) - denuncia projecao colapsada ou invertida.",
             "padrao": False,
         },
     },

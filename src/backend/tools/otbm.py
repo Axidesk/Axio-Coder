@@ -165,14 +165,7 @@ def tool_medir_mapa_otbm(
 
 @register(
     "tool_marcar_portas_otbm",
-    "Escreve o action id (a chave de storage da quest) nos itens de porta de um mapa .otbm, POR POSICAO - "
-    "e o que se faria a mao no editor de mapa, feito por codigo. E o caminho de raiz de uma porta de quest "
-    "sem action id: o script da porta le o action id como chave e, sem ele, a porta abre para qualquer um e "
-    "nao fecha depois de passar. Sem 'aplicar' apenas relata (o action id de cada porta, o que entraria e o "
-    "que ja la esta); com 'aplicar' grava o mapa, guardando o original na pasta temporaria e conferindo o "
-    "resultado por nova leitura. Nao toca em nenhum item fora das posicoes pedidas. Uma porta que JA tem "
-    "action id nao se toca por omissao: para lhe corrigir a chave, 'trocar'=True troca o valor no proprio "
-    "lugar (mesmo tamanho, sem mexer no resto do mapa).",
+    "Escreve o action id (chave de storage da quest) nas portas de um .otbm por posicao; sem 'aplicar' so relata, com 'aplicar' grava e confere por nova leitura. LEIA O MANUAL: tool_manual('tool_marcar_portas_otbm').",
     {
         "caminho_relativo": {
             "tipo": "STRING",
@@ -302,15 +295,7 @@ def tool_marcar_portas_otbm(caminho_relativo, posicoes="", actionid=0, ids="", a
 
 @register(
     "tool_ler_items_otb",
-    "Le o items.otb (o binario de itens do servidor, NAO o items.xml) e diz, item a item, as flags REAIS: "
-    "se MOVE, se PEGA, se bloqueia a passagem, e o clientId - o id visual que o cliente desenha. E a "
-    "resposta a 'porque e que este item nao se move' e a 'o id que eu criei existe mesmo no ficheiro': um "
-    "item que so exista no items.xml carrega sem as flags do otb e nasce IMOVEL, por mais atributos que "
-    "tenha no XML. E tambem a resposta a confusao dos sprites repetidos: varios serverIds podem apontar "
-    "para o mesmo clientId, logo o tooltip do cliente mostra o mesmo numero para todos e NAO distingue um "
-    "do outro - o que distingue e esta leitura. Com 'items_xml' cruza o nome e o peso (o que o jogador ve "
-    "ao olhar) e denuncia o item que o XML descreve mas o otb nao conhece. 'sem_mover' lista de uma vez os "
-    "itens do XML que o otb deixa fixos.",
+    "Le o items.otb (binario do servidor) e diz as flags reais item a item: se MOVE, se PEGA, se bloqueia, e o clientId; 'sem_mover' lista os fixos. LEIA O MANUAL: tool_manual('tool_ler_items_otb').",
     {
         "caminho_relativo": {
             "tipo": "STRING",
@@ -369,13 +354,7 @@ def tool_ler_items_otb(caminho_relativo, ids="", items_xml="", acao="flags"):
 
 @register(
     "tool_comparar_items_xml",
-    "Compara DOIS items.xml item a item (nome, article, peso e descricao) e diz o que difere: e o "
-    "caminho para manter o Map Editor igual ao servidor, ou para descobrir porque e que um item se "
-    "chama uma coisa no jogo e outra no editor. O Map Editor (RME) le o items.xml DELE, nao o do "
-    "servidor, e carrega-o so no arranque - mudar o nome no servidor nao chega ao editor, e recarregar "
-    "o mapa tambem nao (o .otbm nao guarda nomes). Aceita 'ids' para olhar so alguns itens e devolve, "
-    "para cada diferenca, o valor de cada lado e de que lado vem a versao (o do editor e a lista do "
-    "7.4; o do servidor e o que o jogador le).",
+    "Compara dois items.xml item a item (nome, article, peso e descricao) e diz o que difere, com o valor de cada lado; aceita 'ids'. LEIA O MANUAL: tool_manual('tool_comparar_items_xml').",
     {
         "caminho_relativo": {
             "tipo": "STRING",
@@ -516,14 +495,7 @@ def _ids_por_nome_do_servidor(base):
 
 @register(
     "tool_mapear_loot_mon",
-    "Traduz o Inventory de um .mon da CipSoft para o que se escreve no <loot> do XML do monstro: o "
-    "nome do item (como vem no objects.srv), a quantidade, a chance ja na escala do motor "
-    "(por_mil*100, o MAX_LOOTCHANCE=100000) e os ids que esse NOME tem no items.xml do SERVIDOR e no "
-    "do RME 740. Use ANTES de escrever ou de conferir um loot: poupa o cruzamento "
-    "TypeID->nome->id feito a mao, que erra em tres pontos conhecidos - ler so a PRIMEIRA entrada de "
-    "ouro (o demon tem QUATRO, e simplificar para uma destroi o loot), casar o .mon pelo campo Name "
-    "(o illusion.mon declara Name = \"demon\" e sobrescreve o demon) e aceitar o monsters.xml como se "
-    "fosse um monstro. Devolve TODAS as entradas, na ordem do ficheiro, com a chance pronta a colar.",
+    "Traduz o Inventory de um .mon para o <loot> do XML: nome do item, quantidade e chance ja na escala do motor (por_mil*100), com os ids do servidor e do RME. LEIA O MANUAL: tool_manual('tool_mapear_loot_mon').",
     {
         "monstros": {
             "tipo": "STRING",

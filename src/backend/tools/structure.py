@@ -450,7 +450,7 @@ def _relatorio(alvo, fontes, arvores, invalidos, externos, detalhado, fora=(), n
 
 @register(
     "tool_auditar_estrutura",
-    "Varredura estrutural do codigo Python, modulo a modulo, com veredito por ficheiro. DEFEITOS: funcao orfa (nunca usada), simbolo privado importado de outro modulo, corpos identicos por AST, nome publico repetido em dois modulos. AVISOS: funcao publica usada so dentro do modulo (candidata a privada), wrapper de <=3 linhas, corpo semelhante com literais diferentes. Inclui o app.py nas referencias, da os totais (modulos, pastas, linhas, caracteres, funcoes, classes) no cabecalho e em cada pasta, e nomeia os modulos de tools/ que sao apoio. Traça ainda o grafo de dependencias entre pastas e marca a DEPENDENCIA INVERTIDA (importar de uma camada acima da propria) — o sinal de peca no modulo errado. Uma subpasta pode ser varrida sozinha sem que isso torne orfa a funcao que so e chamada de outra pasta. Sem 'caminho_relativo' varre src/backend inteiro.",
+    "Varredura estrutural do Python com veredito por ficheiro: funcao orfa, privado importado, corpos identicos, nome repetido, dependencia invertida entre pastas. LEIA O MANUAL: tool_manual('tool_auditar_estrutura').",
     {
         'caminho_relativo': {"tipo": "STRING", "desc": "Pasta ou ficheiro a varrer (omitido = src/backend)", "padrao": ""},
         'detalhado': {"tipo": "BOOLEAN", "desc": "Incluir o inventario de itens de topo de cada modulo", "padrao": False},

@@ -900,7 +900,7 @@ def bloco_dependencias():
 
 @register(
     "tool_verificar_dependencias",
-    'Lista as dependencias instaladas que estao atras da ultima versao publicada (PyPI/npm), separando as que podem subir agora das que outro pacote trava, e diz a versao instalada de um pacote especifico. Se o pacote pedido AINDA NAO ESTIVER INSTALADO, consulta os registos oficiais e devolve a ultima versao publicada com as exigencias que ela declara (peerDependencies no npm, requires-python no PyPI) - e o caminho para saber a versao a pedir antes de instalar. Use ANTES de instalar, atualizar ou pinar qualquer dependencia (requirements.txt/package.json): a versao a instalar deve ser a mais recente compativel com o que ja existe, nunca uma versao lembrada de memoria.',
+    "Lista dependencias atras da ultima publicada (PyPI/npm), separando as que sobem agora das travadas por outro pacote; com 'pacote' diz a versao instalada ou a ultima a pedir. LEIA O MANUAL: tool_manual('tool_verificar_dependencias').",
     {
         'pacote': {"tipo": "STRING", "desc": 'Um ou VARIOS pacotes, separados por virgula ou espaco (ex: "mediapipe, three", "flask jwt"). Vazio devolve a lista completa das dependencias desatualizadas.', "padrao": ""},
     },
@@ -1226,7 +1226,7 @@ def _api_py(raiz, pacote, filtro):
 
 @register(
     "tool_consultar_api_dependencia",
-    'Devolve a API de uma dependencia JA INSTALADA, lida do codigo dela no disco - nao do conhecimento do modelo, que envelhece. Num pacote npm devolve o ficheiro de declaracoes (index.d.ts, ou o campo types) e, sem ele, o README; num modulo Python devolve as assinaturas publicas do topo, extraidas por AST. Use ANTES de escrever codigo contra uma biblioteca de terceiros e sempre que a duvida for "que opcoes, metodos ou propriedades isto tem?": e o caminho para parar de inventar nomes de parametros. Passe filtro quando o ficheiro for grande e quiser so as linhas com um termo (ex: workerFactory, fitToItems, Load). Se o termo NAO existir nas declaracoes, a ferramenta procura-o no codigo-fonte do proprio pacote e devolve ficheiro:linha com o trecho a volta - e o caminho para ver COMO uma funcao da biblioteca esta implementada (ex: _OnResize, FitView) sem andar a abrir node_modules a mao.',
+    "Devolve a API de uma dependencia JA INSTALADA, lida do disco (index.d.ts, AST do modulo); com 'filtro' procura um termo e, se nao existir, procura no codigo-fonte. LEIA O MANUAL: tool_manual('tool_consultar_api_dependencia').",
     {
         'pacote': {"tipo": "STRING", "desc": 'Nome do pacote instalado, tal como se importa (ex: dxf-viewer, playwright, flask) ou o nome do crate Rust (ex: wry, tauri).', "padrao": ""},
         'filtro': {"tipo": "STRING", "desc": 'Trecho a procurar nas linhas da API (ex: workerFactory). Vazio devolve tudo ate a um teto de 8000 caracteres.', "padrao": ""},

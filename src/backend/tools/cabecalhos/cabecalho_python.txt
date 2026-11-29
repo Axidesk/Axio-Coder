@@ -1,0 +1,217 @@
+# -*- coding: utf-8 -*-
+"""Gerado por tool_executar_python num ficheiro temporario; apagado no fim."""
+import os
+import subprocess as _subprocess
+import sys
+import time
+
+for _raiz in ({RAIZ_APP_PY}, {RAIZ_PY}):
+    if _raiz and _raiz not in sys.path:
+        sys.path.insert(0, _raiz)
+if {RAIZ_PY} and os.path.isdir({RAIZ_PY}):
+    os.chdir({RAIZ_PY})
+for _fluxo in (sys.stdout, sys.stderr):
+    if hasattr(_fluxo, "reconfigure"):
+        _fluxo.reconfigure(encoding="utf-8", errors="replace")
+
+# A pasta do projeto ja fica fixada, tal como esta na app: um trecho que chame
+# uma funcao real encontra o MESMO estado que o servidor tem, sem ter de o armar
+# a mao. Sem isto, raiz_abs() (services/file_service.py) responde 400 e
+# pasta_session_logs() devolve vazio - e o teste mede um estado que nao existe.
+# Para exercitar o caso "sem pasta aberta", limpe-a dentro do proprio trecho.
+try:
+    from src.backend.state import estado as _estado
+    _estado["pasta_raiz"] = {RAIZ_PY} or os.getcwd()
+except Exception:
+    pass
+#
+# Para PROVAR UMA ROTA com a app a serio, sem subir servidor, importe o modulo do
+# app.py e NAO o extensions: quem regista os blueprints e o app.py, logo
+#   import app as axio_app; c = axio_app.app.test_client()
+# Importar so 'src.backend.extensions' responde 404 em TODAS as rotas (o objeto
+# app existe, mas sem blueprint nenhum registado).
+#
+# Para correr um COMANDO do sistema dentro de um trecho use correr() - NUNCA escreva
+# subprocess.run(..., text=True) a mao: um byte fora do UTF-8 (a cp850 de uma ferramenta
+# do Windows) mata a thread leitora do subprocesso, imprime um traceback e a saida
+# perde-se INTEIRA (chega como None). Esta leitura e binaria e descodifica com tolerancia:
+#   texto, codigo = correr(["cmake", "--help"])
+#   texto, _ = correr("git status", shell=True)
+#   pids = processos("cl.exe")        # [] = nenhum build a correr
+#   tudo = processos()                # {imagem: [pids]} de tudo o que corre
+
+def _texto_do_subprocesso(bruto):
+    if not bruto:
+        return ""
+    for _enc in ("utf-8", "cp850", "cp1252", "latin-1"):
+        try:
+            return bruto.decode(_enc)
+        except (UnicodeDecodeError, LookupError):
+            continue
+    return bruto.decode("latin-1", "replace")
+
+def correr(comando, cwd=None, timeout=120, shell=False):
+    """Roda um comando do sistema e devolve (saida, codigo de saida); nunca rebenta."""
+    if isinstance(comando, str):
+        shell = True
+    try:
+        proc = _subprocess.run(comando, cwd=cwd, shell=shell, capture_output=True, timeout=timeout)
+    except (OSError, _subprocess.SubprocessError) as _erro:
+        return "(falha a executar " + str(comando) + ": " + str(_erro) + ")", -1
+    return _texto_do_subprocesso(proc.stdout) + _texto_do_subprocesso(proc.stderr), proc.returncode
+
+def processos(nome=None):
+    """Sem nome: {imagem: [pids]} de tudo o que corre. Com nome: uma LISTA simples de pids (sem .items()) das imagens que contem esse texto."""
+    texto, _ = correr(["tasklist", "/NH", "/FO", "CSV"])
+    imagens = {}
+    for linha in (texto or "").splitlines():
+        campos = [campo.strip().strip('"') for campo in linha.split('","')]
+        if len(campos) < 2:
+            continue
+        try:
+            pid = int(campos[1])
+        except ValueError:
+            continue
+        imagens.setdefault(campos[0], []).append(pid)
+    if nome is None:
+        return imagens
+    alvo = str(nome).lower()
+    return [pid for imagem, pids in imagens.items() if alvo in imagem.lower() for pid in pids]
+
+def porta_aberta(porta):
+    """Diz se algo responde nessa porta em localhost (nao prova que e o programa certo)."""
+    import socket as _socket
+    _sonda = _socket.socket()
+    _sonda.settimeout(0.4)
+    try:
+        return _sonda.connect_ex(("127.0.0.1", porta)) == 0
+    finally:
+        _sonda.close()
+
+def dono_da_porta(porta):
+    """Pid de quem esta a ESCUTAR essa porta TCP, ou None: a porta_aberta diz se alguem
+    atende, este diz QUEM - e' o que separa um servico do Windows de um processo solto."""
+    texto, _ = correr(["netstat", "-ano", "-p", "tcp"])
+    alvo = ":" + str(porta)
+    for linha in (texto or "").splitlines():
+        campos = linha.split()
+        if len(campos) >= 5 and campos[1].endswith(alvo) and campos[3].upper() == "LISTENING":
+            try:
+                return int(campos[4])
+            except ValueError:
+                return None
+    return None
+
+def servico(nome):
+    """O que o Windows sabe deste servico: dict com existe, a_correr, pid e binario.
+
+    'existe' NAO quer dizer 'a_correr' - mandar parar a peca errada comeca aqui, por isso
+    quem decide e' o a_correr (e o pid a bater com o dono_da_porta). Nada se le pelo texto:
+    a saida do 'sc' e' traduzida ('ESTADO', 'NOME_DO_CAMINHO_BINARIO'), mas o codigo de saida
+    nao (0 = existe, 1060 = nao existe), e o binario vem do registro, que tambem nao tem idioma.
+    """
+    dados = dict(existe=False, a_correr=False, pid=None, binario="")
+    texto, codigo = correr(["sc", "queryex", nome])
+    dados["existe"] = codigo == 0
+    for linha in (texto or "").splitlines():
+        campos = linha.split(":", 1)
+        if len(campos) == 2 and campos[0].strip().upper() == "PID":
+            try:
+                dados["pid"] = int(campos[1].strip()) or None
+            except ValueError:
+                dados["pid"] = None
+    dados["a_correr"] = dados["pid"] is not None
+    separador = chr(92)
+    chave = separador.join(["HKLM", "SYSTEM", "CurrentControlSet", "Services", nome])
+    registro, _ = correr(["reg", "query", chave, "/v", "ImagePath"])
+    for linha in (registro or "").splitlines():
+        campos = linha.split()
+        if len(campos) >= 3 and campos[0] == "ImagePath":
+            valor = " ".join(campos[2:]).strip()
+            if valor.startswith('"'):
+                fim = valor.find('"', 1)
+                if fim > 0:
+                    valor = valor[: fim + 1]
+            dados["binario"] = valor
+    return dados
+
+class _Servico:
+    """Programa local aberto por abrir_servico(): traz .pid, .pronto, .motivo, .cauda() e .parar()."""
+
+    def __init__(self, processo, log, saida):
+        self._proc = processo
+        self._saida = saida
+        self.log = log
+        self.pid = processo.pid
+        self.pronto = False
+        self.motivo = ""
+
+    def vivo(self):
+        return self._proc.poll() is None
+
+    def cauda(self, linhas=25):
+        try:
+            with open(self.log, encoding="utf-8", errors="replace") as _f:
+                return "".join(_f.readlines()[-linhas:])
+        except OSError:
+            return ""
+
+    def parar(self):
+        if self.vivo():
+            correr(["taskkill", "/T", "/F", "/PID", str(self.pid)])
+        try:
+            self._saida.close()
+        except Exception:
+            pass
+        try:
+            if os.path.basename(self.log).startswith("axio_servico_"):
+                os.remove(self.log)
+        except OSError:
+            pass
+        return not self.vivo()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.parar()
+
+def abrir_servico(comando, portas=(), esperar_log=None, segundos=30, cwd=None, log=None):
+    """Abre um programa local SEM JANELA e espera que fique pronto; devolve um _Servico.
+
+    'portas' aceita uma porta ou uma lista delas. 'esperar_log' e um texto que tem de
+    aparecer no log, e esse e o sinal MAIS fiavel: o mysqld escreve 'ready for connections'
+    antes de aceitar ligacoes, e a porta sozinha pode demorar muito mais do que se espera.
+    O log vai sempre para ficheiro - sem ele, um programa que nao suba nao explica por que.
+    Use .parar() no fim (ou o 'with'), senao o programa fica a correr e segura a porta.
+    """
+    if isinstance(comando, str):
+        comando = [comando]
+    if isinstance(portas, int):
+        portas = (portas,)
+    if not log:
+        log = os.path.join(os.environ.get("TEMP") or ".", "axio_servico_%d.txt" % os.getpid())
+    _saida = open(log, "wb")
+    _proc = _subprocess.Popen(comando, cwd=cwd, stdout=_saida, stderr=_subprocess.STDOUT,
+                              creationflags=getattr(_subprocess, "CREATE_NO_WINDOW", 0x08000000))
+    _servico = _Servico(_proc, log, _saida)
+    _fim = time.time() + segundos
+    while time.time() < _fim:
+        if _proc.poll() is not None:
+            _servico.motivo = "saiu sozinho (codigo %s)" % _proc.returncode
+            return _servico
+        if esperar_log:
+            if esperar_log in _servico.cauda(500):
+                _servico.pronto = True
+                return _servico
+        elif portas:
+            if all(porta_aberta(_porta) for _porta in portas):
+                _servico.pronto = True
+                return _servico
+        else:
+            _servico.pronto = True
+            return _servico
+        time.sleep(0.4)
+    _servico.motivo = "nao ficou pronto em %ss" % segundos
+    return _servico
+
