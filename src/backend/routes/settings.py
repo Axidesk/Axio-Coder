@@ -2,7 +2,6 @@ from flask import Blueprint, jsonify, request
 from src.backend.memory import skills_catalogo
 from src.backend.memory.skills import (
     definir_ligada,
-    definir_todas,
     definir_travada,
     escrever_skill,
     esta_travada,
@@ -49,15 +48,6 @@ def alternar_skill():
     except Exception as e:
         return jsonify({"ok": False, "error": str(e)}), 400
 
-
-@settings_bp.route('/api/skills/todas', methods=['POST'])
-def alternar_todas_as_skills():
-    dados = request.json or {}
-    try:
-        total = definir_todas(bool(dados.get("ligada")))
-        return jsonify({"ok": True, "total": total})
-    except Exception as e:
-        return jsonify({"ok": False, "error": str(e)}), 400
 
 
 @settings_bp.route('/api/skills/cadeado', methods=['POST'])

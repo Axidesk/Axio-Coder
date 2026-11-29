@@ -3,13 +3,14 @@ import * as dom from './dom.js';
 import { showAlert, showConfirm } from './ui.js';
 import { carregarCofre, ligarEventosCofre } from './cofre.js';
 import { carregarMcp } from './mcp.js';
-import './skills_catalogo.js';
+import { carregarCatalogoSkills } from './skills_catalogo.js';
 import { seloDeItem } from './selo.js';
 import {
     SVG_CADEADO,
     SVG_CADEADO_ABERTO,
     SVG_OLHO,
     SVG_OLHO_RISCADO,
+    svgDaEnergia,
     svgDaLixeira,
     svgDoLapis,
     svgDoSalvar,
@@ -29,7 +30,9 @@ const { btnRevealKeys, inputDeepseekKey, inputGeminiKey, inputTavilyKey } = dom;
         }
         loadSettingsData();
         const ativa = document.querySelector('[data-settings-tab].active');
-        if (ativa && ativa.dataset.settingsTab === 'cofre') carregarCofre();
+        const aba = ativa ? ativa.dataset.settingsTab : 'apis';
+        if (btnRevealKeys) btnRevealKeys.classList.toggle('hidden', aba !== 'apis');
+        if (aba === 'cofre') carregarCofre();
     }
     export function closeSettingsModal() {
         if (!dom.settingsModal) return;
@@ -304,6 +307,7 @@ export function mostrarAbaSettings(nome) {
         painel.classList.toggle('hidden', painel.dataset.settingsPanel !== nome);
     });
     if (dom.btnCofreRevelar) dom.btnCofreRevelar.classList.toggle('hidden', nome !== 'cofre');
+    if (btnRevealKeys) btnRevealKeys.classList.toggle('hidden', nome !== 'apis');
     if (nome === 'cofre') carregarCofre();
     if (nome === 'skills') carregarSkills();
     if (nome === 'mcp') carregarMcp();
@@ -338,14 +342,14 @@ function linhaDeSkill(skill, escolhida) {
     const acoes = document.createElement('div');
     acoes.className = 'skills-acoes';
 
-    const olho = document.createElement('button');
-    olho.type = 'button';
-    olho.className = 'skills-acao';
-    olho.dataset.acao = 'alternar';
-    olho.title = skill.ligada ? 'Desligar' : 'Ligar';
-    olho.setAttribute('aria-pressed', skill.ligada ? 'true' : 'false');
-    olho.innerHTML = skill.ligada ? SVG_OLHO : SVG_OLHO_RISCADO;
-    acoes.appendChild(olho);
+    const energia = document.createElement('button');
+    energia.type = 'button';
+    energia.className = 'skills-acao';
+    energia.dataset.acao = 'alternar';
+    energia.title = skill.ligada ? 'Desligar esta skill' : 'Ligar esta skill';
+    energia.setAttribute('aria-pressed', skill.ligada ? 'true' : 'false');
+    energia.innerHTML = svgDaEnergia();
+    acoes.appendChild(energia);
 
     const lapis = document.createElement('button');
     lapis.type = 'button';
@@ -475,16 +479,6 @@ async function selecionarSkill(nome) {
     }
 }
 
-function pintarOlhoDeTodas(skills) {
-    const botao = document.getElementById('btn-skills-todas');
-    if (!botao) return;
-    botao.classList.toggle('hidden', !skills.length);
-    const todasLigadas = skills.length > 0 && skills.every((s) => s.ligada);
-    botao.classList.toggle('aceso', todasLigadas);
-    botao.title = todasLigadas ? 'Desligar todas' : 'Ligar todas';
-    botao.innerHTML = todasLigadas ? SVG_OLHO : SVG_OLHO_RISCADO;
-}
-
 function pintarCadeado(travada) {
     const botao = document.getElementById('btn-skills-cadeado');
     if (!botao) return;
@@ -497,10 +491,31 @@ function pintarCadeado(travada) {
     botao.innerHTML = travada ? SVG_CADEADO : SVG_CADEADO_ABERTO;
 }
 
+let soLigadas = false;
+
+function pintarFiltro() {
+    const botao = document.getElementById('btn-skills-todas');
+    if (!botao) return;
+    botao.classList.toggle('aceso', soLigadas);
+    botao.setAttribute('aria-pressed', soLigadas ? 'true' : 'false');
+    botao.title = soLigadas ? 'Mostrar todas as skills' : 'Mostrar apenas as skills ligadas';
+    botao.innerHTML = soLigadas ? SVG_OLHO_RISCADO : SVG_OLHO;
+}
+
+function aplicarFiltro() {
+    const corpo = document.getElementById('skills-corpo');
+    if (!corpo) return;
+    corpo.querySelectorAll('.skills-linha').forEach((linha) => {
+        linha.classList.toggle('filtrada', soLigadas && linha.classList.contains('desligada'));
+    });
+}
+
 export async function carregarSkills() {
     const corpo = document.getElementById('skills-corpo');
     const contagem = document.getElementById('skills-contagem');
     if (!corpo) return;
+    const vistaBusca = document.getElementById('skills-vista-buscar');
+    if (vistaBusca && !vistaBusca.classList.contains('hidden')) carregarCatalogoSkills().catch(() => {});
     try {
         const resp = await fetch('/api/skills');
         const dados = await resp.json();
@@ -508,7 +523,9 @@ export async function carregarSkills() {
         const skills = dados.skills || [];
         const ligadas = skills.filter((s) => s.ligada).length;
         if (contagem) contagem.textContent = skills.length ? `${ligadas} de ${skills.length} ligadas` : '';
-        pintarOlhoDeTodas(skills);
+        const botaoFiltro = document.getElementById('btn-skills-todas');
+        if (botaoFiltro) botaoFiltro.classList.toggle('hidden', !skills.length);
+        pintarFiltro();
         pintarCadeado(!!dados.travada);
         corpo.innerHTML = '';
         if (!skills.length) {
@@ -519,10 +536,12 @@ export async function carregarSkills() {
             mensagemNaPrevia('');
             return;
         }
-        const escolhida = skills.some((s) => s.nome === corpo.dataset.selecionada)
+        const candidatas = soLigadas && skills.some((s) => s.ligada) ? skills.filter((s) => s.ligada) : skills;
+        const escolhida = candidatas.some((s) => s.nome === corpo.dataset.selecionada)
             ? corpo.dataset.selecionada
-            : skills[0].nome;
+            : candidatas[0].nome;
         skills.forEach((skill) => corpo.appendChild(linhaDeSkill(skill, skill.nome === escolhida)));
+        aplicarFiltro();
         await selecionarSkill(escolhida);
     } catch (e) {
         corpo.innerHTML = '';
@@ -544,19 +563,6 @@ async function alternarSkill(nome, ligada) {
     await carregarSkills();
 }
 
-async function alternarTodasSkills() {
-    const corpo = document.getElementById('skills-corpo');
-    if (!corpo) return;
-    const todasLigadas = !!corpo.querySelector('.skills-linha') && !corpo.querySelector('.skills-linha.desligada');
-    const resp = await fetch('/api/skills/todas', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ligada: !todasLigadas }),
-    });
-    const dados = await resp.json();
-    if (!dados.ok) throw new Error(dados.error || 'falha ao alternar as skills');
-    await carregarSkills();
-}
 
 async function alternarCadeado() {
     const botao = document.getElementById('btn-skills-cadeado');
@@ -618,11 +624,14 @@ if (skillsCorpo) {
 
 const btnSkillsTodas = document.getElementById('btn-skills-todas');
 if (btnSkillsTodas) {
-    btnSkillsTodas.addEventListener('click', async () => {
-        try {
-            await alternarTodasSkills();
-        } catch (e) {
-            showAlert(e.message);
+    btnSkillsTodas.addEventListener('click', () => {
+        soLigadas = !soLigadas;
+        pintarFiltro();
+        aplicarFiltro();
+        const corpo = document.getElementById('skills-corpo');
+        const visivel = corpo && corpo.querySelector('.skills-linha:not(.filtrada)');
+        if (visivel && corpo.dataset.selecionada !== visivel.dataset.skill) {
+            selecionarSkill(visivel.dataset.skill);
         }
     });
 }

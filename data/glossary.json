@@ -19,8 +19,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 433,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -39,8 +39,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 489,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -58,8 +58,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 477,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -76,8 +76,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 476,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -95,8 +95,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 195,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -116,8 +116,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 232,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -135,8 +135,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 105,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -154,8 +154,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 396,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -175,8 +175,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 373,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -194,8 +194,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 540,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -221,8 +221,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 529,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -240,8 +240,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 258,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -260,10 +260,10 @@
       "descricao": "Item do menu nativo \"Ferramentas\" (barra superior do Electron) que liga/desliga o modo inspecionar. O botao da sidebar (#btn-inspect) foi REMOVIDO: o unico acesso e este menu. NAO e um item type:'checkbox': o estado aparece no proprio rotulo ('Modo Inspecionar' / 'Modo Inspecionar  ✓', montado em montarMenu, src/main.js:254). MOTIVO (nao reverter para checkbox): no Windows o popup que contem QUALQUER item marcavel reserva uma coluna a esquerda para o visto, e isso empurra os rotulos de TODOS os itens desse menu para a direita - era o que desalinhava 'Dev Tools' e 'Modo Inspecionar' em relacao ao menu 'Exibir' (que nao tem itens marcaveis no seu nivel). Manter o menu Ferramentas sem items checkbox/radio e o que garante o alinhamento. Estado sincronizado: pedirInspect guarda em main.js e avisa o renderer por 'menu:set-inspect'; o renderer (src/frontend/js/chat/inspect.js:definirInspect) e a unica autoridade e devolve por 'inspect:set' (o Esc tambem desmarca). Em modo inspecionar o clique colhe o elemento (conta-gotas); com SHIFT pressionado o clique INTERAGE normalmente (abre paineis, escolhe tarefas) e o painel do inspetor esconde-se - regra no handler de click/mousemove de src/frontend/js/chat/renderer.js.",
       "localizacao": {
         "arquivo": "src/main.js",
-        "linha": 1332,
+        "linha": 1336,
         "conferido": [
-          1792234884.856,
-          55385
+          1795966273.346,
+          55679
         ]
       }
     },
@@ -282,8 +282,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 463,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -303,8 +303,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 110,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -323,8 +323,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 383,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -346,8 +346,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 374,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -366,8 +366,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 737,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -386,8 +386,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 295,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -405,8 +405,8 @@
         "arquivo": "src/frontend/css/geral.css",
         "linha": 325,
         "conferido": [
-          1795964316.386,
-          22724
+          1795965844.177,
+          23706
         ]
       }
     },
@@ -424,8 +424,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 201,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -444,10 +444,10 @@
       "descricao": "Funcao que mata e resobe o processo Python/Flask sem fechar o Electron (atalho Ctrl+Shift+B no menu Exibir). Necessaria porque o Flask roda com debug=False. No FIM do reinicio, quando o waitForFlask confirma que o servidor respondeu, faz mainWindow.webContents.reloadIgnoringCache() - ou seja, um Ctrl+Shift+B tambem recarrega a JANELA (JS/CSS novos entram). Para recarregar SO a janela (sem tocar no Python) o menu Exibir tem 'Recarregar' (Ctrl+R) e 'Recarregar ignorando cache' (Ctrl+Shift+R).",
       "localizacao": {
         "arquivo": "src/main.js",
-        "linha": 390,
+        "linha": 392,
         "conferido": [
-          1792234884.856,
-          55385
+          1795966273.346,
+          55679
         ]
       }
     },
@@ -486,8 +486,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 285,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -507,8 +507,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 422,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -627,8 +627,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 474,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -666,8 +666,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 207,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -684,8 +684,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 221,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -723,8 +723,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 305,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -743,8 +743,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 273,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -762,8 +762,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 198,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -982,8 +982,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 267,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -1003,8 +1003,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 672,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -1377,8 +1377,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 460,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -1397,8 +1397,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 261,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -1417,8 +1417,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 292,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -1437,8 +1437,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 151,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -1459,8 +1459,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 173,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -1481,8 +1481,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 120,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -1542,10 +1542,10 @@
       "descricao": "Menu nativo da janela do Electron, montado por montarMenu em src/main.js - reconstruido sempre que o tema, o modo inspecionar ou o ASan mudam. Tem dois menus: \"Exibir\" (Tema do Dock, Recarregar, Recarregar ignorando cache, Reiniciar Backend) e \"Ferramentas\" (Dev Tools, Modo Inspecionar e o submenu \"C++\" com Compilar Debug/Release/ASan). A barra visual foi escondida - o menu nativo existe pelos aceleradores; o que se VE e o dropdown HTML #titulo-menu, montado por titulo.js:itensExibir/itensFerramentas.",
       "localizacao": {
         "arquivo": "src/main.js",
-        "linha": 1300,
+        "linha": 1304,
         "conferido": [
-          1792234884.856,
-          55385
+          1795966273.346,
+          55679
         ]
       }
     },
@@ -1773,8 +1773,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 523,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -1794,8 +1794,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 707,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -1815,8 +1815,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 692,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -1837,8 +1837,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 705,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -1857,8 +1857,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 701,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -1919,8 +1919,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 688,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -1939,8 +1939,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 616,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -2009,8 +2009,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 412,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -2052,8 +2052,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 408,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -2225,8 +2225,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 400,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -2461,10 +2461,10 @@
       "descricao": "Vista do doc (a terceira, ao lado de #chat-view e #editor-view) que mostra uma pagina web a serio dentro do Axio. Nao e um iframe: sao DUAS WebContentsView nativas persistentes do Electron, uma por familia de alvo - 'node' (ficheiros do projeto, nodeIntegration ligado) e 'web' (internet, sandbox) - criadas em src/main.js:criarViewDoTipo e guardadas em previewViews; trocar de aba so chama mostrarSoAVista (setVisible), nunca destroi nem recria. POSICIONADAS POR CIMA DO DOM (coordenadas em DIP, as mesmas de getBoundingClientRect). Quem manda nos limites e src/frontend/js/editor/preview.js:limitesDoHost, que le o rect do #preview-host (nao o da vista inteira - a barra de endereco fica de fora) e o recorta pela borda direita do #sliding-panel-container quando o historico esta aberto. Como a view nativa tapa o DOM, a regra de visibilidade e dupla: so aparece com state.currentView === 'preview' E state.previewTemPagina E sem nada por cima (preview.js:estaTapado). Abre pelo icone #btn-preview, por duplo clique num .html da arvore (evento 'axio-preview-open') e pelo play de um card que anuncia um endereco local. Com a vista ativa a barra de abas do doc (#ws-top-bar) RECOLHE e a #preview-view sobe a top:0, ficando a barra do Chromium (#preview-bar) no topo da janela - e o icone #btn-preview e movido para essa barra, encostado ao X (preview.js:posicionarIconeNaBarra). A view nativa so aparece 250ms depois (ESPERA_ENTRADA_MS em preview.js:sincronizar), para nao cair a meio do fade-in do DOM.",
       "localizacao": {
         "arquivo": "src/main.js",
-        "linha": 520,
+        "linha": 522,
         "conferido": [
-          1792234884.856,
-          55385
+          1795966273.346,
+          55679
         ]
       }
     },
@@ -2484,8 +2484,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 562,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -2502,10 +2502,10 @@
       "descricao": "Sao DUAS WebContentsView nativas persistentes, uma por familia de alvo: a 'node' (nodeIntegration ligado - a pagina do viewer e os ficheiros do projeto, que passam por loopback) e a 'web' (sandbox - paginas da internet). Trocar de aba NUNCA destroi nem recria: mostrarSoAVista so troca a visibilidade (setVisible) e tipoDoAlvo decide a familia pelo alvo. Antes desta mudanca a permissao Node decidia se a view era descartada, e ir do IFC para o Google fechava a view do viewer (matando a conversao em curso); agora isso nao acontece. O que continua a fechar a view e a sonda de pagina presa (carregarRespeitandoPaginaPresa, so quando o endereco MUDA) e o fecho da janela. previewVivo() devolve a view ATIVA - e o que a ponte CDP usa.",
       "localizacao": {
         "arquivo": "src/main.js",
-        "linha": 520,
+        "linha": 522,
         "conferido": [
-          1792234884.856,
-          55385
+          1795966273.346,
+          55679
         ]
       }
     },
@@ -2696,8 +2696,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 551,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -2866,8 +2866,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 548,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -3151,8 +3151,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 515,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -3252,8 +3252,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 29,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -3271,8 +3271,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 656,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -3312,8 +3312,8 @@
         "arquivo": "src/main.js",
         "linha": 47,
         "conferido": [
-          1792234884.856,
-          55385
+          1795966273.346,
+          55679
         ]
       }
     },
@@ -3391,10 +3391,10 @@
       "descricao": "Antes de uma navegacao que so muda o fragmento (mesma pagina), o main sonda a pagina com executeJavaScript('1') e um prazo de 1500ms. Sem resposta, a linha principal esta bloqueada: a vista e DESCARTADA e recriada, porque uma navegacao same-document ficaria em fila atras do bloqueio. Foi o que se MEDIU: a conversao de arvore_v4.ifc bloqueia a linha principal ~23s.",
       "localizacao": {
         "arquivo": "src/main.js",
-        "linha": 1076,
+        "linha": 1080,
         "conferido": [
-          1792234884.856,
-          55385
+          1795966273.346,
+          55679
         ]
       }
     },
@@ -3511,8 +3511,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 564,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -3551,10 +3551,10 @@
       "descricao": "Guarda que compara o endereco pedido com o que a view ja tem carregado: se for o mesmo, nao ha loadURL nenhum (devolve reutilizado:true) e a pagina - e o seu worker de conversao - fica como esta. E isto que faz voltar a aba do IFC nao reconverter. Ficheiros vivem no hash do endereco do viewer (enderecoDoViewer), por isso trocar de ficheiro mantem o documento e so muda o fragmento (o viewer escuta hashchange e reaproveita o leitor ja aberto).",
       "localizacao": {
         "arquivo": "src/main.js",
-        "linha": 1032,
+        "linha": 1036,
         "conferido": [
-          1792234884.856,
-          55385
+          1795966273.346,
+          55679
         ]
       }
     },
@@ -3762,8 +3762,8 @@
         "arquivo": "src/frontend/css/geral.css",
         "linha": 254,
         "conferido": [
-          1795964316.386,
-          22724
+          1795965844.177,
+          23706
         ]
       }
     },
@@ -3923,8 +3923,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 726,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -3942,8 +3942,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 649,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -4140,10 +4140,10 @@
       "descricao": "View filha do contentView da janela principal (nao uma janela separada)",
       "localizacao": {
         "arquivo": "src/main.js",
-        "linha": 800,
+        "linha": 804,
         "conferido": [
-          1792234884.856,
-          55385
+          1795966273.346,
+          55679
         ]
       }
     },
@@ -4164,8 +4164,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 143,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -4317,8 +4317,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 115,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -4826,8 +4826,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 116,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -5198,7 +5198,7 @@
         "arquivo": "src/frontend/css/editor.css",
         "linha": 345,
         "conferido": [
-          1795910110.365,
+          1795966270.601,
           31475
         ]
       }
@@ -5217,7 +5217,7 @@
         "arquivo": "src/frontend/css/editor.css",
         "linha": 384,
         "conferido": [
-          1795910110.365,
+          1795966270.601,
           31475
         ]
       }
@@ -5255,7 +5255,7 @@
         "arquivo": "src/frontend/css/editor.css",
         "linha": 402,
         "conferido": [
-          1795910110.365,
+          1795966270.601,
           31475
         ]
       }
@@ -5277,8 +5277,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 535,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -5359,8 +5359,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 522,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -5380,7 +5380,7 @@
         "arquivo": "src/frontend/css/editor.css",
         "linha": 328,
         "conferido": [
-          1795910110.365,
+          1795966270.601,
           31475
         ]
       }
@@ -5568,8 +5568,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 712,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -5651,8 +5651,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 418,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -5784,10 +5784,10 @@
       "descricao": "Pagina HTML de data: URL que a janela mostra enquanto o Flask arranca. Vista a 2026-10-02: esfera ESFUMACADA de 58px (verde, do oliva na borda ao neon no centro) com uma aura de 126px desfocada que respira, e o texto 'A preparar o Axio...' em 18px a negrito, 58px abaixo da esfera. Sem contador de segundos. A esfera tem duas camadas: ::after (nucleo, blur 6px, escala .97->1.03) e ::before (aura, blur 16px, opacidade .60->1 e escala .90->1.10), ambas em 3.4s ease-in-out - as CORES nunca sao animadas, so o tamanho e o brilho, e e isso que impede a transicao de cor ser perceptivel. A saida e um fade-out: esperarServidorECarregar poe a classe 'saindo' no documento e so depois carrega o app, com o tempo em FADE_DA_TELA_DE_ESPERA (320ms).",
       "localizacao": {
         "arquivo": "src/main.js",
-        "linha": 218,
+        "linha": 220,
         "conferido": [
-          1792234884.856,
-          55385
+          1795966273.346,
+          55679
         ]
       }
     },
@@ -6798,8 +6798,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 485,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -6905,8 +6905,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 34,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -6928,8 +6928,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 248,
         "conferido": [
-          1795963352.76,
-          96041
+          1795966374.458,
+          97527
         ]
       }
     },
@@ -6971,7 +6971,11 @@
       "descricao": "A aba Buscar da janela de Skills: consulta o registry público agentskills.codes (GET /api/v1/skills?q=&cat=&limit=&offset=, sem chave) e instala o SKILL.md pelo zip em /api/skills/download/{id}. O que entra fica DESLIGADO.",
       "localizacao": {
         "arquivo": "src/backend/memory/skills_catalogo.py",
-        "linha": 48
+        "linha": 50,
+        "conferido": [
+          1795966344.57,
+          7612
+        ]
       }
     },
     {
@@ -6987,7 +6991,45 @@
       "descricao": "O lápis no card da skill abre o corpo num textarea na coluna da prévia e vira ícone de salvar; salvar chama POST /api/skills/editar, que preserva a descrição e os campos extra do frontmatter (source, license).",
       "localizacao": {
         "arquivo": "src/frontend/js/chat/settings.js",
-        "linha": 393
+        "linha": 394,
+        "conferido": [
+          1795966268.228,
+          29227
+        ]
+      }
+    },
+    {
+      "termo": "tomada da skill",
+      "aliases": [
+        "botao de ligar e desligar a skill",
+        "icone de energia",
+        "power da skill",
+        "tomada desligada",
+        "desconectar a skill",
+        "botao de desligar skill"
+      ],
+      "identificador": "svgDaEnergia (botao [data-acao=\"alternar\"] de cada linha)",
+      "descricao": "Icone de energia (power) no canto de cada card de skill: liga e desliga AQUELA skill. Substituiu o olho por pedido do utilizador em 2026-11-29; o olho do topo deixou de desligar todas.",
+      "localizacao": {
+        "arquivo": "src/frontend/js/chat/icones.js",
+        "linha": 46
+      }
+    },
+    {
+      "termo": "olho do filtro das skills",
+      "aliases": [
+        "olho das skills",
+        "olho de cima das skills",
+        "filtrar as skills",
+        "mostrar so as ligadas",
+        "exibir so as ativas",
+        "olho ao lado do cadeado das skills"
+      ],
+      "identificador": "pintarFiltro / #btn-skills-todas",
+      "descricao": "Olho no cabecalho da janela de Skills. Ja NAO desliga todas: agora e um filtro de exibicao - aceso mostra so as skills ligadas, apagado mostra todas. Desligar uma skill passou a ser individual, pelo icone de energia de cada card.",
+      "localizacao": {
+        "arquivo": "src/frontend/js/chat/settings.js",
+        "linha": 496
       }
     }
   ]

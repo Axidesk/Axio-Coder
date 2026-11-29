@@ -468,6 +468,10 @@ body.inspect-mode * {
     opacity: 0.45;
 }
 
+.skills-linha.filtrada {
+    display: none;
+}
+
 .skills-texto {
     flex: 1;
     min-width: 0;

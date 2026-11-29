@@ -219,21 +219,6 @@ def definir_ligada(nome, ligada):
     return bool(ligada)
 
 
-def definir_todas(ligada):
-    """Liga ou desliga a biblioteca inteira de uma vez; devolve quantas mudaram."""
-    pasta = pasta_skills(criar=False)
-    if not pasta or not os.path.isdir(pasta):
-        return 0
-    existentes = [
-        nome for nome in os.listdir(pasta)
-        if not nome.startswith(".") and os.path.isfile(os.path.join(pasta, nome, FICHEIRO_DA_SKILL))
-    ]
-    dados = _ler_estado()
-    dados["desligadas"] = [] if ligada else sorted(existentes)
-    _gravar_estado(dados)
-    return len(existentes)
-
-
 def esta_travada():
     return _ler_estado()["travada"]
 
