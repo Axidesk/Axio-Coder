@@ -16,18 +16,13 @@ from src.backend.services import mcp, mcp_cliente, ponte_preview
 from src.backend.services.materiais import raiz_do_gerados
 
 APP = "EditorToolset.EditorAppToolset"
-ATOR = "editor_toolset.toolsets.actor.ActorTools"
 CENA = "editor_toolset.toolsets.scene.SceneTools"
-PRIM = "editor_toolset.toolsets.primitive.PrimitiveTools"
 
 ETIQUETA = "axio_agente"
-FORMAS = ("add_sphere", "add_cube", "add_cone", "add_cylinder")
-ESPACO = 420.0
-ALTURA = 100.0
 INTERVALO = 1.2
 VALIDADE_DO_REGISTO = 30.0
 OCIOSO_ATE_PARAR = 3
-VOO_DA_CAMERA = 1.0
+INTERVALO_DA_PROJECAO = 4.0
 
 CORES = ("#90a015", "#4ea1ff", "#22d3ee", "#c084fc")
 MOLDURA = (0.1820, 0.1270, 0.6152, 0.6126)
@@ -38,6 +33,7 @@ _trava = threading.Lock()
 _ativos = {}
 _desejado = {}
 _registo = [0.0, None]
+_projecao = {"quando": 0.0, "pontos": {}}
 _sincronizador = None
 _parar = threading.Event()
 
@@ -81,12 +77,6 @@ def _chamar(conjunto, ferramenta, argumentos=None):
         return {"cru": texto}
 
 
-def _rotulo(nome, estado, acao):
-    if estado == "a trabalhar" and acao:
-        limpo = str(acao).replace("tool_", "").replace("_", " ")
-        return f"{nome} - {limpo}"[:70]
-    return f"{nome} - {estado or 'a comecar'}"[:70]
-
 
 def _janela_do_unreal():
     from src.backend.tools import janelas  # import-local: services nao pode depender de tools no topo (dependencia invertida)
@@ -128,41 +118,35 @@ def _projetar(local):
 
 
 def _pontos_de_presenca(nomes):
-    camera = (_chamar(APP, "GetCameraTransform", {}).get("returnValue") or {})
-    local = camera.get("location") or {}
-    rotacao = camera.get("rotation") or {}
-    yaw = math.radians(float(rotacao.get("yaw", 0.0)))
-    pitch = math.radians(float(rotacao.get("pitch", 0.0)))
-    frente = (
-        math.cos(pitch) * math.cos(yaw),
-        math.cos(pitch) * math.sin(yaw),
-        math.sin(pitch),
-    )
-    direita = (math.sin(yaw), -math.cos(yaw), 0.0)
-    centro = (
-        float(local.get("x", 0.0)) + frente[0] * DISTANCIA_DE_PRESENCA,
-        float(local.get("y", 0.0)) + frente[1] * DISTANCIA_DE_PRESENCA,
-        float(local.get("z", 0.0)) + frente[2] * DISTANCIA_DE_PRESENCA,
-    )
-    total = len(nomes)
-    pontos = {}
-    for indice, nome in enumerate(nomes):
-        desvio = (indice - (total - 1) / 2.0) * ESPALHAMENTO_LATERAL
-        alvo = {
-            "x": centro[0] + direita[0] * desvio,
-            "y": centro[1] + direita[1] * desvio,
-            "z": centro[2] + direita[2] * desvio,
-        }
-        pontos[nome] = _projetar(alvo)
-    return pontos
+    alvos = _alvos_de_presenca(nomes)
+    return {nome: _projetar(local) for nome, local in alvos.items()}
 
 
 def _pontos(nomes):
+    """Posicao de tela de cada agente, com a projecao guardada por alguns segundos.
+
+    Cada projecao e uma ida ao MCP do editor (~1s por ponto). Refazer isto a cada
+    evento punha o fio da cena a saturar a fila unica do MCP, que e a mesma por onde
+    os agentes falam com o Unreal - eles ficavam a espera do desenho. O ponteiro nao
+    precisa de precisao ao segundo: a camera mexe-se devagar, e 4s de cache e
+    indistinguivel a olho.
+    """
+    agora = time.monotonic()
+    with _trava:
+        guardados = dict(_projecao["pontos"])
+        quando = _projecao["quando"]
+    if guardados and agora - quando < INTERVALO_DA_PROJECAO and all(nome in guardados for nome in nomes):
+        return {nome: guardados[nome] for nome in nomes}
     with _trava:
         locais = {nome: (_ativos.get(nome) or {}).get("local") for nome in nomes}
     if locais and all(locais.values()):
-        return {nome: _projetar(local) for nome, local in locais.items()}
-    return _pontos_de_presenca(nomes)
+        pontos = {nome: _projetar(local) for nome, local in locais.items()}
+    else:
+        pontos = _pontos_de_presenca(nomes)
+    with _trava:
+        _projecao["pontos"] = dict(pontos)
+        _projecao["quando"] = time.monotonic()
+    return pontos
 
 
 def _estado_do_cursor(estado):
@@ -203,19 +187,34 @@ def publicar(visivel=True):
     return {"visivel": True, "cursores": len(cursores), "erro": erro}
 
 
-def _local(agente, indice, total):
-    try:
-        return {
-            "x": float(agente["x"]),
-            "y": float(agente["y"]),
-            "z": float(agente["z"]),
+def _alvos_de_presenca(nomes):
+    """Onde cada agente esta na cena, em coordenadas de mundo: em fila a frente da camera."""
+    camera = (_chamar(APP, "GetCameraTransform", {}).get("returnValue") or {})
+    local = camera.get("location") or {}
+    rotacao = camera.get("rotation") or {}
+    yaw = math.radians(float(rotacao.get("yaw", 0.0)))
+    pitch = math.radians(float(rotacao.get("pitch", 0.0)))
+    frente = (
+        math.cos(pitch) * math.cos(yaw),
+        math.cos(pitch) * math.sin(yaw),
+        math.sin(pitch),
+    )
+    direita = (math.sin(yaw), -math.cos(yaw), 0.0)
+    centro = (
+        float(local.get("x", 0.0)) + frente[0] * DISTANCIA_DE_PRESENCA,
+        float(local.get("y", 0.0)) + frente[1] * DISTANCIA_DE_PRESENCA,
+        float(local.get("z", 0.0)) + frente[2] * DISTANCIA_DE_PRESENCA,
+    )
+    total = len(nomes)
+    alvos = {}
+    for indice, nome in enumerate(nomes):
+        desvio = (indice - (total - 1) / 2.0) * ESPALHAMENTO_LATERAL
+        alvos[nome] = {
+            "x": centro[0] + direita[0] * desvio,
+            "y": centro[1] + direita[1] * desvio,
+            "z": centro[2] + direita[2] * desvio,
         }
-    except (KeyError, TypeError, ValueError):
-        return {
-            "x": (indice - (total - 1) / 2.0) * ESPACO,
-            "y": 0.0,
-            "z": ALTURA,
-        }
+    return alvos
 
 
 def _marcadores():
@@ -223,61 +222,23 @@ def _marcadores():
     return [item["refPath"] for item in encontrados.get("returnValue") or [] if item.get("refPath")]
 
 
-def _criar(nome, local, indice):
-    criado = _chamar(CENA, "add_to_scene_from_class", {
-        "actor_type": {"refPath": "/Script/Engine.StaticMeshActor"},
-        "name": f"Axio_{nome}",
-        "xform": {"location": local},
-    })
-    referencia = ((criado.get("returnValue") or {}).get("refPath") or "").strip()
-    if not referencia:
-        raise RuntimeError(f"o Unreal nao criou o marcador de {nome}")
-    alvo = {"refPath": referencia}
-    forma = FORMAS[indice % len(FORMAS)]
-    corpo = {"actor": alvo, "name": "Corpo"}
-    if forma == "add_cube":
-        corpo["dimensions"] = {"x": 130.0, "y": 130.0, "z": 130.0}
-    elif forma == "add_cylinder":
-        corpo.update({"radius": 70.0, "height": 240.0})
-    else:
-        corpo["radius"] = 85.0
-    _chamar(PRIM, forma, corpo)
-    _chamar(ATOR, "set_label", {"actor": alvo, "label": _rotulo(nome, "a comecar", "")})
-    _chamar(ATOR, "add_tag", {"actor": alvo, "tag": ETIQUETA})
-    return referencia
-
-
-def _enquadrar(referencias):
-    """Leva a camera aos marcadores e espera que a viagem acabe.
-
-    O FocusOnActors anima a camera: medido logo a seguir, o terceiro de tres
-    marcadores projetava em (1.39, 1.50) porque a camera ainda ia a meio do voo.
-    """
-    if not referencias:
-        return
-    try:
-        _chamar(APP, "FocusOnActors", {"actors": [{"refPath": r} for r in referencias]})
-    except Exception:
-        return
-    time.sleep(VOO_DA_CAMERA)
-
-
 def marcar(agentes):
-    limpar()
-    lista = [item for item in (agentes or []) if isinstance(item, dict)]
-    total = len(lista)
-    referencias = []
+    """Regista os agentes para o ponteiro 2D. Nao cria nada na cena: sem atores, sem formas."""
+    nomes = []
+    for indice, agente in enumerate([a for a in (agentes or []) if isinstance(a, dict)]):
+        nomes.append(str(agente.get("nome") or f"agente {indice + 1}").strip()[:40] or f"agente {indice + 1}")
+    if not nomes:
+        return []
+    alvos = _alvos_de_presenca(nomes)
     feitos = []
-    for indice, agente in enumerate(lista):
-        nome = str(agente.get("nome") or f"agente {indice + 1}").strip()[:40] or f"agente {indice + 1}"
-        local = _local(agente, indice, total)
-        referencia = _criar(nome, local, indice)
-        referencias.append(referencia)
-        with _trava:
-            _ativos[nome] = {"ref": referencia, "local": local}
+    with _trava:
+        _projecao["pontos"] = {}
+        _projecao["quando"] = 0.0
+        for nome in nomes:
+            _ativos[nome] = {"local": alvos[nome]}
             _desejado[nome] = {"estado": "a comecar", "acao": "", "sujo": False}
-        feitos.append({"nome": nome, "local": local})
-    _enquadrar(referencias)
+            feitos.append({"nome": nome, "local": alvos[nome]})
+    _acordar()
     return feitos
 
 
@@ -292,6 +253,8 @@ def limpar():
     with _trava:
         _ativos.clear()
         _desejado.clear()
+        _projecao["pontos"] = {}
+        _projecao["quando"] = 0.0
     return removidos
 
 

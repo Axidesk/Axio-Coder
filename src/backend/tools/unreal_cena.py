@@ -11,10 +11,10 @@ ACOES = ("marcar", "tela", "retrato", "limpar")
 
 @register(
     "tool_cena_do_unreal",
-    "Poe na cena do Unreal um marcador com o nome de cada agente e diz onde ele cai na tela. "
-    "'marcar' cria/atualiza os marcadores e enquadra a camera; 'tela' devolve a posicao "
-    "normalizada (0 a 1) de cada um; 'retrato' grava um PNG com os nomes desenhados por cima "
-    "do viewport; 'limpar' apaga-os. LEIA O MANUAL: tool_manual('tool_cena_do_unreal')",
+    "Poe o ponteiro 2D com o nome de cada agente por cima do viewport do Unreal - sem criar "
+    "nada na cena. 'marcar' regista os agentes; 'tela' devolve a posicao normalizada (0 a 1) "
+    "de cada um; 'retrato' grava um PNG do viewport; 'limpar' apaga marcadores 3D antigos. "
+    "LEIA O MANUAL: tool_manual('tool_cena_do_unreal')",
     {
         "acao": {
             "tipo": "STRING",
@@ -56,7 +56,7 @@ def _marcar(agentes):
     feitos = cena.marcar(lista)
     if not feitos:
         return "Nenhum agente para marcar - envia 'agentes' com pelo menos um nome."
-    linhas = [f"{len(feitos)} marcador(es) na cena:"]
+    linhas = [f"{len(feitos)} ponteiro(s) registado(s), sem nada criado na cena:"]
     for item in feitos:
         local = item["local"]
         linhas.append(f"- {item['nome']} em ({local['x']:.0f}, {local['y']:.0f}, {local['z']:.0f})")
@@ -68,7 +68,7 @@ def _marcar(agentes):
 def _tela():
     pontos = cena.tela()
     if not pontos:
-        return "Sem marcadores na cena: chama 'marcar' primeiro."
+        return "Nenhum agente registado: chama 'marcar' primeiro."
     linhas = ["Ponteiro na tela (x e y de 0 a 1, com 0,5 no centro):"]
     for item in pontos:
         if item.get("erro"):
@@ -84,7 +84,7 @@ def _retrato(destino):
     linhas = [f"Retrato gravado em {rotulo_de_material(resultado['ficheiro'])} ({resultado['bytes'] // 1024} KB)"]
     rotulados = resultado.get("rotulados") or []
     if not rotulados:
-        linhas.append("Nenhum ator rotulado na imagem - chega a camera mais perto ou chama 'marcar' outra vez.")
+        linhas.append("Nenhum ator rotulado na imagem - o retrato so rotula atores da cena, nao os ponteiros.")
     for item in rotulados:
         ponto = item.get("screenPosition") or {}
         distancia = float(item.get("distanceCm") or 0)
