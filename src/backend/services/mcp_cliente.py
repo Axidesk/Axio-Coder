@@ -14,6 +14,8 @@ from src.backend.state import estado
 VERSAO_DO_PROTOCOLO = "2025-06-18"
 TEMPO_LIMITE = 60
 
+_FILA = threading.Lock()
+
 
 class ErroMcp(RuntimeError):
     pass
@@ -305,38 +307,41 @@ def abrir_servidor(registro, tempo_limite=TEMPO_LIMITE):
 
 
 def testar(registro, tempo_limite=TEMPO_LIMITE):
-    servidor = abrir_servidor(registro, tempo_limite)
-    try:
-        servidor.abrir()
-        ferramentas = servidor.listar_ferramentas()
-        return {
-            "servidor": servidor.informacao.get("name") or "",
-            "versao": servidor.informacao.get("version") or "",
-            "ferramentas": [
-                {
-                    "nome": f.get("name") or "",
-                    "descricao": (f.get("description") or "").strip(),
-                }
-                for f in ferramentas
-            ],
-        }
-    finally:
-        servidor.fechar()
+    with _FILA:
+        servidor = abrir_servidor(registro, tempo_limite)
+        try:
+            servidor.abrir()
+            ferramentas = servidor.listar_ferramentas()
+            return {
+                "servidor": servidor.informacao.get("name") or "",
+                "versao": servidor.informacao.get("version") or "",
+                "ferramentas": [
+                    {
+                        "nome": f.get("name") or "",
+                        "descricao": (f.get("description") or "").strip(),
+                    }
+                    for f in ferramentas
+                ],
+            }
+        finally:
+            servidor.fechar()
 
 
 def listar_ferramentas(registro, tempo_limite=TEMPO_LIMITE):
-    servidor = abrir_servidor(registro, tempo_limite)
-    try:
-        servidor.abrir()
-        return servidor.listar_ferramentas()
-    finally:
-        servidor.fechar()
+    with _FILA:
+        servidor = abrir_servidor(registro, tempo_limite)
+        try:
+            servidor.abrir()
+            return servidor.listar_ferramentas()
+        finally:
+            servidor.fechar()
 
 
 def chamar(registro, ferramenta, argumentos, tempo_limite=TEMPO_LIMITE):
-    servidor = abrir_servidor(registro, tempo_limite)
-    try:
-        servidor.abrir()
-        return servidor.chamar(ferramenta, argumentos)
-    finally:
-        servidor.fechar()
+    with _FILA:
+        servidor = abrir_servidor(registro, tempo_limite)
+        try:
+            servidor.abrir()
+            return servidor.chamar(ferramenta, argumentos)
+        finally:
+            servidor.fechar()

@@ -16,7 +16,7 @@ from google.genai import types
 
 from src.backend.ai import modelos, territorio
 from src.backend.ai.base import chamar_api_com_retry
-from src.backend.ai.paralelo import pode_correr_junto
+from src.backend.ai.paralelo import disponivel_para_subagente
 from src.backend.ai.turno import (config_do_turno, extrair_pensamentos_e_textos,
                                   partes_das_imagens, separar_imagem_do_resultado)
 from src.backend.state import (desligar_workspace, emit_event, ligar_workspace,
@@ -98,7 +98,7 @@ def _instrucao_do_agente(tarefa, permitidas):
 
 def _ferramentas_do_agente(tarefa):
     """As ferramentas de um subagente: todas as que nao disputam estado partilhado."""
-    disponiveis = [n for n in tool_names() if pode_correr_junto(n)]
+    disponiveis = [n for n in tool_names() if disponivel_para_subagente(n)]
     pedidas = [str(p).strip() for p in (tarefa.get("ferramentas") or []) if str(p).strip()]
     if not pedidas:
         return disponiveis

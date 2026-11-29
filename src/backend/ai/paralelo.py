@@ -47,9 +47,27 @@ _NAO_SE_PARTEM = (
 )
 
 
+_SO_EM_FILA = (
+    "tool_mcp",
+)
+
+
 def pode_correr_junto(nome):
     """Diz se uma ferramenta pode ser executada ao mesmo tempo que outra."""
     return not any(str(nome).startswith(prefixo) for prefixo in _NAO_SE_PARTEM)
+
+
+def disponivel_para_subagente(nome):
+    """Diz se a ferramenta pode entrar no conjunto de um subagente.
+
+    Nao e a mesma pergunta de pode_correr_junto: aqui o que decide e poder ser
+    USADA, nao poder ser usada ao mesmo tempo. O MCP de um programa de fora
+    (Unreal, Blender) e um recurso unico - o subagente usa-o, mas a chamada
+    entra numa fila global em mcp_cliente, nunca corre em paralelo com outra.
+    """
+    if pode_correr_junto(nome):
+        return True
+    return any(str(nome).startswith(prefixo) for prefixo in _SO_EM_FILA)
 
 
 def correr(chamadas, executar):
