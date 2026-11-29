@@ -351,12 +351,12 @@ def _print_de_janela(janela, regiao):
 
 @register(
     "tool_ver_imagem",
-    "Entrega a VOCE como imagem um ficheiro do projeto, seja ele uma imagem (png, jpg, gif, webp, "
-    "bmp, ico), uma PAGINA de um PDF ('pagina') ou um MODELO 3D (.ifc, ou malha stl/obj/ply/glb) "
-    "desenhado dos angulos que pedir em 'vista'. Use-a para olhar para um icone, um esquema, uma "
-    "prancha ou um desenho de referencia, e para CONFERIR com os olhos o modelo que acabou de gerar: "
-    "a medicao prova que a geometria saiu como pediu, so o olho prova que era a geometria certa. "
-    "Num modelo 3D, 'focar' isola as pecas cujo nome ou classe contenham um texto (ex: 'estrela').",
+    "Entrega a VOCE como imagem um ficheiro do projeto: imagem (png, jpg, gif, webp, bmp, ico), "
+    "PAGINA de PDF ('pagina') ou MODELO 3D (.ifc, stl/obj/ply/glb) desenhado dos angulos de 'vista'. "
+    "Serve para olhar um icone, um esquema, uma prancha e para CONFERIR o modelo que acabou de gerar: "
+    "a medicao prova que a geometria saiu como pediu, so o olho prova que era a certa. Em 3D, "
+    "'focar' isola as pecas cujo nome ou classe contenham um texto (ex: 'estrela'). "
+    "LEIA O MANUAL: tool_manual('tool_ver_imagem').",
     {
         "caminho_relativo": {"tipo": "STRING", "obrig": True, "padrao": ""},
         "pagina": {"tipo": "INTEGER", "desc": "Pagina do PDF a mostrar (1 = a primeira).", "padrao": 1},

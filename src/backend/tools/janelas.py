@@ -2157,7 +2157,7 @@ def _passos_em_serie(passos, janela):
 
 @register(
     "tool_operar_janela",
-    "Ve e opera QUALQUER programa nativo do Windows por UI Automation (janelas, mapa, elemento, clicar, escrever, teclas, abrir, arrastar, fechar, situacao, print, mover, esperar, roteiro). Para paginas web use tool_operar_preview; para o ecra inteiro use tool_capturar_print. LEIA O MANUAL antes de usar: a diferenca entre tela plana e viewport com camara decide o gesto, e a arvore acaba num canvas.",
+    "Ve e opera QUALQUER programa nativo do Windows por UI Automation (janelas, mapa, elemento, clicar, escrever, teclas, abrir, arrastar, fechar, situacao, print, mover, esperar, roteiro). Para paginas web use tool_operar_preview; para o ecra inteiro use tool_capturar_print. LEIA O MANUAL antes de usar: a diferenca entre tela plana e viewport com camara decide o gesto, e a arvore acaba num canvas. LEIA O MANUAL: tool_manual('tool_operar_janela').",
     {
         "acao": {
             "tipo": "STRING", "obrig": True,

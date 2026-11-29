@@ -273,6 +273,49 @@ def _problemas_identidade():
     return problemas
 
 
+def _manuais_no_disco():
+    pasta = os.path.join(APP_ROOT, "src", "backend", "tools", "manuais")
+    if not os.path.isdir(pasta):
+        return set()
+    return {os.path.splitext(item)[0] for item in os.listdir(pasta) if item.endswith(".md")}
+
+
+def _ponteiros_de_manual(descricao):
+    """Nomes citados em tool_manual('nome') dentro de uma descricao."""
+    nomes = []
+    resto = descricao or ""
+    marca = "tool_manual('"
+    while marca in resto:
+        resto = resto.split(marca, 1)[1]
+        nome = resto.split("'", 1)[0].strip()
+        if nome:
+            nomes.append(nome)
+    return nomes
+
+
+def _problemas_manuais():
+    """Manual no disco e descricao que o cita: os dois lados tem de existir.
+
+    Um manual que existe e ninguem cita e conhecimento que o modelo nao sabe onde
+    esta; uma descricao que manda ler um manual inexistente gasta uma chamada a
+    descobrir o vazio. Nenhum dos dois rebenta - os dois passam em silencio.
+    """
+    problemas = []
+    manuais = _manuais_no_disco()
+    for nome, entry in TOOL_REGISTRY.items():
+        citados = _ponteiros_de_manual(entry.get("descricao"))
+        for alvo in citados:
+            if alvo not in manuais:
+                problemas.append(
+                    f"{nome}: a descricao manda ler tool_manual('{alvo}') e esse manual nao existe"
+                )
+        if nome in manuais and not citados:
+            problemas.append(
+                f"{nome}: tem manual em manuais/{nome}.md e a descricao nao diz como o abrir"
+            )
+    return problemas
+
+
 def _declaracoes():
     """(declaracoes, erro): a uniao dos cenarios de escopo, porque nenhum sozinho cobre o registo.
 
@@ -451,6 +494,7 @@ def tool_verificar_ferramentas(detalhado=False, ferramenta=""):
         )
     problemas.extend(_problemas_estrutura())
     problemas.extend(_problemas_identidade())
+    problemas.extend(_problemas_manuais())
     decls, erro_decl = _declaracoes()
     if erro_decl:
         problemas.append(erro_decl)
@@ -475,6 +519,7 @@ def tool_verificar_ferramentas(detalhado=False, ferramenta=""):
         f"Ficheiros .py editados desde o arranque do processo: {len(editados)}",
         "Declaracoes para o modelo (todos os escopos): " + (str(len(decls)) if decls else "indisponivel"),
         f"Colisoes de nome no registo: {len(colisoes)}",
+        f"Manuais no disco: {len(_manuais_no_disco())}",
         "Sonda de despacho (resolucao de argumentos): executada",
         f"Peso do prompt: {peso['descricoes'] + peso['parametros']} chars "
         f"({peso['descricoes']} de descricoes + {peso['parametros']} de parametros) "
