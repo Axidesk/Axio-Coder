@@ -26,6 +26,7 @@ from src.backend.memory.store import (
     termos_de_assunto,
 )
 from src.backend.memory.manutencao import deduplicar_textos
+from src.backend.memory.skills import bloco_para_prompt as bloco_das_skills
 from src.backend.tools.code_index import buscar_codigo_relevante_para_contexto
 from src.backend.tools.projeto_info import gerar_contexto_projeto
 
@@ -407,6 +408,7 @@ def coletar_contexto(prompt_usuario, wing_atual, palace_path):
         ("projeto", gerar_contexto_projeto),
         ("memoria", _buscar_memoria),
         ("ai_memory", lambda: carregar_indice_knowledge(prompt_usuario)),
+        ("skills", bloco_das_skills),
         ("codigo", lambda: buscar_codigo_relevante_para_contexto(prompt_usuario)),
     ]
     threads = [threading.Thread(target=_coletar, args=(n, f), daemon=True) for n, f in tarefas]

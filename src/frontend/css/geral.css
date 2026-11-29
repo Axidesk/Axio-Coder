@@ -343,6 +343,97 @@ body.inspect-mode * {
     opacity: 1;
     margin: 8px 0 14px;
 }
+
+.settings-label-row .settings-contagem {
+    margin-left: auto;
+    font-size: 0.72rem;
+    color: var(--text-mutado);
+    font-variant-numeric: tabular-nums;
+}
+
+#skills-corpo {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.skills-linha {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 13px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.05);
+    transition: background var(--dur-3) var(--ease-fluid), opacity var(--dur-3) var(--ease-fluid);
+}
+
+.skills-linha:hover {
+    background: rgba(255, 255, 255, 0.075);
+}
+
+.skills-linha.desligada {
+    opacity: 0.45;
+}
+
+.skills-texto {
+    flex: 1;
+    min-width: 0;
+}
+
+.skills-nome {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.skills-descricao {
+    margin-top: 2px;
+    font-size: 0.76rem;
+    color: var(--text-suave);
+}
+
+.skills-meta {
+    margin-top: 3px;
+    font-size: 0.68rem;
+    color: var(--text-mutado);
+    font-variant-numeric: tabular-nums;
+}
+
+.skills-acao {
+    flex: 0 0 auto;
+    width: 26px;
+    height: 26px;
+    display: grid;
+    place-items: center;
+    border-radius: 9999px;
+    background: transparent;
+    color: var(--text-suave);
+    transition: background var(--dur-3) var(--ease-fluid), color var(--dur-3) var(--ease-fluid);
+}
+
+.skills-acao:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text);
+}
+
+.skills-acao[aria-pressed="true"] {
+    color: var(--oliva, #90a015);
+}
+
+.skills-remover {
+    font-size: 1rem;
+    line-height: 1;
+}
+
+.skills-remover:hover {
+    color: #e06c6c;
+}
+
+.skills-vazio {
+    padding: 10px 2px;
+    font-size: 0.78rem;
+    color: var(--text-mutado);
+}
 .settings-info-text a {
     color: var(--azul-acao);
     text-decoration: underline;

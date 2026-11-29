@@ -1,0 +1,220 @@
+import json
+import os
+import re
+import shutil
+import unicodedata
+
+from src.backend.state import caminho_estado_projeto
+
+LIMITE_DESCRICAO = 1024
+LIMITE_DESCRICAO_NO_PROMPT = 130
+FICHEIRO_DA_SKILL = "SKILL.md"
+
+_RE_NOME = re.compile(r"^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$")
+_RE_CABECALHO = re.compile(r"\A---\s*\n(.*?)\n---\s*\n?", re.S)
+
+
+def pasta_skills(criar=True):
+    """Pasta da biblioteca de skills do projeto (.axio/skills)."""
+    pasta = caminho_estado_projeto("skills")
+    if not pasta:
+        return ""
+    if criar and not os.path.isdir(pasta):
+        os.makedirs(pasta, exist_ok=True)
+    return pasta
+
+
+def nome_de_skill(texto):
+    """Titulo livre -> nome valido de skill (minusculas, hifens, sem acento)."""
+    limpo = unicodedata.normalize("NFKD", str(texto or ""))
+    limpo = "".join(c for c in limpo if not unicodedata.combining(c))
+    limpo = re.sub(r"[^a-zA-Z0-9]+", "-", limpo).strip("-").lower()
+    limpo = re.sub(r"-{2,}", "-", limpo)[:64].strip("-")
+    return limpo or "skill"
+
+
+def _ficheiro_do_estado():
+    return caminho_estado_projeto("skills_estado.json")
+
+
+def _ler_estado():
+    caminho = _ficheiro_do_estado()
+    if not caminho or not os.path.exists(caminho):
+        return {"desligadas": []}
+    try:
+        with open(caminho, "r", encoding="utf-8") as fh:
+            dados = json.load(fh)
+    except (OSError, ValueError):
+        return {"desligadas": []}
+    desligadas = dados.get("desligadas") if isinstance(dados, dict) else None
+    return {"desligadas": [d for d in (desligadas or []) if isinstance(d, str)]}
+
+
+def _gravar_estado(dados):
+    caminho = _ficheiro_do_estado()
+    if not caminho:
+        return
+    os.makedirs(os.path.dirname(caminho), exist_ok=True)
+    with open(caminho, "w", encoding="utf-8") as fh:
+        json.dump(dados, fh, ensure_ascii=False, indent=2)
+
+
+def _separar_cabecalho(texto):
+    """(campos do frontmatter, corpo) de um SKILL.md."""
+    casamento = _RE_CABECALHO.match(texto or "")
+    if not casamento:
+        return {}, (texto or "")
+    campos = {}
+    for linha in casamento.group(1).splitlines():
+        if ":" not in linha:
+            continue
+        chave, valor = linha.split(":", 1)
+        campos[chave.strip().lower()] = valor.strip().strip('"').strip("'")
+    return campos, (texto or "")[casamento.end():]
+
+
+def ler_skill(nome):
+    """Dados de UMA skill a partir do nome da pasta, ou None."""
+    pasta = pasta_skills(criar=False)
+    if not pasta:
+        return None
+    alvo = os.path.join(pasta, str(nome or ""), FICHEIRO_DA_SKILL)
+    if not os.path.isfile(alvo):
+        return None
+    try:
+        with open(alvo, "r", encoding="utf-8") as fh:
+            bruto = fh.read()
+    except (OSError, UnicodeError):
+        return None
+    campos, corpo = _separar_cabecalho(bruto)
+    return {
+        "nome": str(nome),
+        "titulo": campos.get("name") or str(nome),
+        "descricao": campos.get("description") or "",
+        "corpo": corpo.strip(),
+        "caminho": alvo,
+        "mtime": os.path.getmtime(alvo),
+    }
+
+
+def listar_skills():
+    """Todas as skills da pasta, com o estado de ligada/desligada."""
+    pasta = pasta_skills(criar=False)
+    if not pasta or not os.path.isdir(pasta):
+        return []
+    desligadas = set(_ler_estado()["desligadas"])
+    skills = []
+    for nome in sorted(os.listdir(pasta)):
+        if nome.startswith("."):
+            continue
+        if not os.path.isfile(os.path.join(pasta, nome, FICHEIRO_DA_SKILL)):
+            continue
+        dados = ler_skill(nome)
+        if not dados:
+            continue
+        dados["ligada"] = nome not in desligadas
+        dados["extras"] = sorted(
+            f for f in os.listdir(os.path.join(pasta, nome))
+            if f != FICHEIRO_DA_SKILL and not f.startswith(".")
+        )
+        skills.append(dados)
+    return skills
+
+
+def esta_ligada(nome):
+    return str(nome) not in set(_ler_estado()["desligadas"])
+
+
+def definir_ligada(nome, ligada):
+    """Liga ou desliga uma skill; devolve o estado final."""
+    pasta = pasta_skills(criar=False)
+    if not pasta or not os.path.isdir(os.path.join(pasta, str(nome))):
+        raise ValueError(f"skill inexistente: {nome}")
+    dados = _ler_estado()
+    desligadas = [d for d in dados["desligadas"] if d != nome]
+    if not ligada:
+        desligadas.append(str(nome))
+    _gravar_estado({"desligadas": desligadas})
+    return bool(ligada)
+
+
+def escrever_skill(nome, descricao, corpo, ligada=True):
+    """Cria ou atualiza uma skill no formato aberto (SKILL.md com frontmatter)."""
+    slug = nome_de_skill(nome)
+    if not _RE_NOME.match(slug):
+        raise ValueError(f"nome de skill invalido: {slug}")
+    pasta = pasta_skills()
+    if not pasta:
+        raise RuntimeError("nenhuma pasta de projeto aberta")
+    destino = os.path.join(pasta, slug)
+    os.makedirs(destino, exist_ok=True)
+    descricao = " ".join(str(descricao or "").split())[:LIMITE_DESCRICAO]
+    texto = f"---\nname: {slug}\ndescription: {descricao}\n---\n\n{str(corpo or '').strip()}\n"
+    with open(os.path.join(destino, FICHEIRO_DA_SKILL), "w", encoding="utf-8") as fh:
+        fh.write(texto)
+    if not ligada:
+        definir_ligada(slug, False)
+    return slug
+
+
+def importar_skill(origem, ligada=False):
+    """Copia uma pasta de skill de fora para a biblioteca (SKILL.md + scripts/).
+
+    Nasce DESLIGADA: uma skill que chega de fora nao pode passar a gastar
+    contexto sem o utilizador a ver e escolher.
+    """
+    origem = os.path.abspath(str(origem or ""))
+    if not os.path.isfile(os.path.join(origem, FICHEIRO_DA_SKILL)):
+        raise ValueError("a pasta de origem nao tem SKILL.md")
+    with open(os.path.join(origem, FICHEIRO_DA_SKILL), "r", encoding="utf-8") as fh:
+        campos, _corpo = _separar_cabecalho(fh.read())
+    slug = nome_de_skill(campos.get("name") or os.path.basename(origem))
+    pasta = pasta_skills()
+    if not pasta:
+        raise RuntimeError("nenhuma pasta de projeto aberta")
+    destino = os.path.join(pasta, slug)
+    if os.path.isdir(destino):
+        raise ValueError(f"ja existe uma skill '{slug}'")
+    shutil.copytree(origem, destino)
+    if not ligada:
+        definir_ligada(slug, False)
+    return slug
+
+
+def remover_skill(nome):
+    """Apaga uma skill da biblioteca (a pasta inteira)."""
+    pasta = pasta_skills(criar=False)
+    if not pasta:
+        return False
+    alvo = os.path.join(pasta, str(nome))
+    if not os.path.isdir(alvo):
+        return False
+    shutil.rmtree(alvo)
+    dados = _ler_estado()
+    _gravar_estado({"desligadas": [d for d in dados["desligadas"] if d != nome]})
+    return True
+
+
+def bloco_para_prompt():
+    """Texto injetado por rodada: SO as skills ligadas, nome e descricao.
+
+    O corpo nao entra: e o mesmo principio da divulgacao progressiva das notas
+    (o indice custa ~300 tokens, o acervo custa centenas de milhares). Aqui a
+    diferenca e que a lista e ESCOLHIDA pelo utilizador - desligada nao aparece.
+    """
+    skills = [s for s in listar_skills() if s["ligada"]]
+    if not skills:
+        return ""
+    pasta = pasta_skills(criar=False)
+    linhas = [
+        "=== SKILLS LIGADAS (biblioteca do projeto; o corpo so quando o assunto o pedir) ===",
+        f"Pasta: {pasta}",
+    ]
+    for s in skills:
+        descricao = s["descricao"][:LIMITE_DESCRICAO_NO_PROMPT]
+        linhas.append(f"- {s['nome']}: {descricao}")
+    linhas.append(
+        "Para o corpo de uma: tool_ler_arquivo('.axio/skills/<nome>/SKILL.md'). "
+        "Ler so a que o pedido atual pedir - nao despejar todas."
+    )
+    return "\n".join(linhas) + "\n"

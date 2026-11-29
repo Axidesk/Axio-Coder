@@ -524,7 +524,8 @@ def _bloco_sessao():
     return "\n".join(linhas) + "\n"
 
 
-def build_system_instructions(modo, contexto_memoria, contexto_ai_memory, bloco_continuidade, contexto_projeto="", contexto_codigo="", contexto_edicoes="", tem_web_search=True, use_deepseek=False, mensagem_usuario="", ai_model="gemini"):
+def build_system_instructions(modo, contexto_memoria, contexto_ai_memory, bloco_continuidade, contexto_projeto="", contexto_codigo="", contexto_edicoes="", tem_web_search=True, use_deepseek=False, mensagem_usuario="", ai_model="gemini", contexto_skills=""):
+    bloco_skills = f"{contexto_skills}\n" if contexto_skills else ""
     bloco_projeto = f"=== ESTRUTURA DO PROJETO ===\n{contexto_projeto}\n" if contexto_projeto else ""
     bloco_codigo = f"=== CÓDIGO RELEVANTE ===\n{contexto_codigo}\n" if contexto_codigo else ""
     bloco_edicoes = f"=== ARQUIVOS EDITADOS RECENTEMENTE ===\n{contexto_edicoes}\n" if contexto_edicoes else ""
@@ -656,6 +657,7 @@ def build_system_instructions(modo, contexto_memoria, contexto_ai_memory, bloco_
         "informacao, e a conversa de agora nunca aparece aqui - ela ja esta no historico)\n"
         f"{contexto_memoria}\n"
         f"=== ÍNDICE DE MEMÓRIAS (knowledge) ===\n{contexto_ai_memory}\n"
+        f"{bloco_skills}"
         f"=== GLOSSÁRIO (termo leigo → código) ===\n{glossario}\n"
         f"{bloco_preferencias}"
         f"{bloco_pendencias}"
@@ -862,6 +864,19 @@ def build_system_instructions(modo, contexto_memoria, contexto_ai_memory, bloco_
         "tool_verificar_ferramentas acusa quem passa. Manual nao e enfeite: e o que impede o prompt de voltar a inchar "
         "e o codigo de ter de ser reorganizado depois. Os dois lados contam - manual que existe e descricao que nao o "
         "cita tambem e falha, porque nesse caso eu nunca descubro que a receita esta la.\n"
+    )
+
+    instrucao += (
+        "30. MEMORIA x SKILL - DUAS COISAS, DOIS SITIOS (REGRA PERMANENTE): a pasta `.axio/knowledge/` e a MINHA "
+        "memoria (o que aconteceu, o que medi, o que aprendi) e entra no contexto por semelhanca; a pasta "
+        "`.axio/skills/` e a BIBLIOTECA do utilizador. Uma skill e uma RECEITA reutilizavel - como compilar, como "
+        "medir, como publicar -, com `SKILL.md` de cabecalho `name` + `description` e o procedimento no corpo. "
+        "Quando o utilizador pedir 'guarda isto para a proxima vez' ou quando o que aprendi for um PROCEDIMENTO que "
+        "se repete, escreve uma skill (src/backend/memory/skills.py: `escrever_skill`) em vez de uma nota; quando for "
+        "um FACTo datado do projeto, continua a ser nota. So as skills LIGADAS entram no prompt, e o utilizador "
+        "liga/desliga em Configuracoes -> Skills; o corpo de uma skill le-se com `tool_ler_arquivo` no SKILL.md dela, "
+        "e so quando o pedido atual o justificar. O formato e o aberto (agentskills.io), por isso uma pasta de skill "
+        "vinda do Claude ou do Cursor entra e funciona sem conversao.\\n"
     )
 
     return instrucao

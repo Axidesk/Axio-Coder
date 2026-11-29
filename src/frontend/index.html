@@ -747,6 +747,12 @@
                             <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                         </button>
                     </div>
+                    <div class="relative flex items-center">
+                        <button class="settings-nav-item w-full text-left px-3 py-2.5 text-sm text-[var(--text-claro)] transition-colors flex items-center gap-3 rounded-[10px]" data-settings-tab="skills">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-[var(--text-suave)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                            <span>Skills</span>
+                        </button>
+                    </div>
                 </nav>
             </aside>
             <div class="flex-1 flex flex-col min-w-0">
@@ -837,6 +843,24 @@
                         </div>
                     </div>
                     <div id="cofre-corpo"></div>
+                </div>
+                <div data-settings-panel="skills" class="hidden flex-1 overflow-y-auto px-6 pt-[18px] pb-5 space-y-4 settings-scroll">
+                    <div class="settings-label-row">
+                        <label class="settings-label">Skills</label>
+                        <span class="settings-info" data-info-target="info-skills" title="O que são skills">i</span>
+                        <span id="skills-contagem" class="settings-contagem"></span>
+                    </div>
+                    <div class="settings-info-text" id="info-skills">
+                        <div class="settings-info-text-inner">
+                            Uma skill é uma receita que ficou guardada para ser reaproveitada: como compilar um
+                            projeto, como medir uma peça, como publicar num serviço. Fica numa pasta com um
+                            <code>SKILL.md</code> e pode ser <strong>ligada ou desligada</strong> aqui. As ligadas
+                            entram no meu contexto em toda rodada (só o nome e a descrição - o corpo eu leio quando
+                            o assunto pede); as desligadas não existem para mim. É o formato aberto das skills do
+                            Claude e do Cursor, por isso uma pasta de fora entra e funciona.
+                        </div>
+                    </div>
+                    <div id="skills-corpo"></div>
                 </div>
             </div>
         </div>

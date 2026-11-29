@@ -4,6 +4,7 @@ import re
 import sys
 import threading
 import time
+import unicodedata
 
 from src.backend.memory.glossary import (
     load_glossary,
@@ -167,6 +168,111 @@ def curar_notas_redundantes(notas=None):
         _pendencias_cache["t"] = 0.0
         print(f"[memoria] notas redundantes removidas automaticamente: {', '.join(apagadas)}")
     return apagadas
+
+
+IDADE_PARA_DESCARTE = 90
+
+_RE_CITACAO_DE_NOTA = re.compile(r"[\(\"']([^\)\"'\n]{12,140})[\)\"']")
+_JANELA_DA_SUBSTITUICAO = 700
+
+
+def _normalizar_titulo(texto):
+    limpo = unicodedata.normalize("NFKD", str(texto or ""))
+    limpo = "".join(c for c in limpo if not unicodedata.combining(c))
+    limpo = re.sub(r"[^a-z0-9]+", " ", limpo.lower())
+    return " ".join(limpo.split())
+
+
+_SINAIS_DE_SUBSTITUICAO_PARCIAL = (
+    "amplia", "complementa", "parte", "trecho", "exceto", "apenas a", "so a ",
+)
+
+
+def _frases_de_substituicao_total(cabeca):
+    """Frases do cabecalho que declaram substituir OUTRA nota por inteiro.
+
+    "AMPLIA a nota X (aquela parte fica substituida)" NAO conta: substitui um
+    trecho, e apagar a nota inteira perdia o resto. Medido a 2026-11-29 no acervo
+    real - a unica candidata que a regra encontrava era exactamente deste tipo, e
+    teria apagado "a barra de endereco navega na aba ATIVA", que continua viva.
+    """
+    for frase in re.split(r"(?<=[.!?])\s+|\n\n", cabeca):
+        baixa = frase.lower()
+        if "substitu" not in baixa:
+            continue
+        if any(sinal in baixa for sinal in _SINAIS_DE_SUBSTITUICAO_PARCIAL):
+            continue
+        yield frase
+
+
+def _notas_substituidas(notas):
+    """Nomes das notas que outra, mais NOVA, declara substituir no proprio cabecalho.
+
+    So conta a declaracao EXPLICITA e TOTAL ("esta nota substitui ... 'Titulo'"),
+    lida nos primeiros 700 chars. Sem esse sinal nao ha como distinguir uma nota
+    obsoleta de uma que continua a ser o estado atual do projeto - e apagar por
+    semelhanca de titulo ja custou caro: "Arvore de Natal 30 m" tem quatro notas
+    vivas, cada uma sobre outra peca do modelo.
+    """
+    por_titulo = {}
+    for n in notas:
+        por_titulo.setdefault(_normalizar_titulo(n.get("nome")), []).append(n)
+    remover = []
+    for nova in notas:
+        cabeca = (nova.get("conteudo") or "")[:_JANELA_DA_SUBSTITUICAO]
+        if "substitu" not in cabeca.lower():
+            continue
+        for frase in _frases_de_substituicao_total(cabeca):
+            for citado in _RE_CITACAO_DE_NOTA.findall(frase):
+                alvo = _normalizar_titulo(citado)
+                if len(alvo) < 12:
+                    continue
+                for antiga in por_titulo.get(alvo, []):
+                    if antiga.get("nome") == nova.get("nome"):
+                        continue
+                    if (antiga.get("mtime") or 0) < (nova.get("mtime") or 0):
+                        remover.append(antiga.get("nome"))
+    return sorted(set(remover))
+
+
+def _notas_com_referencia_morta_e_velhas(notas, idade_minima_dias=IDADE_PARA_DESCARTE):
+    """Notas que citam ficheiro inexistente E passaram da idade minima."""
+    agora = time.time()
+    limite = idade_minima_dias * 86400
+    nomes = []
+    for n in notas:
+        if agora - (n.get("mtime") or 0) < limite:
+            continue
+        if _referencias_mortas(n.get("conteudo") or ""):
+            nomes.append(n.get("nome"))
+    return sorted(set(nomes))
+
+
+def curar_notas_antigas(notas=None, idade_minima_dias=IDADE_PARA_DESCARTE):
+    """Apaga o que esta objetivamente morto, por criterio e nao por julgamento.
+
+    Tres regras, e so tres: corpo identico a uma mais recente, referencia a
+    ficheiro inexistente com mais de `idade_minima_dias`, e nota que outra mais
+    nova declara substituir no cabecalho. O resto continua a ser leitura do
+    agente (regra 24) - apagar memoria por semelhanca seria perder o que nao
+    volta a ser escrito.
+    """
+    if notas is None:
+        notas = coletar_notas_knowledge()
+    redundantes = _notas_a_remover(notas)
+    velhas = _notas_com_referencia_morta_e_velhas(notas, idade_minima_dias)
+    substituidas = _notas_substituidas(notas)
+    alvos = sorted(set(redundantes) | set(velhas) | set(substituidas))
+    apagadas = _apagar_notas(alvos) if alvos else []
+    if apagadas:
+        _pendencias_cache["t"] = 0.0
+        print(f"[memoria] curadoria apagou {len(apagadas)} nota(s): {', '.join(apagadas)}")
+    return {
+        "redundantes": [n for n in redundantes if n in apagadas],
+        "antigas": [n for n in velhas if n in apagadas],
+        "substituidas": [n for n in substituidas if n in apagadas],
+        "apagadas": apagadas,
+    }
 
 
 def verificar_glossario(forcar=False):
@@ -345,7 +451,7 @@ def _ciclo_manutencao():
     except Exception as e:
         print(f"[memoria] auto-curacao do glossario falhou: {e}")
     try:
-        curar_notas_redundantes()
+        curar_notas_antigas()
     except Exception as e:
         print(f"[memoria] auto-curacao das notas falhou: {e}")
 

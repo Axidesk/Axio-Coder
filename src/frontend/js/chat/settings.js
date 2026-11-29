@@ -293,6 +293,124 @@ export function mostrarAbaSettings(nome) {
     });
     if (dom.btnCofreRevelar) dom.btnCofreRevelar.classList.toggle('hidden', nome !== 'cofre');
     if (nome === 'cofre') carregarCofre();
+    if (nome === 'skills') carregarSkills();
+}
+
+function linhaDeSkill(skill) {
+    const linha = document.createElement('div');
+    linha.className = 'skills-linha' + (skill.ligada ? '' : ' desligada');
+    linha.dataset.skill = skill.nome;
+
+    const texto = document.createElement('div');
+    texto.className = 'skills-texto';
+
+    const nome = document.createElement('div');
+    nome.className = 'skills-nome';
+    nome.textContent = skill.nome;
+    texto.appendChild(nome);
+
+    const descricao = document.createElement('div');
+    descricao.className = 'skills-descricao';
+    descricao.textContent = skill.descricao || '(sem descrição)';
+    texto.appendChild(descricao);
+
+    const meta = document.createElement('div');
+    meta.className = 'skills-meta';
+    meta.textContent = `${skill.kb} KB` + (skill.extras && skill.extras.length ? ` · ${skill.extras.join(', ')}` : '');
+    texto.appendChild(meta);
+
+    const olho = document.createElement('button');
+    olho.type = 'button';
+    olho.className = 'skills-acao';
+    olho.dataset.acao = 'alternar';
+    olho.title = skill.ligada ? 'Desligar' : 'Ligar';
+    olho.setAttribute('aria-pressed', skill.ligada ? 'true' : 'false');
+    olho.innerHTML = skill.ligada ? SVG_OLHO : SVG_OLHO_RISCADO;
+
+    const remover = document.createElement('button');
+    remover.type = 'button';
+    remover.className = 'skills-acao skills-remover';
+    remover.dataset.acao = 'remover';
+    remover.title = 'Remover a skill';
+    remover.textContent = '×';
+
+    linha.appendChild(texto);
+    linha.appendChild(olho);
+    linha.appendChild(remover);
+    return linha;
+}
+
+export async function carregarSkills() {
+    const corpo = document.getElementById('skills-corpo');
+    const contagem = document.getElementById('skills-contagem');
+    if (!corpo) return;
+    try {
+        const resp = await fetch('/api/skills');
+        const dados = await resp.json();
+        if (!dados.ok) throw new Error(dados.error || 'falha ao ler as skills');
+        const skills = dados.skills || [];
+        const ligadas = skills.filter((s) => s.ligada).length;
+        if (contagem) contagem.textContent = skills.length ? `${ligadas} de ${skills.length} ligadas` : '';
+        corpo.innerHTML = '';
+        if (!skills.length) {
+            const vazio = document.createElement('div');
+            vazio.className = 'skills-vazio';
+            vazio.textContent = 'Nenhuma skill ainda. A pasta é .axio/skills - cada skill é uma pasta com um SKILL.md.';
+            corpo.appendChild(vazio);
+            return;
+        }
+        skills.forEach((skill) => corpo.appendChild(linhaDeSkill(skill)));
+    } catch (e) {
+        corpo.innerHTML = '';
+        const erro = document.createElement('div');
+        erro.className = 'skills-vazio';
+        erro.textContent = `Não consegui ler as skills: ${e.message}`;
+        corpo.appendChild(erro);
+    }
+}
+
+async function alternarSkill(nome, ligada) {
+    const resp = await fetch('/api/skills/alternar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nome, ligada }),
+    });
+    const dados = await resp.json();
+    if (!dados.ok) throw new Error(dados.error || 'falha ao alternar');
+    await carregarSkills();
+}
+
+async function removerSkill(nome) {
+    if (!confirm(`Remover a skill "${nome}"? A pasta dela é apagada.`)) return;
+    const resp = await fetch('/api/skills/remover', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nome }),
+    });
+    const dados = await resp.json();
+    if (!dados.ok) throw new Error(dados.error || 'falha ao remover');
+    await carregarSkills();
+}
+
+const skillsCorpo = document.getElementById('skills-corpo');
+if (skillsCorpo) {
+    skillsCorpo.addEventListener('click', async (evento) => {
+        const botao = evento.target.closest('.skills-acao');
+        if (!botao) return;
+        const linha = botao.closest('.skills-linha');
+        if (!linha) return;
+        const nome = linha.dataset.skill;
+        try {
+            if (botao.dataset.acao === 'alternar') {
+                const estavaLigada = !linha.classList.contains('desligada');
+                await alternarSkill(nome, !estavaLigada);
+            } else if (botao.dataset.acao === 'remover') {
+                await removerSkill(nome);
+            }
+        } catch (e) {
+            showAlert(e.message);
+        }
+    });
 }
 
 document.querySelectorAll('[data-settings-tab]').forEach((botao) => {

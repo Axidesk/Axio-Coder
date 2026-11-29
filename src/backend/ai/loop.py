@@ -463,6 +463,7 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
     contexto_projeto = contexto.get("projeto", "")
     contexto_memoria = contexto.get("memoria", "")
     contexto_ai_memory = contexto.get("ai_memory", "")
+    contexto_skills = contexto.get("skills", "")
     contexto_codigo = contexto.get("codigo", "")
 
     contexto_edicoes = _formatar_edicoes_recentes()
@@ -475,7 +476,7 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
 
     contexto_continuidade, bloco_continuidade = _montar_bloco_continuidade()
 
-    instrucao = build_system_instructions(modo, contexto_memoria, contexto_ai_memory, bloco_continuidade, contexto_projeto, contexto_codigo, contexto_edicoes, tem_web_search=busca_configurada(), use_deepseek=use_deepseek, mensagem_usuario=prompt_usuario, ai_model=ai_model)
+    instrucao = build_system_instructions(modo, contexto_memoria, contexto_ai_memory, bloco_continuidade, contexto_projeto, contexto_codigo, contexto_edicoes, tem_web_search=busca_configurada(), use_deepseek=use_deepseek, mensagem_usuario=prompt_usuario, ai_model=ai_model, contexto_skills=contexto_skills)
 
     ferramentas_base, config = _montar_config_do_turno(instrucao, modo, use_deepseek, ai_model)
     
