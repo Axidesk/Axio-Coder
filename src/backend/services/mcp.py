@@ -1,5 +1,6 @@
 import json
 import os
+import shlex
 import shutil
 import time
 import urllib.parse
@@ -14,6 +15,11 @@ VALIDADE_DO_CACHE = 300
 TEMPO_LIMITE = 20
 
 _RUNTIME_POR_TIPO = {"npm": "npx", "pypi": "uvx", "oci": "docker"}
+
+_EXECUTAVEIS = (
+    "npx", "uvx", "docker", "python", "python3", "node", "deno", "bun",
+    "cmd", "powershell", "pwsh",
+)
 
 _cache = {}
 
@@ -223,6 +229,85 @@ def buscar(termo="", cursor="", limite=PAGINA_PADRAO):
     return resultado
 
 
+def _dividir(texto):
+    try:
+        partes = shlex.split(texto, posix=False)
+    except ValueError:
+        partes = texto.split()
+    saida = []
+    for parte in partes:
+        if len(parte) > 1 and parte[0] == parte[-1] and parte[0] in "\"'":
+            parte = parte[1:-1]
+        if parte:
+            saida.append(parte)
+    return saida
+
+
+def _de_url(url):
+    partes = urllib.parse.urlsplit(url)
+    caminho = (partes.path or "").rstrip("/")
+    return {
+        "nome": f"url:{partes.netloc}{caminho}",
+        "titulo": partes.netloc + caminho,
+        "descricao": "Servidor MCP remoto adicionado a mao pelo endereco.",
+        "versao": "",
+        "website": url,
+        "repositorio": "",
+        "icone": "",
+        "publicado": "",
+        "transporte": "streamable-http",
+        "url": url,
+        "comando": [],
+        "runtime": "",
+        "ambiente": [],
+        "motivo": "",
+        "instalavel": True,
+        "manual": True,
+    }
+
+
+def _de_comando(texto):
+    comando = _dividir(texto)
+    if not comando:
+        return None
+    return {
+        "nome": "comando:" + " ".join(comando[:2]),
+        "titulo": " ".join(comando[:3]),
+        "descricao": "Servidor MCP local adicionado a mao pelo comando.",
+        "versao": "",
+        "website": "",
+        "repositorio": "",
+        "icone": "",
+        "publicado": "",
+        "transporte": "stdio",
+        "url": "",
+        "comando": comando,
+        "runtime": comando[0],
+        "ambiente": [],
+        "motivo": "",
+        "instalavel": True,
+        "manual": True,
+    }
+
+
+def interpretar(termo):
+    termo = (termo or "").strip()
+    if not termo or len(termo) < 4:
+        return []
+    if termo.startswith(("http://", "https://")):
+        partes = urllib.parse.urlsplit(termo)
+        if not partes.netloc:
+            return []
+        return [_de_url(termo)]
+    if " " in termo and termo.split()[0].lower() in _EXECUTAVEIS:
+        achado = _de_comando(termo)
+        return [achado] if achado else []
+    if termo.startswith("@") and "/" in termo and " " not in termo:
+        achado = _de_comando("npx -y " + termo)
+        return [achado] if achado else []
+    return []
+
+
 def procurar(nome):
     nome = (nome or "").strip()
     if not nome:
@@ -276,6 +361,8 @@ def instalar(servidor):
     novo["ligado"] = True if anterior is None else bool(anterior.get("ligado", True))
     novo["ambiente"] = _fundir_ambiente((anterior or {}).get("ambiente"), servidor.get("ambiente"))
     novo["argumentos"] = (anterior or {}).get("argumentos") or servidor.get("argumentos") or []
+    novo["token"] = (anterior or {}).get("token") or servidor.get("token") or ""
+    novo["oauth"] = (anterior or {}).get("oauth") or servidor.get("oauth") or None
     novo["instalado_em"] = time.strftime("%Y-%m-%d %H:%M:%S")
     restantes = [s for s in dados["servidores"] if s.get("nome") != nome]
     restantes.append(novo)
@@ -336,14 +423,32 @@ def definir_ambiente(nome, valores):
     raise ValueError(f"mcp nao instalado: {nome}")
 
 
+def definir_credencial(nome, token=None, oauth=None):
+    dados = _ler()
+    for servidor in dados["servidores"]:
+        if servidor.get("nome") != (nome or "").strip():
+            continue
+        if token is not None:
+            servidor["token"] = str(token or "").strip()
+        if oauth is not None:
+            servidor["oauth"] = oauth
+        _gravar(dados)
+        return servidor
+    raise ValueError(f"mcp nao instalado: {nome}")
+
+
 def bloco():
     servidores = listar_instalados()
     cadeado = "FECHADO - a biblioteca e decisao do utilizador" if esta_travada() else "ABERTO - posso instalar e remover sozinho"
     linhas = [f"MCPs INSTALADOS: {len(servidores)}. Cadeado {cadeado}."]
     for servidor in servidores[:12]:
         estado = "ligado" if servidor.get("ligado") else "desligado"
+        marca = ""
+        if servidor.get("url") and not servidor.get("token"):
+            marca = ", SEM LOGIN (responde 401 ate entrar)"
         linhas.append(
-            f"- {servidor.get('titulo') or servidor.get('nome')} [{servidor.get('nome')}] {estado}, {servidor.get('transporte') or '?'}"
+            f"- {servidor.get('titulo') or servidor.get('nome')} [{servidor.get('nome')}] {estado}, "
+            f"{servidor.get('transporte') or '?'}{marca}"
         )
     if len(servidores) > 12:
         linhas.append(f"- (+{len(servidores) - 12} nao listados)")

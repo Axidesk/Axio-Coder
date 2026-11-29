@@ -75,7 +75,9 @@ function cartaoDoCatalogo(servidor) {
     const texto = el('div', 'mcp-cartao-texto');
     texto.appendChild(el('div', 'mcp-cartao-titulo', servidor.titulo || servidor.nome));
     if (servidor.descricao) texto.appendChild(el('div', 'mcp-cartao-desc', servidor.descricao));
-    const meta = [servidor.nome];
+    const meta = [];
+    if (servidor.manual) meta.push('adicionado à mão');
+    meta.push(servidor.nome);
     if (servidor.transporte) meta.push(servidor.transporte);
     if (servidor.runtime) meta.push(servidor.runtime);
     if (servidor.versao) meta.push('v' + servidor.versao);
@@ -114,6 +116,18 @@ function montarFormulario(servidor) {
     campoArgs.placeholder = 'ex.: C:\\projetos\\meu';
     linhaArgs.appendChild(campoArgs);
     caixa.appendChild(linhaArgs);
+
+    if (servidor.url) {
+        caixa.appendChild(el('div', 'mcp-form-rotulo', 'Token de acesso'));
+        const linhaToken = el('div', 'mcp-form-linha');
+        const campoToken = el('input', 'settings-input');
+        campoToken.type = 'password';
+        campoToken.dataset.campo = 'token';
+        campoToken.value = servidor.token || '';
+        campoToken.placeholder = 'ex.: ghp_xxxxxxxx';
+        linhaToken.appendChild(campoToken);
+        caixa.appendChild(linhaToken);
+    }
 
     (servidor.ambiente || []).forEach((variavel) => {
         caixa.appendChild(el('div', 'mcp-form-rotulo', variavel.nome + (variavel.obrigatoria ? ' · obrigatória' : '')));
@@ -157,10 +171,20 @@ function cartaoInstalado(servidor) {
     if (servidor.url) meta.push(servidor.url);
     const faltam = (servidor.ambiente || []).filter((v) => v.obrigatoria && !v.valor);
     if (faltam.length) meta.push('falta ' + faltam.map((v) => v.nome).join(', '));
+    if (servidor.url && servidor.token) meta.push('conectado');
     texto.appendChild(el('div', 'mcp-cartao-meta', meta.join(' · ')));
     cartao.appendChild(texto);
 
     const acoes = el('div', 'mcp-cartao-acoes');
+
+    if (servidor.url) {
+        const sessao = el('button', 'mcp-botao' + (servidor.token ? '' : ' aceso'));
+        sessao.type = 'button';
+        sessao.dataset.acao = servidor.token ? 'sair' : 'entrar';
+        sessao.dataset.nome = servidor.nome;
+        sessao.textContent = servidor.token ? 'Sair' : 'Entrar';
+        acoes.appendChild(sessao);
+    }
 
     const configurar = el('button', 'mcp-botao');
     configurar.type = 'button';
@@ -359,8 +383,10 @@ async function guardarFormulario(nome) {
     form.querySelectorAll('[data-campo="ambiente"]').forEach((campo) => {
         ambiente[campo.dataset.variavel] = campo.value;
     });
+    const campToken = form.querySelector('[data-campo="token"]');
     try {
         await correr('/api/mcp/configurar', { nome, argumentos, ambiente });
+        if (campToken) await correr('/api/mcp/token', { nome, token: campToken.value.trim() });
         await carregarMcp();
     } catch (e) {
         showAlert('Não consegui guardar: ' + e.message);
@@ -369,6 +395,77 @@ async function guardarFormulario(nome) {
 
 function servidorDoCatalogo(nome) {
     return estado.catalogo.find((s) => s.nome === nome) || null;
+}
+
+let sonda = null;
+
+function aguardarLogin(nome, botao, original) {
+    if (sonda) clearInterval(sonda);
+    let voltas = 0;
+    sonda = setInterval(async () => {
+        voltas += 1;
+        if (voltas > 120) {
+            clearInterval(sonda);
+            sonda = null;
+            botao.disabled = false;
+            botao.textContent = original;
+            showAlert('O login não voltou a tempo. Se a janela do navegador ainda estiver aberta, conclua lá e clique em Entrar outra vez.');
+            return;
+        }
+        let dados = null;
+        try {
+            const resposta = await fetch('/api/mcp/entrar/estado?nome=' + encodeURIComponent(nome));
+            dados = await resposta.json();
+        } catch (e) {
+            clearInterval(sonda);
+            sonda = null;
+            botao.disabled = false;
+            botao.textContent = original;
+            showAlert('Perdi o contacto com o servidor: ' + e.message);
+            return;
+        }
+        if (dados.estado === 'pronto') {
+            clearInterval(sonda);
+            sonda = null;
+            await carregarMcp();
+            return;
+        }
+        if (dados.estado === 'erro' || dados.estado === 'parado') {
+            clearInterval(sonda);
+            sonda = null;
+            botao.disabled = false;
+            botao.textContent = original;
+            if (dados.error) showAlert('O login falhou: ' + dados.error);
+        }
+    }, 1000);
+}
+
+async function entrar(nome, botao) {
+    const original = botao.textContent;
+    botao.disabled = true;
+    botao.textContent = 'A abrir o navegador...';
+    try {
+        const dados = await correr('/api/mcp/entrar', { nome });
+        const janela = window.open(dados.endereco, '_blank', 'width=560,height=780');
+        if (!janela) {
+            showAlert('O navegador foi bloqueado. Abra este endereço à mão:\n\n' + dados.endereco);
+        }
+        botao.textContent = 'À espera do login...';
+        aguardarLogin(nome, botao, original);
+    } catch (e) {
+        botao.disabled = false;
+        botao.textContent = original;
+        showAlert('Não consegui iniciar o login: ' + e.message);
+    }
+}
+
+async function sair(nome) {
+    try {
+        await correr('/api/mcp/sair', { nome });
+        await carregarMcp();
+    } catch (e) {
+        showAlert('Não consegui terminar a sessão: ' + e.message);
+    }
 }
 
 function ligarEventos() {
@@ -436,6 +533,14 @@ function ligarEventos() {
         }
         if (botao.dataset.acao === 'testar') {
             await testar(nome, botao);
+            return;
+        }
+        if (botao.dataset.acao === 'entrar') {
+            await entrar(nome, botao);
+            return;
+        }
+        if (botao.dataset.acao === 'sair') {
+            await sair(nome);
             return;
         }
         if (botao.dataset.acao === 'configurar') {

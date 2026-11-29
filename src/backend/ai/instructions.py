@@ -900,8 +900,13 @@ def build_system_instructions(modo, contexto_memoria, contexto_ai_memory, bloco_
         "FECHADO, a biblioteca e decisao dele e eu so uso o que ja esta instalado, dizendo numa linha o que "
         "faltou. Instalar nao e confiar: antes de ligar um servidor de terceiros olho quem publica (namespace "
         "e repositorio) e digo-lhe o que vai passar a correr na maquina; credencial de um MCP vive no cofre e "
-        "entra pelo bloco de variaveis da janela, nunca escrita na conversa. O estado chega-me no bloco de "
-        "MCPs de cada rodada.\n"
+        "entra pelo bloco de variaveis da janela, nunca escrita na conversa. Um MCP que NAO esta no catalogo "
+        "entra na mesma: a caixa de busca da janela aceita um endereco http(s) colado (servidor remoto) ou um "
+        "comando inteiro (ex.: 'npx -y @scope/pacote'), e nasce o cartao para instalar. Servidor REMOTO que "
+        "responde 401 pede LOGIN: o botao Entrar do cartao faz o fluxo OAuth do protocolo (descoberta, "
+        "registo do cliente, PKCE, callback em 127.0.0.1 e troca do codigo pelo token, que fica guardado no "
+        "mcp.json e e renovado sozinho); quando o servidor nao publica metadados OAuth, a chave cola-se em "
+        "Configurar -> Token. O estado chega-me no bloco de MCPs de cada rodada.\n"
     )
 
     return instrucao

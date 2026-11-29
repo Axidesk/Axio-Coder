@@ -195,6 +195,11 @@ class ServidorHttp:
                 return resposta.headers.get("Content-Type") or "", resposta.read().decode("utf-8", "replace")
         except urllib.error.HTTPError as e:
             corpo_erro = e.read().decode("utf-8", "replace")[:300]
+            if e.code == 401:
+                raise ErroMcp(
+                    "HTTP 401: este servidor exige login. Abra a janela MCP, "
+                    "clique em Entrar no cartao dele e conclua no navegador."
+                )
             raise ErroMcp(f"HTTP {e.code} do servidor MCP: {corpo_erro}")
         except urllib.error.URLError as e:
             raise ErroMcp(f"nao alcancei o servidor MCP: {e.reason}")
@@ -273,7 +278,11 @@ def abrir_servidor(registro, tempo_limite=TEMPO_LIMITE):
         raise ErroMcp(f"o MCP {registro.get('nome')} esta desligado")
     ambiente = _ambiente_do(registro)
     if registro.get("url"):
-        return ServidorHttp(registro["url"], ambiente, tempo_limite)
+        cabecalhos = dict(ambiente)
+        token = (registro.get("token") or "").strip()
+        if token:
+            cabecalhos["Authorization"] = f"Bearer {token}"
+        return ServidorHttp(registro["url"], cabecalhos, tempo_limite)
     comando = list(registro.get("comando") or [])
     if not comando:
         raise ErroMcp(f"o MCP {registro.get('nome')} nao tem comando nem url")
