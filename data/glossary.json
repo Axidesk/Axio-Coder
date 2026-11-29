@@ -19,8 +19,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 433,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -39,8 +39,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 489,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -58,8 +58,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 477,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -76,8 +76,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 476,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -95,8 +95,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 195,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -116,8 +116,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 232,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -135,8 +135,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 105,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -154,8 +154,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 396,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -175,8 +175,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 373,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -194,8 +194,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 540,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -221,8 +221,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 529,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -240,8 +240,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 258,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -262,8 +262,8 @@
         "arquivo": "src/main.js",
         "linha": 1336,
         "conferido": [
-          1795966273.346,
-          55679
+          1795967037.458,
+          55677
         ]
       }
     },
@@ -282,8 +282,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 463,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -303,8 +303,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 110,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -323,8 +323,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 383,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -346,8 +346,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 374,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -366,8 +366,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 737,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -386,8 +386,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 295,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -403,10 +403,10 @@
       "descricao": "Cards de texto informativo (icone \"i\") das chaves de API que expandem suavemente no modal de configuracoes. O toggle e setupInfoToggles em src/frontend/js/chat/renderer.js:652. Ficou em css/geral.css depois da divisao do antigo style.css.",
       "localizacao": {
         "arquivo": "src/frontend/css/geral.css",
-        "linha": 325,
+        "linha": 342,
         "conferido": [
-          1795965844.177,
-          23706
+          1795968539.517,
+          23983
         ]
       }
     },
@@ -424,8 +424,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 201,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -446,8 +446,8 @@
         "arquivo": "src/main.js",
         "linha": 392,
         "conferido": [
-          1795966273.346,
-          55679
+          1795967037.458,
+          55677
         ]
       }
     },
@@ -486,8 +486,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 285,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -507,8 +507,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 422,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -627,8 +627,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 474,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -666,8 +666,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 207,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -684,8 +684,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 221,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -723,8 +723,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 305,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -743,8 +743,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 273,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -762,8 +762,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 198,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -982,8 +982,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 267,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -1003,8 +1003,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 672,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -1377,8 +1377,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 460,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -1397,8 +1397,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 261,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -1417,8 +1417,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 292,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -1437,8 +1437,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 151,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -1459,8 +1459,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 173,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -1481,8 +1481,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 120,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -1544,8 +1544,8 @@
         "arquivo": "src/main.js",
         "linha": 1304,
         "conferido": [
-          1795966273.346,
-          55679
+          1795967037.458,
+          55677
         ]
       }
     },
@@ -1773,8 +1773,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 523,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -1794,8 +1794,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 707,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -1815,8 +1815,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 692,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -1837,8 +1837,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 705,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -1857,8 +1857,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 701,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -1919,8 +1919,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 688,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -1939,8 +1939,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 616,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -2009,8 +2009,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 412,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -2052,8 +2052,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 408,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -2225,8 +2225,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 400,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -2463,8 +2463,8 @@
         "arquivo": "src/main.js",
         "linha": 522,
         "conferido": [
-          1795966273.346,
-          55679
+          1795967037.458,
+          55677
         ]
       }
     },
@@ -2484,8 +2484,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 562,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -2504,8 +2504,8 @@
         "arquivo": "src/main.js",
         "linha": 522,
         "conferido": [
-          1795966273.346,
-          55679
+          1795967037.458,
+          55677
         ]
       }
     },
@@ -2696,8 +2696,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 551,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -2866,8 +2866,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 548,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -3151,8 +3151,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 515,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -3252,8 +3252,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 29,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -3271,8 +3271,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 656,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -3312,8 +3312,8 @@
         "arquivo": "src/main.js",
         "linha": 47,
         "conferido": [
-          1795966273.346,
-          55679
+          1795967037.458,
+          55677
         ]
       }
     },
@@ -3393,8 +3393,8 @@
         "arquivo": "src/main.js",
         "linha": 1080,
         "conferido": [
-          1795966273.346,
-          55679
+          1795967037.458,
+          55677
         ]
       }
     },
@@ -3511,8 +3511,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 564,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -3553,8 +3553,8 @@
         "arquivo": "src/main.js",
         "linha": 1036,
         "conferido": [
-          1795966273.346,
-          55679
+          1795967037.458,
+          55677
         ]
       }
     },
@@ -3732,10 +3732,10 @@
       "descricao": "Olho do cofre (aba Configuracoes -> Cofre) que mostra e esconde as senhas guardadas. NAO recolhe os cards: troca os valores nos inputs ja pintados, sem re-renderizar (era isso que fechava os cards). Mesmo efeito e mesmos icones do olho da aba de APIs.",
       "localizacao": {
         "arquivo": "src/frontend/js/chat/cofre.js",
-        "linha": 246,
+        "linha": 261,
         "conferido": [
-          1792452145.015,
-          14918
+          1795968533.474,
+          15506
         ]
       }
     },
@@ -3760,10 +3760,10 @@
       "descricao": "O sinal de abrir e fechar um cartao do cofre: um + desenhado com duas barras (.cofre-sinal::before horizontal e ::after vertical); aberto, a vertical desaparece com scaleY(0). Substituiu a setinha (transform rotate).",
       "localizacao": {
         "arquivo": "src/frontend/css/geral.css",
-        "linha": 254,
+        "linha": 271,
         "conferido": [
-          1795965844.177,
-          23706
+          1795968539.517,
+          23983
         ]
       }
     },
@@ -3923,8 +3923,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 726,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -3942,8 +3942,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 649,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -4142,8 +4142,8 @@
         "arquivo": "src/main.js",
         "linha": 804,
         "conferido": [
-          1795966273.346,
-          55679
+          1795967037.458,
+          55677
         ]
       }
     },
@@ -4164,8 +4164,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 143,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -4317,8 +4317,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 115,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -4826,8 +4826,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 116,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -5198,7 +5198,7 @@
         "arquivo": "src/frontend/css/editor.css",
         "linha": 345,
         "conferido": [
-          1795966270.601,
+          1795967037.559,
           31475
         ]
       }
@@ -5217,7 +5217,7 @@
         "arquivo": "src/frontend/css/editor.css",
         "linha": 384,
         "conferido": [
-          1795966270.601,
+          1795967037.559,
           31475
         ]
       }
@@ -5255,7 +5255,7 @@
         "arquivo": "src/frontend/css/editor.css",
         "linha": 402,
         "conferido": [
-          1795966270.601,
+          1795967037.559,
           31475
         ]
       }
@@ -5277,8 +5277,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 535,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -5359,8 +5359,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 522,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -5380,7 +5380,7 @@
         "arquivo": "src/frontend/css/editor.css",
         "linha": 328,
         "conferido": [
-          1795966270.601,
+          1795967037.559,
           31475
         ]
       }
@@ -5568,8 +5568,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 712,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -5651,8 +5651,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 418,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -5786,8 +5786,8 @@
         "arquivo": "src/main.js",
         "linha": 220,
         "conferido": [
-          1795966273.346,
-          55679
+          1795967037.458,
+          55677
         ]
       }
     },
@@ -6798,8 +6798,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 485,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -6905,8 +6905,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 34,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -6928,8 +6928,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 248,
         "conferido": [
-          1795966374.458,
-          97527
+          1795967912.279,
+          97587
         ]
       }
     },
@@ -6991,10 +6991,10 @@
       "descricao": "O lápis no card da skill abre o corpo num textarea na coluna da prévia e vira ícone de salvar; salvar chama POST /api/skills/editar, que preserva a descrição e os campos extra do frontmatter (source, license).",
       "localizacao": {
         "arquivo": "src/frontend/js/chat/settings.js",
-        "linha": 394,
+        "linha": 398,
         "conferido": [
-          1795966268.228,
-          29227
+          1795968511.816,
+          30558
         ]
       }
     },
@@ -7012,7 +7012,11 @@
       "descricao": "Icone de energia (power) no canto de cada card de skill: liga e desliga AQUELA skill. Substituiu o olho por pedido do utilizador em 2026-11-29; o olho do topo deixou de desligar todas.",
       "localizacao": {
         "arquivo": "src/frontend/js/chat/icones.js",
-        "linha": 46
+        "linha": 47,
+        "conferido": [
+          1795968491.336,
+          3568
+        ]
       }
     },
     {
@@ -7029,7 +7033,11 @@
       "descricao": "Olho no cabecalho da janela de Skills. Ja NAO desliga todas: agora e um filtro de exibicao - aceso mostra so as skills ligadas, apagado mostra todas. Desligar uma skill passou a ser individual, pelo icone de energia de cada card.",
       "localizacao": {
         "arquivo": "src/frontend/js/chat/settings.js",
-        "linha": 496
+        "linha": 498,
+        "conferido": [
+          1795968511.816,
+          30558
+        ]
       }
     }
   ]
