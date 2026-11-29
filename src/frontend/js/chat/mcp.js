@@ -1,6 +1,7 @@
 import { SVG_CADEADO, SVG_CADEADO_ABERTO, svgDaEnergia, svgDaLixeira, svgDoLapis, svgDoTeste } from './icones.js';
 import { criarVigiaDeFim } from './rolagem_infinita.js';
 import { seloDeItem } from './selo.js';
+import { trocarVista } from './troca_suave.js';
 import { showAlert, showConfirm } from './ui.js';
 
 const LIMITE = 30;
@@ -477,8 +478,8 @@ function ligarEventos() {
             });
             const catalogo = document.getElementById('mcp-vista-catalogo');
             const instalados = document.getElementById('mcp-vista-instalados');
-            if (catalogo) catalogo.classList.toggle('hidden', botao.dataset.mcpAba !== 'catalogo');
-            if (instalados) instalados.classList.toggle('hidden', botao.dataset.mcpAba !== 'instalados');
+            const noCatalogo = botao.dataset.mcpAba === 'catalogo';
+            trocarVista([catalogo, instalados], noCatalogo ? catalogo : instalados);
             pintarContagem();
         });
     });

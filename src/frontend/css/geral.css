@@ -679,7 +679,7 @@ body.inspect-mode * {
     border-radius: 10px;
     background: transparent;
     border-bottom: 0;
-    margin-bottom: 5px;
+    margin-bottom: 9px;
     transition: background var(--dur-3) var(--ease-fluid);
 }
 
@@ -690,7 +690,7 @@ body.inspect-mode * {
     position: absolute;
     left: 0;
     right: 0;
-    bottom: -2px;
+    bottom: -5px;
     height: 1px;
     background: var(--border-suave);
     pointer-events: none;
@@ -875,9 +875,17 @@ body.inspect-mode * {
 }
 
 .settings-painel {
+    position: relative;
     flex: 1;
     min-height: 0;
     padding: 18px 24px 20px;
+}
+
+.vista-saindo {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
 }
 
 .settings-scroll {

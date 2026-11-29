@@ -81,6 +81,7 @@ function mostrar() {
     visivel = true;
     if (!quadro.getAttribute('src')) quadro.setAttribute('src', '/raciocinio?embutido=1');
     aplicarCaixa();
+    void caixa.offsetHeight;
     caixa.classList.add('rc-aceso');
     if (!jaEstava) enviar({ tipo: 'abrir' });
 }

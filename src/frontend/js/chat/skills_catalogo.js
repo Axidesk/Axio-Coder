@@ -1,5 +1,6 @@
 import { criarVigiaDeFim } from './rolagem_infinita.js';
 import { seloDeItem } from './selo.js';
+import { trocarVista } from './troca_suave.js';
 import { showAlert } from './ui.js';
 
 const PAGINA = 30;
@@ -228,8 +229,7 @@ function ligarEventos() {
             const adicionadas = document.getElementById('skills-vista-adicionadas');
             const buscarVista = document.getElementById('skills-vista-buscar');
             const naBusca = botao.dataset.skillsAba === 'buscar';
-            if (adicionadas) adicionadas.classList.toggle('hidden', naBusca);
-            if (buscarVista) buscarVista.classList.toggle('hidden', !naBusca);
+            trocarVista([adicionadas, buscarVista], naBusca ? buscarVista : adicionadas);
             if (naBusca) carregarCatalogoSkills();
             else document.dispatchEvent(new CustomEvent('axio-skills-aba', { detail: 'adicionadas' }));
         });

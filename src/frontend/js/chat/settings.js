@@ -1,6 +1,7 @@
 import { state } from './state.js';
 import * as dom from './dom.js';
 import { showAlert, showConfirm } from './ui.js';
+import { surgirSuave, trocarVista } from './troca_suave.js';
 import { carregarCofre, ligarEventosCofre } from './cofre.js';
 import { carregarMcp } from './mcp.js';
 import { carregarCatalogoSkills } from './skills_catalogo.js';
@@ -303,9 +304,12 @@ export function mostrarAbaSettings(nome) {
     document.querySelectorAll('[data-settings-tab]').forEach((botao) => {
         botao.classList.toggle('active', botao.dataset.settingsTab === nome);
     });
-    document.querySelectorAll('[data-settings-panel]').forEach((painel) => {
-        painel.classList.toggle('hidden', painel.dataset.settingsPanel !== nome);
+    const paineis = document.querySelectorAll('[data-settings-panel]');
+    let escolhido = null;
+    paineis.forEach((painel) => {
+        if (painel.dataset.settingsPanel === nome) escolhido = painel;
     });
+    trocarVista(paineis, escolhido);
     if (dom.btnCofreRevelar) dom.btnCofreRevelar.classList.toggle('hidden', nome !== 'cofre');
     if (btnRevealKeys) btnRevealKeys.classList.toggle('hidden', nome !== 'apis');
     if (nome === 'cofre') carregarCofre();
@@ -477,6 +481,7 @@ async function selecionarSkill(nome) {
         const previa = document.getElementById('skills-previa');
         if (!previa || corpo.dataset.selecionada !== nome) return;
         previa.innerHTML = formatMessage(dados.corpo || '', true);
+        surgirSuave(previa);
     } catch (e) {
         mensagemNaPrevia(`Não consegui abrir esta skill: ${e.message}`);
     }
