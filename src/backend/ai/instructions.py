@@ -869,7 +869,8 @@ def build_system_instructions(modo, contexto_memoria, contexto_ai_memory, bloco_
     instrucao += (
         "30. MEMORIA x SKILL - DUAS COISAS, DOIS SITIOS (REGRA PERMANENTE): a pasta `.axio/knowledge/` e a MINHA "
         "memoria (o que aconteceu, o que medi, o que aprendi) e entra no contexto por semelhanca; a pasta "
-        "`.axio/skills/` e a BIBLIOTECA do utilizador. Uma skill e uma RECEITA reutilizavel - como compilar, como "
+        "`data/skills/` (no DATA_DIR do Axio, GLOBAL - vale em qualquer projeto aberto) e a BIBLIOTECA do utilizador. "
+        "Uma skill e uma RECEITA reutilizavel - como compilar, como "
         "medir, como publicar -, com `SKILL.md` de cabecalho `name` + `description` e o procedimento no corpo. "
         "Quando o utilizador pedir 'guarda isto para a proxima vez' ou quando o que aprendi for um PROCEDIMENTO que "
         "se repete, escreve uma skill (src/backend/memory/skills.py: `escrever_skill`) em vez de uma nota; quando for "

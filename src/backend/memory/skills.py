@@ -4,7 +4,7 @@ import re
 import shutil
 import unicodedata
 
-from src.backend.state import caminho_estado_projeto
+from src.backend.config import caminho_data
 
 LIMITE_DESCRICAO = 1024
 LIMITE_DESCRICAO_NO_PROMPT = 130
@@ -15,10 +15,13 @@ _RE_CABECALHO = re.compile(r"\A---\s*\n(.*?)\n---\s*\n?", re.S)
 
 
 def pasta_skills(criar=True):
-    """Pasta da biblioteca de skills do projeto (.axio/skills)."""
-    pasta = caminho_estado_projeto("skills")
-    if not pasta:
-        return ""
+    """Biblioteca de skills GLOBAL (DATA_DIR do Axio), igual em qualquer projeto.
+
+    Vive fora da pasta aberta de proposito: uma skill e uma receita do
+    utilizador, nao um dado do projeto - a mesma "como publicar no git" serve
+    no Axio, no Tibia74 e em qualquer pasta que ele abrir amanha.
+    """
+    pasta = caminho_data("skills")
     if criar and not os.path.isdir(pasta):
         os.makedirs(pasta, exist_ok=True)
     return pasta
@@ -34,7 +37,7 @@ def nome_de_skill(texto):
 
 
 def _ficheiro_do_estado():
-    return caminho_estado_projeto("skills_estado.json")
+    return caminho_data("skills_estado.json")
 
 
 def _ler_estado():
@@ -177,8 +180,6 @@ def escrever_skill(nome, descricao, corpo, ligada=True):
     if not _RE_NOME.match(slug):
         raise ValueError(f"nome de skill invalido: {slug}")
     pasta = pasta_skills()
-    if not pasta:
-        raise RuntimeError("nenhuma pasta de projeto aberta")
     destino = os.path.join(pasta, slug)
     os.makedirs(destino, exist_ok=True)
     descricao = " ".join(str(descricao or "").split())[:LIMITE_DESCRICAO]
@@ -203,8 +204,6 @@ def importar_skill(origem, ligada=False):
         campos, _corpo = _separar_cabecalho(fh.read())
     slug = nome_de_skill(campos.get("name") or os.path.basename(origem))
     pasta = pasta_skills()
-    if not pasta:
-        raise RuntimeError("nenhuma pasta de projeto aberta")
     destino = os.path.join(pasta, slug)
     if os.path.isdir(destino):
         raise ValueError(f"ja existe uma skill '{slug}'")
@@ -240,14 +239,14 @@ def bloco_para_prompt():
         return ""
     pasta = pasta_skills(criar=False)
     linhas = [
-        "=== SKILLS LIGADAS (biblioteca do projeto; o corpo so quando o assunto o pedir) ===",
+        "=== SKILLS LIGADAS (biblioteca do utilizador, vale em qualquer projeto) ===",
         f"Pasta: {pasta}",
     ]
     for s in skills:
         descricao = s["descricao"][:LIMITE_DESCRICAO_NO_PROMPT]
         linhas.append(f"- {s['nome']}: {descricao}")
     linhas.append(
-        "Para o corpo de uma: tool_ler_arquivo('.axio/skills/<nome>/SKILL.md'). "
+        "Para o corpo de uma: tool_ler_arquivo('data/skills/<nome>/SKILL.md'). "
         "Ler so a que o pedido atual pedir - nao despejar todas."
     )
     return "\n".join(linhas) + "\n"

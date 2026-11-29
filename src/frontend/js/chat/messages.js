@@ -21,16 +21,45 @@ const { alertPopup, alertPopupContent, btnSend, chatContainerLeft, chatContainer
 
 let currentPlanContainer = null;
 
+const MARCA_CONTEUDO = 'mensagem-conteudo';
+const MARCA_TOGGLE = 'mensagem-toggle';
+const ALTURA_RECOLHIDA = '150px';
+
+function normalizarMensagens(painel) {
+    if (!painel) return 0;
+    let corrigidas = 0;
+    painel.querySelectorAll('.message').forEach((msg) => {
+        if (msg.querySelector('.' + MARCA_CONTEUDO)) return;
+        const filhos = [...msg.children];
+        const conteudo = filhos.find((el) => el.tagName === 'DIV' && el.style && el.style.maxHeight);
+        const toggle = filhos.find((el) => el.tagName === 'BUTTON' && el.querySelector('svg'));
+        if (!conteudo || !toggle) return;
+        conteudo.classList.add(MARCA_CONTEUDO);
+        toggle.classList.add(MARCA_TOGGLE);
+        if (!toggle.title) toggle.title = 'Mostrar a mensagem inteira';
+        [...conteudo.querySelectorAll('div')].forEach((div) => {
+            if (div.className.includes('pointer-events-none')) div.classList.add('mensagem-fade');
+        });
+        corrigidas += 1;
+    });
+    return corrigidas;
+}
+
 aoRestaurar(() => {
-    [chatInnerLeft, chatInnerRight].forEach((painel) => attachCodeBlockListeners(painel));
+    [chatInnerLeft, chatInnerRight].forEach((painel) => {
+        normalizarMensagens(painel);
+        attachCodeBlockListeners(painel);
+    });
 });
 
 function alternarMensagemLonga(botao) {
     const msgDiv = botao.closest('.message');
-    const contentDiv = msgDiv ? msgDiv.querySelector('.mensagem-conteudo') : null;
+    if (!msgDiv) return;
+    normalizarMensagens(msgDiv.parentElement);
+    const contentDiv = msgDiv.querySelector('.' + MARCA_CONTEUDO);
     if (!contentDiv) return;
     const aberta = contentDiv.classList.toggle('mensagem-aberta');
-    contentDiv.style.maxHeight = aberta ? 'none' : '150px';
+    contentDiv.style.maxHeight = aberta ? 'none' : ALTURA_RECOLHIDA;
     const seta = botao.querySelector('svg');
     if (seta) seta.classList.toggle('rotate-180', aberta);
     botao.title = aberta ? 'Recolher a mensagem' : 'Mostrar a mensagem inteira';
@@ -55,8 +84,9 @@ function ligarAcoesDasMensagens(painel) {
     if (!painel || painel.dataset.acoesDasMensagens) return;
     painel.dataset.acoesDasMensagens = '1';
     painel.addEventListener('click', (evento) => {
-        const toggle = evento.target.closest('.mensagem-toggle');
-        if (toggle) {
+        const toggle = evento.target.closest('.mensagem-toggle')
+            || evento.target.closest('.message > button');
+        if (toggle && !toggle.classList.contains('btn-copy-msg')) {
             alternarMensagemLonga(toggle);
             return;
         }

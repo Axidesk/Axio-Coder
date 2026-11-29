@@ -397,7 +397,7 @@ export async function carregarSkills() {
         if (!skills.length) {
             const vazio = document.createElement('div');
             vazio.className = 'skills-vazio';
-            vazio.textContent = 'Nenhuma skill ainda. A pasta é .axio/skills - cada skill é uma pasta com um SKILL.md.';
+            vazio.textContent = 'Nenhuma skill ainda. A pasta é data/skills (global, serve em qualquer projeto) - cada skill é uma pasta com um SKILL.md.';
             corpo.appendChild(vazio);
             mensagemNaPrevia('');
             return;
