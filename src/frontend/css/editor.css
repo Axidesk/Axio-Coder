@@ -963,10 +963,10 @@ body.theme-espacial #editor-view { background: var(--bg-panel); }
     transition: opacity var(--dur-5) var(--ease-fluid);
 }
 #chat-view.rc-foco #chat-inner-right {
-    opacity: 0.62;
+    opacity: 0.16;
 }
 #chat-view.rc-foco-largo #chat-inner-right {
-    opacity: 0.16;
+    opacity: 0.08;
 }
 #chat-container-left,
 #chat-container-right,

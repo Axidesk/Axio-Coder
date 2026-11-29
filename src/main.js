@@ -71,7 +71,7 @@ const RACIOCINIO_JANELA_REF_LARGURA = 1400;
 const RACIOCINIO_JANELA_REF_ALTURA = 900;
 const RACIOCINIO_FRACAO_MAX = 0.72;
 const RACIOCINIO_FRACAO_ALTA = 0.88;
-const RACIOCINIO_CRESCE_ALTA = 1.55;
+const RACIOCINIO_ALTURA_LARGA = 540;
 const RACIOCINIO_LARGURA_RECOLHIDA = 200;
 const RACIOCINIO_ALTURA_RECOLHIDA = 38;
 const RACIOCINIO_MARGEM_FUNDO = 16;
@@ -729,7 +729,7 @@ function caixaLargaDoRaciocinio(cheia) {
   const area = limitesDoPreview() || limitesDeArranque();
   const largura = Math.max(cheia.width, Math.round(area.width - RACIOCINIO_PAD_LATERAL * 2));
   const teto = Math.round(area.height * RACIOCINIO_FRACAO_ALTA);
-  const altura = Math.min(teto, Math.round(cheia.height * RACIOCINIO_CRESCE_ALTA));
+  const altura = Math.max(cheia.height, Math.min(teto, RACIOCINIO_ALTURA_LARGA));
   return {
     x: Math.round(area.x + Math.max(0, (area.width - largura) / 2)),
     y: Math.round(area.y + Math.max(0, area.height - altura - RACIOCINIO_MARGEM_FUNDO)),

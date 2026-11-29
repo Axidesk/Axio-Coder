@@ -2,7 +2,7 @@ import { EVENTOS_DE_FIM, eventoDoRaciocinio } from '/js/raciocinio_evento.js';
 
 const ALTURA_DA_BARRA = 38;
 const ALTURA_ABERTA = 200;
-const ALTURA_LARGA = 340;
+const ALTURA_LARGA = 540;
 const LIMITE_DA_FILA = 400;
 
 let caixa = null;
