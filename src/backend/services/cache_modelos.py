@@ -79,8 +79,40 @@ def _gravar_bytes(parcial, destino, conteudo):
         return False
 
 
+def _origem_ainda_existe(convertido):
+    """Um convertido so serve se o modelo de origem continuar no disco.
+
+    Sem esta guarda o cache guarda o que ja ninguem pode pedir: o `ler` desiste
+    quando o ficheiro de origem nao existe, logo o convertido fica la para sempre
+    a ocupar espaco - e o limite de bytes nunca o alcanca, porque ele conta-o como
+    util. Medido no Axio: 18,3 MB de dois modelos (arvore_v2 e arvore_v4) cujo
+    .ifc ja tinha sido apagado.
+    """
+    try:
+        with open(convertido[:-5] + ".json", "r", encoding="utf-8") as f:
+            origem = json.load(f).get("origem") or ""
+    except (OSError, ValueError):
+        return False
+    return os.path.isfile(origem)
+
+
+def _apagar_convertido(alvo):
+    try:
+        os.remove(alvo)
+    except OSError:
+        return False
+    try:
+        os.remove(alvo[:-5] + ".json")
+    except OSError:
+        pass
+    return True
+
+
 def limpar_excedente():
-    """Apaga os modelos convertidos mais antigos ate o conjunto caber no limite. Devolve quantos sairam."""
+    """Apaga os convertidos sem origem e, depois, os mais antigos ate caber no limite.
+
+    Devolve quantos sairam.
+    """
     try:
         itens = []
         for nome in os.listdir(PASTA):
@@ -94,17 +126,20 @@ def limpar_excedente():
             itens.append((estado.st_mtime, estado.st_size, alvo))
     except OSError:
         return 0
-    total = sum(item[1] for item in itens)
-    if total <= LIMITE_BYTES:
-        return 0
     removidos = 0
-    for _, tamanho, alvo in sorted(itens):
+    vivos = []
+    for item in itens:
+        if _origem_ainda_existe(item[2]):
+            vivos.append(item)
+        elif _apagar_convertido(item[2]):
+            removidos += 1
+    total = sum(item[1] for item in vivos)
+    if total <= LIMITE_BYTES:
+        return removidos
+    for _, tamanho, alvo in sorted(vivos):
         if total <= LIMITE_BYTES:
             break
-        try:
-            os.remove(alvo)
-            os.remove(alvo[:-5] + ".json")
-        except OSError:
+        if not _apagar_convertido(alvo):
             continue
         total -= tamanho
         removidos += 1

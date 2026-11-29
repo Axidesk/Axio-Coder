@@ -62,16 +62,12 @@ _CLIENTES = {}
     {
         "varrer": {
             "tipo": "STRING",
-            "desc": "NAO abre uma gravacao: varre TODAS as gravacoes da pasta e diz quais tem "
-            "corpos daquele monstro, com quantos cada uma. Aceita o nome ('demon') ou o id do "
-            "corpo. Receita: tool_manual('tool_ler_rec').",
+            "desc": "Varre TODAS as gravacoes da pasta e diz quais tem o monstro, com quantos corpos. Nome ('demon') ou id do corpo.",
             "padrao": "",
         },
         "gravacao": {
             "tipo": "STRING",
-            "desc": "Nome da gravacao ('dlsolo.rec' ou so 'dlsolo') ou caminho completo. Sem 'pasta', "
-            "procura nas pastas de gravacoes que o Painel de Controlo tem registadas. Nao e preciso "
-            "quando se usa 'varrer'.",
+            "desc": "Nome ('dlsolo.rec' ou 'dlsolo') ou caminho completo. Nao precisa quando se usa 'varrer'.",
             "padrao": "",
         },
         "pasta": {
@@ -81,12 +77,12 @@ _CLIENTES = {}
         },
         "inicio": {
             "tipo": "STRING",
-            "desc": "Instante de partida, em 'm:ss' ('3:10'), 'm:ss.cc' ('3:10.28') ou segundos ('190'). Vazio = desde o principio.",
+            "desc": "'m:ss' ('3:10'), 'm:ss.cc' ('3:10.28') ou segundos ('190'). Vazio = do principio.",
             "padrao": "",
         },
         "fim": {
             "tipo": "STRING",
-            "desc": "Instante de chegada, no mesmo formato de 'inicio'. Vazio = ate ao fim da gravacao.",
+            "desc": "Mesmo formato de 'inicio'. Vazio = ate ao fim.",
             "padrao": "",
         },
         "grupo": {
@@ -106,51 +102,37 @@ _CLIENTES = {}
         },
         "loot": {
             "tipo": "STRING",
-            "desc": "Soma o loot dos corpos em DUAS tabelas: o que caiu NO CORPO e o que caiu "
-            "DENTRO DO SACO, com a frequencia dos itens e as pilhas de ouro. Nome do monstro, "
-            "id do corpo ou 'todos'. Receita: tool_manual('tool_ler_rec').",
+            "desc": "DUAS tabelas: o que caiu NO CORPO e o que caiu NO SACO. Nome, id do corpo ou 'todos'.",
             "padrao": "",
         },
         "raca": {
             "tipo": "STRING",
-            "desc": "Mede a race (o sangue) do monstro pelo dano e pelo efeito no tile dele. "
-            "Nome do monstro; vazio = todas. Liga o terreno sozinho. "
-            "Receita: tool_manual('tool_ler_rec').",
+            "desc": "Mede a race (o sangue) do monstro. Liga o terreno sozinho. Vazio = todas.",
             "padrao": "",
         },
         "dano": {
             "tipo": "STRING",
-            "desc": "Mede o dano que o JOGADOR LEVA, por autor e por tipo (a cor do numero), "
-            "com os valores e o ritmo de cada um. Nome do monstro filtra o autor; 'todos' = "
-            "gravacao inteira. Receita: tool_manual('tool_ler_rec').",
+            "desc": "Dano que o JOGADOR LEVA, por autor e tipo (cor do numero). Nome filtra o autor; 'todos' = tudo.",
             "padrao": "",
         },
         "area": {
             "tipo": "STRING",
-            "desc": "Diz se a magia sorteia o dano uma vez por conjuracao ou uma por alvo: "
-            "cada instante com 2+ criaturas feridas e se os valores sao TODOS iguais. "
-            "Id do efeito ('7' fogo, '5' explosion) ou 'todos'. Receita: tool_manual('tool_ler_rec').",
+            "desc": "Diz se a magia sorteia o dano uma vez por conjuracao ou por alvo. Id do efeito ('7' fogo, '5' explosion) ou 'todos'.",
             "padrao": "",
         },
         "velocidade": {
             "tipo": "STRING",
-            "desc": "Mede a velocidade real das criaturas pela serie de CreatureSpeedUpdated: "
-            "a sem efeito, o minimo, o maximo e a variacao. Nome do monstro; 'todos' = "
-            "gravacao inteira. Receita: tool_manual('tool_ler_rec').",
+            "desc": "Velocidade real pela serie CreatureSpeedUpdated: base, minimo e maximo. Nome; 'todos' = tudo.",
             "padrao": "",
         },
         "projeteis": {
             "tipo": "STRING",
-            "desc": "Agrupa cada projetil pela posicao de ORIGEM, diz de quem e e mede o "
-            "intervalo entre tiros da mesma origem. Nome de quem atira; vazio = todas. "
-            "Liga o terreno sozinho. Receita: tool_manual('tool_ler_rec').",
+            "desc": "Agrupa cada projetil pela ORIGEM e mede o intervalo entre tiros. Nome de quem atira; vazio = todas. Liga o terreno sozinho.",
             "padrao": "",
         },
         "texto": {
             "tipo": "STRING",
-            "desc": "Filtra a listagem pelo texto de cada evento: um termo por linha ou "
-            "separados por '|', sem distinguir maiusculas. Combina com 'grupo', 'inicio' e "
-            "'fim'. Receita: tool_manual('tool_ler_rec').",
+            "desc": "Um termo por linha ou separados por '|', sem maiusculas. Combina com 'grupo', 'inicio' e 'fim'.",
             "padrao": "",
         },
         "terreno": {
