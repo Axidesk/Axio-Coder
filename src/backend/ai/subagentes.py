@@ -19,6 +19,7 @@ from src.backend.ai.base import chamar_api_com_retry
 from src.backend.ai.paralelo import disponivel_para_subagente
 from src.backend.ai.turno import (config_do_turno, extrair_pensamentos_e_textos,
                                   partes_das_imagens, separar_imagem_do_resultado)
+from src.backend.services import cena
 from src.backend.state import (desligar_workspace, emit_event, ligar_workspace,
                                chave_do_workspace, set_turn_id, turn_id_atual)
 from src.backend.tools.registry import dispatch, tool_names
@@ -80,6 +81,15 @@ def _nome(tarefa):
     return str(tarefa.get("nome") or "agente").strip()[:40] or "agente"
 
 
+def _avisar(nome, estado, acao, etiqueta):
+    """Publica o estado no chat e no marcador do agente na cena, quando existe."""
+    emit_event("agente", nome=nome, estado=estado, acao=acao, modelo=etiqueta)
+    try:
+        cena.espelhar(nome, estado, acao)
+    except Exception:
+        return
+
+
 def _instrucao_do_agente(tarefa, permitidas):
     papel = str(tarefa.get("papel") or "engenheiro de software senior").strip()
     divisa = ", ".join(tarefa.get("territorio") or []) or "(nenhum arquivo)"
@@ -113,10 +123,10 @@ def _correr_um(tarefa, modo, use_deepseek, ai_model, chave, turno):
     set_turn_id(turno)
     territorio.definir(tarefa.get("territorio") or [])
     try:
-        emit_event("agente", nome=nome, estado="a comecar", acao="", modelo=etiqueta)
+        _avisar(nome, "a comecar", "", etiqueta)
         return _raciocinar(tarefa, modo, proprio_ds, proprio_modelo, pensar, etiqueta)
     except Exception as erro:
-        emit_event("agente", nome=nome, estado="falhou", acao=str(erro)[:160], modelo=etiqueta)
+        _avisar(nome, "falhou", str(erro)[:160], etiqueta)
         return {"nome": nome, "ok": False, "resumo": f"falhou: {type(erro).__name__}: {erro}", "modelo": etiqueta}
     finally:
         territorio.limpar()
@@ -151,7 +161,7 @@ def _raciocinar(tarefa, modo, use_deepseek, ai_model, pensar, etiqueta):
                 nome_func = chamada.name
                 args = chamada.args if chamada.args else {}
                 args_dict = {k: v for k, v in args.items()} if hasattr(args, "items") else args
-                emit_event("agente", nome=nome, estado="a trabalhar", acao=nome_func, modelo=etiqueta)
+                _avisar(nome, "a trabalhar", nome_func, etiqueta)
                 resultado, conhecida = dispatch(nome_func, args_dict)
                 if not conhecida:
                     resultado = "Ferramenta indisponivel para este subagente."
@@ -180,5 +190,5 @@ def _raciocinar(tarefa, modo, use_deepseek, ai_model, pensar, etiqueta):
     if not resumo:
         resumo = "Terminou sem escrever resumo."
 
-    emit_event("agente", nome=nome, estado="concluiu", acao="", modelo=etiqueta)
+    _avisar(nome, "concluiu", "", etiqueta)
     return {"nome": nome, "ok": True, "resumo": resumo[:TETO_DO_RESUMO], "passos": passos, "modelo": etiqueta}
