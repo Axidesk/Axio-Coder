@@ -132,6 +132,7 @@ def instalar_do_catalogo(id_skill, autor=""):
     temporaria = tempfile.mkdtemp(prefix="axio-skill-")
     try:
         _extrair_seguro(conteudo, temporaria)
+        _completar_do_repositorio(temporaria, _campos_da_skill(temporaria))
         return _importar_com_colisao(temporaria, nome_de_skill(autor) or "catalogo", autor)
     finally:
         shutil.rmtree(temporaria, ignore_errors=True)
@@ -209,3 +210,59 @@ def instalar_de_link(texto):
         return _importar_com_colisao(_achar_skill(temporaria), sufixo, autor)
     finally:
         shutil.rmtree(temporaria, ignore_errors=True)
+
+
+def _campos_da_skill(pasta):
+    caminho = os.path.join(pasta, "SKILL.md")
+    if not os.path.isfile(caminho):
+        return {}
+    with open(caminho, "r", encoding="utf-8") as fh:
+        campos, _corpo = _separar_cabecalho(fh.read())
+    return campos
+
+
+def _subpasta_do_repositorio(extraida, caminho):
+    procurado = [p for p in caminho.split("/") if p]
+    if procurado:
+        for atual, pastas, ficheiros in os.walk(extraida):
+            pastas[:] = [p for p in pastas if p not in (".git", "node_modules", "__pycache__")]
+            relativo = os.path.relpath(atual, extraida).replace(os.sep, "/").split("/")
+            if relativo[-len(procurado):] == procurado and "SKILL.md" in ficheiros:
+                return atual
+    return _achar_skill(extraida)
+
+
+def _copiar_sem_skill(origem, destino):
+    copiados = []
+    for atual, pastas, ficheiros in os.walk(origem):
+        pastas[:] = [p for p in pastas if p not in (".git", "__pycache__", "node_modules")]
+        relativo = os.path.relpath(atual, origem)
+        pasta_alvo = destino if relativo == "." else os.path.join(destino, relativo)
+        for nome in ficheiros:
+            if relativo == "." and nome == "SKILL.md":
+                continue
+            os.makedirs(pasta_alvo, exist_ok=True)
+            shutil.copy2(os.path.join(atual, nome), os.path.join(pasta_alvo, nome))
+            copiados.append(nome if relativo == "." else os.path.join(relativo, nome))
+    return copiados
+
+
+def _completar_do_repositorio(pasta, campos):
+    """O catalogo entrega o SKILL.md sozinho; a receita costuma viver em scripts/ ao lado."""
+    if [n for n in os.listdir(pasta) if n != "SKILL.md"]:
+        return []
+    fonte = str(campos.get("source") or "")
+    casamento = _RE_GITHUB.match(fonte)
+    if not casamento:
+        return []
+    partes = urllib.parse.urlparse(fonte).path.strip("/").split("/")
+    caminho = "/".join(partes[4:]) if len(partes) >= 5 and partes[2] == "tree" else ""
+    extraida = tempfile.mkdtemp(prefix="axio-skill-repo-")
+    try:
+        conteudo = _baixar_github(casamento.group(1), casamento.group(2))
+        _extrair_seguro(conteudo, extraida)
+        return _copiar_sem_skill(_subpasta_do_repositorio(extraida, caminho), pasta)
+    except Exception:
+        return []
+    finally:
+        shutil.rmtree(extraida, ignore_errors=True)
