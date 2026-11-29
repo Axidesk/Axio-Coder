@@ -6,6 +6,7 @@ cima do viewport em vez de espalhar objetos pela cena.
 """
 
 import base64
+import contextvars
 import json
 import math
 import os
@@ -17,12 +18,13 @@ from src.backend.services.materiais import raiz_do_gerados
 
 APP = "EditorToolset.EditorAppToolset"
 CENA = "editor_toolset.toolsets.scene.SceneTools"
+ATOR = "editor_toolset.toolsets.actor.ActorTools"
+PROGRAMATICO = "editor_toolset.toolsets.programmatic.ProgrammaticToolset"
 
 ETIQUETA = "axio_agente"
-INTERVALO = 1.2
+INTERVALO = 0.4
 VALIDADE_DO_REGISTO = 30.0
-OCIOSO_ATE_PARAR = 3
-INTERVALO_DA_PROJECAO = 4.0
+OCIOSO_ATE_PARAR = 8
 
 CORES = ("#90a015", "#4ea1ff", "#22d3ee", "#c084fc")
 MOLDURA = (0.1820, 0.1270, 0.6152, 0.6126)
@@ -33,9 +35,24 @@ _trava = threading.Lock()
 _ativos = {}
 _desejado = {}
 _registo = [0.0, None]
-_projecao = {"quando": 0.0, "pontos": {}}
+_projecao = {"quando": 0.0, "pontos": {}, "locais": {}, "idades": {}}
+_ESPACO = {"camera": None, "quando": 0.0, "tan_h": 0.0, "tan_v": 0.0, "tamanho": None}
+_JANELA = {"hwnd": 0, "quando": 0.0}
+VALIDADE_DA_CAMERA = 30.0
+INTERVALO_DA_CAMERA = 2.5
+VALIDADE_DO_HWND = 10.0
 _sincronizador = None
+_vigia = None
 _parar = threading.Event()
+_AGENTE = contextvars.ContextVar("agente_na_cena", default=None)
+
+
+def definir_agente(nome):
+    _AGENTE.set(str(nome or "").strip()[:40] or None)
+
+
+def agente_atual():
+    return _AGENTE.get()
 
 
 def _registro_do_unreal():
@@ -78,17 +95,43 @@ def _chamar(conjunto, ferramenta, argumentos=None):
 
 
 
+class _Alca:
+    """So o handle - e tudo o que as verificacoes baratas do Win32 precisam."""
+
+    def __init__(self, hwnd):
+        self.handle = int(hwnd)
+
+
 def _janela_do_unreal():
+    """A janela do editor, com o handle guardado.
+
+    Procurar a janela pelo titulo custa uma varredura do UI Automation (segundos,
+    e as vezes quatro). No laco do ponteiro isso e o ciclo inteiro. O handle fica
+    guardado e cada ciclo so faz as perguntas baratas do Win32; a procura so
+    volta a correr quando ele morre ou a cada VALIDADE_DO_HWND segundos.
+    """
     from src.backend.tools import janelas  # import-local: services nao pode depender de tools no topo (dependencia invertida)
 
-    try:
-        janela, _motivo = janelas._janela("Unreal Editor")
-    except Exception:
-        return None
-    if janela is None:
-        return None
-    hwnd = int(getattr(janela, "handle", 0) or 0)
-    if not hwnd or janelas._esta_minimizada(janela):
+    agora = time.monotonic()
+    with _trava:
+        hwnd = int(_JANELA["hwnd"] or 0)
+        quando = _JANELA["quando"]
+    if not hwnd or agora - quando > VALIDADE_DO_HWND or not janelas._viva(hwnd):
+        try:
+            janela, _motivo = janelas._janela("Unreal Editor")
+        except Exception:
+            return None
+        if janela is None:
+            with _trava:
+                _JANELA["hwnd"] = 0
+            return None
+        hwnd = int(getattr(janela, "handle", 0) or 0)
+        if not hwnd:
+            return None
+        with _trava:
+            _JANELA["hwnd"] = hwnd
+            _JANELA["quando"] = time.monotonic()
+    if janelas._esta_minimizada(_Alca(hwnd)):
         return None
     try:
         caixa = janelas._caixa_do_hwnd(hwnd)
@@ -117,36 +160,268 @@ def _projetar(local):
         return None
 
 
-def _pontos_de_presenca(nomes):
-    alvos = _alvos_de_presenca(nomes)
-    return {nome: _projetar(local) for nome, local in alvos.items()}
+def _script_da_projecao(mapa):
+    """Um script que le cada ator e o projeta, tudo dentro do editor.
+
+    Uma ida ao MCP por agente custava ~0,8s cada; num script unico os quatro
+    saem no mesmo ~1,1s, e a fila do MCP (a mesma por onde os agentes trabalham)
+    fica livre o resto do tempo.
+    """
+    return (
+        "import json\n"
+        "def run():\n"
+        f"    mapa = {json.dumps(mapa)}\n"
+        "    saida = {}\n"
+        "    for nome, dados in mapa.items():\n"
+        "        try:\n"
+        "            if dados.get('alvo'):\n"
+        f"                achado = execute_tool({(ATOR + '.get_actor_transform')!r}, "
+        "json.dumps({'actor': {'refPath': dados['alvo']}}))\n"
+        "                local = achado['returnValue']['location']\n"
+        "            else:\n"
+        "                local = dados['local']\n"
+        f"            ponto = execute_tool({(APP + '.WorldPosToScreenCoords')!r}, "
+        "json.dumps({'position': local}))['returnValue']\n"
+        "            saida[nome] = {'x': float(ponto['x']), 'y': float(ponto['y'])}\n"
+        "        except Exception as erro:\n"
+        "            saida[nome] = {'erro': str(erro)[:80]}\n"
+        "    return {'pontos': saida}\n"
+    )
 
 
-def _pontos(nomes):
-    """Posicao de tela de cada agente, com a projecao guardada por alguns segundos.
+def _projetar_lote(mapa):
+    if not mapa:
+        return {}
+    try:
+        resposta = _chamar(PROGRAMATICO, "execute_tool_script", {"script": _script_da_projecao(mapa)})
+    except Exception:
+        return {}
+    bruto = (resposta or {}).get("returnValue")
+    if isinstance(bruto, str):
+        try:
+            bruto = json.loads(bruto)
+        except ValueError:
+            return {}
+    if not isinstance(bruto, dict):
+        return {}
+    pontos = {}
+    for nome, dados in (bruto.get("pontos") or {}).items():
+        if isinstance(dados, dict) and "x" in dados and "y" in dados:
+            pontos[nome] = (float(dados["x"]), float(dados["y"]))
+    return pontos
 
-    Cada projecao e uma ida ao MCP do editor (~1s por ponto). Refazer isto a cada
-    evento punha o fio da cena a saturar a fila unica do MCP, que e a mesma por onde
-    os agentes falam com o Unreal - eles ficavam a espera do desenho. O ponteiro nao
-    precisa de precisao ao segundo: a camera mexe-se devagar, e 4s de cache e
-    indistinguivel a olho.
+
+def _eixos(camera):
+    rotacao = camera.get("rotation") or {}
+    yaw = math.radians(float(rotacao.get("yaw", 0.0)))
+    pitch = math.radians(float(rotacao.get("pitch", 0.0)))
+    frente = (math.cos(pitch) * math.cos(yaw), math.cos(pitch) * math.sin(yaw), math.sin(pitch))
+    direita = (-math.sin(yaw), math.cos(yaw), 0.0)
+    cima = (
+        frente[1] * direita[2] - frente[2] * direita[1],
+        frente[2] * direita[0] - frente[0] * direita[2],
+        frente[0] * direita[1] - frente[1] * direita[0],
+    )
+    return frente, direita, cima
+
+
+def _no_espaco(local, camera, frente, direita, cima):
+    base = camera.get("location") or {}
+    desvio = (
+        float(local["x"]) - float(base.get("x", 0.0)),
+        float(local["y"]) - float(base.get("y", 0.0)),
+        float(local["z"]) - float(base.get("z", 0.0)),
+    )
+    return (
+        desvio[0] * direita[0] + desvio[1] * direita[1] + desvio[2] * direita[2],
+        desvio[0] * cima[0] + desvio[1] * cima[1] + desvio[2] * cima[2],
+        desvio[0] * frente[0] + desvio[1] * frente[1] + desvio[2] * frente[2],
+    )
+
+
+def _camera(janela, forcar=False):
+    """A camara do editor. Quem desenha le a copia guardada; quem a vai buscar e o vigia."""
+    tamanho = (int(janela.get("largura") or 0), int(janela.get("altura") or 0))
+    agora = time.monotonic()
+    with _trava:
+        guardada = _ESPACO["camera"]
+        idade = agora - _ESPACO["quando"]
+        if guardada and not forcar and idade < VALIDADE_DA_CAMERA:
+            if _ESPACO["tamanho"] == tamanho:
+                return guardada
+    try:
+        camera = _chamar(APP, "GetCameraTransform", {}).get("returnValue") or {}
+    except Exception:
+        return guardada
+    if not camera:
+        return guardada
+    with _trava:
+        if _ESPACO["tamanho"] != tamanho:
+            _ESPACO["tan_h"] = 0.0
+            _ESPACO["tan_v"] = 0.0
+        _ESPACO["camera"] = camera
+        _ESPACO["quando"] = time.monotonic()
+        _ESPACO["tamanho"] = tamanho
+    return camera
+
+
+def _vigia_da_camera():
+    """Mantem a camara quente para que desenhar nunca espere pelo editor.
+
+    A leitura custa ~1,5s e sai da fila unica do MCP. Feita no laco do ponteiro,
+    engasgava o desenho a cada poucos segundos; aqui corre num fio a parte, e o
+    desenho limita-se a ler o ultimo valor conhecido.
+    """
+    while not _parar.is_set():
+        with _trava:
+            ha_agentes = bool(_desejado)
+        if not ha_agentes:
+            time.sleep(1.0)
+            continue
+        try:
+            janela = _janela_do_unreal()
+            if janela:
+                camera = _camera(janela, forcar=True)
+                if camera:
+                    with _trava:
+                        quente = _ESPACO["tan_h"] > 0.0 and _ESPACO["tan_v"] > 0.0
+                    if not quente:
+                        _calibrar(janela, camera)
+        except Exception:
+            pass
+        time.sleep(INTERVALO_DA_CAMERA)
+
+
+def _calibrar(janela, camera):
+    """Descobre tan(hfov/2) e tan(vfov/2) com a projecao do proprio editor.
+
+    A conta local so vale com estes dois numeros certos, e por isso eles ficam
+    provados contra um terceiro ponto antes de serem aceites. Se o desvio passar
+    meio por cento, a projecao local fica desligada e volta-se a perguntar ao
+    editor - um ponteiro torto e pior do que um ponteiro lento.
+    """
+    frente, direita, cima = _eixos(camera)
+    base = camera.get("location") or {}
+    centro = tuple(
+        float(base.get(eixo, 0.0)) + frente[i] * 900.0 for i, eixo in enumerate(("x", "y", "z"))
+    )
+    lados = (260.0, 180.0)
+    achados = []
+    for desvio_direita, desvio_cima in ((lados[0], 0.0), (0.0, lados[1])):
+        ponto = tuple(
+            centro[i] + direita[i] * desvio_direita + cima[i] * desvio_cima for i in range(3)
+        )
+        projetado = _projetar({"x": ponto[0], "y": ponto[1], "z": ponto[2]})
+        if not projetado:
+            return False
+        achados.append((ponto, projetado))
+    horizontal = _no_espaco({"x": achados[0][0][0], "y": achados[0][0][1], "z": achados[0][0][2]},
+                            camera, frente, direita, cima)
+    vertical = _no_espaco({"x": achados[1][0][0], "y": achados[1][0][1], "z": achados[1][0][2]},
+                          camera, frente, direita, cima)
+    if horizontal[2] <= 1.0 or vertical[2] <= 1.0:
+        return False
+    sx = achados[0][1][0]
+    sy = achados[1][1][1]
+    if abs(2 * sx - 1) < 1e-6 or abs(1 - 2 * sy) < 1e-6:
+        return False
+    tan_h = horizontal[0] / (horizontal[2] * (2 * sx - 1))
+    tan_v = vertical[1] / (vertical[2] * (1 - 2 * sy))
+    if tan_h <= 0.01 or tan_v <= 0.01:
+        return False
+    prova = tuple(centro[i] + direita[i] * 150.0 + cima[i] * 120.0 for i in range(3))
+    esperado = _projetar({"x": prova[0], "y": prova[1], "z": prova[2]})
+    if not esperado:
+        return False
+    x, y, z = _no_espaco({"x": prova[0], "y": prova[1], "z": prova[2]}, camera, frente, direita, cima)
+    if z <= 1.0:
+        return False
+    calculado = (0.5 + (x / (z * tan_h)) * 0.5, 0.5 - (y / (z * tan_v)) * 0.5)
+    if abs(calculado[0] - esperado[0]) > 0.005 or abs(calculado[1] - esperado[1]) > 0.005:
+        return False
+    with _trava:
+        _ESPACO["tan_h"] = tan_h
+        _ESPACO["tan_v"] = tan_v
+    return True
+
+
+def _projetar_local(local, camera):
+    with _trava:
+        tan_h = _ESPACO["tan_h"]
+        tan_v = _ESPACO["tan_v"]
+    if tan_h <= 0.0 or tan_v <= 0.0:
+        return None
+    frente, direita, cima = _eixos(camera)
+    x, y, z = _no_espaco(local, camera, frente, direita, cima)
+    if z <= 1.0:
+        return None
+    return (0.5 + (x / (z * tan_h)) * 0.5, 0.5 - (y / (z * tan_v)) * 0.5)
+
+
+def _pontos(nomes, janela=None):
+    """Posicao de tela de cada agente, calculada aqui em vez de perguntada ao editor.
+
+    Cada projecao feita pelo MCP custa ~0,7s e ocupa a fila unica por onde os
+    agentes trabalham. Quem move um ator ja disse para onde o moveu - o
+    'xform.location' viaja na propria chamada - e a conta de camera para tela e
+    trigonometria, feita em microssegundos. O editor so e consultado para quem
+    nao tem posicao conhecida.
     """
     agora = time.monotonic()
     with _trava:
+        desejado = {nome: dict(_desejado.get(nome) or {}) for nome in nomes}
         guardados = dict(_projecao["pontos"])
-        quando = _projecao["quando"]
-    if guardados and agora - quando < INTERVALO_DA_PROJECAO and all(nome in guardados for nome in nomes):
-        return {nome: guardados[nome] for nome in nomes}
+        usados = dict(_projecao["locais"])
+        idades = dict(_projecao["idades"])
+        calibrado = _ESPACO["tan_h"] > 0.0 and _ESPACO["tan_v"] > 0.0
+    camera = _camera(janela or {}) if (janela and calibrado) else None
+    pedidos = {}
+    for nome in nomes:
+        dados = desejado.get(nome) or {}
+        local = dados.get("local")
+        ref = dados.get("alvo") or ""
+        if local:
+            if camera:
+                achado = _projetar_local(local, camera)
+                if achado:
+                    guardados[nome] = achado
+                    usados[nome] = local
+                    idades[nome] = agora
+                    continue
+            if nome not in guardados or local != usados.get(nome):
+                pedidos[nome] = {"local": local}
+        elif ref:
+            if nome not in guardados or agora - idades.get(nome, 0.0) > 2.0:
+                pedidos[nome] = {"alvo": ref}
+    sem_nada = [nome for nome in nomes if nome not in pedidos and nome not in guardados]
+    if sem_nada:
+        for nome, local in _alvos_de_presenca(sem_nada).items():
+            achado = _projetar_local(local, camera) if camera else None
+            if achado:
+                guardados[nome] = achado
+                usados[nome] = local
+                idades[nome] = agora
+            else:
+                pedidos[nome] = {"local": local}
+    for nome, ponto in _projetar_lote(pedidos).items():
+        guardados[nome] = ponto
+        usados[nome] = (pedidos.get(nome) or {}).get("local")
+        idades[nome] = agora
+    for nome, pedido in pedidos.items():
+        if nome in guardados:
+            continue
+        local = pedido.get("local")
+        achado = _projetar(local) if local else None
+        if achado:
+            guardados[nome] = achado
+            usados[nome] = local
+            idades[nome] = agora
     with _trava:
-        locais = {nome: (_ativos.get(nome) or {}).get("local") for nome in nomes}
-    if locais and all(locais.values()):
-        pontos = {nome: _projetar(local) for nome, local in locais.items()}
-    else:
-        pontos = _pontos_de_presenca(nomes)
-    with _trava:
-        _projecao["pontos"] = dict(pontos)
-        _projecao["quando"] = time.monotonic()
-    return pontos
+        _projecao["pontos"] = dict(guardados)
+        _projecao["locais"] = dict(usados)
+        _projecao["idades"] = dict(idades)
+        _projecao["quando"] = agora
+    return {nome: guardados[nome] for nome in nomes if nome in guardados}
 
 
 def _estado_do_cursor(estado):
@@ -166,7 +441,7 @@ def publicar(visivel=True):
     if not janela or not nomes or not visivel or not janela.get("a_frente"):
         ponte_preview.pedir("agentes", visivel=False, janela=janela or {}, cursores=[])
         return {"visivel": False, "cursores": 0}
-    pontos = _pontos(nomes)
+    pontos = _pontos(nomes, janela)
     esquerda, topo, largura, altura = MOLDURA
     cursores = []
     for indice, nome in enumerate(nomes):
@@ -322,34 +597,75 @@ def retrato(destino=""):
     }
 
 
-def espelhar(nome, estado="", acao=""):
+def espelhar(nome, estado="", acao="", alvo=None):
     nome = str(nome or "").strip()[:40]
     if not nome:
         return
     with _trava:
         anterior = _desejado.get(nome) or {}
-        if anterior.get("estado") == estado and anterior.get("acao") == acao:
+        igual = anterior.get("estado") == estado and anterior.get("acao") == acao
+        if igual and (alvo is None or anterior.get("alvo") == alvo):
             return
-        _desejado[nome] = {"estado": str(estado or ""), "acao": str(acao or ""), "sujo": True}
+        registo = dict(anterior)
+        registo.update({"estado": str(estado or ""), "acao": str(acao or ""), "sujo": True})
+        if alvo is not None:
+            registo["alvo"] = str(alvo)
+        _desejado[nome] = registo
+    _acordar()
+
+
+def notar_alvo_de_mcp(dados):
+    """Guarda o ator que o agente em curso esta a manipular, lido da chamada dele.
+
+    Sem isto o ponteiro so saberia que o agente existe, nunca onde ele esta a
+    trabalhar; com isto, mexer na esfera poe o ponteiro sobre a esfera. Nao pede
+    disciplina a ninguem: o argumento 'actor' ja viaja em toda chamada do Unreal.
+    """
+    nome = _AGENTE.get()
+    if not nome:
+        return
+    argumentos = (dados or {}).get("arguments") or {}
+    ref = str(((argumentos.get("actor") or {}) or {}).get("refPath") or "")
+    if not ref:
+        return
+    xform = argumentos.get("xform") or {}
+    local = {}
+    if isinstance(xform, dict) and argumentos.get("worldspace", True) is not False:
+        bruto = xform.get("location") or {}
+        if isinstance(bruto, dict) and all(eixo in bruto for eixo in ("x", "y", "z")):
+            local = {"x": float(bruto["x"]), "y": float(bruto["y"]), "z": float(bruto["z"])}
+    with _trava:
+        registo = _desejado.get(nome)
+        if registo is None:
+            return
+        mudou = registo.get("alvo") != ref or (local and registo.get("local") != local)
+        if not mudou:
+            return
+        registo["alvo"] = ref
+        if local:
+            registo["local"] = local
+        registo["sujo"] = True
     _acordar()
 
 
 def _acordar():
-    global _sincronizador
+    global _sincronizador, _vigia
     with _trava:
         if _sincronizador is not None and _sincronizador.is_alive():
             return
         _sincronizador = threading.Thread(target=_laco, daemon=True, name="cena-unreal")
         _sincronizador.start()
+        _vigia = threading.Thread(target=_vigia_da_camera, daemon=True, name="cena-camera")
+        _vigia.start()
 
 
 def _laco():
     ociosos = 0
     while not _parar.is_set():
-        time.sleep(INTERVALO)
         with _trava:
-            pendentes = {n: dict(a) for n, a in _desejado.items() if a.get("sujo")}
-        if not pendentes:
+            pendentes = {n for n, a in _desejado.items() if a.get("sujo")}
+            vivos = [n for n, a in _desejado.items() if not _estado_do_cursor(a.get("estado"))]
+        if not pendentes and not vivos:
             ociosos += 1
             if ociosos >= OCIOSO_ATE_PARAR:
                 try:
@@ -357,6 +673,7 @@ def _laco():
                 except Exception:
                     pass
                 return
+            time.sleep(INTERVALO)
             continue
         ociosos = 0
         try:
@@ -367,3 +684,4 @@ def _laco():
             for nome in pendentes:
                 if nome in _desejado:
                     _desejado[nome]["sujo"] = False
+        time.sleep(INTERVALO)

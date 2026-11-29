@@ -1,5 +1,6 @@
 import json
 
+from src.backend.services import cena
 from src.backend.services import mcp
 from src.backend.services import mcp_cliente
 from src.backend.tools.registry import register
@@ -183,6 +184,10 @@ def tool_mcp(servidor, ferramenta="", argumentos=""):
             return f"'argumentos' nao e JSON valido: {e}"
         if not isinstance(dados, dict):
             return "'argumentos' tem de ser um objeto JSON."
+        try:
+            cena.notar_alvo_de_mcp(dados)
+        except Exception:
+            pass
         try:
             return _texto_do_resultado(mcp_cliente.chamar(registro, ferramenta, dados))
         except Exception as e:

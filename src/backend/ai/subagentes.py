@@ -124,6 +124,7 @@ def _correr_um(tarefa, modo, use_deepseek, ai_model, chave, turno, leva=None):
     ligar_workspace(chave)
     set_turn_id(turno)
     territorio.definir(tarefa.get("territorio") or [])
+    cena.definir_agente(nome)
     try:
         _avisar(nome, "a comecar", "", etiqueta, leva)
         return _raciocinar(tarefa, modo, proprio_ds, proprio_modelo, pensar, etiqueta, leva)
@@ -131,6 +132,7 @@ def _correr_um(tarefa, modo, use_deepseek, ai_model, chave, turno, leva=None):
         _avisar(nome, "falhou", str(erro)[:160], etiqueta, leva)
         return {"nome": nome, "ok": False, "resumo": f"falhou: {type(erro).__name__}: {erro}", "modelo": etiqueta}
     finally:
+        cena.definir_agente(None)
         territorio.limpar()
         desligar_workspace()
 
