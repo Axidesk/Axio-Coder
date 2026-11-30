@@ -743,6 +743,27 @@ def _local_do_xform(argumentos):
     return {"x": float(bruto["x"]), "y": float(bruto["y"]), "z": float(bruto["z"])}
 
 
+def _apaga_ator(dados):
+    """Diz se a chamada vai DESTRUIR o ator, em vez de o criar ou mover."""
+    corpo = dados if isinstance(dados, dict) else {}
+    nome = str(corpo.get("tool_name") or "")
+    if not nome:
+        interno = corpo.get("arguments")
+        if isinstance(interno, dict):
+            nome = str(interno.get("tool_name") or "")
+    return nome.rstrip(".").endswith(("remove_from_scene", "delete_actor", "destroy_actor"))
+
+
+def _esquecer_alvo(nome):
+    with _trava:
+        registo = _desejado.get(nome)
+        if registo is None or "alvo" not in registo:
+            return
+        registo.pop("alvo", None)
+        registo["sujo"] = True
+    _acordar()
+
+
 def notar_alvo_de_mcp(dados):
     """Le de cada chamada do agente a peca em que ele esta a mexer e onde ela ficou.
 
@@ -753,6 +774,9 @@ def notar_alvo_de_mcp(dados):
     """
     nome = _AGENTE.get()
     if not nome:
+        return
+    if _apaga_ator(dados):
+        _esquecer_alvo(nome)
         return
     argumentos = _argumentos_da_ferramenta(dados)
     ref = str(((argumentos.get("actor") or {}) or {}).get("refPath") or "")
