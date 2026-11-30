@@ -43,6 +43,11 @@ def executar(tarefas, modo="auto", use_deepseek=False, ai_model="gemini"):
     turno = turn_id_atual()
     leva = f"{time.time():.0f}"
 
+    try:
+        cena.aquecer_a_cena()
+    except Exception:
+        pass
+
     with ThreadPoolExecutor(max_workers=len(validas)) as pool:
         futuros = [pool.submit(_correr_um, t, modo, use_deepseek, ai_model, chave, turno, leva) for t in validas]
         resultados = []

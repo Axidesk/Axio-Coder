@@ -43,6 +43,7 @@ _registo = [0.0, None]
 _projecao = {"quando": 0.0, "pontos": {}, "locais": {}, "idades": {}}
 _ESPACO = {"camera": None, "quando": 0.0, "tan_h": 0.0, "tan_v": 0.0, "tamanho": None}
 _JANELA = {"hwnd": 0, "quando": 0.0}
+_PUBLICACAO = {"quando": 0.0, "visivel": False, "cursores": 0, "motivo": "nunca publicado"}
 VALIDADE_DA_CAMERA = 30.0
 INTERVALO_DA_CAMERA = 2.5
 INTERVALO_DA_CAMERA_OCIOSO = 8.0
@@ -474,20 +475,38 @@ def _coberto_por_outra(hwnd, caixa):
         return False
 
 
+def _anotar_publicacao(visivel, cursores, motivo=""):
+    with _trava:
+        _PUBLICACAO.update({"quando": time.monotonic(), "visivel": bool(visivel),
+                            "cursores": int(cursores), "motivo": str(motivo or "")})
+
+
+def estado_da_publicacao():
+    """O que a ultima pintura fez e porque: e aqui que se ve se o cursor desenhou."""
+    with _trava:
+        return dict(_PUBLICACAO)
+
+
 def publicar(visivel=True):
     janela = _janela_do_unreal()
     with _trava:
         nomes = sorted(_desejado.keys())
         estados = {nome: dict(dados) for nome, dados in _desejado.items()}
     if not janela or not nomes or not visivel:
+        motivo = ("o editor do Unreal nao esta aberto" if not janela
+                  else "nenhum agente no registo" if not nomes
+                  else "pedido para esconder")
+        _anotar_publicacao(False, 0, motivo)
         ponte_preview.pedir("agentes", visivel=False, janela=janela or {}, cursores=[])
-        return {"visivel": False, "cursores": 0}
+        return {"visivel": False, "cursores": 0, "motivo": motivo}
     if not janela.get("a_frente"):
         with _trava:
             hwnd = int(_JANELA["hwnd"] or 0)
         if _coberto_por_outra(hwnd, (janela["x"], janela["y"], janela["largura"], janela["altura"])):
+            motivo = "a janela do Unreal esta tapada por outra - poe o editor a frente"
+            _anotar_publicacao(False, 0, motivo)
             ponte_preview.pedir("agentes", visivel=False, janela=janela, cursores=[])
-            return {"visivel": False, "cursores": 0}
+            return {"visivel": False, "cursores": 0, "motivo": motivo}
     pontos = _pontos(nomes, janela)
     esquerda, topo, largura, altura = MOLDURA
     agora = time.monotonic()
@@ -511,11 +530,14 @@ def publicar(visivel=True):
             "visivel": True,
         })
     if not cursores:
+        motivo = "nenhum agente com posicao na tela (camara por calibrar?)"
+        _anotar_publicacao(False, 0, motivo)
         ponte_preview.pedir("agentes", visivel=False, janela=janela, cursores=[])
-        return {"visivel": False, "cursores": 0}
+        return {"visivel": False, "cursores": 0, "motivo": motivo}
     resposta, erro = ponte_preview.pedir(
         "agentes", visivel=True, janela=janela, cursores=cursores
     )
+    _anotar_publicacao(True, len(cursores), erro or "")
     return {"visivel": True, "cursores": len(cursores), "erro": erro}
 
 

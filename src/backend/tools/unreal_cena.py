@@ -1,6 +1,7 @@
 """Ferramenta: espelha os subagentes na cena do Unreal e devolve o ponteiro de cada um."""
 
 import json
+import time
 
 from src.backend.services import cena
 from src.backend.services.materiais import rotulo_de_material
@@ -67,8 +68,9 @@ def _marcar(agentes):
 
 def _tela():
     pontos = cena.tela()
+    rodape = _rodape_da_publicacao()
     if not pontos:
-        return "Nenhum agente registado: chama 'marcar' primeiro."
+        return f"Nenhum agente registado: chama 'marcar' primeiro.\n{rodape}"
     linhas = ["Ponteiro na tela (x e y de 0 a 1, com 0,5 no centro):"]
     for item in pontos:
         if item.get("erro"):
@@ -76,7 +78,23 @@ def _tela():
             continue
         marca = "visivel" if item.get("na_tela") else "fora do enquadramento"
         linhas.append(f"- {item['nome']}: x={item['x']:.3f} y={item['y']:.3f} ({marca})")
+    linhas.append("")
+    linhas.append(rodape)
     return "\n".join(linhas)
+
+
+def _rodape_da_publicacao():
+    try:
+        ultimo = cena.estado_da_publicacao()
+    except Exception as erro:
+        return f"Ultima pintura: nao consegui ler o estado ({erro})."
+    quando = float(ultimo.get("quando") or 0.0)
+    if not quando:
+        return "Ultima pintura: nenhuma ainda."
+    idade = time.monotonic() - quando
+    if ultimo.get("visivel"):
+        return f"Ultima pintura: {ultimo.get('cursores')} cursor(es) desenhado(s), ha {idade:.1f}s."
+    return f"Ultima pintura: NAO desenhou ({ultimo.get('motivo') or 'sem motivo'}), ha {idade:.1f}s."
 
 
 def _retrato(destino):

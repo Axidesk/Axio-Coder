@@ -95,11 +95,12 @@ def _passo_pelo_mcp(registro, ferramenta, dados, indice):
     'os cursores nao acompanham'.
     """
     curto = str(dados.get("tool_name") or ferramenta.split(".")[-1])
+    desenho = {}
     try:
         cena.notar_alvo_de_mcp(dados)
-        cena.publicar()
-    except Exception:
-        pass
+        desenho = cena.publicar() or {}
+    except Exception as e:
+        desenho = {"motivo": f"falhou: {e}"[:90]}
     time.sleep(TEMPO_DO_DESLIZE)
     try:
         resposta = _chamar_passo(registro, ferramenta, dados)
@@ -110,7 +111,10 @@ def _passo_pelo_mcp(registro, ferramenta, dados, indice):
     except Exception:
         pass
     time.sleep(DEPOIS_DA_CHAMADA)
-    return f"[{indice}] {curto}: {_texto_do_resultado(resposta).replace(chr(10), ' ')[:150]}"
+    linha = f"[{indice}] {curto}: {_texto_do_resultado(resposta).replace(chr(10), ' ')[:150]}"
+    if desenho and not desenho.get("visivel"):
+        linha += f"  [cursor NAO desenhou: {desenho.get('motivo') or 'sem motivo'}]"
+    return linha
 
 
 def _ambiente_do_script(execute_tool):
