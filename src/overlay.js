@@ -1,8 +1,18 @@
 const path = require('path');
+const fs = require('fs');
 const { BrowserWindow, screen } = require('electron');
 
 let janelaDoOverlay = null;
 let ultimaCaixa = '';
+
+const CAMINHO_RASTREIO = path.join(__dirname, '..', '_rastreio_cursores.jsonl');
+
+function rastrear(dados) {
+    try {
+        fs.appendFileSync(CAMINHO_RASTREIO,
+            JSON.stringify(Object.assign({ t: Date.now() / 1000, etapa: 'overlay' }, dados)) + '\n');
+    } catch (e) {}
+}
 
 function escalaDaTela() {
     try {
@@ -74,6 +84,13 @@ function atualizar(dados) {
     const altura = Number(caixa.altura) || 0;
     const deveMostrar = !!pedido.visivel && cursores.length > 0 && largura > 40 && altura > 40;
     const janela = garantir();
+    rastrear({
+        recebi: cursores.length, visivel: !!pedido.visivel, largura, altura,
+        deveMostrar, destruida: !janela || janela.isDestroyed(),
+        carregando: janela ? janela.webContents.isLoading() : null,
+        visivelJanela: janela && !janela.isDestroyed() ? janela.isVisible() : null,
+        nomes: cursores.map(c => c.nome)
+    });
     if (!deveMostrar) {
         enviar(janela, { cursores: [] });
         return { ok: true, visivel: false };
@@ -89,6 +106,7 @@ function atualizar(dados) {
     if (chave !== ultimaCaixa) {
         janela.setBounds(caixaEmDip);
         ultimaCaixa = chave;
+        rastrear({ etapa: 'mover', caixa: caixaEmDip, factor });
     }
     if (!janela.isVisible()) janela.showInactive();
     enviar(janela, { cursores });

@@ -77,6 +77,9 @@ data/skills_estado.json
 # servidor), nao faz parte do codigo
 data/mcp.json
 
+# Rastreio temporario do caminho do cursor (depuracao; apaga-se no fim)
+_rastreio_cursores.jsonl
+
 # Cache dos modelos convertidos do visualizador (IFC -> Fragments)
 data/cache_modelos/
 

@@ -106,8 +106,18 @@
 <div id="palco"></div>
 <script>
     const { ipcRenderer } = require('electron');
+    const fs = require('fs');
+    const path = require('path');
     const palco = document.getElementById('palco');
     const vivos = new Map();
+    const CAMINHO_RASTREIO = path.join(__dirname, '..', '..', '_rastreio_cursores.jsonl');
+
+    function rastrear(dados) {
+        try {
+            fs.appendFileSync(CAMINHO_RASTREIO,
+                JSON.stringify(Object.assign({ t: Date.now() / 1000, etapa: 'pagina' }, dados)) + '\n');
+        } catch (e) {}
+    }
 
     function criar(nome, cor) {
         const el = document.createElement('div');
@@ -143,6 +153,12 @@
             el.classList.toggle('concluido', cursor.estado === 'concluido');
             el.classList.toggle('falhou', cursor.estado === 'falhou');
         }
+        rastrear({
+            recebi: lista.length, vivos: vivos.size,
+            largura: window.innerWidth, altura: window.innerHeight,
+            desenhados: lista.map(c => [c.nome, Math.round(c.x * window.innerWidth),
+                                        Math.round(c.y * window.innerHeight)])
+        });
         for (const [nome, el] of vivos) {
             if (!vistos.has(nome)) {
                 el.remove();

@@ -56,8 +56,18 @@ _novo = threading.Event()
 _AGENTE = contextvars.ContextVar("agente_na_cena", default=None)
 
 
+def _rastrear(**campos):
+    try:
+        destino = os.path.join(os.path.dirname(raiz_do_gerados()), "_rastreio_cursores.jsonl")
+        with open(destino, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"t": round(time.time(), 3), **campos}, ensure_ascii=False, default=str) + "\n")
+    except Exception:
+        pass
+
+
 def definir_agente(nome):
     _AGENTE.set(str(nome or "").strip()[:40] or None)
+    _rastrear(etapa="agente-definido", agente=_AGENTE.get())
 
 
 def _registro_do_unreal():
@@ -479,6 +489,8 @@ def _anotar_publicacao(visivel, cursores, motivo=""):
     with _trava:
         _PUBLICACAO.update({"quando": time.monotonic(), "visivel": bool(visivel),
                             "cursores": int(cursores), "motivo": str(motivo or "")})
+    _rastrear(etapa="publicacao", visivel=bool(visivel), cursores=int(cursores),
+              motivo=str(motivo or "")[:120])
 
 
 def estado_da_publicacao():
@@ -530,13 +542,22 @@ def publicar(visivel=True):
             "visivel": True,
         })
     if not cursores:
-        motivo = "nenhum agente com posicao na tela (camara por calibrar?)"
+        if not nomes:
+            motivo = "nenhum agente no registo"
+        elif not pontos:
+            motivo = "agentes no registo mas sem posicao na tela (camara por calibrar?)"
+        else:
+            motivo = "os agentes ja terminaram (a despedida de 2s passou)"
         _anotar_publicacao(False, 0, motivo)
         ponte_preview.pedir("agentes", visivel=False, janela=janela, cursores=[])
         return {"visivel": False, "cursores": 0, "motivo": motivo}
+    _rastrear(etapa="publicar-ok", nomes=[c["nome"] for c in cursores],
+              xy=[[c["nome"], c["x"], c["y"]] for c in cursores],
+              pontos=list(pontos.keys()))
     resposta, erro = ponte_preview.pedir(
         "agentes", visivel=True, janela=janela, cursores=cursores
     )
+    _rastrear(etapa="ponte-respondeu", resposta=resposta, erro=erro)
     _anotar_publicacao(True, len(cursores), erro or "")
     return {"visivel": True, "cursores": len(cursores), "erro": erro}
 
@@ -795,9 +816,7 @@ def notar_alvo_de_mcp(dados):
     sem 'actor' nenhum). Sem a segunda metade o ponteiro ficava cego a construcao
     e caia na fila de presenca, longe da peca que o agente acabou de criar.
     """
-    nome = _AGENTE.get()
-    if not nome:
-        return
+    nome = _AGENTE.get() or "Axio"
     if _apaga_ator(dados):
         _esquecer_alvo(nome)
         return
@@ -805,6 +824,11 @@ def notar_alvo_de_mcp(dados):
     ref = str(((argumentos.get("actor") or {}) or {}).get("refPath") or "")
     local = _local_do_xform(argumentos)
     if not ref and not local:
+        _rastrear(etapa="notar", agente=nome, motivo="sem ref nem local",
+                  chaves=list(argumentos.keys())[:8],
+                  tem_xform=bool(argumentos.get("xform")),
+                  tem_actor=bool(argumentos.get("actor")),
+                  parent=bool(argumentos.get("parent")))
         return
     with _trava:
         registo = _desejado.get(nome)
@@ -821,6 +845,7 @@ def notar_alvo_de_mcp(dados):
         if local:
             registo["local"] = local
         registo["sujo"] = True
+    _rastrear(etapa="notar", agente=nome, motivo="registado", ref=ref[:60], local=local)
     _acordar()
 
 
