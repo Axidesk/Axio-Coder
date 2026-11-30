@@ -41,20 +41,44 @@
         opacity: 1;
     }
 
+    .pulso {
+        position: absolute;
+        left: -7px;
+        top: -7px;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: radial-gradient(circle, var(--cor) 0%, transparent 68%);
+        opacity: .3;
+        animation: bater 1.5s ease-in-out infinite;
+        will-change: transform, opacity;
+    }
+
+    @keyframes bater {
+        0%, 100% { transform: scale(.62); opacity: .16; }
+        50% { transform: scale(1.22); opacity: .44; }
+    }
+
+    .cursor.concluido .pulso {
+        animation-play-state: paused;
+        opacity: 0;
+    }
+
     .seta {
+        position: relative;
         display: block;
-        width: 20px;
-        height: 20px;
-        filter: drop-shadow(0 2px 5px rgba(0, 0, 0, .55));
+        width: 22px;
+        height: 22px;
+        filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .6));
     }
 
     .nome {
         position: absolute;
-        left: 15px;
-        top: 13px;
-        padding: 2px 9px 3px;
+        left: 17px;
+        top: 14px;
+        padding: 3px 10px 4px;
         border-radius: 9999px;
-        font-size: 11px;
+        font-size: 12px;
         font-weight: 600;
         line-height: 1.35;
         letter-spacing: .01em;
@@ -90,6 +114,7 @@
         el.className = 'cursor';
         el.style.setProperty('--cor', cor);
         el.innerHTML =
+            '<span class="pulso"></span>' +
             '<svg class="seta" viewBox="0 0 24 24">' +
             '<path d="M5 3l6.6 17 2.2-6.6 6.6-2.4z" fill="var(--cor)" ' +
             'stroke="#0b0b0b" stroke-width="1.3" stroke-linejoin="round"/>' +
@@ -107,7 +132,8 @@
             vistos.add(cursor.nome);
             const el = vivos.get(cursor.nome) || criar(cursor.nome, cursor.cor);
             el.style.setProperty('--cor', cursor.cor || '#90a015');
-            el.querySelector('.nome').textContent = cursor.nome;
+            const rotulo = cursor.acao ? cursor.nome + ' · ' + cursor.acao : cursor.nome;
+            el.querySelector('.nome').textContent = rotulo;
             const largura = window.innerWidth;
             const altura = window.innerHeight;
             el.style.transform =
@@ -135,7 +161,7 @@
     }
 
     setInterval(function () {
-        if (Date.now() - ultimoSinal > 3000) limpar();
+        if (Date.now() - ultimoSinal > 8000) limpar();
     }, 500);
 
     ipcRenderer.on('agentes', function (_evento, dados) {

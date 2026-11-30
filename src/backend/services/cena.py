@@ -507,6 +507,7 @@ def publicar(visivel=True):
             "x": round(esquerda + fora_x * largura, 5),
             "y": round(topo + fora_y * altura, 5),
             "estado": _estado_do_cursor(dados.get("estado")),
+            "acao": str(dados.get("acao") or ""),
             "visivel": True,
         })
     if not cursores:

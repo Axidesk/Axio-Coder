@@ -61,6 +61,8 @@ def _texto_do_resultado(resultado):
 NOME_DO_LOTE = "execute_tool_script"
 PASSOS_MAXIMOS = 60
 PAUSA_ENTRE_PASSOS = 0.6
+ANTES_DA_CHAMADA = 0.34
+DEPOIS_DA_CHAMADA = 0.26
 
 
 def _nome_da_chamada(no):
@@ -144,6 +146,11 @@ def _executar_em_passos(registro, passos):
         except Exception:
             pass
         try:
+            cena.publicar()
+        except Exception:
+            pass
+        time.sleep(ANTES_DA_CHAMADA)
+        try:
             resposta = mcp_cliente.chamar(registro, ferramenta, argumentos)
         except Exception as e:
             linhas.append(f"[{indice}/{total}] {curto}: falhou - {e}")
@@ -155,7 +162,7 @@ def _executar_em_passos(registro, passos):
         except Exception:
             pass
         if indice < total:
-            time.sleep(PAUSA_ENTRE_PASSOS)
+            time.sleep(DEPOIS_DA_CHAMADA)
     return "\n".join(linhas)
 
 

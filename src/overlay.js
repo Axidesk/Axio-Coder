@@ -2,6 +2,7 @@ const path = require('path');
 const { BrowserWindow, screen } = require('electron');
 
 let janelaDoOverlay = null;
+let ultimaCaixa = '';
 
 function escalaDaTela() {
     try {
@@ -39,8 +40,14 @@ function garantir() {
     janelaDoOverlay.setIgnoreMouseEvents(true, { forward: true });
     janelaDoOverlay.setMenuBarVisibility(false);
     janelaDoOverlay.loadFile(path.join(__dirname, 'frontend', 'agentes.html'));
+    janelaDoOverlay.once('ready-to-show', () => {
+        if (!janelaDoOverlay || janelaDoOverlay.isDestroyed()) return;
+        janelaDoOverlay.setBounds({ x: -32000, y: -32000, width: 600, height: 400 });
+        janelaDoOverlay.showInactive();
+    });
     janelaDoOverlay.on('closed', () => {
         janelaDoOverlay = null;
+        ultimaCaixa = '';
     });
     return janelaDoOverlay;
 }
@@ -68,7 +75,7 @@ function atualizar(dados) {
     const deveMostrar = !!pedido.visivel && cursores.length > 0 && largura > 40 && altura > 40;
     const janela = garantir();
     if (!deveMostrar) {
-        if (!janela.isDestroyed() && janela.isVisible()) janela.hide();
+        enviar(janela, { cursores: [] });
         return { ok: true, visivel: false };
     }
     const factor = escalaDaTela();
@@ -78,15 +85,19 @@ function atualizar(dados) {
         width: Math.round(largura / factor),
         height: Math.round(altura / factor)
     };
-    janela.setBounds(caixaEmDip);
+    const chave = caixaEmDip.x + ':' + caixaEmDip.y + ':' + caixaEmDip.width + ':' + caixaEmDip.height;
+    if (chave !== ultimaCaixa) {
+        janela.setBounds(caixaEmDip);
+        ultimaCaixa = chave;
+    }
     if (!janela.isVisible()) janela.showInactive();
     enviar(janela, { cursores });
     return { ok: true, visivel: true, caixa: caixaEmDip };
 }
 
 function esconder() {
-    if (janelaDoOverlay && !janelaDoOverlay.isDestroyed() && janelaDoOverlay.isVisible()) {
-        janelaDoOverlay.hide();
+    if (janelaDoOverlay && !janelaDoOverlay.isDestroyed()) {
+        enviar(janelaDoOverlay, { cursores: [] });
     }
 }
 
