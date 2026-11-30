@@ -697,35 +697,64 @@ def espelhar(nome, estado="", acao="", alvo=None):
     _acordar()
 
 
-def notar_alvo_de_mcp(dados):
-    """Guarda o ator que o agente em curso esta a manipular, lido da chamada dele.
+def _argumentos_da_ferramenta(dados):
+    """Desembrulha a chamada do MCP ate aos argumentos reais da ferramenta."""
+    corpo = dados if isinstance(dados, dict) else {}
+    for _ in range(3):
+        if "actor" in corpo or "xform" in corpo:
+            return corpo
+        interno = corpo.get("arguments")
+        if not isinstance(interno, dict):
+            return corpo
+        corpo = interno
+    return corpo
 
-    Sem isto o ponteiro so saberia que o agente existe, nunca onde ele esta a
-    trabalhar; com isto, mexer na esfera poe o ponteiro sobre a esfera. Nao pede
-    disciplina a ninguem: o argumento 'actor' ja viaja em toda chamada do Unreal.
+
+def _local_do_xform(argumentos):
+    """Coordenada de mundo que a chamada pediu, quando ela existe e e de mundo."""
+    if not isinstance(argumentos, dict):
+        return {}
+    if argumentos.get("parent"):
+        return {}
+    if argumentos.get("worldspace", True) is False:
+        return {}
+    xform = argumentos.get("xform")
+    if not isinstance(xform, dict):
+        return {}
+    bruto = xform.get("location")
+    if not isinstance(bruto, dict) or not all(eixo in bruto for eixo in ("x", "y", "z")):
+        return {}
+    return {"x": float(bruto["x"]), "y": float(bruto["y"]), "z": float(bruto["z"])}
+
+
+def notar_alvo_de_mcp(dados):
+    """Le de cada chamada do agente a peca em que ele esta a mexer e onde ela ficou.
+
+    Serve tanto para MOVER (o 'actor.refPath' diz qual, o 'xform.location' diz
+    para onde) como para CRIAR (o 'xform.location' diz onde a peca nasceu, mesmo
+    sem 'actor' nenhum). Sem a segunda metade o ponteiro ficava cego a construcao
+    e caia na fila de presenca, longe da peca que o agente acabou de criar.
     """
     nome = _AGENTE.get()
     if not nome:
         return
-    argumentos = (dados or {}).get("arguments") or {}
+    argumentos = _argumentos_da_ferramenta(dados)
     ref = str(((argumentos.get("actor") or {}) or {}).get("refPath") or "")
-    if not ref:
+    local = _local_do_xform(argumentos)
+    if not ref and not local:
         return
-    xform = argumentos.get("xform") or {}
-    local = {}
-    if isinstance(xform, dict) and argumentos.get("worldspace", True) is not False:
-        bruto = xform.get("location") or {}
-        if isinstance(bruto, dict) and all(eixo in bruto for eixo in ("x", "y", "z")):
-            local = {"x": float(bruto["x"]), "y": float(bruto["y"]), "z": float(bruto["z"])}
     with _trava:
         registo = _desejado.get(nome)
         if registo is None:
-            return
+            agora = time.monotonic()
+            registo = {"estado": "", "acao": "", "fim": 0.0, "sujo": True, "visto": agora}
+            _desejado[nome] = registo
         registo["visto"] = time.monotonic()
-        mudou = registo.get("alvo") != ref or (local and registo.get("local") != local)
+        mudou = (bool(ref) and registo.get("alvo") != ref) or (bool(local) and registo.get("local") != local)
         if not mudou:
             return
-        registo["alvo"] = ref
+        if ref:
+            registo["alvo"] = ref
         if local:
             registo["local"] = local
         registo["sujo"] = True
