@@ -3,6 +3,7 @@
 import json
 
 from src.backend.ai import subagentes
+from src.backend.services import cena
 from src.backend.state import estado
 from src.backend.tools.registry import register
 
@@ -37,6 +38,11 @@ def tool_agentes(tarefas, objetivo=""):
     lista = _lista_de_tarefas(tarefas)
     if isinstance(lista, str):
         return lista
+
+    try:
+        cena.aquecer_a_cena()
+    except Exception:
+        pass
 
     modelo = estado.get("modelo_do_turno") or {}
     resultado = subagentes.executar(

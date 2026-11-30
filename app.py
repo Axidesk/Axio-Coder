@@ -97,5 +97,7 @@ if __name__ == '__main__':
     iniciar_vigia_do_envio()
     iniciar_vigia_do_despertador()
     carregar_ferramentas_em_segundo_plano(PORTA_DO_SERVIDOR)
+    from src.backend.services.cena import aquecer_a_cena as _aquecer_a_cena
+    _aquecer_a_cena(PORTA_DO_SERVIDOR)
     _aquecer_cudnn(PORTA_DO_SERVIDOR)
     socketio.run(app, port=PORTA_DO_SERVIDOR, debug=False, allow_unsafe_werkzeug=True)

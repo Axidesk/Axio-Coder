@@ -44,6 +44,8 @@ _ESPACO = {"camera": None, "quando": 0.0, "tan_h": 0.0, "tan_v": 0.0, "tamanho":
 _JANELA = {"hwnd": 0, "quando": 0.0}
 VALIDADE_DA_CAMERA = 30.0
 INTERVALO_DA_CAMERA = 2.5
+INTERVALO_DA_CAMERA_OCIOSO = 8.0
+FALHAS_ATE_PARAR = 12
 VALIDADE_DO_HWND = 10.0
 _sincronizador = None
 _vigia = None
@@ -117,21 +119,20 @@ def _janela_do_unreal():
     with _trava:
         hwnd = int(_JANELA["hwnd"] or 0)
         quando = _JANELA["quando"]
-    if not hwnd or agora - quando > VALIDADE_DO_HWND or not janelas._viva(hwnd):
+    expirou = agora - quando > VALIDADE_DO_HWND
+    if not hwnd and not expirou:
+        return None
+    if expirou or not janelas._viva(hwnd):
         try:
             janela, _motivo = janelas._janela("Unreal Editor")
         except Exception:
-            return None
-        if janela is None:
-            with _trava:
-                _JANELA["hwnd"] = 0
-            return None
-        hwnd = int(getattr(janela, "handle", 0) or 0)
-        if not hwnd:
-            return None
+            janela = None
+        hwnd = int(getattr(janela, "handle", 0) or 0) if janela is not None else 0
         with _trava:
             _JANELA["hwnd"] = hwnd
             _JANELA["quando"] = time.monotonic()
+        if not hwnd:
+            return None
     if janelas._esta_minimizada(_Alca(hwnd)):
         return None
     try:
@@ -273,29 +274,29 @@ def _vigia_da_camera():
     engasgava o desenho a cada poucos segundos; aqui corre num fio a parte, e o
     desenho limita-se a ler o ultimo valor conhecido.
     """
-    ociosos = 0
+    falhas = 0
     while not _parar.is_set():
         with _trava:
             vivos = [n for n, a in _desejado.items() if not _estado_do_cursor(a.get("estado"))]
-        if not vivos:
-            ociosos += 1
-            if ociosos >= OCIOSO_ATE_PARAR:
-                return
-            time.sleep(1.0)
-            continue
-        ociosos = 0
         try:
             janela = _janela_do_unreal()
             if janela:
-                camera = _camera(janela, forcar=True)
+                camera = _camera(janela, forcar=bool(vivos))
                 if camera:
                     with _trava:
                         quente = _ESPACO["tan_h"] > 0.0 and _ESPACO["tan_v"] > 0.0
                     if not quente:
                         _calibrar(janela, camera)
+                falhas = 0
+            else:
+                falhas += 1
+                if falhas >= FALHAS_ATE_PARAR:
+                    return
         except Exception:
-            pass
-        time.sleep(INTERVALO_DA_CAMERA)
+            falhas += 1
+            if falhas >= FALHAS_ATE_PARAR:
+                return
+        time.sleep(INTERVALO_DA_CAMERA if vivos else INTERVALO_DA_CAMERA_OCIOSO)
 
 
 def _calibrar(janela, camera):
@@ -761,17 +762,38 @@ def notar_alvo_de_mcp(dados):
     _acordar()
 
 
+def _arrancar_vigia():
+    global _vigia
+    with _trava:
+        if _vigia is not None and _vigia.is_alive():
+            return
+        _vigia = threading.Thread(target=_vigia_da_camera, daemon=True, name="cena-camera")
+        _vigia.start()
+
+
+def aquecer_a_cena(porta=0):
+    """Deixa janela, camara e calibracao prontas antes de um agente pedir a cena.
+
+    Com porta (arranque do servidor) espera o servidor atender. Sem porta (inicio
+    de um trabalho de agentes) so garante o vigia vivo. Assim o aquecimento - que
+    passa pela fila unica do MCP - nunca corre com os agentes ja a ocupar essa
+    fila, que era o que adiava o ponteiro para o fim do movimento.
+    """
+    if not porta:
+        _arrancar_vigia()
+        return None
+    from src.backend.services.aquecimento import depois_do_arranque  # import-local: o arranque importa este modulo
+    return depois_do_arranque(porta, _arrancar_vigia, nome="cena-unreal")
+
+
 def _acordar():
-    global _sincronizador, _vigia
+    global _sincronizador
     with _trava:
         precisa_laco = _sincronizador is None or not _sincronizador.is_alive()
-        precisa_vigia = _vigia is None or not _vigia.is_alive()
         if precisa_laco:
             _sincronizador = threading.Thread(target=_laco, daemon=True, name="cena-unreal")
             _sincronizador.start()
-        if precisa_vigia:
-            _vigia = threading.Thread(target=_vigia_da_camera, daemon=True, name="cena-camera")
-            _vigia.start()
+    _arrancar_vigia()
     _novo.set()
 
 
