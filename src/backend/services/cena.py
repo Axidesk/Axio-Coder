@@ -7,13 +7,11 @@ cima do viewport em vez de espalhar objetos pela cena.
 
 import base64
 import contextvars
-import ctypes
 import json
 import math
 import os
 import threading
 import time
-from ctypes import wintypes
 
 from src.backend.services import mcp, mcp_cliente, ponte_preview
 from src.backend.services.materiais import raiz_do_gerados
@@ -27,7 +25,7 @@ ETIQUETA = "axio_agente"
 INTERVALO = 0.4
 VALIDADE_DO_REGISTO = 30.0
 OCIOSO_ATE_PARAR = 20
-DESPEDIDA = 12.0
+DESPEDIDA = 2.0
 SILENCIO_ATE_ESQUECER = 90.0
 
 CORES = ("#90a015", "#4ea1ff", "#22d3ee", "#c084fc")
@@ -48,9 +46,7 @@ VALIDADE_DO_HWND = 10.0
 _sincronizador = None
 _vigia = None
 _parar = threading.Event()
-_acordado = threading.Event()
 _AGENTE = contextvars.ContextVar("agente_na_cena", default=None)
-_TRAZER = {"pedido": False}
 
 
 def definir_agente(nome):
@@ -448,51 +444,14 @@ def _ainda_aparece(dados, agora):
     return bool(fim) and agora - fim < DESPEDIDA
 
 
-def _coberto_por_outra(hwnd, caixa):
-    """True so quando outra janela tapa a area do editor.
-
-    Exigir o Unreal em primeiro plano deixava o ponteiro invisivel a leva
-    inteira: quem manda os agentes tem o Axio em foco, a publicacao era
-    recusada e o utilizador via os objetos a mexer-se sozinhos. O overlay e
-    always-on-top, portanto basta o editor estar a vista.
-    """
-    if not hwnd:
-        return False
-    try:
-        user32 = ctypes.windll.user32
-        user32.GetAncestor.restype = ctypes.c_void_p
-        x, y, largura, altura = caixa
-        for fracao in (0.5, 0.3, 0.7):
-            ponto = wintypes.POINT(int(x + largura * 0.5), int(y + altura * fracao))
-            topo = user32.WindowFromPoint(ponto)
-            if not topo:
-                continue
-            raiz = int(user32.GetAncestor(topo, 2) or 0)
-            if raiz == int(hwnd):
-                return False
-            titulo = ctypes.create_unicode_buffer(256)
-            user32.GetWindowTextW(raiz, titulo, 256)
-            if titulo.value.strip().lower().startswith("axio - agentes"):
-                return False
-        return True
-    except Exception:
-        return False
-
-
 def publicar(visivel=True):
     janela = _janela_do_unreal()
     with _trava:
         nomes = sorted(_desejado.keys())
         estados = {nome: dict(dados) for nome, dados in _desejado.items()}
-    if not janela or not nomes or not visivel:
+    if not janela or not nomes or not visivel or not janela.get("a_frente"):
         ponte_preview.pedir("agentes", visivel=False, janela=janela or {}, cursores=[])
         return {"visivel": False, "cursores": 0}
-    if not janela.get("a_frente"):
-        with _trava:
-            hwnd = int(_JANELA["hwnd"] or 0)
-        if _coberto_por_outra(hwnd, (janela["x"], janela["y"], janela["largura"], janela["altura"])):
-            ponte_preview.pedir("agentes", visivel=False, janela=janela, cursores=[])
-            return {"visivel": False, "cursores": 0}
     pontos = _pontos(nomes, janela)
     esquerda, topo, largura, altura = MOLDURA
     agora = time.monotonic()
@@ -504,20 +463,14 @@ def publicar(visivel=True):
         ponto = pontos.get(nome)
         if not ponto or not (0.0 <= ponto[0] <= 1.0 and 0.0 <= ponto[1] <= 1.0):
             continue
-        local = dados.get("local")
         cursores.append({
             "nome": nome,
             "cor": CORES[indice % len(CORES)],
             "x": round(esquerda + ponto[0] * largura, 5),
             "y": round(topo + ponto[1] * altura, 5),
             "estado": _estado_do_cursor(dados.get("estado")),
-            "acompanha": bool(local and dados.get("publicado") and local != dados.get("publicado")),
             "visivel": True,
         })
-    with _trava:
-        for dados in _desejado.values():
-            if dados.get("local"):
-                dados["publicado"] = dados["local"]
     if not cursores:
         ponte_preview.pedir("agentes", visivel=False, janela=janela, cursores=[])
         return {"visivel": False, "cursores": 0}
@@ -693,8 +646,6 @@ def espelhar(nome, estado="", acao="", alvo=None):
         return
     with _trava:
         anterior = _desejado.get(nome) or {}
-        if not anterior:
-            _TRAZER["pedido"] = True
         agora = time.monotonic()
         anterior["visto"] = agora
         igual = anterior.get("estado") == estado and anterior.get("acao") == acao
@@ -713,64 +664,40 @@ def espelhar(nome, estado="", acao="", alvo=None):
 def notar_alvo_de_mcp(dados):
     """Guarda o ator que o agente em curso esta a manipular, lido da chamada dele.
 
-    O MCP do Unreal nao expoe as ferramentas: expoe 'call_tool', com os
-    argumentos do ator um nivel abaixo. Ler so o nivel de cima deixava o ponteiro
-    sem alvo - parado na fila em frente da camera e esquecido por silencio
-    enquanto o agente trabalhava. Um registo que nao existe nasce aqui.
+    Sem isto o ponteiro so saberia que o agente existe, nunca onde ele esta a
+    trabalhar; com isto, mexer na esfera poe o ponteiro sobre a esfera. Nao pede
+    disciplina a ninguem: o argumento 'actor' ja viaja em toda chamada do Unreal.
     """
     nome = _AGENTE.get()
     if not nome:
         return
-    argumentos = (dados or {}).get("arguments")
-    if not isinstance(argumentos, dict):
-        argumentos = dados or {}
-    interno = argumentos.get("arguments")
-    if isinstance(interno, dict):
-        argumentos = interno
+    argumentos = (dados or {}).get("arguments") or {}
     ref = str(((argumentos.get("actor") or {}) or {}).get("refPath") or "")
+    if not ref:
+        return
     xform = argumentos.get("xform") or {}
     local = {}
     if isinstance(xform, dict) and argumentos.get("worldspace", True) is not False:
         bruto = xform.get("location") or {}
         if isinstance(bruto, dict) and all(eixo in bruto for eixo in ("x", "y", "z")):
             local = {"x": float(bruto["x"]), "y": float(bruto["y"]), "z": float(bruto["z"])}
-    agora = time.monotonic()
     with _trava:
         registo = _desejado.get(nome)
         if registo is None:
-            registo = {"estado": "a trabalhar", "acao": "", "sujo": True,
-                       "visto": agora, "fim": 0.0}
-            _desejado[nome] = registo
-            _ativos.setdefault(nome, {"local": {}})
-            _TRAZER["pedido"] = True
-        registo["visto"] = agora
-        diferente = (ref and registo.get("alvo") != ref) or (local and registo.get("local") != local)
-        if not diferente:
             return
-        if ref:
-            registo["alvo"] = ref
+        registo["visto"] = time.monotonic()
+        mudou = registo.get("alvo") != ref or (local and registo.get("local") != local)
+        if not mudou:
+            return
+        registo["alvo"] = ref
         if local:
             registo["local"] = local
         registo["sujo"] = True
     _acordar()
 
 
-def _trazer_o_unreal():
-    """Uma leva comeca com o editor a frente: o ponteiro so existe por cima dele."""
-    from src.backend.tools import janelas
-
-    janela = _janela_do_unreal()
-    if not janela or janela.get("a_frente"):
-        return
-    try:
-        janelas._focar(int(_JANELA["hwnd"] or 0))
-    except Exception:
-        return
-
-
 def _acordar():
     global _sincronizador, _vigia
-    _acordado.set()
     with _trava:
         precisa_laco = _sincronizador is None or not _sincronizador.is_alive()
         precisa_vigia = _vigia is None or not _vigia.is_alive()
@@ -786,9 +713,6 @@ def _laco():
     ociosos = 0
     while not _parar.is_set():
         agora = time.monotonic()
-        if _TRAZER["pedido"]:
-            _TRAZER["pedido"] = False
-            _trazer_o_unreal()
         with _trava:
             for nome in [n for n, a in _desejado.items()
                          if not _estado_do_cursor(a.get("estado"))
@@ -807,8 +731,7 @@ def _laco():
             if ociosos >= OCIOSO_ATE_PARAR:
                 dispersar()
                 return
-            _acordado.wait(INTERVALO)
-            _acordado.clear()
+            time.sleep(INTERVALO)
             continue
         ociosos = 0
         try:
@@ -819,5 +742,4 @@ def _laco():
             for nome in pendentes:
                 if nome in _desejado:
                     _desejado[nome]["sujo"] = False
-        _acordado.wait(INTERVALO)
-        _acordado.clear()
+        time.sleep(INTERVALO)

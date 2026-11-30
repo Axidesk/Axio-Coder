@@ -41,10 +41,6 @@
         opacity: 1;
     }
 
-    .cursor.acompanha {
-        transition-duration: 260ms;
-    }
-
     .seta {
         display: block;
         width: 20px;
@@ -114,7 +110,6 @@
             el.querySelector('.nome').textContent = cursor.nome;
             const largura = window.innerWidth;
             const altura = window.innerHeight;
-            el.classList.toggle('acompanha', !!cursor.acompanha);
             el.style.transform =
                 'translate3d(' + Math.round(cursor.x * largura) + 'px, ' +
                 Math.round(cursor.y * altura) + 'px, 0)';

@@ -13,8 +13,6 @@ barato: contar, procurar, ler e relatar.
 
 LEVES = ("varrer", "ler", "imagem")
 
-_PEDE_CABECA = ("analis", "arquitet", "decid", "revis", "projet", "comparar", "auditar", "avaliar")
-
 _POR_TIPO = {
     "varrer": "contar, procurar, listar, medir",
     "ler": "ler arquivo e relatar",
@@ -45,34 +43,27 @@ _ROTULOS = {
 }
 
 
-def tipo_da_tarefa(tarefa, ferramentas=None):
-    """O tipo declarado na tarefa; sem ele, inferido pelo que ela pede de facto.
+def tipo_da_tarefa(tarefa):
+    """O tipo declarado na tarefa; sem ele, inferido pelas ferramentas que ela pede.
 
-    A regra do leve e a do trabalho que se confere barato: sem ferramenta de
-    escrita e sem verbo de julgamento, o subagente leva o modelo rapido. Medido,
-    a chamada cai de 2,2s para 1,0s e o resultado e o mesmo numa tarefa de mexer
-    em atores ou de varrer arquivos.
+    Pedir uma ferramenta de escrita torna a tarefa pesada mesmo que o tipo diga
+    o contrario - e a leitura das ferramentas que decide, nao a palavra do modelo.
     """
     declarado = str(tarefa.get("tipo") or "").strip().lower()
     if declarado in _POR_TIPO:
         return declarado
 
-    pedidas = ferramentas
-    if pedidas is None:
-        pedidas = [str(p).strip() for p in (tarefa.get("ferramentas") or []) if str(p).strip()]
+    pedidas = [str(p).strip() for p in (tarefa.get("ferramentas") or []) if str(p).strip()]
     if not pedidas:
         return "escrever"
     if any(p.startswith(_FERRAMENTAS_DE_ESCRITA) for p in pedidas):
         return "escrever"
-    texto = str(tarefa.get("instrucao") or "").lower()
-    if any(palavra in texto for palavra in _PEDE_CABECA):
-        return "escrever"
     return "ler"
 
 
-def escolher(tarefa, use_deepseek, ai_model, ferramentas=None):
+def escolher(tarefa, use_deepseek, ai_model):
     """(use_deepseek, ai_model, pensar) de um subagente, nunca acima do maestro."""
-    tipo = tipo_da_tarefa(tarefa, ferramentas)
+    tipo = tipo_da_tarefa(tarefa)
     if tipo not in LEVES:
         return bool(use_deepseek), ai_model, True
     if use_deepseek:
