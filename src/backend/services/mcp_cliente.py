@@ -16,6 +16,8 @@ TEMPO_LIMITE = 60
 
 _FILA = threading.Lock()
 
+_ABERTOS = {}
+
 
 class ErroMcp(RuntimeError):
     pass
@@ -327,21 +329,65 @@ def testar(registro, tempo_limite=TEMPO_LIMITE):
             servidor.fechar()
 
 
-def listar_ferramentas(registro, tempo_limite=TEMPO_LIMITE):
-    with _FILA:
-        servidor = abrir_servidor(registro, tempo_limite)
+def _chave_de(registro):
+    return (
+        str(registro.get("url") or ""),
+        " ".join(str(parte) for parte in registro.get("comando") or []),
+        str(registro.get("nome") or ""),
+    )
+
+
+def _descartar(chave):
+    servidor = _ABERTOS.pop(chave, None)
+    if servidor is not None:
         try:
-            servidor.abrir()
-            return servidor.listar_ferramentas()
-        finally:
             servidor.fechar()
+        except Exception:
+            pass
+
+
+def _servidor_vivo(registro, tempo_limite):
+    """O servidor ja aberto, ou um novo que fica no cache para as chamadas seguintes.
+
+    Reabrir a cada chamada custa um initialize inteiro: medido no Unreal, 1313 ms
+    por chamada reabrindo contra 331 ms na mesma conexao. Num agente que da oito
+    passos sao oito handshakes a bloquear o editor sem nenhuma necessidade.
+    """
+    chave = _chave_de(registro)
+    servidor = _ABERTOS.get(chave)
+    if servidor is not None:
+        return chave, servidor
+    servidor = abrir_servidor(registro, tempo_limite)
+    servidor.abrir()
+    _ABERTOS[chave] = servidor
+    return chave, servidor
+
+
+def _com_servidor(registro, acao, tempo_limite):
+    with _FILA:
+        chave, servidor = _servidor_vivo(registro, tempo_limite)
+        try:
+            return acao(servidor)
+        except ErroMcp as erro:
+            texto = str(erro)
+            if "Unknown tool" in texto or "recusou" in texto:
+                raise
+            _descartar(chave)
+            chave, servidor = _servidor_vivo(registro, tempo_limite)
+            return acao(servidor)
+
+
+def fechar_servidores():
+    with _FILA:
+        for chave in list(_ABERTOS):
+            _descartar(chave)
+
+
+def listar_ferramentas(registro, tempo_limite=TEMPO_LIMITE):
+    return _com_servidor(registro, lambda servidor: servidor.listar_ferramentas(), tempo_limite)
 
 
 def chamar(registro, ferramenta, argumentos, tempo_limite=TEMPO_LIMITE):
-    with _FILA:
-        servidor = abrir_servidor(registro, tempo_limite)
-        try:
-            servidor.abrir()
-            return servidor.chamar(ferramenta, argumentos)
-        finally:
-            servidor.fechar()
+    return _com_servidor(
+        registro, lambda servidor: servidor.chamar(ferramenta, argumentos), tempo_limite
+    )
