@@ -808,9 +808,9 @@
                                 <span class="settings-label">Busca na web</span>
                                 <span class="settings-info" data-info-target="info-busca" title="Qual provedor responde a pesquisa">i</span>
                             </div>
-                            <div class="settings-info-text" id="info-busca"><div class="settings-info-text-inner">O <strong>Automático</strong> usa a busca da própria DeepSeek e, se ela falhar, passa para o Tavily quando há chave configurada.<br><br>O <strong>Tavily</strong> devolve páginas inteiras e tem 1.000 buscas grátis por mês — escolhê-lo aqui abre o campo da chave dele, no lugar da chave do DeepSeek.<br><br>A <strong>DeepSeek</strong> gasta a mesma chave do modelo: US$ 0,75 por mil buscas, resumos mais gordos e aceita operadores como <code>site:</code>, <code>after:</code> e <code>lang:</code>.</div></div>
+                            <div class="settings-info-text" id="info-busca"><div class="settings-info-text-inner">O <strong>Automático</strong> usa o Tavily primeiro (quando há chave configurada) e, quando a cota dele acaba, passa para a busca da DeepSeek.<br><br>O <strong>Tavily</strong> devolve páginas inteiras e tem 1.000 buscas grátis por mês — escolhê-lo aqui abre o campo da chave dele, no lugar da chave do DeepSeek.<br><br>A <strong>DeepSeek</strong> gasta a mesma chave do modelo: US$ 0,75 por mil buscas, resumos mais gordos e aceita operadores como <code>site:</code>, <code>after:</code> e <code>lang:</code>.</div></div>
                             <div id="busca-provedor" class="busca-provedor" role="radiogroup" aria-label="Provedor da busca na web">
-                                <button type="button" class="busca-pill" data-provedor="auto" role="radio" aria-checked="false" title="DeepSeek primeiro; Tavily quando houver chave e a DeepSeek falhar">Automático</button>
+                                <button type="button" class="busca-pill" data-provedor="auto" role="radio" aria-checked="false" title="Tavily primeiro; DeepSeek quando a cota acabar">Automático</button>
                                 <button type="button" class="busca-pill" data-provedor="tavily" role="radio" aria-checked="false" title="Páginas inteiras, 1.000 buscas grátis por mês — abre o campo da chave">Tavily</button>
                                 <button type="button" class="busca-pill" data-provedor="deepseek" role="radio" aria-checked="false" title="US$ 0,75 por mil buscas, na mesma chave do modelo">DeepSeek</button>
                             </div>
@@ -836,14 +836,15 @@
                                     </button>
                                 </div>
                             </div>
-                            <button id="btn-switch-model" class="settings-folder-btn" title="Vertex AI" aria-pressed="false">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
-                            </button>
                             <button id="btn-gemini-toggle" class="settings-toggle" role="switch" aria-checked="false" title="Ativar">
                                 <span class="settings-toggle-knob"></span>
                             </button>
                         </div>
                         <div id="gemini-error" class="settings-input-error hidden">Digite uma chave API válida ou selecione o json.</div>
+                        <div id="modelo-provedor" class="busca-provedor" role="radiogroup" aria-label="Como usar o Gemini">
+                            <button type="button" class="busca-pill" data-modelo="vertex" role="radio" aria-checked="false" title="Usa o ficheiro JSON da conta de serviço do Google Cloud">Usar Vertex</button>
+                            <button type="button" class="busca-pill" data-modelo="studio" role="radio" aria-checked="false" title="Usa a chave do AI Studio">Usar Gemini</button>
+                        </div>
                         <input type="file" id="vertex-json-input" accept=".json,application/json" class="hidden" />
                     </div>
                 </div>

@@ -68,17 +68,18 @@ def busca_configurada():
     return tavily_configurada() or busca_deepseek.configurada()
 
 def _ordem_dos_provedores():
-    """Provedores a tentar, com o preferido em primeiro e o outro como rede."""
+    """Provedores a tentar: o automatico gasta o Tavily primeiro e cai para a busca da DeepSeek."""
     from src.backend.services.settings import provedor_de_busca
-    prontos = []
-    if busca_deepseek.configurada():
-        prontos.append("deepseek")
-    if tavily_configurada():
-        prontos.append("tavily")
+    prontos = {
+        "tavily": tavily_configurada(),
+        "deepseek": busca_deepseek.configurada(),
+    }
     preferido = provedor_de_busca()
+    ordem = ["tavily", "deepseek"]
     if preferido in prontos:
-        prontos = [preferido] + [p for p in prontos if p != preferido]
-    return [p for p in prontos if not _em_falha(p)] + [p for p in prontos if _em_falha(p)]
+        ordem = [preferido] + [p for p in ordem if p != preferido]
+    lista = [p for p in ordem if prontos[p]]
+    return [p for p in lista if not _em_falha(p)] + [p for p in lista if _em_falha(p)]
 
 def _nomes_dos_provedores(lista):
     return ", ".join(_NOMES_DOS_PROVEDORES.get(p, p) for p in lista if p)

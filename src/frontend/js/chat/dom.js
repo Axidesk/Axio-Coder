@@ -147,7 +147,6 @@ export const vertexJsonInput = document.getElementById('vertex-json-input');
 export const geminiError = document.getElementById('gemini-error');
 export const btnDeepseekToggle = document.getElementById('btn-deepseek-toggle');
 export const btnGeminiToggle = document.getElementById('btn-gemini-toggle');
-export const btnSwitchModel = document.getElementById('btn-switch-model');
 export const btnRevealKeys = document.getElementById('btn-reveal-keys');
 export const inputTavilyKey = document.getElementById('input-tavily-key');
 export const tavilyField = document.getElementById('tavily-field');

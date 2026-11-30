@@ -83,7 +83,6 @@ import {
     inputTavilyKey,
     btnDeepseekToggle,
     btnGeminiToggle,
-    btnSwitchModel,
     btnRevealKeys,
     btnVertexClear
 } from './dom.js';
@@ -827,7 +826,7 @@ import './busca_chat.js';
         aplicarEstadoToggleGemini(ativar);
         await salvarConfiguracoes({ alertar: false });
     });
-    document.querySelectorAll('.busca-pill').forEach((botao) => {
+    document.querySelectorAll('#busca-provedor .busca-pill').forEach((botao) => {
         botao.addEventListener('click', async () => {
             aplicarProvedorDeBusca(botao.dataset.provedor);
             await salvarConfiguracoes({ alertar: false });
@@ -838,9 +837,13 @@ import './busca_chat.js';
             await salvarConfiguracoes({ alertar: false });
         });
     }
-    if (btnSwitchModel) btnSwitchModel.addEventListener('click', async () => {
-        aplicarEstadoToggleVertex(!state.settingsVertexMode);
-        await salvarConfiguracoes({ alertar: false });
+    document.querySelectorAll('#modelo-provedor .busca-pill').forEach((botao) => {
+        botao.addEventListener('click', async () => {
+            const paraVertex = botao.dataset.modelo === 'vertex';
+            if (paraVertex === state.settingsVertexMode) return;
+            aplicarEstadoToggleVertex(paraVertex);
+            await salvarConfiguracoes({ alertar: false });
+        });
     });
     if (btnRevealKeys) btnRevealKeys.addEventListener('click', () => aplicarEstadoReveal(!state.settingsRevealKeys));
     if (btnVertexClear) btnVertexClear.addEventListener('click', async () => {

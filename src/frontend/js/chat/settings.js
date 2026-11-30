@@ -88,17 +88,17 @@ const { btnRevealKeys, inputDeepseekKey, inputGeminiKey, inputTavilyKey } = dom;
     export function aplicarEstadoToggleVertex(ativo) {
         state.settingsVertexMode = !!ativo;
         atualizarCardGemini();
-        if (dom.btnSwitchModel) {
-            dom.btnSwitchModel.setAttribute('aria-pressed', state.settingsVertexMode ? 'true' : 'false');
-            dom.btnSwitchModel.title = state.settingsVertexMode ? 'Usar Gemini API' : 'Usar Vertex API';
-        }
+        document.querySelectorAll('#modelo-provedor .busca-pill').forEach((botao) => {
+            const aceso = (botao.dataset.modelo === 'vertex') === state.settingsVertexMode;
+            botao.classList.toggle('on', aceso);
+            botao.setAttribute('aria-checked', aceso ? 'true' : 'false');
+        });
         if (dom.studioField) {
             dom.studioField.classList.toggle('active', !state.settingsVertexMode);
         }
         if (dom.vertexField) {
             dom.vertexField.classList.toggle('active', state.settingsVertexMode);
         }
-        atualizarIndicadorModelo();
         atualizarBloqueioGemini();
     }
     function mostrarCampoDaChave(noTavily) {
@@ -121,7 +121,7 @@ const { btnRevealKeys, inputDeepseekKey, inputGeminiKey, inputTavilyKey } = dom;
     }
     export function aplicarProvedorDeBusca(valor) {
         state.settingsBuscaProvedor = ['auto', 'tavily', 'deepseek'].includes(valor) ? valor : 'auto';
-        document.querySelectorAll('.busca-pill').forEach((botao) => {
+        document.querySelectorAll('#busca-provedor .busca-pill').forEach((botao) => {
             const ativo = botao.dataset.provedor === state.settingsBuscaProvedor;
             botao.classList.toggle('on', ativo);
             botao.setAttribute('aria-checked', ativo ? 'true' : 'false');
@@ -135,9 +135,9 @@ const { btnRevealKeys, inputDeepseekKey, inputGeminiKey, inputTavilyKey } = dom;
             dom.btnGeminiToggle.setAttribute('aria-checked', state.settingsGeminiEnabled ? 'true' : 'false');
             dom.btnGeminiToggle.title = state.settingsGeminiEnabled ? 'Desativar' : 'Ativar';
         }
-        if (dom.btnSwitchModel) {
-            dom.btnSwitchModel.classList.toggle('locked', state.settingsGeminiEnabled);
-        }
+        document.querySelectorAll('#modelo-provedor .busca-pill').forEach((botao) => {
+            botao.classList.toggle('locked', state.settingsGeminiEnabled);
+        });
         atualizarBloqueioGemini();
         atualizarBotaoLimparVertex();
     }
@@ -193,7 +193,7 @@ const { btnRevealKeys, inputDeepseekKey, inputGeminiKey, inputTavilyKey } = dom;
         }
     }
     
-    const GEMINI_INFO_STUDIO = 'Para obter a chave API do Gemini, acesse o <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">AI Studio</a>, insira os dados de faturamento, gere a chave, insira no campo abaixo e ative o botão. Opcionalmente, você pode criar a chave API do Vertex e ganhar um bónus inicial de $300. Para saber como, clique no ícone ao lado e siga as instruções.<br><br><em>O Gemini já usa grounding nativo. Não é necessário criar API para navegação web.</em>';
+    const GEMINI_INFO_STUDIO = 'Para obter a chave API do Gemini, acesse o <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">AI Studio</a>, insira os dados de faturamento, gere a chave, insira no campo abaixo e ative o botão. Opcionalmente, você pode criar a chave API do Vertex e ganhar um bónus inicial de $300. Para saber como, escolha Usar Vertex e siga as instruções.<br><br><em>O Gemini já usa grounding nativo. Não é necessário criar API para navegação web.</em>';
     const GEMINI_INFO_VERTEX = 'Para obter a chave API Vertex do Gemini, acesse o <a href="https://console.cloud.google.com" target="_blank" rel="noopener">Google Cloud Console</a>. Crie uma <a href="https://console.cloud.google.com/iam-admin/serviceaccounts" target="_blank" rel="noopener">conta de serviço</a>, ative a API buscando por <a href="https://console.cloud.google.com/apis/library" target="_blank" rel="noopener">Vertex AI API</a>.<br><br>No painel lateral, acesse IAM e administrador → Contas de serviço → Criar conta de serviço → No papel busque por Usuário do Vertex AI → Gere o arquivo JSON → Selecione o arquivio → Ative o botão. Após o pagamento inicial você receberá $300 de crédito gratuitamente.';
     
     export function atualizarBloqueioGemini() {
@@ -277,10 +277,7 @@ const { btnRevealKeys, inputDeepseekKey, inputGeminiKey, inputTavilyKey } = dom;
     export function validarChaveStudio(v) {
         return !!v && (v.startsWith('AQ.') || v.startsWith('AIza')) && v.length >= 20;
     }
-    export function atualizarIndicadorModelo() {
-        if (!dom.btnSwitchModel) return;
-        dom.btnSwitchModel.classList.toggle('on', state.settingsVertexMode || state.settingsGeminiEnabled);
-    }
+
 
 
 export function mostrarAbaSettings(nome) {

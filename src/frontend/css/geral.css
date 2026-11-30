@@ -1040,6 +1040,10 @@ body.inspect-mode * {
     background: var(--bg-selecao);
     color: var(--text-branco);
 }
+.busca-pill.locked {
+    opacity: 0.45;
+    pointer-events: none;
+}
 .settings-folder-btn {
     flex-shrink: 0;
     width: 40px;
@@ -1073,9 +1077,6 @@ body.inspect-mode * {
 .settings-swap-field.active {
     max-width: 560px;
     opacity: 1;
-}
-#deepseek-field + #tavily-field + #btn-deepseek-toggle {
-    margin-left: 46px;
 }
 
 .settings-toggle {
