@@ -45,10 +45,20 @@ const { btnRevealKeys, inputDeepseekKey, inputGeminiKey, inputTavilyKey } = dom;
             dom.settingsModalContent.classList.add('scale-95');
         }
     }
-    export async function loadSettingsData() {
+    let _aCarregarSettings = null;
+
+    export function loadSettingsData() {
+        _aCarregarSettings = _lerSettingsDoServidor();
+        return _aCarregarSettings;
+    }
+
+    async function _lerSettingsDoServidor() {
         try {
             const resp = await fetch('/api/settings');
-            if (!resp.ok) return;
+            if (!resp.ok) {
+                state.settingsCarregado = false;
+                return false;
+            }
             const dados = await resp.json();
             const ds = dados.deepseek || {};
             const gem = dados.gemini || {};
@@ -70,8 +80,12 @@ const { btnRevealKeys, inputDeepseekKey, inputGeminiKey, inputTavilyKey } = dom;
             aplicarEstadoToggleGemini(state.settingsGeminiEnabled);
             aplicarProvedorDeBusca(busca.provedor || 'auto');
             atualizarBotaoLimparVertex();
+            state.settingsCarregado = true;
+            return true;
         } catch (e) {
+            state.settingsCarregado = false;
             console.log('settings: servidor indisponivel', e);
+            return false;
         }
     }
     export function atualizarCardGemini() {
@@ -149,6 +163,13 @@ const { btnRevealKeys, inputDeepseekKey, inputGeminiKey, inputTavilyKey } = dom;
         }
     }
     export async function salvarConfiguracoes(opcoes = {}) {
+        if (!state.settingsCarregado) {
+            await (_aCarregarSettings || loadSettingsData());
+            if (!state.settingsCarregado) {
+                showAlert('Nao consegui ler as configuracoes do servidor. Nada foi gravado, para as chaves nao serem apagadas.');
+                return false;
+            }
+        }
         const deepseekKey = normalizarChaveDeepseek(dom.inputDeepseekKey ? dom.inputDeepseekKey.value : '');
         state.settingsStudioApiKey = dom.inputGeminiKey ? dom.inputGeminiKey.value.trim() : '';
         if (opcoes.validarVertex !== false && state.settingsVertexMode && !state.settingsVertexJsonData) {
