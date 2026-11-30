@@ -24,7 +24,7 @@ PROGRAMATICO = "editor_toolset.toolsets.programmatic.ProgrammaticToolset"
 ETIQUETA = "axio_agente"
 INTERVALO = 0.4
 VALIDADE_DO_REGISTO = 30.0
-OCIOSO_ATE_PARAR = 8
+OCIOSO_ATE_PARAR = 20
 
 CORES = ("#90a015", "#4ea1ff", "#22d3ee", "#c084fc")
 MOLDURA = (0.1820, 0.1270, 0.6152, 0.6126)
@@ -535,23 +535,27 @@ def limpar():
 
 
 def tela():
-    saida = []
+    """A mesma posicao que o overlay desenha: sai de _pontos, nunca da posicao de partida."""
     with _trava:
-        alvos = [(nome, dict(dados)) for nome, dados in _ativos.items()]
-    for nome, dados in alvos:
-        try:
-            projetado = _chamar(APP, "WorldPosToScreenCoords", {"position": dados["local"]})
-            ponto = projetado.get("returnValue") or {}
-            x = float(ponto.get("x", 0.0))
-            y = float(ponto.get("y", 0.0))
-            saida.append({
-                "nome": nome,
-                "x": round(x, 4),
-                "y": round(y, 4),
-                "na_tela": 0.0 <= x <= 1.0 and 0.0 <= y <= 1.0,
-            })
-        except Exception as erro:
-            saida.append({"nome": nome, "erro": str(erro)[:120], "na_tela": False})
+        nomes = sorted(_desejado.keys())
+        ativos = sorted(_ativos.keys())
+    if not nomes and not ativos:
+        return []
+    janela = _janela_do_unreal()
+    pontos = _pontos(nomes, janela) if nomes else {}
+    saida = []
+    for nome in nomes or ativos:
+        ponto = pontos.get(nome)
+        if not ponto:
+            saida.append({"nome": nome, "erro": "sem posicao conhecida", "na_tela": False})
+            continue
+        x, y = float(ponto[0]), float(ponto[1])
+        saida.append({
+            "nome": nome,
+            "x": round(x, 4),
+            "y": round(y, 4),
+            "na_tela": 0.0 <= x <= 1.0 and 0.0 <= y <= 1.0,
+        })
     return saida
 
 
