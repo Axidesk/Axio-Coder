@@ -48,6 +48,7 @@ VALIDADE_DO_HWND = 10.0
 _sincronizador = None
 _vigia = None
 _parar = threading.Event()
+_novo = threading.Event()
 _AGENTE = contextvars.ContextVar("agente_na_cena", default=None)
 
 
@@ -494,13 +495,15 @@ def publicar(visivel=True):
         if not _ainda_aparece(dados, agora):
             continue
         ponto = pontos.get(nome)
-        if not ponto or not (0.0 <= ponto[0] <= 1.0 and 0.0 <= ponto[1] <= 1.0):
+        if not ponto:
             continue
+        fora_x = max(-1.5, min(2.5, float(ponto[0])))
+        fora_y = max(-1.5, min(2.5, float(ponto[1])))
         cursores.append({
             "nome": nome,
             "cor": CORES[indice % len(CORES)],
-            "x": round(esquerda + ponto[0] * largura, 5),
-            "y": round(topo + ponto[1] * altura, 5),
+            "x": round(esquerda + fora_x * largura, 5),
+            "y": round(topo + fora_y * altura, 5),
             "estado": _estado_do_cursor(dados.get("estado")),
             "visivel": True,
         })
@@ -740,6 +743,7 @@ def _acordar():
         if precisa_vigia:
             _vigia = threading.Thread(target=_vigia_da_camera, daemon=True, name="cena-camera")
             _vigia.start()
+    _novo.set()
 
 
 def _laco():
@@ -764,7 +768,8 @@ def _laco():
             if ociosos >= OCIOSO_ATE_PARAR:
                 dispersar()
                 return
-            time.sleep(INTERVALO)
+            _novo.wait(INTERVALO)
+            _novo.clear()
             continue
         ociosos = 0
         try:
@@ -775,4 +780,6 @@ def _laco():
             for nome in pendentes:
                 if nome in _desejado:
                     _desejado[nome]["sujo"] = False
-        time.sleep(INTERVALO)
+        _novo.wait(INTERVALO)
+        _novo.clear()
+        time.sleep(0.03)
