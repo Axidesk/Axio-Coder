@@ -703,6 +703,7 @@ def notar_alvo_de_mcp(dados):
                        "visto": agora, "fim": 0.0}
             _desejado[nome] = registo
             _ativos.setdefault(nome, {"local": {}})
+            _TRAZER["pedido"] = True
         registo["visto"] = agora
         diferente = (ref and registo.get("alvo") != ref) or (local and registo.get("local") != local)
         if not diferente:

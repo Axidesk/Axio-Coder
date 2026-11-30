@@ -28,7 +28,7 @@ from src.backend.state import (desligar_workspace, emit_event, ligar_workspace,
 from src.backend.tools.registry import dispatch, tool_names
 
 TETO_DE_AGENTES = 4
-LIMITE_DE_PASSOS = 12
+LIMITE_DE_PASSOS = 24
 TETO_DO_RESUMO = 3500
 TETO_DA_RECEITA = 1400
 
