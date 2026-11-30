@@ -309,7 +309,7 @@
 }
 .projeto-pasta.projeto-aberto > .projeto-filhos > .card-collapsible-clip > *,
 .projeto-grupo.projeto-aberto > .projeto-filhos > .card-collapsible-clip > * {
-    animation: history-item-in var(--dur-5) var(--ease-fluid) both;
+    animation: history-item-in var(--dur-5) var(--ease-fluid) backwards;
 }
 @media (prefers-reduced-motion: reduce) {
     .projeto-pasta.projeto-aberto > .projeto-filhos > .card-collapsible-clip > *,
@@ -381,7 +381,7 @@
 }
 
 #project-info-body > * {
-    animation: history-item-in var(--dur-7) var(--ease-fluid) both;
+    animation: history-item-in var(--dur-7) var(--ease-fluid) backwards;
 }
 #project-info-body > *:nth-child(2) {
     animation-delay: 50ms;
