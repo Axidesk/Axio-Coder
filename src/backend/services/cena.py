@@ -46,6 +46,7 @@ VALIDADE_DO_HWND = 10.0
 _sincronizador = None
 _vigia = None
 _parar = threading.Event()
+_acordado = threading.Event()
 _AGENTE = contextvars.ContextVar("agente_na_cena", default=None)
 
 
@@ -463,14 +464,20 @@ def publicar(visivel=True):
         ponto = pontos.get(nome)
         if not ponto or not (0.0 <= ponto[0] <= 1.0 and 0.0 <= ponto[1] <= 1.0):
             continue
+        local = dados.get("local")
         cursores.append({
             "nome": nome,
             "cor": CORES[indice % len(CORES)],
             "x": round(esquerda + ponto[0] * largura, 5),
             "y": round(topo + ponto[1] * altura, 5),
             "estado": _estado_do_cursor(dados.get("estado")),
+            "salto": bool(local and dados.get("publicado") and local != dados.get("publicado")),
             "visivel": True,
         })
+    with _trava:
+        for dados in _desejado.values():
+            if dados.get("local"):
+                dados["publicado"] = dados["local"]
     if not cursores:
         ponte_preview.pedir("agentes", visivel=False, janela=janela, cursores=[])
         return {"visivel": False, "cursores": 0}
@@ -698,6 +705,7 @@ def notar_alvo_de_mcp(dados):
 
 def _acordar():
     global _sincronizador, _vigia
+    _acordado.set()
     with _trava:
         precisa_laco = _sincronizador is None or not _sincronizador.is_alive()
         precisa_vigia = _vigia is None or not _vigia.is_alive()
@@ -731,7 +739,8 @@ def _laco():
             if ociosos >= OCIOSO_ATE_PARAR:
                 dispersar()
                 return
-            time.sleep(INTERVALO)
+            _acordado.wait(INTERVALO)
+            _acordado.clear()
             continue
         ociosos = 0
         try:
@@ -742,4 +751,5 @@ def _laco():
             for nome in pendentes:
                 if nome in _desejado:
                     _desejado[nome]["sujo"] = False
-        time.sleep(INTERVALO)
+        _acordado.wait(INTERVALO)
+        _acordado.clear()

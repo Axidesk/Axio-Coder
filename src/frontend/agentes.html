@@ -41,6 +41,10 @@
         opacity: 1;
     }
 
+    .cursor.rapido {
+        transition-duration: 90ms;
+    }
+
     .seta {
         display: block;
         width: 20px;
@@ -110,6 +114,7 @@
             el.querySelector('.nome').textContent = cursor.nome;
             const largura = window.innerWidth;
             const altura = window.innerHeight;
+            el.classList.toggle('rapido', !!cursor.salto);
             el.style.transform =
                 'translate3d(' + Math.round(cursor.x * largura) + 'px, ' +
                 Math.round(cursor.y * altura) + 'px, 0)';
