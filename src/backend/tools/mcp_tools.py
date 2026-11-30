@@ -5,6 +5,7 @@ import time
 from src.backend.services import cena
 from src.backend.services import mcp
 from src.backend.services import mcp_cliente
+from src.backend.services import unreal_log
 from src.backend.tools.registry import register
 
 RECUSA_DO_CADEADO = (
@@ -158,6 +159,16 @@ def _executar_em_passos(registro, passos):
     return "\n".join(linhas)
 
 
+def _com_o_log(registro, texto):
+    if "unreal" not in str(registro.get("nome") or "").lower():
+        return texto
+    try:
+        bloco = unreal_log.bloco_novo()
+    except Exception:
+        return texto
+    return f"{texto}\n\n{bloco}" if bloco else texto
+
+
 @register(
     "tool_buscar_mcp",
     "Busca MCPs no registry oficial (registry.modelcontextprotocol.io) e devolve nome, descricao, transporte e se e instalavel aqui. Serve para Blender, Unreal, Gmail, banco de dados, Figma e o resto. Use antes de tool_instalar_mcp.",
@@ -293,11 +304,11 @@ def tool_mcp(servidor, ferramenta="", argumentos=""):
             pass
         passos = _passos_a_mostrar(ferramenta, dados)
         if passos:
-            return _executar_em_passos(registro, passos)
+            return _com_o_log(registro, _executar_em_passos(registro, passos))
         try:
-            return _texto_do_resultado(mcp_cliente.chamar(registro, ferramenta, dados))
+            return _com_o_log(registro, _texto_do_resultado(mcp_cliente.chamar(registro, ferramenta, dados)))
         except Exception as e:
-            return f"A chamada de '{ferramenta}' em {registro['nome']} falhou: {e}"
+            return _com_o_log(registro, f"A chamada de '{ferramenta}' em {registro['nome']} falhou: {e}")
     try:
         ferramentas = mcp_cliente.listar_ferramentas(registro)
     except Exception as e:
