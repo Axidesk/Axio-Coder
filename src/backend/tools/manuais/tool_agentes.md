@@ -65,8 +65,12 @@ tempo. Em tarefa trivial a diferenca e ruido - o raciocinio ja era curto.
 - **Teto de 4 agentes** por chamada. O que passar disso e cortado e dito no resultado.
 - **Divisao de territorio aplicada no despacho**: escrever fora da lista devolve
   `[TERRITORIO] ... bloqueado`. Nao insistas na mesma chamada - descreve no resumo.
-- **Recursos unicos ficam fora**: terminal, processos, preview, janelas, git, MCP,
+- **Recursos unicos ficam fora**: terminal, processos, preview, janelas, git,
   memoria, reinicio e a propria `tool_agentes`. Os subagentes nao os recebem.
+- **O MCP NAO fica fora**: `tool_mcp` entra no conjunto do subagente (ver
+  `paralelo.disponivel_para_subagente`: ele esta em `_SO_EM_FILA`). O que nao se
+  parte e a CHAMADA - cada uma passa na fila global do `mcp_cliente`, nunca corre em
+  paralelo com outra. E isto que deixa um agente mexer no Unreal ou no Blender.
 - **So o resumo volta**. Cada agente tem contexto proprio; o que ele leu fica la.
 
 ## O que fazer com o resultado
