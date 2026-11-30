@@ -25,6 +25,8 @@ ETIQUETA = "axio_agente"
 INTERVALO = 0.4
 VALIDADE_DO_REGISTO = 30.0
 OCIOSO_ATE_PARAR = 20
+DESPEDIDA = 2.0
+SILENCIO_ATE_ESQUECER = 90.0
 
 CORES = ("#90a015", "#4ea1ff", "#22d3ee", "#c084fc")
 MOLDURA = (0.1820, 0.1270, 0.6152, 0.6126)
@@ -434,6 +436,14 @@ def _estado_do_cursor(estado):
     return ""
 
 
+def _ainda_aparece(dados, agora):
+    """Agente terminado sai da tela; so fica a despedida curta do estado final."""
+    if not _estado_do_cursor((dados or {}).get("estado")):
+        return True
+    fim = float((dados or {}).get("fim") or 0.0)
+    return bool(fim) and agora - fim < DESPEDIDA
+
+
 def publicar(visivel=True):
     janela = _janela_do_unreal()
     with _trava:
@@ -444,8 +454,12 @@ def publicar(visivel=True):
         return {"visivel": False, "cursores": 0}
     pontos = _pontos(nomes, janela)
     esquerda, topo, largura, altura = MOLDURA
+    agora = time.monotonic()
     cursores = []
     for indice, nome in enumerate(nomes):
+        dados = estados.get(nome) or {}
+        if not _ainda_aparece(dados, agora):
+            continue
         ponto = pontos.get(nome)
         if not ponto or not (0.0 <= ponto[0] <= 1.0 and 0.0 <= ponto[1] <= 1.0):
             continue
@@ -454,9 +468,12 @@ def publicar(visivel=True):
             "cor": CORES[indice % len(CORES)],
             "x": round(esquerda + ponto[0] * largura, 5),
             "y": round(topo + ponto[1] * altura, 5),
-            "estado": _estado_do_cursor((estados.get(nome) or {}).get("estado")),
+            "estado": _estado_do_cursor(dados.get("estado")),
             "visivel": True,
         })
+    if not cursores:
+        ponte_preview.pedir("agentes", visivel=False, janela=janela, cursores=[])
+        return {"visivel": False, "cursores": 0}
     resposta, erro = ponte_preview.pedir(
         "agentes", visivel=True, janela=janela, cursores=cursores
     )
@@ -510,9 +527,11 @@ def marcar(agentes):
     with _trava:
         _projecao["pontos"] = {}
         _projecao["quando"] = 0.0
+        agora = time.monotonic()
         for nome in nomes:
             _ativos[nome] = {"local": alvos[nome]}
-            _desejado[nome] = {"estado": "a comecar", "acao": "", "sujo": False}
+            _desejado[nome] = {"estado": "a comecar", "acao": "", "sujo": False,
+                               "visto": agora, "fim": 0.0}
             feitos.append({"nome": nome, "local": alvos[nome]})
     _acordar()
     return feitos
@@ -534,10 +553,29 @@ def limpar():
     return removidos
 
 
+def dispersar():
+    """Fim de rodada: esquece os agentes e esconde a janela dos ponteiros."""
+    with _trava:
+        havia = bool(_desejado) or bool(_ativos)
+        _desejado.clear()
+        _ativos.clear()
+        _projecao["pontos"] = {}
+        _projecao["locais"] = {}
+        _projecao["idades"] = {}
+        _projecao["quando"] = 0.0
+    if havia:
+        try:
+            publicar(visivel=False)
+        except Exception:
+            pass
+    return havia
+
+
 def tela():
     """A mesma posicao que o overlay desenha: sai de _pontos, nunca da posicao de partida."""
+    agora = time.monotonic()
     with _trava:
-        nomes = sorted(_desejado.keys())
+        nomes = sorted(n for n, a in _desejado.items() if _ainda_aparece(a, agora))
         ativos = sorted(_ativos.keys())
     if not nomes and not ativos:
         return []
@@ -608,11 +646,15 @@ def espelhar(nome, estado="", acao="", alvo=None):
         return
     with _trava:
         anterior = _desejado.get(nome) or {}
+        agora = time.monotonic()
+        anterior["visto"] = agora
         igual = anterior.get("estado") == estado and anterior.get("acao") == acao
         if igual and (alvo is None or anterior.get("alvo") == alvo):
             return
         registo = dict(anterior)
-        registo.update({"estado": str(estado or ""), "acao": str(acao or ""), "sujo": True})
+        registo.update({"estado": str(estado or ""), "acao": str(acao or ""),
+                        "sujo": True, "visto": agora})
+        registo["fim"] = agora if _estado_do_cursor(registo["estado"]) else 0.0
         if alvo is not None:
             registo["alvo"] = str(alvo)
         _desejado[nome] = registo
@@ -643,6 +685,7 @@ def notar_alvo_de_mcp(dados):
         registo = _desejado.get(nome)
         if registo is None:
             return
+        registo["visto"] = time.monotonic()
         mudou = registo.get("alvo") != ref or (local and registo.get("local") != local)
         if not mudou:
             return
@@ -669,16 +712,24 @@ def _acordar():
 def _laco():
     ociosos = 0
     while not _parar.is_set():
+        agora = time.monotonic()
         with _trava:
+            for nome in [n for n, a in _desejado.items()
+                         if not _estado_do_cursor(a.get("estado"))
+                         and agora - float(a.get("visto") or 0.0) > SILENCIO_ATE_ESQUECER]:
+                _desejado.pop(nome, None)
+                _ativos.pop(nome, None)
             pendentes = {n for n, a in _desejado.items() if a.get("sujo")}
-            vivos = [n for n, a in _desejado.items() if not _estado_do_cursor(a.get("estado"))]
+            vivos = [n for n, a in _desejado.items() if _ainda_aparece(a, agora)]
         if not pendentes and not vivos:
             ociosos += 1
-            if ociosos >= OCIOSO_ATE_PARAR:
+            if ociosos == 1:
                 try:
-                    publicar(visivel=False)
+                    publicar()
                 except Exception:
                     pass
+            if ociosos >= OCIOSO_ATE_PARAR:
+                dispersar()
                 return
             time.sleep(INTERVALO)
             continue

@@ -125,7 +125,21 @@
         }
     }
 
+    let ultimoSinal = Date.now();
+
+    function limpar() {
+        for (const [nome, el] of vivos) {
+            el.remove();
+            vivos.delete(nome);
+        }
+    }
+
+    setInterval(function () {
+        if (Date.now() - ultimoSinal > 3000) limpar();
+    }, 500);
+
     ipcRenderer.on('agentes', function (_evento, dados) {
+        ultimoSinal = Date.now();
         pintar(dados || {});
     });
 </script>

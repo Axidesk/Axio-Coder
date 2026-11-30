@@ -22,7 +22,16 @@ Na pratica raramente precisas de a chamar: a telemetria dos subagentes (`subagen
 
 ## Como o ponteiro anda sozinho
 
-A telemetria dos subagentes escreve o estado em memoria e um fio de fundo empurra para a janela sobreposta no maximo uma vez a cada 1,2 s. A **projecao** (a ida ao MCP) e guardada 4 s: cada projecao custa ~1,5 s por ponto e a fila do MCP e a mesma por onde os agentes falam com o editor - sem cache, os agentes ficavam a espera do desenho.
+A telemetria dos subagentes escreve o estado em memoria e um fio de fundo empurra para a janela sobreposta a cada 0,4 s. A **projecao** (a ida ao MCP) e guardada: cada projecao custa ~1,5 s por ponto e a fila do MCP e a mesma por onde os agentes falam com o editor - sem cache, os agentes ficavam a espera do desenho.
+
+## Ciclo de vida: quando o ponteiro aparece e quando sai
+
+- **Nasce** quando o agente comeca a trabalhar (`espelhar(nome, "a comecar"/"a trabalhar")`) ou quando ele mexe num ator (`notar_alvo_de_mcp`).
+- **Sai 2 s depois de terminar** (`DESPEDIDA = 2,0`): o estado final (`concluiu`/`falhou`) fica a vista, esmaecido, por 2 s e o ponteiro desaparece. Cada agente sai por si, sem esperar pelos outros.
+- **No fim da rodada nao fica nada**: `cena.dispersar()` corre no `finally` de `routes/chat.py:_correr_loop` - esconde a janela e esquece os registos. Nao depende de ninguem se lembrar de limpar.
+- Um registo sem estado final e sem qualquer sinal (`espelhar` ou `notar_alvo_de_mcp`) durante `SILENCIO_ATE_ESQUECER = 90 s` e esquecido: e o que impede um `marcar` manual de deixar ponteiros para sempre.
+- O fio de fundo dorme e chama `dispersar()` ao fim de `OCIOSO_ATE_PARAR = 20` ciclos (8 s) sem nada para mostrar.
+- O overlay so aparece com pelo menos um cursor: `publicar` devolve `visivel=False` quando a lista sai vazia, e o Electron esconde a janela.
 
 ## Armadilhas medidas
 

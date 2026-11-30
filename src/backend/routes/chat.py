@@ -154,6 +154,7 @@ def _correr_loop(mensagem, modo, imagens_b64, use_deepseek, turn_id, ai_model="g
     chamada aqui garante que a marca cai sempre, sem mexer no motor da IA.
     """
     from src.backend.ai.loop import loop_raciocinio_ia
+    from src.backend.services import cena
 
     ligar_workspace(chave_ws)
     estado["turno_ocupado"] = True
@@ -161,6 +162,10 @@ def _correr_loop(mensagem, modo, imagens_b64, use_deepseek, turn_id, ai_model="g
         loop_raciocinio_ia(mensagem, modo, imagens_b64, use_deepseek, turn_id, ai_model, multi_agentes)
     finally:
         estado["turno_ocupado"] = False
+        try:
+            cena.dispersar()
+        except Exception:
+            pass
         desligar_workspace()
 
 
