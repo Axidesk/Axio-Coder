@@ -1,4 +1,3 @@
-import ast
 import json
 import time
 
@@ -60,110 +59,126 @@ def _texto_do_resultado(resultado):
 
 NOME_DO_LOTE = "execute_tool_script"
 PASSOS_MAXIMOS = 60
-PAUSA_ENTRE_PASSOS = 0.6
-ANTES_DA_CHAMADA = 0.34
-DEPOIS_DA_CHAMADA = 0.26
+TEMPO_DO_DESLIZE = 0.72
+DEPOIS_DA_CHAMADA = 0.08
 
 
-def _nome_da_chamada(no):
-    alvo = no.func if isinstance(no, ast.Call) else None
-    if isinstance(alvo, ast.Name):
-        return alvo.id
-    if isinstance(alvo, ast.Attribute):
-        return alvo.attr
-    return ""
-
-
-def _chamadas_do_corpo(corpo):
-    passos = []
-    for no in corpo:
-        if isinstance(no, ast.Return):
-            continue
-        if isinstance(no, ast.Expr) and isinstance(no.value, ast.Constant):
-            continue
-        if not (isinstance(no, ast.Expr) and isinstance(no.value, ast.Call)):
-            return None
-        if _nome_da_chamada(no.value) != "execute_tool":
-            return None
-        if len(no.value.args) < 2:
-            return None
+def _argumentos_da_chamada(argumentos):
+    if isinstance(argumentos, str):
         try:
-            ferramenta = ast.literal_eval(no.value.args[0])
-            argumentos = ast.literal_eval(no.value.args[1])
-        except (ValueError, SyntaxError):
+            argumentos = json.loads(argumentos or "{}")
+        except ValueError:
             return None
-        if not isinstance(ferramenta, str) or not isinstance(argumentos, dict):
-            return None
-        passos.append((ferramenta, argumentos))
-    return passos or None
+    if argumentos is None:
+        return {}
+    return argumentos if isinstance(argumentos, dict) else None
 
 
-def _passos_do_script(script):
-    """Le um execute_tool_script como uma fila de chamadas, ou None se nao der.
-
-    So desembrulha o que e uma lista simples de execute_tool(...) com nome e JSON
-    literais, fora de loops e de variaveis: um script com contas pelo meio corre
-    inteiro como foi escrito, porque adivinhar a ordem dele seria inventar.
-    """
+def _chamar_passo(registro, ferramenta, dados):
     try:
-        arvore = ast.parse(script)
-    except SyntaxError:
+        resposta = mcp_cliente.chamar(registro, ferramenta, dados)
+    except Exception as e:
+        if "Unknown tool" not in str(e):
+            raise
+        return mcp_cliente.chamar(registro, "call_tool", {"tool_name": ferramenta, "arguments": dados})
+    texto = _texto_do_resultado(resposta)
+    if ("Unknown tool" in texto) and ferramenta != "call_tool":
+        return mcp_cliente.chamar(registro, "call_tool", {"tool_name": ferramenta, "arguments": dados})
+    return resposta
+
+
+def _passo_pelo_mcp(registro, ferramenta, dados, indice):
+    """Desenha o cursor onde a peca vai nascer, espera o deslize e so entao chama.
+
+    A ordem e o que faz o movimento existir: publicado depois da chamada, o
+    ponteiro so aparece quando a peca ja esta na cena - que e o que se lia como
+    'os cursores nao acompanham'.
+    """
+    curto = str(dados.get("tool_name") or ferramenta.split(".")[-1])
+    try:
+        cena.notar_alvo_de_mcp(dados)
+        cena.publicar()
+    except Exception:
+        pass
+    time.sleep(TEMPO_DO_DESLIZE)
+    try:
+        resposta = _chamar_passo(registro, ferramenta, dados)
+    except Exception as e:
+        return f"[{indice}] {curto}: falhou - {e}"
+    try:
+        cena.publicar()
+    except Exception:
+        pass
+    time.sleep(DEPOIS_DA_CHAMADA)
+    return f"[{indice}] {curto}: {_texto_do_resultado(resposta).replace(chr(10), ' ')[:150]}"
+
+
+def _ambiente_do_script(execute_tool):
+    def _silencioso(*args, **kwargs):
         return None
-    for no in arvore.body:
-        if isinstance(no, (ast.FunctionDef, ast.AsyncFunctionDef)) and no.name == "run":
-            return _chamadas_do_corpo(no.body)
-    return _chamadas_do_corpo(arvore.body)
+
+    return {
+        "execute_tool": execute_tool,
+        "json": json,
+        "__builtins__": {
+            "print": _silencioso, "str": str, "int": int, "float": float, "bool": bool,
+            "len": len, "range": range, "list": list, "dict": dict, "tuple": tuple,
+            "enumerate": enumerate, "zip": zip, "sorted": sorted, "round": round,
+            "abs": abs, "min": min, "max": max, "sum": sum, "isinstance": isinstance,
+            "Exception": Exception, "ValueError": ValueError, "TypeError": TypeError,
+            "KeyError": KeyError, "IndexError": IndexError,
+        },
+    }
 
 
-def _passos_a_mostrar(ferramenta, dados):
+def _script_do_lote(ferramenta, dados):
     if (ferramenta or "").split(".")[-1] != NOME_DO_LOTE:
-        return None
-    passos = _passos_do_script(str(dados.get("script") or ""))
-    if not passos or len(passos) > PASSOS_MAXIMOS:
-        return None
+        return ""
+    script = str(dados.get("script") or "")
+    if not script.strip():
+        return ""
     try:
         if not cena.a_ver():
-            return None
+            return ""
     except Exception:
-        return None
-    return passos
+        return ""
+    return script
 
 
-def _executar_em_passos(registro, passos):
-    """Corre cada passo e publica o cursor entre eles.
+def _executar_script_local(registro, script):
+    """Corre o script aqui, com o 'execute_tool' a falar com o MCP a serio.
 
-    Um lote corre inteiro dentro do editor em menos de um segundo e as pecas
-    teleportam: o ponteiro nao tem caminho para deslizar e so aparece no fim.
-    Desembrulhado aqui, cada passo e uma chamada com o desenho pelo meio - e o
-    unico jeito de o movimento existir fora do editor.
+    O editor resolve o lote inteiro dentro de uma chamada so e as pecas nascem
+    todas no mesmo instante: la dentro nao existe pausa nenhuma onde o ponteiro
+    possa desenhar. Interpretado aqui, cada execute_tool atravessa a ponte
+    sozinha, com o cursor publicado e o deslize esperado antes de cada peca.
     """
-    total = len(passos)
-    linhas = [f"Lote de {total} passo(s), executado um a um com o cursor a acompanhar."]
-    for indice, (ferramenta, argumentos) in enumerate(passos, 1):
-        curto = str(argumentos.get("tool_name") or ferramenta.split(".")[-1])
-        try:
-            cena.notar_alvo_de_mcp(argumentos)
-        except Exception:
-            pass
-        try:
-            cena.publicar()
-        except Exception:
-            pass
-        time.sleep(ANTES_DA_CHAMADA)
-        try:
-            resposta = mcp_cliente.chamar(registro, ferramenta, argumentos)
-        except Exception as e:
-            linhas.append(f"[{indice}/{total}] {curto}: falhou - {e}")
-            continue
-        texto = _texto_do_resultado(resposta).replace("\n", " ")
-        linhas.append(f"[{indice}/{total}] {curto}: {texto[:150]}")
-        try:
-            cena.publicar()
-        except Exception:
-            pass
-        if indice < total:
-            time.sleep(DEPOIS_DA_CHAMADA)
-    return "\n".join(linhas)
+    linhas = []
+    contagem = [0]
+
+    def execute_tool(ferramenta, argumentos=None):
+        dados = _argumentos_da_chamada(argumentos)
+        if dados is None:
+            raise ValueError(f"'argumentos' de {ferramenta} nao e um objeto JSON")
+        contagem[0] += 1
+        if contagem[0] > PASSOS_MAXIMOS:
+            raise RuntimeError(f"script com mais de {PASSOS_MAXIMOS} chamadas")
+        linhas.append(_passo_pelo_mcp(registro, str(ferramenta), dados, contagem[0]))
+        return linhas[-1]
+
+    try:
+        codigo = compile(script, "<execute_tool_script>", "exec")
+    except SyntaxError as e:
+        return f"o script do lote nao compila ({e}); foi enviado inteiro ao servidor."
+    try:
+        exec(codigo, _ambiente_do_script(execute_tool))
+    except Exception as e:
+        if not linhas:
+            return ""
+        linhas.append(f"parou depois da chamada {contagem[0]}: {e}")
+    if not linhas:
+        return ""
+    return "\n".join([f"{contagem[0]} chamada(s), uma a uma, com o cursor a acompanhar."] + linhas)
 
 
 def _com_o_log(registro, texto):
@@ -309,9 +324,11 @@ def tool_mcp(servidor, ferramenta="", argumentos=""):
             cena.notar_alvo_de_mcp(dados)
         except Exception:
             pass
-        passos = _passos_a_mostrar(ferramenta, dados)
-        if passos:
-            return _com_o_log(registro, _executar_em_passos(registro, passos))
+        script = _script_do_lote(ferramenta, dados)
+        if script:
+            feito = _executar_script_local(registro, script)
+            if feito:
+                return _com_o_log(registro, feito)
         try:
             return _com_o_log(registro, _texto_do_resultado(mcp_cliente.chamar(registro, ferramenta, dados)))
         except Exception as e:
