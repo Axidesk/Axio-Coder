@@ -112,29 +112,41 @@ agente tem posicao na tela (camara por calibrar). O motivo fica guardado e sai e
 
 Cada passo do lote diz no proprio retorno se desenhou: `[cursor NAO desenhou: ...]`.
 
-## O backend publica e nada aparece? A janela que desenha pode estar morta
+## O cursor agora e desenhado pelo servidor, nao pelo Electron
 
-Medido a 2026-11-30: 98 publicacoes seguidas com `visivel=True` e a ponte a responder
-`erro=None`, e ZERO cursores no ecra. O `_rastreio_cursores.jsonl` nao tinha uma unica
-linha da etapa `overlay` nem `pagina` - `src/overlay.js:atualizar` e
-`src/frontend/agentes.html:pintar` nunca correram, apesar de a janela "Axio - agentes"
-existir, estar `topmost` e com o rect certo por cima do viewport.
+Medido a 2026-11-30, depois de tres rodadas a perseguir o defeito errado: o ponteiro e
+pintado por `src/backend/services/overlay_nativo.py`, no proprio processo do Flask. Uma
+janela em camadas por agente (`WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOPMOST`), o pino
+e o nome desenhados com PIL e enviados por `UpdateLayeredWindow`. Nao ha IPC, nao ha
+renderer, nao ha `require`.
 
-A causa: o BrowserWindow do overlay nascia com `nodeIntegration: true` e SEM declarar
-`sandbox`. Desde o Electron 20 o renderer e sandboxed por omissao, e dentro do sandbox o
-`require` do renderer NAO existe - o `require('electron')` da pagina matava o script
-antes de registar o listener de IPC. A janela abria, era posicionada e ficava
-transparente para sempre, sem um unico erro visivel.
+`cena.publicar()` chama `overlay_nativo.desenhar(cursores, janela)` e, quando ele devolve
+True, manda a ponte do Electron esconder a janela dela (`visivel=False`). Se o nativo
+falhar, cai no caminho antigo. O rastreio regista `nativo: desenhou=true|false`, logo uma
+linha diz se pintou.
 
-Cura (padrao da casa): `preload` + `contextBridge`, `nodeIntegration: false`. O overlay
-usa `src/preload-agentes.js` e expoe `window.axioAgentes.aoAtualizar/.pronto/.registar`.
-Quem precisa mesmo de Node no renderer declara `sandbox: false` EXPLICITAMENTE (e o que
-`criarViewDoTipo` faz no preview tipo `node`); o raciocinio ja usava preload.
+Coordenadas: `base + cursor_normalizado * largura`, com `janela` vinda de
+`_caixa_do_hwnd` e os cursores relativos a JANELA INTEIRA (nao ao viewport - a MOLDURA ja
+foi aplicada em `_ponto`). DPI: os dois lados sao lidos no mesmo processo, por isso a
+escala cancela quer o processo seja DPI-aware quer nao.
 
-O processo principal do Electron NAO reinicia com Ctrl+Shift+B nem com
-`tool_reiniciar_interface` (que recarrega a janela e o Flask). Mudanca em
-`overlay.js`/`preload-agentes.js` so entra quando o Axio e FECHADO E REABERTO - dizer
-isto ao utilizador em vez de prometer que o reinicio normal resolve.
+ARMADILHA MEDIDA ao construir isto: `CreateWindowExW` com um `lpfnWndProc` de Python
+rebentava com **access violation** (o Win32 chama o callback durante a criacao, a partir de
+uma thread sem message pump). A cura e passar o endereco do proprio `DefWindowProcW` como
+`lpfnWndProc` (`_WNDPROC(ctypes.cast(_user32.DefWindowProcW, ctypes.c_void_p).value)`) -
+sem callback de Python, sem crash.
+
+Provado a 2026-11-30 com uma sonda de 3 pinos: os tres apareceram sobre o viewport, com a
+cor e o nome, e nenhuma excecao.
+
+## Se o cursor nao aparecer: o que a janela do Axio esconde
+
+Antes de investigar codigo, lembrar que o **processo principal do Electron** nao reinicia
+com Ctrl+Shift+B nem com `tool_reiniciar_interface` (que recarrega a janela e o Flask).
+`tool_diagnosticar_execucao` le o arranque REAL de cada processo: se o `electron.exe` tem
+horas e o `overlay.js` foi editado ha minutos, o codigo que corre e o antigo. Isso ja nao
+impede o cursor - ele vive no Flask - mas explica qualquer alteracao no overlay Electron
+que pareca nao ter efeito.
 
 ## Por a camera onde se quer ver
 
