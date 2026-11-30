@@ -527,7 +527,7 @@
     to   { opacity: 1; transform: translateY(0); }
 }
 .session-history-body.card-collapsible-open > * > * > * {
-    animation: history-item-in var(--dur-7) var(--ease-fluid) backwards;
+        animation: history-item-in var(--dur-7) var(--ease-fluid) both;
 }
 @media (prefers-reduced-motion: reduce) {
     .session-history-body.card-collapsible-open > * > * > * {

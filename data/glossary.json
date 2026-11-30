@@ -1025,7 +1025,7 @@
         "arquivo": "src/frontend/css/projeto.css",
         "linha": 364,
         "conferido": [
-          1794600996.177,
+          1796072809.814,
           14547
         ]
       }
@@ -1045,7 +1045,7 @@
         "arquivo": "src/frontend/css/projeto.css",
         "linha": 378,
         "conferido": [
-          1794600996.177,
+          1796072809.814,
           14547
         ]
       }
@@ -1067,7 +1067,7 @@
         "arquivo": "src/frontend/css/projeto.css",
         "linha": 339,
         "conferido": [
-          1794600996.177,
+          1796072809.814,
           14547
         ]
       }
@@ -1194,7 +1194,7 @@
         "arquivo": "src/frontend/css/projeto.css",
         "linha": 539,
         "conferido": [
-          1794600996.177,
+          1796072809.814,
           14547
         ]
       }
@@ -1256,7 +1256,7 @@
         "arquivo": "src/frontend/css/projeto.css",
         "linha": 518,
         "conferido": [
-          1794600996.177,
+          1796072809.814,
           14547
         ]
       }
@@ -1277,7 +1277,7 @@
         "arquivo": "src/frontend/css/projeto.css",
         "linha": 289,
         "conferido": [
-          1794600996.177,
+          1796072809.814,
           14547
         ]
       }
@@ -1296,7 +1296,7 @@
         "arquivo": "src/frontend/css/projeto.css",
         "linha": 298,
         "conferido": [
-          1794600996.177,
+          1796072809.814,
           14547
         ]
       }
@@ -1315,7 +1315,7 @@
         "arquivo": "src/frontend/css/projeto.css",
         "linha": 273,
         "conferido": [
-          1794600996.177,
+          1796072809.814,
           14547
         ]
       }
@@ -1337,7 +1337,7 @@
         "arquivo": "src/frontend/css/projeto.css",
         "linha": 307,
         "conferido": [
-          1794600996.177,
+          1796072809.814,
           14547
         ]
       }
@@ -1732,8 +1732,8 @@
         "arquivo": "src/frontend/css/dock.css",
         "linha": 636,
         "conferido": [
-          1792453588.079,
-          18411
+          1796072780.321,
+          18415
         ]
       }
     },
@@ -1876,7 +1876,7 @@
         "arquivo": "src/frontend/css/projeto.css",
         "linha": 249,
         "conferido": [
-          1794600996.177,
+          1796072809.814,
           14547
         ]
       }
@@ -4459,8 +4459,8 @@
         "arquivo": "src/frontend/css/dock.css",
         "linha": 152,
         "conferido": [
-          1792453588.079,
-          18411
+          1796072780.321,
+          18415
         ]
       }
     },
@@ -7039,7 +7039,7 @@
         "arquivo": "src/backend/services/cena.py",
         "linha": 518,
         "conferido": [
-          1796000077.65,
+          1796072312.666,
           27585
         ]
       }

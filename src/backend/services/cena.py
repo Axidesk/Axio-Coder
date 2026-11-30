@@ -7,11 +7,13 @@ cima do viewport em vez de espalhar objetos pela cena.
 
 import base64
 import contextvars
+import ctypes
 import json
 import math
 import os
 import threading
 import time
+from ctypes import wintypes
 
 from src.backend.services import mcp, mcp_cliente, ponte_preview
 from src.backend.services.materiais import raiz_do_gerados
@@ -444,14 +446,45 @@ def _ainda_aparece(dados, agora):
     return bool(fim) and agora - fim < DESPEDIDA
 
 
+def _coberto_por_outra(hwnd, caixa):
+    """True so quando outra janela tapa a area do editor."""
+    if not hwnd:
+        return False
+    try:
+        user32 = ctypes.windll.user32
+        user32.GetAncestor.restype = ctypes.c_void_p
+        x, y, largura, altura = caixa
+        for fracao in (0.5, 0.3, 0.7):
+            ponto = wintypes.POINT(int(x + largura * 0.5), int(y + altura * fracao))
+            topo = user32.WindowFromPoint(ponto)
+            if not topo:
+                continue
+            raiz = int(user32.GetAncestor(topo, 2) or 0)
+            if raiz == int(hwnd):
+                return False
+            titulo = ctypes.create_unicode_buffer(256)
+            user32.GetWindowTextW(raiz, titulo, 256)
+            if titulo.value.strip().lower().startswith("axio - agentes"):
+                return False
+        return True
+    except Exception:
+        return False
+
+
 def publicar(visivel=True):
     janela = _janela_do_unreal()
     with _trava:
         nomes = sorted(_desejado.keys())
         estados = {nome: dict(dados) for nome, dados in _desejado.items()}
-    if not janela or not nomes or not visivel or not janela.get("a_frente"):
+    if not janela or not nomes or not visivel:
         ponte_preview.pedir("agentes", visivel=False, janela=janela or {}, cursores=[])
         return {"visivel": False, "cursores": 0}
+    if not janela.get("a_frente"):
+        with _trava:
+            hwnd = int(_JANELA["hwnd"] or 0)
+        if _coberto_por_outra(hwnd, (janela["x"], janela["y"], janela["largura"], janela["altura"])):
+            ponte_preview.pedir("agentes", visivel=False, janela=janela, cursores=[])
+            return {"visivel": False, "cursores": 0}
     pontos = _pontos(nomes, janela)
     esquerda, topo, largura, altura = MOLDURA
     agora = time.monotonic()
