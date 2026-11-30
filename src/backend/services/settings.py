@@ -93,7 +93,7 @@ def pasta_anexada():
 PROVEDORES_DE_BUSCA = ("auto", "tavily", "deepseek")
 
 def provedor_de_busca():
-    """Provedor da busca na web: tavily, deepseek ou auto (Tavily primeiro)."""
+    """Provedor da busca na web: tavily, deepseek ou auto (DeepSeek primeiro, Tavily como rede)."""
     valor = str((load_settings().get("busca") or {}).get("provedor") or "auto").strip().lower()
     return valor if valor in PROVEDORES_DE_BUSCA else "auto"
 

@@ -786,7 +786,7 @@
                             <label id="label-deepseek" for="input-deepseek-key" class="settings-label">DeepSeek</label>
                             <span class="settings-info" data-info-target="info-deepseek" title="Sobre a chave">i</span>
                         </div>
-                        <div class="settings-info-text" id="info-deepseek"><div class="settings-info-text-inner">Para obter a chave API do Deepseek, acesse o <a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener">site</a>, crie uma conta, insira os dados de faturamento e acesse a página <strong>API Keys</strong>, gere uma nova chave, copie a API Key, insira no campo abaixo e <strong>ative o botão</strong>. Opcionalmente, configure a API do Tavily para ativar a navegação web no Deepseek.</div></div>
+                        <div class="settings-info-text" id="info-deepseek"><div class="settings-info-text-inner">Para obter a chave API do Deepseek, acesse o <a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener">site</a>, crie uma conta, insira os dados de faturamento e acesse a página <strong>API Keys</strong>, gere uma nova chave, copie a API Key, insira no campo abaixo e <strong>ative o botão</strong>. A busca na web já vem na própria DeepSeek: a mesma chave serve para pesquisar e para conversar.</div></div>
                         <div class="flex items-center gap-2">
                             <div id="deepseek-field" class="settings-swap-field flex-1 active">
                                 <div class="settings-input-wrap">
@@ -798,24 +798,20 @@
                                     <input id="input-tavily-key" type="password" placeholder="tvly-..." autocomplete="off" class="settings-input" />
                                 </div>
                             </div>
-                            <button id="btn-nav-toggle" class="settings-folder-btn" title="Tavily" aria-pressed="false">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-                            </button>
                             <button id="btn-deepseek-toggle" class="settings-toggle" role="switch" aria-checked="false" title="Ativar">
                                 <span class="settings-toggle-knob"></span>
                             </button>
                         </div>
                         <div id="deepseek-error" class="settings-input-error hidden">Digite uma chave API válida.</div>
-                        <div id="tavily-error" class="settings-input-error hidden">Digite uma chave API válida.</div>
                         <div class="busca-bloco">
                             <div class="settings-label-row">
                                 <span class="settings-label">Busca na web</span>
                                 <span class="settings-info" data-info-target="info-busca" title="Qual provedor responde a pesquisa">i</span>
                             </div>
-                            <div class="settings-info-text" id="info-busca"><div class="settings-info-text-inner">O <strong>Automático</strong> usa o Tavily primeiro e passa para a busca da DeepSeek quando a cota acaba.<br><br>O <strong>Tavily</strong> devolve páginas inteiras e tem 1.000 buscas grátis por mês.<br><br>A <strong>DeepSeek</strong> gasta a mesma chave do modelo: US$ 0,75 por mil buscas, resumos mais gordos e aceita operadores como <code>site:</code>, <code>after:</code> e <code>lang:</code>.</div></div>
+                            <div class="settings-info-text" id="info-busca"><div class="settings-info-text-inner">O <strong>Automático</strong> usa a busca da própria DeepSeek e, se ela falhar, passa para o Tavily quando há chave configurada.<br><br>O <strong>Tavily</strong> devolve páginas inteiras e tem 1.000 buscas grátis por mês — escolhê-lo aqui abre o campo da chave dele, no lugar da chave do DeepSeek.<br><br>A <strong>DeepSeek</strong> gasta a mesma chave do modelo: US$ 0,75 por mil buscas, resumos mais gordos e aceita operadores como <code>site:</code>, <code>after:</code> e <code>lang:</code>.</div></div>
                             <div id="busca-provedor" class="busca-provedor" role="radiogroup" aria-label="Provedor da busca na web">
-                                <button type="button" class="busca-pill" data-provedor="auto" role="radio" aria-checked="false" title="Tavily primeiro; DeepSeek quando a cota acabar">Automático</button>
-                                <button type="button" class="busca-pill" data-provedor="tavily" role="radio" aria-checked="false" title="Páginas inteiras, 1.000 buscas grátis por mês">Tavily</button>
+                                <button type="button" class="busca-pill" data-provedor="auto" role="radio" aria-checked="false" title="DeepSeek primeiro; Tavily quando houver chave e a DeepSeek falhar">Automático</button>
+                                <button type="button" class="busca-pill" data-provedor="tavily" role="radio" aria-checked="false" title="Páginas inteiras, 1.000 buscas grátis por mês — abre o campo da chave">Tavily</button>
                                 <button type="button" class="busca-pill" data-provedor="deepseek" role="radio" aria-checked="false" title="US$ 0,75 por mil buscas, na mesma chave do modelo">DeepSeek</button>
                             </div>
                         </div>

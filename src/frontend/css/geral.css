@@ -1074,6 +1074,9 @@ body.inspect-mode * {
     max-width: 560px;
     opacity: 1;
 }
+#deepseek-field + #tavily-field + #btn-deepseek-toggle {
+    margin-left: 46px;
+}
 
 .settings-toggle {
     flex-shrink: 0;

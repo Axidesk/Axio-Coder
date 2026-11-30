@@ -84,7 +84,6 @@ import {
     btnDeepseekToggle,
     btnGeminiToggle,
     btnSwitchModel,
-    btnNavToggle,
     btnRevealKeys,
     btnVertexClear
 } from './dom.js';
@@ -100,7 +99,7 @@ import { atualizarHintInspect, avancarItemInspect, desativarInspect, esconderIns
 import { closeCol3, closeHistory, closeHistoryPanel, closeLogDock, closePanelCol, isHistoryOpen, isLogDockOpen, openLogDock, openLogDockInWorkspace, syncCopyButtons, syncDocTopBar, toggleLogColumn } from './layout.js';
 import { renderThoughts, renderTools, sendMessage, showQuestionPanel, sortToolArgsKeys, startSSE } from './messages.js';
 import { restaurarConversa } from './conversa_viva.js';
-import { aplicarEstadoReveal, aplicarEstadoToggleDeepseek, aplicarEstadoToggleGemini, aplicarEstadoToggleNav, aplicarEstadoToggleVertex, aplicarProvedorDeBusca, atualizarBotaoLimparVertex, closeSettingsModal, limparErroDeepseek, limparErroGemini, mostrarErroDeepseek, mostrarErroGemini, mostrarErroTavily, openSettingsModal, salvarConfiguracoes, validarChaveDeepseek, validarChaveStudio, validarChaveTavily } from './settings.js';
+import { aplicarEstadoReveal, aplicarEstadoToggleDeepseek, aplicarEstadoToggleGemini, aplicarEstadoToggleVertex, aplicarProvedorDeBusca, atualizarBotaoLimparVertex, closeSettingsModal, limparErroDeepseek, limparErroGemini, mostrarErroDeepseek, mostrarErroGemini, openSettingsModal, salvarConfiguracoes, validarChaveDeepseek, validarChaveStudio } from './settings.js';
 import { applyGlossaryChip, clearContextMemory, closeClearContextPopup, confirmarEscolha, contextPopupVisivel, esconderChip, esconderIconTooltip, fecharConfirmPopup, loadGlossary, mostrarIconTooltip, openClearContextPopup, posicionarContextUsageUI, posicionarIconTooltip, recolherContextPopup, renderCurrentSessionLogs, resizeChatInput, showAlert, showGlossaryChip, syncMenuIcons, syncWorkspaceTopBar, toggleWorkspaceView } from './ui.js';
 import { copiarTexto } from './clipboard.js';
 import { abrirProjetoInfo, fecharProjetoInfo, projetoInfoAberto } from './projeto.js';
@@ -828,24 +827,17 @@ import './busca_chat.js';
         aplicarEstadoToggleGemini(ativar);
         await salvarConfiguracoes({ alertar: false });
     });
-    if (btnNavToggle) btnNavToggle.addEventListener('click', async () => {
-        const ativar = !state.settingsNavMode;
-        if (ativar) {
-            const chave = inputTavilyKey ? inputTavilyKey.value.trim() : '';
-            if (!validarChaveTavily(chave)) {
-                mostrarErroTavily();
-                return;
-            }
-        }
-        aplicarEstadoToggleNav(ativar);
-        await salvarConfiguracoes({ alertar: false });
-    });
     document.querySelectorAll('.busca-pill').forEach((botao) => {
         botao.addEventListener('click', async () => {
             aplicarProvedorDeBusca(botao.dataset.provedor);
             await salvarConfiguracoes({ alertar: false });
         });
     });
+    if (inputTavilyKey) {
+        inputTavilyKey.addEventListener('change', async () => {
+            await salvarConfiguracoes({ alertar: false });
+        });
+    }
     if (btnSwitchModel) btnSwitchModel.addEventListener('click', async () => {
         aplicarEstadoToggleVertex(!state.settingsVertexMode);
         await salvarConfiguracoes({ alertar: false });

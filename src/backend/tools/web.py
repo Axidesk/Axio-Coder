@@ -71,10 +71,10 @@ def _ordem_dos_provedores():
     """Provedores a tentar, com o preferido em primeiro e o outro como rede."""
     from src.backend.services.settings import provedor_de_busca
     prontos = []
-    if tavily_configurada():
-        prontos.append("tavily")
     if busca_deepseek.configurada():
         prontos.append("deepseek")
+    if tavily_configurada():
+        prontos.append("tavily")
     preferido = provedor_de_busca()
     if preferido in prontos:
         prontos = [preferido] + [p for p in prontos if p != preferido]

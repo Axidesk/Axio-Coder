@@ -55,7 +55,7 @@ const { btnRevealKeys, inputDeepseekKey, inputGeminiKey, inputTavilyKey } = dom;
             const tv = dados.tavily || {};
             const busca = dados.busca || {};
             if (dom.inputDeepseekKey) dom.inputDeepseekKey.value = ds.api_key || '';
-            state.settingsDeepseekEnabled = !!ds.enabled || !!(ds.api_key || '').trim();
+            state.settingsDeepseekEnabled = !!ds.enabled;
             state.settingsVertexMode = gem.mode === 'vertex';
             state.settingsStudioApiKey = gem.studio_api_key || '';
             state.settingsVertexJsonName = gem.vertex_json_name || '';
@@ -64,13 +64,11 @@ const { btnRevealKeys, inputDeepseekKey, inputGeminiKey, inputTavilyKey } = dom;
             if (dom.inputGeminiKey) dom.inputGeminiKey.value = state.settingsStudioApiKey || '';
             if (dom.inputVertexKey) dom.inputVertexKey.value = state.settingsVertexJsonName || '';
             if (dom.inputTavilyKey) dom.inputTavilyKey.value = tv.api_key || '';
-            aplicarProvedorDeBusca(busca.provedor || 'auto');
-            state.settingsNavMode = false;
             atualizarCardGemini();
             aplicarEstadoToggleVertex(state.settingsVertexMode);
-            aplicarEstadoToggleNav(false);
             aplicarEstadoToggleDeepseek(state.settingsDeepseekEnabled);
             aplicarEstadoToggleGemini(state.settingsGeminiEnabled);
+            aplicarProvedorDeBusca(busca.provedor || 'auto');
             atualizarBotaoLimparVertex();
         } catch (e) {
             console.log('settings: servidor indisponivel', e);
@@ -103,23 +101,14 @@ const { btnRevealKeys, inputDeepseekKey, inputGeminiKey, inputTavilyKey } = dom;
         atualizarIndicadorModelo();
         atualizarBloqueioGemini();
     }
-    export function aplicarEstadoToggleNav(ativo) {
-        state.settingsNavMode = !!ativo;
-        if (dom.btnNavToggle) {
-            dom.btnNavToggle.setAttribute('aria-pressed', state.settingsNavMode ? 'true' : 'false');
-            dom.btnNavToggle.title = 'Tavily';
-        }
-        if (dom.deepseekField) {
-            dom.deepseekField.classList.toggle('active', !state.settingsNavMode);
-        }
-        if (dom.tavilyField) {
-            dom.tavilyField.classList.toggle('active', state.settingsNavMode);
-        }
+    function mostrarCampoDaChave(noTavily) {
+        if (dom.deepseekField) dom.deepseekField.classList.toggle('active', !noTavily);
+        if (dom.tavilyField) dom.tavilyField.classList.toggle('active', noTavily);
         if (dom.labelDeepseek) {
-            dom.labelDeepseek.textContent = state.settingsNavMode ? 'Tavily' : 'DeepSeek';
+            dom.labelDeepseek.textContent = noTavily ? 'Tavily' : 'DeepSeek';
+            dom.labelDeepseek.setAttribute('for', noTavily ? 'input-tavily-key' : 'input-deepseek-key');
         }
-        atualizarIndicadorGlobo();
-        limparErroTavily();
+        if (!noTavily) limparErroDeepseek();
     }
     export function aplicarEstadoToggleDeepseek(ativo) {
         state.settingsDeepseekEnabled = !!ativo;
@@ -129,11 +118,6 @@ const { btnRevealKeys, inputDeepseekKey, inputGeminiKey, inputTavilyKey } = dom;
             dom.btnDeepseekToggle.title = state.settingsDeepseekEnabled ? 'Desativar' : 'Ativar';
         }
         if (dom.inputDeepseekKey) dom.inputDeepseekKey.readOnly = state.settingsDeepseekEnabled;
-        if (dom.inputTavilyKey) dom.inputTavilyKey.readOnly = state.settingsDeepseekEnabled;
-        if (dom.btnNavToggle) {
-            dom.btnNavToggle.classList.toggle('locked', state.settingsDeepseekEnabled);
-        }
-        atualizarIndicadorGlobo();
     }
     export function aplicarProvedorDeBusca(valor) {
         state.settingsBuscaProvedor = ['auto', 'tavily', 'deepseek'].includes(valor) ? valor : 'auto';
@@ -142,6 +126,7 @@ const { btnRevealKeys, inputDeepseekKey, inputGeminiKey, inputTavilyKey } = dom;
             botao.classList.toggle('on', ativo);
             botao.setAttribute('aria-checked', ativo ? 'true' : 'false');
         });
+        mostrarCampoDaChave(state.settingsBuscaProvedor === 'tavily');
     }
     export function aplicarEstadoToggleGemini(ativo) {
         state.settingsGeminiEnabled = !!ativo;
@@ -164,7 +149,7 @@ const { btnRevealKeys, inputDeepseekKey, inputGeminiKey, inputTavilyKey } = dom;
         }
     }
     export async function salvarConfiguracoes(opcoes = {}) {
-        const deepseekKey = dom.inputDeepseekKey ? dom.inputDeepseekKey.value.trim() : '';
+        const deepseekKey = normalizarChaveDeepseek(dom.inputDeepseekKey ? dom.inputDeepseekKey.value : '');
         state.settingsStudioApiKey = dom.inputGeminiKey ? dom.inputGeminiKey.value.trim() : '';
         if (opcoes.validarVertex !== false && state.settingsVertexMode && !state.settingsVertexJsonData) {
             if (opcoes.alertar !== false) {
@@ -257,14 +242,6 @@ const { btnRevealKeys, inputDeepseekKey, inputGeminiKey, inputTavilyKey } = dom;
             });
         });
     }
-    export function limparErroTavily() {
-        if (dom.inputTavilyKey) dom.inputTavilyKey.classList.remove('error');
-        if (dom.tavilyError) dom.tavilyError.classList.add('hidden');
-    }
-    export function mostrarErroTavily() {
-        if (dom.inputTavilyKey) dom.inputTavilyKey.classList.add('error');
-        if (dom.tavilyError) dom.tavilyError.classList.remove('hidden');
-    }
     export function mostrarErroDeepseek() {
         if (dom.inputDeepseekKey) dom.inputDeepseekKey.classList.add('error');
         if (dom.deepseekError) dom.deepseekError.classList.remove('hidden');
@@ -284,11 +261,19 @@ const { btnRevealKeys, inputDeepseekKey, inputGeminiKey, inputTavilyKey } = dom;
         if (dom.geminiError) dom.geminiError.classList.add('hidden');
     }
     export function validarChaveDeepseek(v) {
-        return !!v && v.startsWith('sk-') && v.length >= 20;
+        const chave = (v || '').trim();
+        if (!chave) return false;
+        if (chave.startsWith('sk-')) return chave.length >= 20;
+        return /^[0-9a-f]{32}$/i.test(chave);
     }
-    export function validarChaveTavily(v) {
-        return !!v && v.startsWith('tvly-') && v.length >= 20;
+    export function normalizarChaveDeepseek(v) {
+        const chave = (v || '').trim();
+        if (chave && !chave.startsWith('sk-') && /^[0-9a-f]{32}$/i.test(chave)) {
+            return 'sk-' + chave;
+        }
+        return chave;
     }
+
     export function validarChaveStudio(v) {
         return !!v && (v.startsWith('AQ.') || v.startsWith('AIza')) && v.length >= 20;
     }
@@ -296,10 +281,7 @@ const { btnRevealKeys, inputDeepseekKey, inputGeminiKey, inputTavilyKey } = dom;
         if (!dom.btnSwitchModel) return;
         dom.btnSwitchModel.classList.toggle('on', state.settingsVertexMode || state.settingsGeminiEnabled);
     }
-    export function atualizarIndicadorGlobo() {
-        if (!dom.btnNavToggle) return;
-        dom.btnNavToggle.classList.toggle('on', state.settingsNavMode || state.settingsDeepseekEnabled);
-    }
+
 
 export function mostrarAbaSettings(nome) {
     document.querySelectorAll('[data-settings-tab]').forEach((botao) => {

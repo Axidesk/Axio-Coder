@@ -64,7 +64,6 @@ export const state = {
     inspectLocked: false,
     iconTooltipTimer: null,
     settingsVertexMode: false,
-    settingsNavMode: false,
     settingsRevealKeys: false,
     settingsStudioApiKey: '',
     settingsVertexJsonName: '',
