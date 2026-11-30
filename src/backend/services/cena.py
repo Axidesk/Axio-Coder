@@ -28,6 +28,7 @@ INTERVALO = 0.4
 VALIDADE_DO_REGISTO = 30.0
 OCIOSO_ATE_PARAR = 20
 DESPEDIDA = 2.0
+LEMBRANCA = 30.0
 SILENCIO_ATE_ESQUECER = 90.0
 
 CORES = ("#90a015", "#4ea1ff", "#22d3ee", "#c084fc")
@@ -612,7 +613,9 @@ def tela():
     """A mesma posicao que o overlay desenha: sai de _pontos, nunca da posicao de partida."""
     agora = time.monotonic()
     with _trava:
-        nomes = sorted(n for n, a in _desejado.items() if _ainda_aparece(a, agora))
+        desenhados = {n for n, a in _desejado.items() if _ainda_aparece(a, agora)}
+        nomes = sorted(n for n, a in _desejado.items()
+                       if n in desenhados or agora - float(a.get("fim") or 0.0) < LEMBRANCA)
         ativos = sorted(_ativos.keys())
     if not nomes and not ativos:
         return []
@@ -630,6 +633,7 @@ def tela():
             "x": round(x, 4),
             "y": round(y, 4),
             "na_tela": 0.0 <= x <= 1.0 and 0.0 <= y <= 1.0,
+            "desenhado": nome in desenhados,
         })
     return saida
 
