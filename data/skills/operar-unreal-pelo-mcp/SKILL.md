@@ -112,6 +112,30 @@ agente tem posicao na tela (camara por calibrar). O motivo fica guardado e sai e
 
 Cada passo do lote diz no proprio retorno se desenhou: `[cursor NAO desenhou: ...]`.
 
+## O backend publica e nada aparece? A janela que desenha pode estar morta
+
+Medido a 2026-11-30: 98 publicacoes seguidas com `visivel=True` e a ponte a responder
+`erro=None`, e ZERO cursores no ecra. O `_rastreio_cursores.jsonl` nao tinha uma unica
+linha da etapa `overlay` nem `pagina` - `src/overlay.js:atualizar` e
+`src/frontend/agentes.html:pintar` nunca correram, apesar de a janela "Axio - agentes"
+existir, estar `topmost` e com o rect certo por cima do viewport.
+
+A causa: o BrowserWindow do overlay nascia com `nodeIntegration: true` e SEM declarar
+`sandbox`. Desde o Electron 20 o renderer e sandboxed por omissao, e dentro do sandbox o
+`require` do renderer NAO existe - o `require('electron')` da pagina matava o script
+antes de registar o listener de IPC. A janela abria, era posicionada e ficava
+transparente para sempre, sem um unico erro visivel.
+
+Cura (padrao da casa): `preload` + `contextBridge`, `nodeIntegration: false`. O overlay
+usa `src/preload-agentes.js` e expoe `window.axioAgentes.aoAtualizar/.pronto/.registar`.
+Quem precisa mesmo de Node no renderer declara `sandbox: false` EXPLICITAMENTE (e o que
+`criarViewDoTipo` faz no preview tipo `node`); o raciocinio ja usava preload.
+
+O processo principal do Electron NAO reinicia com Ctrl+Shift+B nem com
+`tool_reiniciar_interface` (que recarrega a janela e o Flask). Mudanca em
+`overlay.js`/`preload-agentes.js` so entra quando o Axio e FECHADO E REABERTO - dizer
+isto ao utilizador em vez de prometer que o reinicio normal resolve.
+
 ## Por a camera onde se quer ver
 
 `EditorToolset.EditorAppToolset`:

@@ -105,17 +105,12 @@
 <body>
 <div id="palco"></div>
 <script>
-    const { ipcRenderer } = require('electron');
-    const fs = require('fs');
-    const path = require('path');
     const palco = document.getElementById('palco');
     const vivos = new Map();
-    const CAMINHO_RASTREIO = path.join(__dirname, '..', '..', '_rastreio_cursores.jsonl');
 
     function rastrear(dados) {
         try {
-            fs.appendFileSync(CAMINHO_RASTREIO,
-                JSON.stringify(Object.assign({ t: Date.now() / 1000, etapa: 'pagina' }, dados)) + '\n');
+            if (window.axioAgentes && window.axioAgentes.registar) window.axioAgentes.registar(dados);
         } catch (e) {}
     }
 
@@ -180,10 +175,13 @@
         if (Date.now() - ultimoSinal > 8000) limpar();
     }, 500);
 
-    ipcRenderer.on('agentes', function (_evento, dados) {
-        ultimoSinal = Date.now();
-        pintar(dados || {});
-    });
+    if (window.axioAgentes) {
+        window.axioAgentes.aoAtualizar(function (dados) {
+            ultimoSinal = Date.now();
+            pintar(dados || {});
+        });
+        window.axioAgentes.pronto();
+    }
 </script>
 </body>
 </html>

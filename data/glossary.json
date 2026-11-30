@@ -6412,10 +6412,10 @@
       "descricao": "A copia do cliente com 127.0.0.1 gravado nos campos do endereco, guardada em Tools/CPanel/estado/Tibia (servidor local).exe. E sempre ela que o painel abre - `garantir` cria-a/atualiza e `Cliente::abrir` lanca-a com o diretorio de trabalho na pasta do cliente original (senao o cliente nao acha o Tibia.dat), por isso o jogo entra sempre neste computador mesmo com o DNS gravado no exe.",
       "localizacao": {
         "arquivo": "src/overlay.js",
-        "linha": 15,
+        "linha": 25,
         "conferido": [
-          1796079081.092,
-          3532
+          1796081168.35,
+          4286
         ]
       }
     },
@@ -7037,10 +7037,10 @@
       "descricao": "Um marcador por subagente na cena do Unreal (forma diferente por agente, nome no rotulo), a projecao dele na tela (WorldPosToScreenCoords) e o PNG do viewport com os nomes desenhados. A ferramenta e tool_cena_do_unreal; o rotulo e atualizado pela telemetria de subagentes._avisar.",
       "localizacao": {
         "arquivo": "src/backend/services/cena.py",
-        "linha": 590,
+        "linha": 611,
         "conferido": [
-          1796080738.411,
-          33555
+          1796081400.409,
+          34918
         ]
       }
     },

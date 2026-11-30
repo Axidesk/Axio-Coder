@@ -1,9 +1,10 @@
 const path = require('path');
 const fs = require('fs');
-const { BrowserWindow, screen } = require('electron');
+const { BrowserWindow, screen, ipcMain } = require('electron');
 
 let janelaDoOverlay = null;
 let ultimaCaixa = '';
+let caixaPendente = null;
 
 const CAMINHO_RASTREIO = path.join(__dirname, '..', '_rastreio_cursores.jsonl');
 
@@ -22,9 +23,14 @@ function escalaDaTela() {
     }
 }
 
+ipcMain.on('agentes-pronto', () => rastrear({ etapa: 'pagina-pronta' }));
+ipcMain.on('agentes-rastreio', (_evento, dados) => rastrear(Object.assign({ etapa: 'pagina' }, dados || {})));
+
 function garantir() {
     if (janelaDoOverlay && !janelaDoOverlay.isDestroyed()) return janelaDoOverlay;
     janelaDoOverlay = new BrowserWindow({
+        x: -32000,
+        y: -32000,
         width: 600,
         height: 400,
         frame: false,
@@ -41,8 +47,9 @@ function garantir() {
         show: false,
         alwaysOnTop: true,
         webPreferences: {
-            nodeIntegration: true,
-            contextIsolation: false,
+            preload: path.join(__dirname, 'preload-agentes.js'),
+            nodeIntegration: false,
+            contextIsolation: true,
             backgroundThrottling: false
         }
     });
@@ -50,14 +57,22 @@ function garantir() {
     janelaDoOverlay.setIgnoreMouseEvents(true, { forward: true });
     janelaDoOverlay.setMenuBarVisibility(false);
     janelaDoOverlay.loadFile(path.join(__dirname, 'frontend', 'agentes.html'));
+    janelaDoOverlay.webContents.on('did-fail-load', (_e, codigo, descricao) => {
+        rastrear({ etapa: 'falha-ao-carregar', codigo, descricao });
+    });
     janelaDoOverlay.once('ready-to-show', () => {
         if (!janelaDoOverlay || janelaDoOverlay.isDestroyed()) return;
-        janelaDoOverlay.setBounds({ x: -32000, y: -32000, width: 600, height: 400 });
+        if (caixaPendente) {
+            janelaDoOverlay.setBounds(caixaPendente);
+            ultimaCaixa = caixaPendente.x + ':' + caixaPendente.y + ':' + caixaPendente.width + ':' + caixaPendente.height;
+        }
         janelaDoOverlay.showInactive();
+        rastrear({ etapa: 'pronta', caixa: caixaPendente });
     });
     janelaDoOverlay.on('closed', () => {
         janelaDoOverlay = null;
         ultimaCaixa = '';
+        caixaPendente = null;
     });
     return janelaDoOverlay;
 }
@@ -102,6 +117,7 @@ function atualizar(dados) {
         width: Math.round(largura / factor),
         height: Math.round(altura / factor)
     };
+    caixaPendente = caixaEmDip;
     const chave = caixaEmDip.x + ':' + caixaEmDip.y + ':' + caixaEmDip.width + ':' + caixaEmDip.height;
     if (chave !== ultimaCaixa) {
         janela.setBounds(caixaEmDip);
@@ -122,6 +138,7 @@ function esconder() {
 function destruir() {
     if (janelaDoOverlay && !janelaDoOverlay.isDestroyed()) janelaDoOverlay.destroy();
     janelaDoOverlay = null;
+    caixaPendente = null;
 }
 
 module.exports = { atualizar, esconder, destruir };
