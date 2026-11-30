@@ -68,9 +68,9 @@ data/cofre.json
 # escreveu para si proprio), nao faz parte do codigo
 data/despertador.json
 
-# Biblioteca de skills do utilizador: sao receitas pessoais, valem em qualquer
-# projeto aberto nesta maquina, nao sao codigo deste repositorio
-data/skills/
+# Biblioteca de skills: receitas GLOBAIS, versionadas junto com o projeto para
+# viajarem com ele (o texto nao tem segredo; credencial vive no cofre). So o
+# estado ligada/desligada e desta maquina.
 data/skills_estado.json
 
 # MCPs instalados nesta maquina: estado local (comando, URL e variaveis de cada
