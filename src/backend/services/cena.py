@@ -518,6 +518,17 @@ def publicar(visivel=True):
     return {"visivel": True, "cursores": len(cursores), "erro": erro}
 
 
+def a_ver():
+    """Diz se ha editor a mostra o ponteiro: ele existe, esta vivo e nao minimizado.
+
+    Quem chama usa isto para escolher entre ir devagar a mostrar o trabalho (ha
+    quem esteja a olhar) ou despachar tudo de uma vez (o editor nao esta aberto).
+    Nao exige o editor em primeiro plano: encostado ao lado da janela do Axio ele
+    continua a vista, e e o proprio publicar que decide se o desenho sai ou nao.
+    """
+    return bool(_janela_do_unreal())
+
+
 def _alvos_de_presenca(nomes):
     """Onde cada agente esta na cena, em coordenadas de mundo: em fila a frente da camera."""
     camera = (_chamar(APP, "GetCameraTransform", {}).get("returnValue") or {})
