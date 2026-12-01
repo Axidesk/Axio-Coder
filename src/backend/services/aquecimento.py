@@ -77,9 +77,7 @@ def aquecer_contexto_do_turno(porta=0, espera=0.0):
         from src.backend.ai import instructions
         from src.backend.ai.loop import _montar_bloco_continuidade
 
-        raiz = estado.get("pasta_raiz") or ""
-        if not raiz:
-            return
+        raiz = estado.get("pasta_raiz") or os.getcwd()
         wing = wing_da_pasta(raiz)
         palace = os.path.expanduser("~/.mempalace/palace")
         passos = (
@@ -92,6 +90,7 @@ def aquecer_contexto_do_turno(porta=0, espera=0.0):
             ("glossario", lambda: instructions._formatar_glossario("aquecimento")),
         )
         tempos = []
+        total = time.time()
         for nome_passo, passo in passos:
             inicio = time.time()
             try:
@@ -99,6 +98,7 @@ def aquecer_contexto_do_turno(porta=0, espera=0.0):
                 tempos.append(f"{nome_passo} {(time.time() - inicio) * 1000:.0f}ms")
             except Exception as erro:
                 tempos.append(f"{nome_passo} FALHOU ({type(erro).__name__})")
-        print("[aquecimento] contexto do turno: " + ", ".join(tempos))
+        print(f"[aquecimento] contexto do turno em {(time.time() - total) * 1000:.0f}ms: "
+              + ", ".join(tempos))
 
     return depois_do_arranque(porta, tarefa, espera=espera, nome="contexto-do-turno")
