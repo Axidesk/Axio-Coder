@@ -14,7 +14,8 @@ import time
 _PY = (".py", ".pyw")
 _JS = (".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx")
 _C = (".c", ".cc", ".cpp", ".cxx", ".h", ".hpp", ".hh", ".hxx")
-_EXTENSOES = _PY + _JS + _C
+_RS = (".rs",)
+_EXTENSOES = _PY + _JS + _C + _RS
 
 _PASTAS_FORA = {
     "node_modules", ".git", ".venv", "venv", "__pycache__", "build", "dist",
@@ -39,6 +40,12 @@ _RE_JS_SETA = re.compile(
     r"(?:async[ \t]*)?(?:\([^)\n]*\)|[A-Za-z_$][\w$]*)[ \t]*=>", re.MULTILINE)
 _RE_JS_CLASSE = re.compile(
     r"^[ \t]*(?:export[ \t]+(?:default[ \t]+)?)?class[ \t]+([A-Za-z_$][\w$]*)", re.MULTILINE)
+_RE_RUST_FUNCAO = re.compile(
+    r"^[ \t]*(?:pub(?:\([^)]*\))?[ \t]+)?(?:const[ \t]+)?(?:async[ \t]+)?(?:unsafe[ \t]+)?"
+    r"fn[ \t]+([A-Za-z_]\w*)", re.MULTILINE)
+_RE_RUST_TIPO = re.compile(
+    r"^[ \t]*(?:pub(?:\([^)]*\))?[ \t]+)?(?:struct|enum|trait)[ \t]+([A-Za-z_]\w*)", re.MULTILINE)
+
 _RE_C_ASSINATURA = re.compile(
     r"^([A-Za-z_][\w:<>\*&\s\[\]]*?)\b([A-Za-z_]\w*)[ \t]*\(([^;{}\n]*)\)[ \t]*(?:const[ \t]*)?$",
     re.MULTILINE)
@@ -169,6 +176,20 @@ def _simbolos_c(texto):
     return simbolos
 
 
+def _simbolos_rust(texto):
+    simbolos = []
+    vistos = set()
+    for padrao, tipo in ((_RE_RUST_FUNCAO, "funcao"), (_RE_RUST_TIPO, "tipo")):
+        for achado in padrao.finditer(texto):
+            nome = achado.group(1)
+            if nome in vistos:
+                continue
+            vistos.add(nome)
+            linha = texto.count("\n", 0, achado.start()) + 1
+            simbolos.append([nome, tipo, linha, tipo + " " + nome, "", 0])
+    return simbolos
+
+
 def _simbolos_de(caminho, texto):
     ext = os.path.splitext(caminho)[1].lower()
     if ext in _PY:
@@ -177,6 +198,8 @@ def _simbolos_de(caminho, texto):
         return _simbolos_js(texto)
     if ext in _C:
         return _simbolos_c(texto)
+    if ext in _RS:
+        return _simbolos_rust(texto)
     return []
 
 
@@ -285,8 +308,17 @@ def atualizar_ficheiro(caminho_absoluto):
     return True
 
 
+def _chave_de_nome(nome):
+    """Nome comparavel: sem caixa e sem separadores.
+
+    E o que faz 'iniciar_ponte' encontrar 'iniciarPonte' - o JS escreve em camelCase e o
+    Python em snake_case, e sem isto a mesma funcao parece nao existir de um lado para o outro.
+    """
+    return re.sub(r"[^a-z0-9]", "", str(nome or "").lower())
+
+
 def _achados(dados, nome, ficheiro_ignorado=None):
-    alvo = str(nome or "").lower()
+    alvo = _chave_de_nome(nome)
     if not alvo:
         return []
     encontrados = []
@@ -296,7 +328,7 @@ def _achados(dados, nome, ficheiro_ignorado=None):
         for simbolo in item.get("simbolos", []):
             completo = str(simbolo[0])
             curto = completo.rsplit(".", 1)[-1]
-            if alvo not in (completo.lower(), curto.lower()):
+            if alvo not in (_chave_de_nome(completo), _chave_de_nome(curto)):
                 continue
             encontrados.append({
                 "nome": completo, "tipo": simbolo[1], "ficheiro": relativo,
