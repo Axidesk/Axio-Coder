@@ -62,6 +62,12 @@ NOME_DO_LOTE = "execute_tool_script"
 PASSOS_MAXIMOS = 60
 TEMPO_DO_DESLIZE = 0.72
 DEPOIS_DA_CHAMADA = 0.08
+FALHAS_IGUAIS_SEGUIDAS = 3
+LINHAS_DO_LOG_NO_PASSO = 8
+
+_SINAL_DE_ERRO = re.compile(
+    r"(?i)(assinalou erro|unknown tool|not found|traceback|exception|\berror\b|\bfalhou\b|failed)"
+)
 
 
 def _argumentos_da_chamada(argumentos):
@@ -134,7 +140,7 @@ def _passo_pelo_mcp(registro, ferramenta, dados, indice):
     try:
         resposta = _chamar_passo(registro, ferramenta, dados)
     except Exception as e:
-        return f"[{indice}] {curto}: falhou - {e}"
+        return f"[{indice}] {curto}: FALHOU - {e}" + _rasto_do_log(espera=True)
     try:
         if not desenho.get("visivel"):
             referencia = _ator_criado(resposta)
@@ -144,10 +150,12 @@ def _passo_pelo_mcp(registro, ferramenta, dados, indice):
     except Exception:
         pass
     time.sleep(DEPOIS_DA_CHAMADA)
-    linha = f"[{indice}] {curto}: {_texto_do_resultado(resposta).replace(chr(10), ' ')[:150]}"
+    texto = _texto_do_resultado(resposta).replace(chr(10), " ").strip()
+    falhou = bool(_SINAL_DE_ERRO.search(texto))
+    linha = f"[{indice}] {curto}: " + ("FALHOU - " if falhou else "") + texto[:260 if falhou else 150]
     if desenho and not desenho.get("visivel"):
         linha += f"  [cursor NAO desenhou: {desenho.get('motivo') or 'sem motivo'}]"
-    return linha
+    return linha + _rasto_do_log(espera=falhou)
 
 
 def _ambiente_do_script(execute_tool):
@@ -182,6 +190,26 @@ def _script_do_lote(ferramenta, dados):
     return script
 
 
+def _contar_falha_repetida(linha, repetida, indice):
+    """Trava a leva quando o mesmo erro se repete: insistir so gasta chamadas.
+
+    Medido a 2026-12-01: 40 passos seguidos morreram em "Toolset 'SceneTools'
+    not found" e cada um pagou o deslize do cursor para nao criar nada.
+    """
+    if "FALHOU" not in linha:
+        repetida["assinatura"], repetida["vezes"] = "", 0
+        return
+    assinatura = re.sub(r"^\[\d+\]\s*", "", linha.split("  [log do Unreal")[0])[:120]
+    if assinatura == repetida["assinatura"]:
+        repetida["vezes"] += 1
+    else:
+        repetida["assinatura"], repetida["vezes"] = assinatura, 1
+    if repetida["vezes"] >= FALHAS_IGUAIS_SEGUIDAS:
+        raise RuntimeError(
+            f"parei no passo {indice}: {repetida['vezes']} seguidos com o mesmo erro - {assinatura}"
+        )
+
+
 def _executar_script_local(registro, script):
     """Corre o script aqui, com o 'execute_tool' a falar com o MCP a serio.
 
@@ -192,6 +220,7 @@ def _executar_script_local(registro, script):
     """
     linhas = []
     contagem = [0]
+    repetida = {"assinatura": "", "vezes": 0}
 
     def execute_tool(ferramenta, argumentos=None):
         dados = _argumentos_da_chamada(argumentos)
@@ -200,8 +229,10 @@ def _executar_script_local(registro, script):
         contagem[0] += 1
         if contagem[0] > PASSOS_MAXIMOS:
             raise RuntimeError(f"script com mais de {PASSOS_MAXIMOS} chamadas")
-        linhas.append(_passo_pelo_mcp(registro, str(ferramenta), dados, contagem[0]))
-        return linhas[-1]
+        linha = _passo_pelo_mcp(registro, str(ferramenta), dados, contagem[0])
+        linhas.append(linha)
+        _contar_falha_repetida(linha, repetida, contagem[0])
+        return linha
 
     try:
         codigo = compile(script, "<execute_tool_script>", "exec")
@@ -212,17 +243,51 @@ def _executar_script_local(registro, script):
     except Exception as e:
         if not linhas:
             return ""
-        linhas.append(f"parou depois da chamada {contagem[0]}: {e}")
+        linhas.append(f"PAROU depois da chamada {contagem[0]}: {e}")
     if not linhas:
         return ""
-    return "\n".join([f"{contagem[0]} chamada(s), uma a uma, com o cursor a acompanhar."] + linhas)
+    falhas = sum(1 for linha in linhas if linha.startswith("[") and "FALHOU" in linha)
+    cabeca = f"{contagem[0]} chamada(s), uma a uma, com o cursor a acompanhar."
+    if falhas:
+        cabeca = f"ATENCAO: {falhas} de {contagem[0]} chamada(s) FALHARAM. " + cabeca
+    return "\n".join([cabeca] + linhas)
+
+
+def _rasto_do_log(espera=False):
+    """O que o editor escreveu no log AGORA, colado ao passo que acabou de falhar.
+
+    Sem isto o motivo real so chegava no fim da leva (quando chegava), e o passo
+    ficava com uma resposta seca que nao dizia nada.
+    """
+    try:
+        if espera:
+            linhas = unreal_log.novos_com_espera(limite=LINHAS_DO_LOG_NO_PASSO)
+        else:
+            linhas = unreal_log.novos(LINHAS_DO_LOG_NO_PASSO)
+    except Exception:
+        return ""
+    if not linhas:
+        return ""
+    return f"  [log do Unreal: {unreal_log.resumo(linhas)}]"
+
+
+def _eh_o_unreal(registro):
+    """Reconhece o editor pelo nome, pelo titulo ou pelo que ele corre.
+
+    Este MCP chama-se 'url:127.0.0.1:8000/mcp' e so o TITULO diz 'Unreal Editor':
+    olhar apenas o nome deixava TODAS as chamadas ao editor sem o log colado -
+    era por isso que os erros apareciam na tela dele e nunca aqui.
+    """
+    alvo = " ".join(str(registro.get(campo) or "") for campo in ("nome", "titulo", "url", "comando"))
+    return "unreal" in alvo.lower()
 
 
 def _com_o_log(registro, texto):
-    if "unreal" not in str(registro.get("nome") or "").lower():
+    if not _eh_o_unreal(registro):
         return texto
+    falhou = "FALHOU" in texto or "falhou" in texto
     try:
-        bloco = unreal_log.bloco_novo()
+        bloco = unreal_log.bloco_novo(espera=0.3 if falhou else 0.0)
     except Exception:
         return texto
     return f"{texto}\n\n{bloco}" if bloco else texto

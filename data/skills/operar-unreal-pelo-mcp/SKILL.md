@@ -184,13 +184,30 @@ A resposta e `{"returnValue":null}` mesmo quando aplica - confirmar com um novo
 Medido a 2026-11-30: com a camera a 92 mil unidades da origem, o ponteiro dos agentes
 desenhava a 1600 unidades dela, no meio do ceu vazio - parecia nao existir.
 
-## O log do Unreal diz porque uma chamada falhou
+## O log do Unreal diz porque uma chamada falhou (corrigido a 2026-12-01)
 
 `src/backend/services/unreal_log.py` le `<projeto>/Saved/Logs/<Projeto>.log` (a pasta vem
-do `.uproject` na linha de comando do processo UnrealEditor, por psutil) e devolve so as
-linhas novas com `Error`/`Warning`, agrupadas. O `tool_mcp` anexa-as sozinho a resposta
-quando o servidor e o Unreal - e assim que se ve um "has been destroyed" ou um
-"Unable to convert position into screen space" sem abrir o editor.
+do `.uproject` na linha de comando do processo UnrealEditor, por psutil). Duas coisas
+estavam quebradas e foram medidas no log do Teste:
+
+- **O filtro deitava fora o rasto.** So guardava as linhas com a palavra `Error`/`Warning`,
+  e o traceback do Python do editor vem nas linhas SEGUINTES, indentadas, sem essa palavra.
+  Medido: num bloco de 15 linhas so 1 passava - o sintoma chegava, o "onde" nao. Agora as
+  linhas indentadas que seguem um Error/Warning vao junto.
+- **A checagem do servidor olhava o nome errado.** Este MCP chama-se
+  `url:127.0.0.1:8000/mcp`; so o TITULO diz "Unreal Editor". A condicao testava o `nome`,
+  logo o log NUNCA foi anexado a chamada nenhuma. Por isso os erros apareciam na tela do
+  editor e nao aqui. Agora e `_eh_o_unreal` (nome, titulo, url e comando).
+
+Comportamento atual: cada passo do lote devolve `[log do Unreal: ...]` com o que o editor
+escreveu NAQUELE instante (espera ate 0,3 s pela linha, que o editor grava depois de
+responder), e a chamada fecha com um bloco `LOG DO UNREAL, NOVO` com uma entrada por erro
+DISTINTO e a contagem - nao uma parede de repeticoes.
+
+**A leva para sozinha ao terceiro erro seguido igual** (`_contar_falha_repetida`): 3 passos
+com a mesma assinatura e a leva aborta com `PAROU depois da chamada N`. Medido a 2026-12-01:
+40 passos morreram em `Toolset 'SceneTools' not found` e cada um pagou o deslize do cursor
+para nao criar nada. O cabecalho da leva diz `ATENCAO: N de M chamada(s) FALHARAM`.
 
 ## Custo medido (2026-11-30)
 
