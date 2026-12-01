@@ -403,9 +403,12 @@ def _bloco_fora():
     return (
         "=== ATRITO MEDIDO NA SUA RODADA ANTERIOR (regra 26 suspensa: estou noutro projeto) ===\n"
         f"{linhas}\n"
-        "Estas ferramentas moram no Axio e ficam fora deste projeto: eu NAO as posso editar aqui. O facto ja\n"
-        "ficou guardado no caderno de melhorias adiadas do Axio. No fim da resposta escreva uma linha curta\n"
-        "'AUTO-MELHORIA (adiada): <o que faltou, numa frase>' e siga a tarefa do utilizador.\n"
+        "Estas ferramentas moram no Axio e ficam fora deste projeto: eu NAO as posso editar aqui. O atrito\n"
+        "medido ja ficou guardado no caderno de melhorias adiadas do Axio, sem eu ter de fazer nada.\n"
+        "So quando - e SO quando - ele apontar uma falta REAL da ferramenta, escrevo no fim da resposta a linha\n"
+        "'AUTO-MELHORIA (adiada): <o que faltou, numa frase>'. Atrito que se explica pela propria tarefa (ler\n"
+        "quatro trechos distintos do mesmo ficheiro, uma rodada longa por natureza) NAO gera linha nenhuma: o\n"
+        "caderno nao acumula ruido, e uma linha inventada esconde a que e verdadeira.\n"
         "==============================\n"
     )
 

@@ -57,8 +57,9 @@ data/mempalace.yaml
 emerald-caster-473903-q9-357e5f7ca06d.json
 majestic-voice-506608-a2-7d0e60699f7d.json
 
-# Credenciais gerenciadas pelo modal de Configurações
-data/settings.json
+# Credenciais gerenciadas pelo modal de Configurações (o *.bak é a cópia de
+# segurança da escrita atômica: também tem chave dentro, também é local)
+data/settings.json*
 data/vertex_credentials.json
 
 # Cofre de credenciais do utilizador (janela de Configuracoes -> Cofre)
