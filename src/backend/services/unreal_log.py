@@ -14,6 +14,7 @@ _JANELA_DA_PRIMEIRA_LEITURA = 64000
 _CARACTERES_POR_LINHA = 300
 
 _RELEVANTE = re.compile(r"\b(Error|Warning)\b")
+_RUIDO = re.compile(r"LogJson:.*unhandled during Json schema generation")
 _CONTINUACAO = re.compile(r"^(?:\t| {2,})\S")
 _PREFIXO_DO_CANAL = re.compile(r"^Log[A-Za-z]+:\s?")
 _ESTAMPADO = re.compile(r"^(?:\[[^\]]*\]\s*)+")
@@ -77,6 +78,9 @@ def _relevantes(linhas):
     for linha in linhas:
         corpo = linha.rstrip()
         if not corpo.strip():
+            continue
+        if _RUIDO.search(corpo):
+            dentro = False
             continue
         if _RELEVANTE.search(corpo):
             guardadas.append(corpo)
