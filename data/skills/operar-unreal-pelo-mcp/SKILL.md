@@ -129,24 +129,6 @@ agente tem posicao na tela (camara por calibrar). O motivo fica guardado e sai e
 
 Cada passo do lote diz no proprio retorno se desenhou: `[cursor NAO desenhou: ...]`.
 
-## As setas aparecem no comeco e depois somem enquanto os agentes trabalham
-
-Medido a 2026-12-01 com 4 agentes a construir 34 pecas: o `tela` listava os 4 com posicao
-valida e a ultima pintura dizia `1 cursor(es) desenhado(s)`.
-
-A causa estava em `cena._ainda_aparece`: cada agente, ao receber estado final (`concluiu` /
-`falhou`), sumia da tela `DESPEDIDA` segundos depois - e esse relogio corria POR AGENTE,
-nao pela leva. Quem terminava primeiro perdia a seta com os outros ainda a construir. Como
-os subagentes de uma leva acabam quase juntos, o resultado no ecra era: setas no comeco,
-e as ultimas pecas a nascer sem seta nenhuma.
-
-Cura: `_leva_viva(estados)` - enquanto existir UM agente sem estado final, todos os
-cursores ficam (mesmo os ja terminados, no estado final deles). So quando a leva inteira
-acaba e que a despedida comeca a contar. `DESPEDIDA` subiu de 2 s para 6 s.
-
-Regra geral: o relogio do fim pertence a LEVA, nunca ao agente. Um agente que termina nao
-e um agente que desaparece - e um agente que passou a mostrar o estado final.
-
 ## O backend publica e nada aparece? A janela que desenha pode estar morta
 
 Medido a 2026-11-30: 98 publicacoes seguidas com `visivel=True` e a ponte a responder
