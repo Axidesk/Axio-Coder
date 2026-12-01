@@ -7,6 +7,8 @@ import socket
 import threading
 import time
 
+from src.backend.services import indice_simbolos
+
 _EM_CURSO = {}
 
 _TETO_DA_ESPERA = 120.0
@@ -88,6 +90,7 @@ def aquecer_contexto_do_turno(porta=0, espera=0.0):
             ("curadoria", instructions._bloco_pendencias),
             ("continuidade", _montar_bloco_continuidade),
             ("glossario", lambda: instructions._formatar_glossario("aquecimento")),
+            ("simbolos", lambda: indice_simbolos.construir(raiz)),
         )
         tempos = []
         total = time.time()

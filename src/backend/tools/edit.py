@@ -16,6 +16,7 @@ from src.backend.services.diff import gerar_diff
 from src.backend.services.materiais import aviso_de_destino
 from src.backend.tools.syntax import validar_arquivo_apos_edicao
 from src.backend.tools.syntax_estrutural import aviso_estrutural_pos_edicao, aviso_import_local, bloquear_import_local
+from src.backend.services import indice_simbolos
 
 
 def _ler_para_edicao(caminho_relativo, rotulo):
@@ -225,9 +226,11 @@ def gravar_edicao_com_diff(caminho_relativo, caminho_absoluto, conteudo, novo_co
     diff = gerar_diff(conteudo, novo_conteudo)
     emit_event("action_diff", actionName=action_name, diff=diff)
     notificar_mudanca_arquivos()
-    return (validar_arquivo_apos_edicao(caminho_relativo, caminho_absoluto, conteudo)
-            + aviso_estrutural_pos_edicao(caminho_relativo, conteudo, novo_conteudo)
-            + aviso_import_local(caminho_relativo, conteudo, novo_conteudo))
+    relato = (validar_arquivo_apos_edicao(caminho_relativo, caminho_absoluto, conteudo)
+              + aviso_estrutural_pos_edicao(caminho_relativo, conteudo, novo_conteudo, caminho_absoluto)
+              + aviso_import_local(caminho_relativo, conteudo, novo_conteudo))
+    indice_simbolos.atualizar_ficheiro(caminho_absoluto)
+    return relato
 
 
 _PARAMS_SUBSTITUICAO = {
@@ -655,7 +658,8 @@ def tool_salvar_arquivo(caminho_relativo: str, conteudo: str):
             emit_event("action_diff", actionName=f"Criado: {caminho_relativo}", actionType="created", diff=diff)
         notificar_mudanca_arquivos()
         
-        aviso = validar_arquivo_apos_edicao(caminho_relativo, caminho_absoluto, texto_antigo) + aviso_estrutural_pos_edicao(caminho_relativo, texto_antigo, conteudo) + aviso_import_local(caminho_relativo, texto_antigo or "", conteudo) + aviso_de_destino(caminho_relativo)
+        aviso = validar_arquivo_apos_edicao(caminho_relativo, caminho_absoluto, texto_antigo) + aviso_estrutural_pos_edicao(caminho_relativo, texto_antigo, conteudo, caminho_absoluto) + aviso_import_local(caminho_relativo, texto_antigo or "", conteudo) + aviso_de_destino(caminho_relativo)
+        indice_simbolos.atualizar_ficheiro(caminho_absoluto)
         return f"SUCESSO: Arquivo '{caminho_relativo}' salvo.{aviso}"
     except Exception as e: return f"ERRO: {str(e)}"
 

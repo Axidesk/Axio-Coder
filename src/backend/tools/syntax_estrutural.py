@@ -2,8 +2,11 @@ import os
 import re
 import sys
 import ast
+import time
 
 from src.backend.tools.js_lexico import contar_simbolo, limpar
+from src.backend.tools.registry import register
+from src.backend.services import indice_simbolos
 
 _RE_FUNCAO_PY = re.compile(r"^\s*(?:async\s+)?def\s+([A-Za-z_]\w*)\s*\(", re.MULTILINE)
 _RE_FUNCAO_JS = re.compile(r"^\s*(?:export\s+(?:default\s+)?)?(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(", re.MULTILINE)
@@ -193,7 +196,46 @@ def _aviso_registo_em_funcao_errada(caminho_relativo, texto_novo):
               " e a ferramenta morre em execucao (a sintaxe passa): a auxiliar privada vai ANTES do @register"
               " ou DEPOIS da funcao registada. Confirma com tool_verificar_ferramentas.")
 
-def aviso_estrutural_pos_edicao(caminho_relativo, texto_antigo, texto_novo):
+def _aviso_duplicado(criadas, caminho_relativo, texto_novo, caminho_absoluto):
+    """Nomeia o que ja existe no projeto para cada funcao recem-criada.
+
+    Le o indice de simbolos do disco, entao responde com ficheiro e linha em vez de
+    deixar a procura inteira para o modelo. Fica calado quando nao ha nada parecido -
+    um aviso que aparece sempre deixa de ser lido.
+    """
+    if not criadas:
+        return ""
+    try:
+        indice = indice_simbolos.carregar(caminho_absoluto)
+        if not indice.get("ficheiros"):
+            indice_simbolos.construir(caminho_absoluto)
+            indice = indice_simbolos.carregar(caminho_absoluto)
+        raiz = indice.get("raiz") or ""
+        relativo = None
+        if caminho_absoluto and raiz:
+            relativo = os.path.relpath(os.path.abspath(caminho_absoluto), raiz).replace("\\", "/")
+        avisos = []
+        for nome in criadas:
+            esqueleto = indice_simbolos.esqueleto_do_texto(caminho_relativo, texto_novo, nome)
+            achados = indice_simbolos.parecidos(nome, esqueleto, raiz,
+                                               ficheiro_ignorado=relativo, limite=3)
+            if not achados:
+                continue
+            itens = []
+            for achado in achados:
+                marca = "JA EXISTE" if achado["exato"] else "PARECIDA"
+                itens.append(f"{marca} {achado['nome']} em {achado['ficheiro']}:{achado['linha']}")
+            avisos.append(nome + " -> " + "; ".join(itens))
+        if not avisos:
+            return ""
+        return ("REDUNDANCIA PROVAVEL: " + " | ".join(avisos)
+                + " -> abra o que ja existe e compare o corpo antes de finalizar; se for a mesma"
+                  " coisa, MESCLE (a logica passa a viver na existente e a nova sai) em vez de ficar"
+                  " com duas. Se for mesmo outra coisa, diga por que e siga.")
+    except Exception as erro:
+        return f"INDICE DE SIMBOLOS INDISPONIVEL ({type(erro).__name__}): confira a duplicidade a mao"
+
+def aviso_estrutural_pos_edicao(caminho_relativo, texto_antigo, texto_novo, caminho_absoluto=None):
     """Checklist automatico anexado ao retorno das ferramentas de edicao.
 
     Detalha as funcoes criadas/removidas pela edicao para obrigar (por leitura
@@ -223,6 +265,9 @@ def aviso_estrutural_pos_edicao(caminho_relativo, texto_antigo, texto_novo):
         posicao = _aviso_de_posicao(criadas, antes, depois)
         if posicao:
             partes.append(posicao)
+        duplicado = _aviso_duplicado(criadas, caminho_relativo, texto_novo, caminho_absoluto)
+        if duplicado:
+            partes.append(duplicado)
     if removidas:
         partes.append(
             "FUNCAO(OES) REMOVIDA(S): " + ", ".join(removidas)
@@ -234,6 +279,57 @@ def aviso_estrutural_pos_edicao(caminho_relativo, texto_antigo, texto_novo):
     if not partes:
         return ""
     return " | CHECKLIST ESTRUTURAL: " + " | ".join(partes)
+
+
+@register(
+    "tool_consultar_simbolos",
+    "Consulta o projeto INTEIRO pelo indice em disco (305 ficheiros, 5 mil simbolos; ~60ms depois da primeira): "
+    "nome exato, funcoes com a mesma FORMA e o que existe num ficheiro, sem abrir ficheiro nenhum. "
+    "Rode antes de criar funcao ou modulo. Sem parametro devolve o estado do indice.",
+    {
+        "nome": {"tipo": "STRING", "obrig": False, "padrao": ""},
+        "parecido_com": {"tipo": "STRING", "obrig": False, "padrao": ""},
+        "ficheiro": {"tipo": "STRING", "obrig": False, "padrao": ""},
+        "reconstruir": {"tipo": "BOOLEAN", "obrig": False, "padrao": False},
+    },
+    disponivel="edicao",
+)
+def tool_consultar_simbolos(nome="", parecido_com="", ficheiro="", reconstruir=False):
+    raiz = indice_simbolos.raiz_do_projeto()
+    dados = indice_simbolos.carregar(raiz)
+    linhas = []
+    if reconstruir or not dados.get("ficheiros"):
+        resultado = indice_simbolos.construir(raiz)
+        linhas.append(f"indice reconstruido: {resultado['ficheiros']} ficheiros, "
+                      f"{resultado['simbolos']} simbolos em {resultado['ms']}ms")
+        dados = indice_simbolos.carregar(raiz)
+    if not any((nome, parecido_com, ficheiro)):
+        total = sum(len(item.get("simbolos", [])) for item in dados["ficheiros"].values())
+        return (f"INDICE: {len(dados['ficheiros'])} ficheiros, {total} simbolos, "
+                f"construido {time.strftime('%Y-%m-%d %H:%M', time.localtime(dados.get('gerado') or 0))}"
+                " | passe nome=, parecido_com= ou ficheiro= para consultar")
+    if nome:
+        achados = indice_simbolos.procurar(nome, raiz)
+        linhas.append(f"PROCURA '{nome}': {len(achados)}" if achados else f"PROCURA '{nome}': NADA com esse nome")
+        for achado in achados:
+            linhas.append(f"  {achado['tipo']} {achado['nome']} - {achado['ficheiro']}:{achado['linha']}"
+                          f"  {achado['assinatura']}")
+    if parecido_com:
+        achados = indice_simbolos.parecidos(parecido_com, "", raiz, limite=8)
+        linhas.append(f"PARECIDO COM '{parecido_com}': {len(achados)}")
+        for achado in achados:
+            linhas.append(f"  {'nome igual' if achado['exato'] else 'forma/palavras'} "
+                          f"{achado['nome']} - {achado['ficheiro']}:{achado['linha']}")
+    if ficheiro:
+        alvo = ficheiro.replace("\\", "/").lstrip("./")
+        item = dados["ficheiros"].get(alvo)
+        if not item:
+            linhas.append(f"FICHEIRO '{ficheiro}': nao esta no indice (fora das pastas varridas ou nao tem extensao de codigo)")
+        else:
+            linhas.append(f"FICHEIRO '{alvo}': {len(item.get('simbolos', []))} simbolo(s)")
+            for simbolo in item.get("simbolos", []):
+                linhas.append(f"  {simbolo[1]} {simbolo[0]} - linha {simbolo[2]}  {simbolo[3]}")
+    return "\n".join(linhas)
 
 def _assinaturas_do_topo(arvore):
     assinaturas = {}

@@ -79,6 +79,7 @@ from src.backend.tools import (
     similarity,
     structure,
     syntax,
+    syntax_estrutural,
     transfer,
     trash,
     undo,
