@@ -248,10 +248,16 @@ ao mesmo tempo.
 
 ## Ao passar isto a um subagente
 
-O subagente tem teto de 12 passos de ferramenta. Um agente que gaste 1 a `describe_toolset`
-e mais 1 a experimentar `get_actors` chega ao fim sem fechar 7 comandos (medido: um dos quatro
-estourou o limite). Na `instrucao` dele vao os nomes exatos e os parametros obrigatorios do
-`find_actors` - assim ele age ao primeiro passo.
+O subagente tem teto de **60 passos** de ferramenta (`LIMITE_DE_PASSOS` em
+`src/backend/ai/subagentes.py`). Era 12 ate 2026-12-01: uma tarefa de 30 pecas morria no
+12o passo, sempre, e a cena ficava a meio - medido em tres tarefas da mesma leva
+(predio-B, sinalizacao e o proprio resto do predio-B). 12 passos serve para ler e auditar;
+para construir no Unreal tem de dar uma peca por passo, com folga.
+
+O agente deve ser **dimensionado para caber**: cerca de 40 pecas por tarefa e o limite
+seguro. Acima disso, parte-se em duas tarefas (estrutura / fachada) em vez de esticar uma.
+Na `instrucao` dele vao os nomes exatos e os parametros obrigatorios do `find_actors` -
+assim ele age ao primeiro passo.
 
 Um agente por ator, cada um com o seu `refPath`, e todos podem correr em paralelo: a fila do MCP
 resolve a ordem.

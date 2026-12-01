@@ -27,7 +27,7 @@ from src.backend.tools.registry import dispatch, tool_names
 
 TETO_DE_AGENTES = 4
 TETO_DE_TAREFAS = 16
-LIMITE_DE_PASSOS = 12
+LIMITE_DE_PASSOS = 60
 TETO_DO_RESUMO = 3500
 
 
