@@ -15,10 +15,8 @@ import urllib.request
 from src.backend.services import cofre
 
 POLLINATIONS = "https://image.pollinations.ai/prompt/{prompt}"
-CLOUDFLARE = (
-    "https://api.cloudflare.com/client/v4/accounts/{conta}/ai/run/"
-    "@cf/black-forest-labs/flux-1-schnell"
-)
+CLOUDFLARE = "https://api.cloudflare.com/client/v4/accounts/{conta}/ai/run/{modelo}"
+MODELO_CLOUDFLARE = "@cf/black-forest-labs/flux-1-schnell"
 HUGGINGFACE = (
     "https://router.huggingface.co/hf-inference/models/"
     "black-forest-labs/FLUX.1-schnell"
@@ -80,11 +78,16 @@ def _cloudflare(prompt, largura, altura, seed, modelo):
     chave = _da_conta("cloudflare", "chave", "token", "api_key")
     if not conta or not chave:
         raise RuntimeError("cofre 'cloudflare' sem 'conta' e 'chave'")
-    pedido = {"prompt": prompt, "steps": 4, "width": largura, "height": altura}
+    escolhido = str(modelo or "").strip() or MODELO_CLOUDFLARE
+    if not escolhido.startswith("@cf/"):
+        escolhido = f"@cf/black-forest-labs/{escolhido}"
+    pedido = {"prompt": prompt, "width": largura, "height": altura}
+    if escolhido.endswith("flux-1-schnell"):
+        pedido["steps"] = 4
     if seed:
         pedido["seed"] = seed
     bruto = _pedir(
-        CLOUDFLARE.format(conta=conta),
+        CLOUDFLARE.format(conta=conta, modelo=escolhido),
         corpo=json.dumps(pedido).encode("utf-8"),
         cabecalhos={"Authorization": f"Bearer {chave}", "Content-Type": "application/json"},
     )

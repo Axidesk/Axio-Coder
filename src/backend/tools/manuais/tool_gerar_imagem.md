@@ -15,7 +15,32 @@ cartao cria-se em Configuracoes -> Cofre, categoria `site`.
 
 MEDIDO a 2026-12-01: o Google tirou a geracao de imagem (Gemini/Imagen) do tier
 gratuito de API em dezembro de 2025 - no AI Studio a WEB ainda gera de graca, mas
-por API e pago. Nao ha caminho gratis por ai.
+por API e pago. Nao ha caminho gratis por ai. E a subscricao Gemini Advanced nao
+da quota nenhuma de API: sao contas separadas (confirmado no forum oficial da
+Google).
+
+## O modelo do Cloudflare: volume ou qualidade
+
+O parametro `modelo` escolhe o modelo dentro do Cloudflare. Nome curto
+(`flux-2-klein-9b`) ou nome completo (`@cf/leonardo/phoenix-1.0`), tanto faz.
+Os neuronios sao os da tabela oficial de precos da Cloudflare.
+
+| modelo | neurons por 1024x1024 | imagens gratis/dia |
+|---|---|---|
+| `flux-1-schnell` (padrao) | ~58 | **~173** |
+| `flux-2-klein-4b` | ~126 | ~80 |
+| `flux-2-klein-9b` | ~1364 | ~7 |
+
+Acima dos 10 000 neurons/dia: $0.011 por 1000. Ou seja, **mil imagens do schnell
+custam ~$0.63** - mesmo a pagar e barato.
+
+Escolha: `flux-1-schnell` para volume e rascunhos (composicao rapida de um
+layout); `flux-2-klein-9b` so para as 2-3 imagens de heroi de um site, onde a
+qualidade aparece inteira.
+
+O `steps` so vai para o schnell (e o unico cujo esquema o aceita); nos outros o
+pedido vai sem ele. Se a Cloudflare recusar o modelo, o erro aparece na cadeia e
+os outros provedores continuam a ser tentados.
 
 ## Como se escreve o prompt
 
