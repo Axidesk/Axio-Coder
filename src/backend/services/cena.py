@@ -205,24 +205,28 @@ def _script_da_projecao(mapa):
 
 def _projetar_lote(mapa):
     if not mapa:
-        return {}
+        return {}, {}
     try:
         resposta = _chamar(PROGRAMATICO, "execute_tool_script", {"script": _script_da_projecao(mapa)})
     except Exception:
-        return {}
+        return {}, {}
     bruto = (resposta or {}).get("returnValue")
     if isinstance(bruto, str):
         try:
             bruto = json.loads(bruto)
         except ValueError:
-            return {}
+            return {}, {}
     if not isinstance(bruto, dict):
-        return {}
-    pontos = {}
+        return {}, {}
+    pontos, erros = {}, {}
     for nome, dados in (bruto.get("pontos") or {}).items():
-        if isinstance(dados, dict) and "x" in dados and "y" in dados:
+        if not isinstance(dados, dict):
+            continue
+        if "x" in dados and "y" in dados:
             pontos[nome] = (float(dados["x"]), float(dados["y"]))
-    return pontos
+        elif dados.get("erro"):
+            erros[nome] = str(dados["erro"])
+    return pontos, erros
 
 
 def _eixos(camera):
@@ -422,10 +426,13 @@ def _pontos(nomes, janela=None):
                 idades[nome] = agora
             else:
                 pedidos[nome] = {"local": local}
-    for nome, ponto in _projetar_lote(pedidos).items():
+    pontos, erros = _projetar_lote(pedidos)
+    for nome, ponto in pontos.items():
         guardados[nome] = ponto
         usados[nome] = (pedidos.get(nome) or {}).get("local")
         idades[nome] = agora
+    for nome, motivo in erros.items():
+        _esquecer_ator_morto(nome, motivo)
     for nome, pedido in pedidos.items():
         if nome in guardados:
             continue
@@ -791,11 +798,18 @@ def _apaga_ator(dados):
     """Diz se a chamada vai DESTRUIR o ator, em vez de o criar ou mover."""
     corpo = dados if isinstance(dados, dict) else {}
     nome = str(corpo.get("tool_name") or "")
+    argumentos = corpo.get("arguments")
+    if not nome and isinstance(argumentos, dict):
+        nome = str(argumentos.get("tool_name") or "")
     if not nome:
-        interno = corpo.get("arguments")
-        if isinstance(interno, dict):
-            nome = str(interno.get("tool_name") or "")
-    return nome.rstrip(".").endswith(("remove_from_scene", "delete_actor", "destroy_actor"))
+        return False
+    curto = nome.rstrip(".")
+    if curto.endswith(("remove_from_scene", "delete_actor", "destroy_actor")):
+        return True
+    if curto.endswith("execute_tool_script") and isinstance(argumentos, dict):
+        script = str(argumentos.get("script") or "")
+        return any(chave in script for chave in ("remove_from_scene", "delete_actor", "destroy_actor"))
+    return False
 
 
 def _esquecer_alvo(nome):
@@ -806,6 +820,24 @@ def _esquecer_alvo(nome):
         registo.pop("alvo", None)
         registo["sujo"] = True
     _acordar()
+
+
+_ATOR_MORTO = ("has been destroyed", "not valid actor", "does not exist", "not found")
+
+
+def _esquecer_ator_morto(nome, motivo):
+    """O ator foi apagado por fora: parar de o consultar em vez de bater no log de 2 em 2 s."""
+    texto = str(motivo or "").lower()
+    if not any(marca in texto for marca in _ATOR_MORTO):
+        return False
+    with _trava:
+        registo = _desejado.get(nome)
+        if registo is None or "alvo" not in registo:
+            return False
+        registo.pop("alvo", None)
+        registo["sujo"] = True
+    _rastrear(etapa="alvo-esquecido", agente=nome, motivo=texto[:90])
+    return True
 
 
 def notar_alvo_de_mcp(dados):
