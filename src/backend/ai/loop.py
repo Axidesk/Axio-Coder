@@ -49,6 +49,7 @@ from src.backend.tools import (
     gravacoes,
     harness,
     html_ligacoes,
+    imagens,
     janelas,
     js_auditoria,
     js_esm,
