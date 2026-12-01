@@ -1,4 +1,7 @@
+import copy
+import datetime
 import json
+import math
 import re
 import time
 
@@ -147,7 +150,25 @@ def _ator_criado(resposta):
     return achado.group(1) if achado else ""
 
 
-def _passo_pelo_mcp(registro, ferramenta, dados, indice):
+def _valor_devolvido(resposta):
+    """O que o script espera receber do 'execute_tool' - o mesmo dict do editor.
+
+    O script do agente faz resultado['returnValue']['refPath']; um texto de log
+    rebentava ali com 'string indices must be integers' e o lote caia calado no
+    envio inteiro ao editor, sem cursor nenhum.
+    """
+    texto = _texto_do_resultado(resposta or {})
+    try:
+        dado = json.loads(texto)
+    except ValueError:
+        dado = None
+    if isinstance(dado, dict):
+        return dado
+    referencia = _ator_criado(texto)
+    return {"returnValue": {"refPath": referencia}} if referencia else {}
+
+
+def _passo_pelo_mcp(registro, ferramenta, dados, indice, caixa=None):
     """Desenha o cursor onde a peca vai nascer, espera o deslize e so entao chama.
 
     A ordem e o que faz o movimento existir: publicado depois da chamada, o
@@ -166,7 +187,11 @@ def _passo_pelo_mcp(registro, ferramenta, dados, indice):
     try:
         resposta = _chamar_passo(registro, ferramenta, dados)
     except Exception as e:
+        if caixa is not None:
+            caixa["falhou"] = True
         return f"[{indice}] {curto}: FALHOU - {e}" + _rasto_do_log(espera=True)
+    if caixa is not None:
+        caixa["resposta"] = resposta
     try:
         if not desenho.get("visivel"):
             referencia = _ator_criado(resposta)
@@ -178,10 +203,32 @@ def _passo_pelo_mcp(registro, ferramenta, dados, indice):
     time.sleep(DEPOIS_DA_CHAMADA)
     texto = _texto_do_resultado(resposta).replace(chr(10), " ").strip()
     falhou = bool(_SINAL_DE_ERRO.search(texto))
+    if caixa is not None:
+        caixa["falhou"] = falhou
     linha = f"[{indice}] {curto}: " + ("FALHOU - " if falhou else "") + texto[:260 if falhou else 150]
     if desenho and not desenho.get("visivel"):
         linha += f"  [cursor NAO desenhou: {desenho.get('motivo') or 'sem motivo'}]"
     return linha + _rasto_do_log(espera=falhou)
+
+
+_MODULOS_DO_SCRIPT = {
+    "json": json, "math": math, "time": time, "copy": copy, "re": re, "datetime": datetime,
+}
+
+
+def _importar_no_script(nome, globais=None, locais=None, de=None, nivel=0):
+    """O script do lote precisa de 'import json'; o ambiente tem de o deixar importar.
+
+    Medido a 2026-12-01: sem isto, TODOS os scripts dos agentes rebentavam na
+    primeira linha ('ImportError: __import__ not found') antes de criarem uma
+    unica peca. O lote caia calado no envio inteiro ao editor, as pecas nasciam
+    todas no mesmo instante e o cursor ficava parado a leva toda.
+    """
+    raiz = str(nome or "").split(".")[0]
+    modulo = _MODULOS_DO_SCRIPT.get(raiz)
+    if modulo is None:
+        raise ImportError(f"o script do lote nao pode importar '{nome}'")
+    return modulo
 
 
 def _ambiente_do_script(execute_tool):
@@ -191,7 +238,10 @@ def _ambiente_do_script(execute_tool):
     return {
         "execute_tool": execute_tool,
         "json": json,
+        "math": math,
+        "time": time,
         "__builtins__": {
+            "__import__": _importar_no_script,
             "print": _silencioso, "str": str, "int": int, "float": float, "bool": bool,
             "len": len, "range": range, "list": list, "dict": dict, "tuple": tuple,
             "enumerate": enumerate, "zip": zip, "sorted": sorted, "round": round,
@@ -256,21 +306,34 @@ def _executar_script_local(registro, script):
         contagem[0] += 1
         if contagem[0] > PASSOS_MAXIMOS:
             raise RuntimeError(f"script com mais de {PASSOS_MAXIMOS} chamadas")
-        linha = _passo_pelo_mcp(registro, str(ferramenta), dados, contagem[0])
+        caixa = {}
+        linha = _passo_pelo_mcp(registro, str(ferramenta), dados, contagem[0], caixa)
         linhas.append(linha)
         _contar_falha_repetida(linha, repetida, contagem[0])
-        return linha
+        if caixa.get("falhou"):
+            raise RuntimeError(f"{str(ferramenta).split('.')[-1]} falhou: {linha[:160]}")
+        return _valor_devolvido(caixa.get("resposta"))
 
     try:
         codigo = compile(script, "<execute_tool_script>", "exec")
     except SyntaxError as e:
         return f"o script do lote nao compila ({e}); foi enviado inteiro ao servidor."
+    ambiente = _ambiente_do_script(execute_tool)
     try:
-        exec(codigo, _ambiente_do_script(execute_tool))
+        exec(codigo, ambiente)
     except Exception as e:
         if not linhas:
             return ""
         linhas.append(f"PAROU depois da chamada {contagem[0]}: {e}")
+    else:
+        arranque = ambiente.get("run")
+        if callable(arranque):
+            try:
+                arranque()
+            except Exception as e:
+                if not linhas:
+                    return ""
+                linhas.append(f"PAROU depois da chamada {contagem[0]}: {e}")
     if not linhas:
         return ""
     falhas = sum(1 for linha in linhas if linha.startswith("[") and "FALHOU" in linha)
