@@ -46,6 +46,42 @@ Quando **nao** usar:
 `objetivo` (opcional) - uma frase com o que o conjunto entrega. Volta no topo do
 resultado e ajuda a ler os resumos.
 
+`trabalhadores` (opcional) - **quantos agentes trabalham ao mesmo tempo, e a decisao
+e TUA**. Nao existe um 4 automatico: olha o trabalho e escolhe.
+
+| Situacao | Trabalhadores |
+|---|---|
+| 2 ou 3 tarefas curtas e independentes | 2 |
+| leva media (5 a 8 tarefas) | 3 |
+| fila longa (9+ tarefas) ou tarefas pesadas em paralelo | 4 |
+| uma tarefa grande repartida em duas metades | 2 |
+
+Sem este parametro corre com um por tarefa ate ao teto de 4 - a rede de seguranca,
+nao o desenho. Passar mais de 4 e cortado no teto.
+
+A fila continua a ser por demanda: quem acaba pega a proxima, e a leva nao espera
+por vagas. O numero de trabalhadores so decide quantos estao ao mesmo tempo.
+
+**Se precisares de mais, chama de novo.** Terminada a leva, os resumos dizem quem
+ficou pendente: pedes uma segunda chamada so com o que sobrou, com os trabalhadores
+que ela justificar. Nunca metas 16 tarefas numa chamada so por medo de repetir.
+
+## Verificar a leva (o que o maestro faz com o resultado)
+
+Cada agente volta com a **duracao** em segundos. Quando um demora 1,5x a mediana, o
+resultado fecha com a linha `demoraram o dobro dos outros: <nomes>`. Isso e o sinal
+para OLHAR antes de repetir: no Unreal, o agente que ficou a explorar ferramenta em
+vez de criar peca tem o cursor plantado e aparece no rastreio
+(`_rastreio_cursores.jsonl`) com **uma** posicao durante dezenas de segundos.
+
+Leitura do numero de posicoes por agente:
+
+| posicoes | significa |
+|---|---|
+| ~1 por peca | certo |
+| 1 so, com 30 s ou mais | empacou a explorar - o briefing dele fugiu da regra |
+| 0 | o lote correu inteiro no editor, sem passo para o cursor |
+
 ## Que modelo usa cada agente
 
 O modelo do subagente NUNCA sobe acima do maestro (o que esta escolhido no menu do
@@ -62,7 +98,8 @@ tempo. Em tarefa trivial a diferenca e ruido - o raciocinio ja era curto.
 
 ## Regras que o programa impoe
 
-- **Teto de 4 agentes** por chamada. O que passar disso e cortado e dito no resultado.
+- **Teto de 4 agentes ao mesmo tempo**, decidido por `trabalhadores` (ver acima).
+  O que passar do teto e cortado e dito no resultado.
 - **Divisao de territorio aplicada no despacho**: escrever fora da lista devolve
   `[TERRITORIO] ... bloqueado`. Nao insistas na mesma chamada - descreve no resumo.
 - **Recursos unicos ficam fora**: terminal, processos, preview, janelas, git,

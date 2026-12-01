@@ -25,10 +25,16 @@ from src.backend.tools.registry import register
             "tipo": "STRING",
             "desc": "O que o conjunto tem de entregar no fim, numa frase",
         },
+        "trabalhadores": {
+            "tipo": "INTEGER",
+            "desc": "Quantos agentes trabalham ao mesmo tempo (1 a 4). Escolhe pelo "
+                    "trabalho: leva pequena com 2 ou 3, fila longa enche o teto. "
+                    "Sem isto corre com um por tarefa, ate 4.",
+        },
     },
     disponivel=lambda: bool(estado.get("multi_agentes")),
 )
-def tool_agentes(tarefas, objetivo=""):
+def tool_agentes(tarefas, objetivo="", trabalhadores=None):
     if not estado.get("multi_agentes"):
         return (
             "O modo Multi Agentes esta DESLIGADO no menu do +. "
@@ -50,6 +56,7 @@ def tool_agentes(tarefas, objetivo=""):
         modo=modelo.get("modo", "auto"),
         use_deepseek=bool(modelo.get("use_deepseek")),
         ai_model=modelo.get("ai_model", "gemini"),
+        trabalhadores=trabalhadores,
     )
     corpo = subagentes.descrever(resultado)
 

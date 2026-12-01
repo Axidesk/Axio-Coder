@@ -31,13 +31,15 @@ LIMITE_DE_PASSOS = 12
 TETO_DO_RESUMO = 3500
 
 
-def executar(tarefas, modo="auto", use_deepseek=False, ai_model="gemini"):
-    """Corre as tarefas numa fila de TETO_DE_AGENTES trabalhadores.
+def executar(tarefas, modo="auto", use_deepseek=False, ai_model="gemini", trabalhadores=None):
+    """Corre as tarefas numa fila, com tantos trabalhadores quantos o maestro decidir.
+
+    O numero de agentes ao mesmo tempo e escolha de quem chama ('trabalhadores'),
+    nunca um 4 automatico: leva pequena corre com 2 ou 3 e so a grande enche o
+    teto.
 
     Ninguem fica sozinho no fim: quem acaba pega a proxima tarefa da fila, ate
-    nao restar nenhuma. E a diferenca entre '4 agentes para 4 tarefas' e '4
-    agentes para 10 tarefas', que era o que deixava um unico agente a fechar a
-    cena depois de os outros concluirem.
+    nao restar nenhuma.
     """
     validas = [t for t in (tarefas or []) if isinstance(t, dict) and str(t.get("instrucao") or "").strip()]
     if not validas:
@@ -55,7 +57,8 @@ def executar(tarefas, modo="auto", use_deepseek=False, ai_model="gemini"):
     except Exception:
         pass
 
-    with ThreadPoolExecutor(max_workers=min(TETO_DE_AGENTES, len(validas))) as pool:
+    quantos = _quantos_trabalhadores(trabalhadores, len(validas))
+    with ThreadPoolExecutor(max_workers=quantos) as pool:
         futuros = [pool.submit(_correr_um, t, modo, use_deepseek, ai_model, chave, turno, leva) for t in validas]
         resultados = []
         for tarefa, futuro in zip(validas, futuros):
@@ -68,7 +71,30 @@ def executar(tarefas, modo="auto", use_deepseek=False, ai_model="gemini"):
                     "resumo": f"falhou: {type(erro).__name__}: {erro}",
                 })
     return {"ok": True, "resultados": resultados, "cortadas": cortadas,
-            "tarefas": len(validas), "simultaneos": min(TETO_DE_AGENTES, len(validas))}
+            "tarefas": len(validas), "simultaneos": quantos}
+
+
+def _quantos_trabalhadores(pedido, total):
+    """Quantos agentes trabalham ao mesmo tempo: o pedido do maestro, dentro dos limites."""
+    if total <= 0:
+        return 0
+    try:
+        quantos = int(pedido)
+    except (TypeError, ValueError):
+        quantos = total
+    return max(1, min(quantos, TETO_DE_AGENTES, total))
+
+
+def _empacaram(resultado):
+    """Os agentes que demoraram o dobro dos outros - quem eu vou olhar primeiro."""
+    duracoes = [(str(i.get("nome") or "agente"), float(i.get("duracao") or 0))
+                for i in resultado.get("resultados", [])]
+    duracoes = [(nome, segundos) for nome, segundos in duracoes if segundos > 0]
+    if len(duracoes) < 3:
+        return []
+    ordenadas = sorted(segundos for _, segundos in duracoes)
+    limite = max(ordenadas[len(ordenadas) // 2] * 1.5, 30.0)
+    return [nome for nome, segundos in duracoes if segundos >= limite]
 
 
 def descrever(resultado):
@@ -82,8 +108,13 @@ def descrever(resultado):
         modelo_txt = f" ({item['modelo']})" if item.get("modelo") else ""
         linhas.append(f"### {item.get('nome', 'agente')} - {estado_txt}{modelo_txt}")
         linhas.append(item.get("resumo") or "(sem resumo)")
+        marcas = []
+        if item.get("duracao"):
+            marcas.append(f"{float(item['duracao']):.0f}s")
         if item.get("passos"):
-            linhas.append(f"_({item['passos']} passo(s) de ferramenta)_")
+            marcas.append(f"{item['passos']} passo(s) de ferramenta")
+        if marcas:
+            linhas.append(f"_({', '.join(marcas)})_")
         linhas.append("")
     if resultado.get("cortadas"):
         linhas.append(
@@ -94,6 +125,11 @@ def descrever(resultado):
     if tarefas > simultaneos > 0:
         linhas.append(
             f"_({tarefas} tarefas por {simultaneos} agentes: cada um pegou a proxima da fila assim que acabou.)_"
+        )
+    lentos = _empacaram(resultado)
+    if lentos:
+        linhas.append(
+            f"_(demoraram o dobro dos outros: {', '.join(lentos)} - olha o rastreio antes de os repetir.)_"
         )
     return "\n".join(linhas).strip()
 
@@ -147,6 +183,7 @@ def _ferramentas_do_agente(tarefa):
 
 def _correr_um(tarefa, modo, use_deepseek, ai_model, chave, turno, leva=None):
     nome = _nome(tarefa)
+    inicio = time.time()
     proprio_ds, proprio_modelo, pensar = modelos.escolher(tarefa, use_deepseek, ai_model)
     etiqueta = modelos.rotulo(proprio_ds, proprio_modelo)
     ligar_workspace(chave)
@@ -155,14 +192,17 @@ def _correr_um(tarefa, modo, use_deepseek, ai_model, chave, turno, leva=None):
     cena.definir_agente(nome)
     try:
         _avisar(nome, "a comecar", "", etiqueta, leva)
-        return _raciocinar(tarefa, modo, proprio_ds, proprio_modelo, pensar, etiqueta, leva)
+        saida = _raciocinar(tarefa, modo, proprio_ds, proprio_modelo, pensar, etiqueta, leva)
     except Exception as erro:
         _avisar(nome, "falhou", str(erro)[:160], etiqueta, leva)
-        return {"nome": nome, "ok": False, "resumo": f"falhou: {type(erro).__name__}: {erro}", "modelo": etiqueta}
+        saida = {"nome": nome, "ok": False, "resumo": f"falhou: {type(erro).__name__}: {erro}", "modelo": etiqueta}
     finally:
         cena.definir_agente(None)
         territorio.limpar()
         desligar_workspace()
+    if isinstance(saida, dict):
+        saida.setdefault("duracao", round(time.time() - inicio, 1))
+    return saida
 
 
 def _raciocinar(tarefa, modo, use_deepseek, ai_model, pensar, etiqueta, leva=None):
