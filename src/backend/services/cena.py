@@ -28,6 +28,7 @@ INTERVALO = 0.4
 VALIDADE_DO_REGISTO = 30.0
 OCIOSO_ATE_PARAR = 20
 DESPEDIDA = 2.0
+PARADO_ATE_SUMIR = 12.0
 LEMBRANCA = 30.0
 SILENCIO_ATE_ESQUECER = 90.0
 
@@ -175,12 +176,13 @@ def _projetar(local):
         return None
 
 
-def _script_da_projecao(mapa):
-    """Um script que le cada ator e o projeta, tudo dentro do editor.
+def _script_dos_locais(mapa):
+    """Le no editor o transform de quem ainda nao tem posicao conhecida.
 
-    Uma ida ao MCP por agente custava ~0,8s cada; num script unico os quatro
-    saem no mesmo ~1,1s, e a fila do MCP (a mesma por onde os agentes trabalham)
-    fica livre o resto do tempo.
+    A projecao fica toda deste lado. Pedir WorldPosToScreenCoords para um ponto
+    atras da camara enche o log do editor com 'Unable to convert position into
+    screen space' e nao devolve nada aproveitavel - a conta local ja sabe que
+    esse ponto esta fora, sem incomodar o editor.
     """
     return (
         "import json\n"
@@ -189,29 +191,24 @@ def _script_da_projecao(mapa):
         "    saida = {}\n"
         "    for nome, dados in mapa.items():\n"
         "        try:\n"
-        "            if dados.get('alvo'):\n"
-        f"                achado = execute_tool({(ATOR + '.get_actor_transform')!r}, "
+        f"            achado = execute_tool({(ATOR + '.get_actor_transform')!r}, "
         "json.dumps({'actor': {'refPath': dados['alvo']}}))\n"
-        "                local = achado['returnValue']['location']\n"
-        "            else:\n"
-        "                local = dados['local']\n"
-        f"            ponto = execute_tool({(APP + '.WorldPosToScreenCoords')!r}, "
-        "json.dumps({'position': local}))['returnValue']\n"
-        "            saida[nome] = {'x': float(ponto['x']), 'y': float(ponto['y'])}\n"
+        "            local = achado['returnValue']['location']\n"
+        "            saida[nome] = {'x': float(local['x']), 'y': float(local['y']), 'z': float(local['z'])}\n"
         "        except Exception as erro:\n"
         "            texto = str(erro)\n"
         "            baixo = texto.lower()\n"
         "            morto = any(m in baixo for m in ('has been destroyed', 'not valid actor', 'does not exist'))\n"
         "            saida[nome] = {'erro': ('ATOR MORTO: ' if morto else '') + texto[:300]}\n"
-        "    return {'pontos': saida}\n"
+        "    return {'locais': saida}\n"
     )
 
 
-def _projetar_lote(mapa):
+def _locais_do_editor(mapa):
     if not mapa:
         return {}, {}
     try:
-        resposta = _chamar(PROGRAMATICO, "execute_tool_script", {"script": _script_da_projecao(mapa)})
+        resposta = _chamar(PROGRAMATICO, "execute_tool_script", {"script": _script_dos_locais(mapa)})
     except Exception:
         return {}, {}
     bruto = (resposta or {}).get("returnValue")
@@ -222,15 +219,15 @@ def _projetar_lote(mapa):
             return {}, {}
     if not isinstance(bruto, dict):
         return {}, {}
-    pontos, erros = {}, {}
-    for nome, dados in (bruto.get("pontos") or {}).items():
+    locais, erros = {}, {}
+    for nome, dados in (bruto.get("locais") or {}).items():
         if not isinstance(dados, dict):
             continue
-        if "x" in dados and "y" in dados:
-            pontos[nome] = (float(dados["x"]), float(dados["y"]))
+        if "x" in dados and "y" in dados and "z" in dados:
+            locais[nome] = {"x": float(dados["x"]), "y": float(dados["y"]), "z": float(dados["z"])}
         elif dados.get("erro"):
             erros[nome] = str(dados["erro"])
-    return pontos, erros
+    return locais, erros
 
 
 def _eixos(camera):
@@ -373,16 +370,23 @@ def _calibrar(janela, camera):
 
 
 def _projetar_local(local, camera):
+    """Devolve (ponto, motivo). O motivo diz porque nao ha ponto.
+
+    'atras' e 'sem-camera' nao se perguntam ao editor: ele responde com o mesmo
+    'Unable to convert position into screen space' e o log enche-se de ruido.
+    """
+    if not camera:
+        return None, "sem-camera"
     with _trava:
         tan_h = _ESPACO["tan_h"]
         tan_v = _ESPACO["tan_v"]
     if tan_h <= 0.0 or tan_v <= 0.0:
-        return None
+        return None, "sem-calibracao"
     frente, direita, cima = _eixos(camera)
     x, y, z = _no_espaco(local, camera, frente, direita, cima)
     if z <= 1.0:
-        return None
-    return (0.5 + (x / (z * tan_h)) * 0.5, 0.5 - (y / (z * tan_v)) * 0.5)
+        return None, "atras"
+    return (0.5 + (x / (z * tan_h)) * 0.5, 0.5 - (y / (z * tan_v)) * 0.5), None
 
 
 def _pontos(nomes, janela=None):
@@ -391,8 +395,9 @@ def _pontos(nomes, janela=None):
     Cada projecao feita pelo MCP custa ~0,7s e ocupa a fila unica por onde os
     agentes trabalham. Quem move um ator ja disse para onde o moveu - o
     'xform.location' viaja na propria chamada - e a conta de camera para tela e
-    trigonometria, feita em microssegundos. O editor so e consultado para quem
-    nao tem posicao conhecida.
+    trigonometria, feita em microssegundos. Ao editor so se pede o transform de
+    quem tem referencia e nenhuma posicao conhecida, e a projecao desse
+    transform tambem e feita aqui.
     """
     agora = time.monotonic()
     with _trava:
@@ -418,51 +423,38 @@ def _pontos(nomes, janela=None):
         local = dados.get("local")
         ref = dados.get("alvo") or ""
         if local:
-            if camera:
-                achado = _projetar_local(local, camera)
-                if achado:
-                    guardados[nome] = achado
-                    usados[nome] = local
-                    idades[nome] = agora
-                    continue
-            if nome not in guardados or local != usados.get(nome):
-                pedidos[nome] = {"local": local}
-        elif ref:
-            if nome not in guardados or agora - idades.get(nome, 0.0) > 2.0:
-                pedidos[nome] = {"alvo": ref}
-    sem_nada = [nome for nome in nomes if nome not in pedidos and nome not in guardados]
-    if sem_nada:
-        for nome, local in _alvos_de_presenca(sem_nada).items():
-            achado = _projetar_local(local, camera) if camera else None
+            achado, _ = _projetar_local(local, camera)
             if achado:
                 guardados[nome] = achado
                 usados[nome] = local
                 idades[nome] = agora
-            else:
-                pedidos[nome] = {"local": local}
-    pontos, erros = {}, {}
+            continue
+        if ref and (nome not in guardados or agora - idades.get(nome, 0.0) > 2.0):
+            pedidos[nome] = {"alvo": ref}
+    sem_nada = [nome for nome in nomes if nome not in guardados]
+    if sem_nada and camera:
+        for nome, local in _alvos_de_presenca(sem_nada, camera).items():
+            achado, _ = _projetar_local(local, camera)
+            if achado:
+                guardados[nome] = achado
+                usados[nome] = local
+                idades[nome] = agora
+    erros = {}
     if pedidos and time.monotonic() >= _LOTE_TRAVADO["ate"]:
         comeco = time.monotonic()
-        pontos, erros = _projetar_lote(pedidos)
+        locais, erros = _locais_do_editor(pedidos)
         demora = time.monotonic() - comeco
         if demora > 2.0:
             _LOTE_TRAVADO["ate"] = time.monotonic() + 30.0
             _rastrear(etapa="lote-travado", demora=round(demora, 2), pedidos=len(pedidos))
-    for nome, ponto in pontos.items():
-        guardados[nome] = ponto
-        usados[nome] = (pedidos.get(nome) or {}).get("local")
-        idades[nome] = agora
+        for nome, local in locais.items():
+            achado, _ = _projetar_local(local, camera)
+            if achado:
+                guardados[nome] = achado
+                usados[nome] = local
+                idades[nome] = agora
     for nome, motivo in erros.items():
         _esquecer_ator_morto(nome, motivo)
-    for nome, pedido in pedidos.items():
-        if nome in guardados:
-            continue
-        local = pedido.get("local")
-        achado = _projetar(local) if local else None
-        if achado:
-            guardados[nome] = achado
-            usados[nome] = local
-            idades[nome] = agora
     with _trava:
         _projecao["pontos"] = dict(guardados)
         _projecao["locais"] = dict(usados)
@@ -481,9 +473,17 @@ def _estado_do_cursor(estado):
 
 
 def _ainda_aparece(dados, agora):
-    """Agente terminado sai da tela; so fica a despedida curta do estado final."""
+    """Agente terminado sai da tela, e o que parou de mexer em peca tambem sai.
+
+    Medido a 2026-12-01: quatro agentes passaram 34 a 105 segundos a explorar
+    ferramentas sem criar nada, e o ponteiro deles ficou plantado no mesmo ponto
+    a leva toda - lido como 'cursor parado a nao fazer nada'. Sem peca nova ha
+    PARADO_ATE_SUMIR segundos, o desenho sai; volta no instante em que ele volta
+    a mexer numa peca.
+    """
     if not _estado_do_cursor((dados or {}).get("estado")):
-        return True
+        visto = float((dados or {}).get("visto") or 0.0)
+        return not visto or agora - visto < PARADO_ATE_SUMIR
     fim = float((dados or {}).get("fim") or 0.0)
     return bool(fim) and agora - fim < DESPEDIDA
 
@@ -601,9 +601,16 @@ def a_ver():
     return bool(_janela_do_unreal())
 
 
-def _alvos_de_presenca(nomes):
-    """Onde cada agente esta na cena, em coordenadas de mundo: em fila a frente da camera."""
-    camera = (_chamar(APP, "GetCameraTransform", {}).get("returnValue") or {})
+def _alvos_de_presenca(nomes, camera=None):
+    """Onde cada agente esta na cena, em coordenadas de mundo: em fila a frente da camera.
+
+    A camara chega de fora, ja lida com cache. Medido a 2026-12-01: pedida aqui
+    a cada publicacao (0,4s) por causa de um agente sem posicao, eram ~2,5
+    leituras por segundo a ocupar a fila unica do MCP - o editor deixava de
+    desenhar e os proprios agentes esperavam atras dela. Uma leva de 14 tarefas
+    arrastou-se 11 minutos com o viewport a cair.
+    """
+    camera = camera or _camera(_janela_do_unreal() or {})
     local = camera.get("location") or {}
     rotacao = camera.get("rotation") or {}
     yaw = math.radians(float(rotacao.get("yaw", 0.0)))

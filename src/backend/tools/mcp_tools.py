@@ -67,6 +67,7 @@ TEMPO_DO_DESLIZE = 0.72
 DEPOIS_DA_CHAMADA = 0.08
 FALHAS_IGUAIS_SEGUIDAS = 3
 LINHAS_DO_LOG_NO_PASSO = 8
+PROFUNDIDADE_DO_LOTE = 2
 
 _SINAL_DE_ERRO = re.compile(
     r"(?i)(assinalou erro|unknown tool|not found|traceback|exception|\berror\b|\bfalhou\b|failed)"
@@ -168,7 +169,7 @@ def _valor_devolvido(resposta):
     return {"returnValue": {"refPath": referencia}} if referencia else {}
 
 
-def _passo_pelo_mcp(registro, ferramenta, dados, indice, caixa=None):
+def _passo_pelo_mcp(registro, ferramenta, dados, indice, caixa=None, fundo=0):
     """Desenha o cursor onde a peca vai nascer, espera o deslize e so entao chama.
 
     A ordem e o que faz o movimento existir: publicado depois da chamada, o
@@ -176,6 +177,13 @@ def _passo_pelo_mcp(registro, ferramenta, dados, indice, caixa=None):
     'os cursores nao acompanham'.
     """
     curto = str(dados.get("tool_name") or ferramenta.split(".")[-1])
+    dentro = _script_de_dentro(ferramenta, dados) if fundo < PROFUNDIDADE_DO_LOTE else ""
+    if dentro:
+        feito = _executar_script_local(registro, dentro, fundo + 1)
+        linha = f"[{indice}] lote dentro do lote correu aqui, passo a passo:\n{feito}"
+        if caixa is not None:
+            caixa["falhou"] = "FALHOU" in feito
+        return linha
     nome_real, args_reais = _envelope(dados)
     desenho = {}
     try:
@@ -253,11 +261,8 @@ def _ambiente_do_script(execute_tool):
 
 
 def _script_do_lote(ferramenta, dados):
-    nome, args = _envelope(dados)
-    if (ferramenta or "").split(".")[-1] != NOME_DO_LOTE and (nome or "").split(".")[-1] != NOME_DO_LOTE:
-        return ""
-    script = str((args or {}).get("script") or "")
-    if not script.strip():
+    script = _script_de_dentro(ferramenta, dados)
+    if not script:
         return ""
     try:
         if not cena.a_ver():
@@ -265,6 +270,19 @@ def _script_do_lote(ferramenta, dados):
     except Exception:
         return ""
     return script
+
+
+def _script_de_dentro(ferramenta, dados):
+    """O 'execute_tool_script' que um agente chamou DENTRO do script dele.
+
+    Medido a 2026-12-01: 16 chamadas tinham 'script' nos argumentos e iam
+    inteiras ao editor, que as resolvia numa so vez - o cursor nao tinha passo
+    nenhum para acompanhar e o agente ficava com um ponto unico a leva toda.
+    """
+    nome, args = _envelope(dados)
+    if (ferramenta or "").split(".")[-1] != NOME_DO_LOTE and (nome or "").split(".")[-1] != NOME_DO_LOTE:
+        return ""
+    return str((args or {}).get("script") or "").strip()
 
 
 def _contar_falha_repetida(linha, repetida, indice):
@@ -287,7 +305,7 @@ def _contar_falha_repetida(linha, repetida, indice):
         )
 
 
-def _executar_script_local(registro, script):
+def _executar_script_local(registro, script, fundo=0):
     """Corre o script aqui, com o 'execute_tool' a falar com o MCP a serio.
 
     O editor resolve o lote inteiro dentro de uma chamada so e as pecas nascem
@@ -307,7 +325,7 @@ def _executar_script_local(registro, script):
         if contagem[0] > PASSOS_MAXIMOS:
             raise RuntimeError(f"script com mais de {PASSOS_MAXIMOS} chamadas")
         caixa = {}
-        linha = _passo_pelo_mcp(registro, str(ferramenta), dados, contagem[0], caixa)
+        linha = _passo_pelo_mcp(registro, str(ferramenta), dados, contagem[0], caixa, fundo)
         linhas.append(linha)
         _contar_falha_repetida(linha, repetida, contagem[0])
         if caixa.get("falhou"):

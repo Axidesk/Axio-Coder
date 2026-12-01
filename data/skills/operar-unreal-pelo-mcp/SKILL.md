@@ -255,3 +255,24 @@ estourou o limite). Na `instrucao` dele vao os nomes exatos e os parametros obri
 
 Um agente por ator, cada um com o seu `refPath`, e todos podem correr em paralelo: a fila do MCP
 resolve a ordem.
+
+## O que se mediu a 2026-12-01 (leva de 14 tarefas, 704 s)
+
+Quatro dos catorze agentes ficaram **34 a 105 segundos** com o ponteiro plantado no mesmo ponto,
+sem criar nada: estavam a explorar ferramentas. A cena atrasou-se e o viewport caiu. Regras que
+saem disto, para o briefing de cada subagente:
+
+1. **Os caminhos dos assets vao escritos por inteiro no briefing.** `/Engine/BasicShapes/Cube.Cube`,
+   `/Engine/BasicShapes/Cylinder.Cylinder`, `/Engine/BasicShapes/Sphere.Sphere`,
+   `/Engine/BasicShapes/Plane.Plane`, `/Engine/BasicShapes/Cone.Cone`. Sem a pasta
+   (`Cylinder.Cylinder`) o editor responde `Could not load asset at path` e o agente queima
+   passos a tentar de novo.
+2. **PROIBIDO `describe_toolset` e `list_toolsets` dentro da leva.** Os nomes exatos vao no
+   briefing (tabela acima). Um agente que gasta um passo a descobrir ferramentas nao constroi.
+3. **Um `execute_tool(...)` por peca, nunca um `execute_tool_script` dentro de outro.** O lote
+   aninhado e resolvido inteiro de uma vez e o cursor nao tem passo nenhum para acompanhar.
+4. **Nunca pecas sem `xform.location`.** Sem coordenada a chamada nao deixa posicao e o ponteiro
+   fica preso no ponto anterior. Se a peca e filha de outra (`parent`), o ponteiro fica no pai.
+5. **Tarefas de FECHO na fila.** As ultimas duas tarefas da leva sao sempre de revisao: contar o
+   que existe, listar o que falta, tapar os buracos. E o que impede o fim da cena de ficar com um
+   agente so a carregar tudo - e o que responde a "nunca deixar faltar trabalhador".
