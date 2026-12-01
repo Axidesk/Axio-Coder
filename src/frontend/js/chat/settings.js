@@ -80,6 +80,7 @@ const { btnRevealKeys, inputDeepseekKey, inputGeminiKey, inputTavilyKey } = dom;
             aplicarEstadoToggleDeepseek(state.settingsDeepseekEnabled);
             aplicarEstadoToggleGemini(state.settingsGeminiEnabled);
             aplicarProvedorDeBusca(busca.provedor || 'auto');
+            aplicarImagensPremium(!!(dados.imagens || {}).premium);
             atualizarBotaoLimparVertex();
             state.settingsCarregado = true;
             return true;
@@ -156,6 +157,15 @@ const { btnRevealKeys, inputDeepseekKey, inputGeminiKey, inputTavilyKey } = dom;
         atualizarBloqueioGemini();
         atualizarBotaoLimparVertex();
     }
+    export function aplicarImagensPremium(ativo) {
+        state.settingsImagensPremium = !!ativo;
+        const botao = document.getElementById('toggle-imagens-premium');
+        if (!botao) return;
+        botao.classList.toggle('on', state.settingsImagensPremium);
+        botao.setAttribute('aria-checked', state.settingsImagensPremium ? 'true' : 'false');
+        botao.title = state.settingsImagensPremium ? 'Desligar: voltar ao Cloudflare (gratis)' : 'Ligar: gerar pelo Google';
+    }
+
     export function atualizarBotaoLimparVertex() {
         if (dom.btnVertexClear) {
             const temArquivo = !!state.settingsVertexJsonData;
@@ -191,7 +201,8 @@ const { btnRevealKeys, inputDeepseekKey, inputGeminiKey, inputTavilyKey } = dom;
             deepseek: { api_key: deepseekKey, enabled: state.settingsDeepseekEnabled },
             gemini: geminiPayload,
             tavily: { api_key: tavilyKey, enabled: !!tavilyKey },
-            busca: { provedor: state.settingsBuscaProvedor }
+            busca: { provedor: state.settingsBuscaProvedor },
+            imagens: { premium: !!state.settingsImagensPremium }
         };
         try {
             const resp = await fetch('/api/settings', {
@@ -689,4 +700,25 @@ if (btnSkillsCadeado) {
 document.querySelectorAll('[data-settings-tab]').forEach((botao) => {
     botao.addEventListener('click', () => mostrarAbaSettings(botao.dataset.settingsTab));
 });
+
+const toggleImagensPremium = document.getElementById('toggle-imagens-premium');
+if (toggleImagensPremium) {
+    toggleImagensPremium.addEventListener('click', async () => {
+        const novo = !state.settingsImagensPremium;
+        aplicarImagensPremium(novo);
+        try {
+            const resp = await fetch('/api/settings/parcial', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ imagens: { premium: novo } })
+            });
+            const resultado = await resp.json();
+            if (!resp.ok || !resultado.ok) throw new Error((resultado && resultado.error) || 'resposta invalida');
+        } catch (erro) {
+            aplicarImagensPremium(!novo);
+            showAlert('Nao consegui gravar a preferencia: ' + erro.message);
+        }
+    });
+}
+
 ligarEventosCofre();

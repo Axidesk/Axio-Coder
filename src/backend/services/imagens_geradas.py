@@ -8,13 +8,16 @@ credencial no cofre.
 import base64
 import json
 import time
+import uuid
 import urllib.error
 import urllib.parse
 import urllib.request
 
-from src.backend.services import cofre
+from src.backend.services import cofre, settings
 
 POLLINATIONS = "https://image.pollinations.ai/prompt/{prompt}"
+GOOGLE = "https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent"
+MODELO_GOOGLE = "gemini-2.5-flash-image"
 CLOUDFLARE = "https://api.cloudflare.com/client/v4/accounts/{conta}/ai/run/{modelo}"
 MODELO_CLOUDFLARE = "@cf/black-forest-labs/flux-1-schnell"
 HUGGINGFACE = (
@@ -73,7 +76,26 @@ def _pollinations(prompt, largura, altura, seed, modelo):
     return _pedir(f"{endereco}?{urllib.parse.urlencode(parametros)}", cabecalhos=cabecalhos)
 
 
+def _multipart(campos):
+    """Corpo multipart/form-data com campos de texto."""
+    fronteira = "----axio" + uuid.uuid4().hex
+    partes = [
+        f'--{fronteira}\r\nContent-Disposition: form-data; name="{nome}"\r\n\r\n{valor}\r\n'.encode("utf-8")
+        for nome, valor in campos.items()
+    ]
+    partes.append(f"--{fronteira}--\r\n".encode("utf-8"))
+    return b"".join(partes), f"multipart/form-data; boundary={fronteira}"
+
+
 def _cloudflare(prompt, largura, altura, seed, modelo):
+    """Um pedido ao Workers AI, com o protocolo que o modelo escolhido exige.
+
+    MEDIDO a 2026-12-01 contra a API a correr: o flux-1-schnell aceita JSON e
+    IGNORA/recusa width e height (devolve sempre 1024x1024, e mandar as duas
+    dimensoes da 400 'Additional or unevaluated properties'); o flux-2-klein so
+    aceita multipart e respeita as dimensoes (1024x576 saiu 1024x576). O nome do
+    modelo decide o protocolo, e nao uma tentativa as cegas.
+    """
     conta = _da_conta("cloudflare", "conta", "account", "account_id")
     chave = _da_conta("cloudflare", "chave", "token", "api_key")
     if not conta or not chave:
@@ -81,16 +103,21 @@ def _cloudflare(prompt, largura, altura, seed, modelo):
     escolhido = str(modelo or "").strip() or MODELO_CLOUDFLARE
     if not escolhido.startswith("@cf/"):
         escolhido = f"@cf/black-forest-labs/{escolhido}"
-    pedido = {"prompt": prompt, "width": largura, "height": altura}
-    if escolhido.endswith("flux-1-schnell"):
-        pedido["steps"] = 4
-    if seed:
-        pedido["seed"] = seed
-    bruto = _pedir(
-        CLOUDFLARE.format(conta=conta, modelo=escolhido),
-        corpo=json.dumps(pedido).encode("utf-8"),
-        cabecalhos={"Authorization": f"Bearer {chave}", "Content-Type": "application/json"},
-    )
+    endereco = CLOUDFLARE.format(conta=conta, modelo=escolhido)
+    cabecalhos = {"Authorization": f"Bearer {chave}"}
+    if "flux-1-schnell" in escolhido:
+        pedido = {"prompt": prompt, "steps": 4}
+        if seed:
+            pedido["seed"] = seed
+        corpo = json.dumps(pedido).encode("utf-8")
+        cabecalhos["Content-Type"] = "application/json"
+    else:
+        campos = {"prompt": prompt, "width": str(int(largura)), "height": str(int(altura))}
+        if seed:
+            campos["seed"] = str(int(seed))
+        corpo, tipo = _multipart(campos)
+        cabecalhos["Content-Type"] = tipo
+    bruto = _pedir(endereco, corpo=corpo, cabecalhos=cabecalhos)
     dados = json.loads(bruto.decode("utf-8", "replace"))
     codificado = (dados.get("result") or {}).get("image")
     if not codificado:
@@ -113,10 +140,56 @@ def _huggingface(prompt, largura, altura, seed, modelo):
     return bruto
 
 
+def _proporcao(largura, altura):
+    """Aspect ratio do pedido, arredondado a um dos que o Gemini aceita.
+
+    A API nao recebe pixels: recebe uma proporcao e devolve o tamanho que lhe
+    pertence (16:9 -> 1344x768 no 2.5-flash-image). Pedir 1024x576 e pedir a
+    mesma proporcao, logo o resultado cobre o mesmo layout.
+    """
+    validas = ((1, 1), (2, 3), (3, 2), (3, 4), (4, 3), (4, 5), (5, 4), (9, 16), (16, 9), (21, 9))
+    alvo = (int(largura) or 1) / (int(altura) or 1)
+    return min(validas, key=lambda par: abs(par[0] / par[1] - alvo))
+
+
+def _chave_google():
+    gemini = settings.load_settings().get("gemini") or {}
+    return str(gemini.get("studio_api_key") or "").strip()
+
+
+def _google(prompt, largura, altura, seed, modelo):
+    chave = _chave_google()
+    if not chave:
+        raise RuntimeError("Configuracoes > APIs sem chave do Google AI Studio")
+    razao = _proporcao(largura, altura)
+    pedido = {
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {"imageConfig": {"aspectRatio": f"{razao[0]}:{razao[1]}"}},
+    }
+    bruto = _pedir(
+        GOOGLE.format(modelo=str(modelo or "").strip() or MODELO_GOOGLE),
+        corpo=json.dumps(pedido).encode("utf-8"),
+        cabecalhos={"x-goog-api-key": chave, "Content-Type": "application/json"},
+    )
+    dados = json.loads(bruto.decode("utf-8", "replace"))
+    for candidato in dados.get("candidates") or []:
+        for parte in (candidato.get("content") or {}).get("parts") or []:
+            codificado = (parte.get("inlineData") or {}).get("data")
+            if codificado:
+                return base64.b64decode(codificado)
+    raise RuntimeError("resposta sem imagem")
+
+
+def premium():
+    """Se o utilizador pediu o Google como primeira escolha (Configuracoes > APIs)."""
+    return bool((settings.load_settings().get("imagens") or {}).get("premium"))
+
+
 PROVEDORES = {
     "pollinations": _pollinations,
     "cloudflare": _cloudflare,
     "huggingface": _huggingface,
+    "google": _google,
 }
 
 
@@ -137,6 +210,8 @@ def gerar(prompt, largura=1024, altura=1024, seed=0, modelo="", provedor=""):
     if not texto:
         raise ValueError("o prompt esta vazio")
     pedidos = [provedor] if provedor else list(PROVEDORES)
+    if not provedor and premium() and _chave_google():
+        pedidos = ["google"] + [nome for nome in pedidos if nome != "google"]
     avisos = []
     for nome in pedidos:
         funcao = PROVEDORES.get(str(nome).strip().lower())

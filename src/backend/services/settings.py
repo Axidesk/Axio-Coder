@@ -20,6 +20,7 @@ DEFAULT_SETTINGS = {
     },
     "tavily": {"api_key": "", "enabled": False},
     "busca": {"provedor": "auto"},
+    "imagens": {"premium": False},
     "projeto": {"ultima_pasta": ""},
     "interface": {"zoom": 1},
     "git": {"automatico": True, "automatico_escolhido": False},

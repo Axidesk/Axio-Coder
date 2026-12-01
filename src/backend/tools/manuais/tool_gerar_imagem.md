@@ -9,9 +9,27 @@ Pede a um gerador externo a imagem descrita no prompt, grava-a e entrega-a a voc
 | `pollinations` | **nada** | 1 pedido / 15 s no anonimo | marca d'agua no canto, modelo menor |
 | `cloudflare` | cartao `cloudflare` no cofre com `conta` e `chave` | 10k neurons/dia | sem marca |
 | `huggingface` | cartao `huggingface` no cofre com `chave` | cota gratis da conta | sem marca |
+| `google` | Configuracoes -> APIs, chave do AI Studio + **Imagens premium ligado** | ~US$ 0,039 / imagem | sem marca, melhor composicao |
 
 Sem cartao nenhum no cofre a cadeia funciona na mesma, so com o Pollinations. O
 cartao cria-se em Configuracoes -> Cofre, categoria `site`.
+
+## O Google (premium) entra PRIMEIRO, e so quando o interruptor esta ligado
+
+`premium()` le `imagens.premium` do settings (o interruptor "Imagens premium
+(Google)", ao lado do cartao do Gemini). Ligado E com chave do AI Studio
+preenchida, a cadeia passa a ser `google` primeiro e o resto depois. Ligado mas
+SEM chave, a cadeia fica exatamente como estava - o interruptor nunca deixa o
+sistema sem gerador.
+
+O que ele traz a mais: a API recebe uma PROPORCAO (1:1, 16:9, 3:2, 9:16, 4:3,
+4:5, 21:9...) e nao pixels, e devolve o tamanho que lhe pertence (16:9 ->
+1344x768). `_proporcao()` arredonda o pedido para o valor valido mais proximo.
+
+MEDIDO a 2026-12-01 na conta real do utilizador: o AI Studio EXIGE um projeto
+Google Cloud importado para criar a chave, e a conta nao tem nenhum ("No Cloud
+Projects Available"). E a API de imagem e paga, o que exige faturamento ativo na
+conta Cloud - logo criar essa chave e decisao do utilizador, nao do agente.
 
 MEDIDO a 2026-12-01: o Google tirou a geracao de imagem (Gemini/Imagen) do tier
 gratuito de API em dezembro de 2025 - no AI Studio a WEB ainda gera de graca, mas
@@ -38,9 +56,18 @@ Escolha: `flux-1-schnell` para volume e rascunhos (composicao rapida de um
 layout); `flux-2-klein-9b` so para as 2-3 imagens de heroi de um site, onde a
 qualidade aparece inteira.
 
-O `steps` so vai para o schnell (e o unico cujo esquema o aceita); nos outros o
-pedido vai sem ele. Se a Cloudflare recusar o modelo, o erro aparece na cadeia e
-os outros provedores continuam a ser tentados.
+Cada modelo exige um PROTOCOLO diferente, e isso foi medido contra a API a correr
+(2026-12-01), nao lido de exemplo:
+
+- `flux-1-schnell` -> **JSON**, e recusa `width`/`height` com 400 ("Additional or
+  unevaluated properties"). Devolve sempre 1024x1024. `steps=4` e aceito.
+- `flux-2-klein-*` -> **multipart/form-data**, e respeita `width`/`height`
+  (pedido 1024x576, devolvido 1024x576). JSON nele da 400 ("required properties at
+  '/' are 'multipart'").
+
+O nome do modelo decide o protocolo; nao ha tentativa as cegas. Se a Cloudflare
+recusar o modelo, o erro aparece na cadeia e os outros provedores continuam a ser
+tentados.
 
 ## Como se escreve o prompt
 

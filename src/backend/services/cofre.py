@@ -56,9 +56,9 @@ CATEGORIAS = {
     "site": {
         "rotulo": "Contas de sites",
         "dica": "Login num site ou servico e, no mesmo cartao, a chave de API dele. O campo 'E-mail / usuario' aceita os dois - e o mesmo que o site pede na caixa de entrada. Com a chave preenchida eu uso-a direto; em branco, entro pela conta (ou crio-a) e vou busca-la ou gera-la no painel do servico.",
-        "campos": ("url", "usuario", "senha", "chave", "notas"),
-        "rotulos": {"usuario": "E-mail / usuario"},
-        "opcionais": ("chave",),
+        "campos": ("url", "usuario", "senha", "chave", "conta", "notas"),
+        "rotulos": {"usuario": "E-mail / usuario", "conta": "ID da conta (Account ID)"},
+        "opcionais": ("chave", "conta"),
     },
     "servidor": {
         "rotulo": "Servidores e acessos",
@@ -90,6 +90,7 @@ ROTULOS_DE_CAMPO = {
     "usuario": "Usuario",
     "senha": "Senha",
     "chave": "Chave de API",
+    "conta": "ID da conta (Account ID)",
     "host": "Host",
     "porta": "Porta",
     "notas": "Notas",

@@ -845,6 +845,18 @@
                             <button type="button" class="busca-pill" data-modelo="vertex" role="radio" aria-checked="false" title="Usa o ficheiro JSON da conta de serviço do Google Cloud">Vertex</button>
                             <button type="button" class="busca-pill" data-modelo="studio" role="radio" aria-checked="false" title="Usa a chave do AI Studio">Gemini</button>
                         </div>
+                        <div class="settings-label-row" style="margin-top:14px">
+                            <label class="settings-label" for="toggle-imagens-premium">Imagens premium (Google)</label>
+                            <span class="settings-info" data-info-target="info-imagens-premium" title="Por que ligar isto">i</span>
+                            <button id="toggle-imagens-premium" class="settings-toggle" style="margin-left:auto" role="switch" aria-checked="false" title="Gerar imagens pelo Google em vez do Cloudflare">
+                                <span class="settings-toggle-knob"></span>
+                            </button>
+                        </div>
+                        <div class="settings-info-text" id="info-imagens-premium"><div class="settings-info-text-inner">
+                            Quando estiver ligado, a geração de imagem começa pelo <strong>Google</strong> (Nano Banana, o mesmo modelo do Gemini) e só cai no Cloudflare se a chave faltar ou a API recusar. A qualidade é superior e a proporção é respeitada (16:9, 3:2, 9:16, 1:1).
+                            <br><br>
+                            Custa cerca de <strong>US$ 0,039 por imagem</strong> na chave do AI Studio — dez imagens dão quarenta cêntimos. Desligado, o caminho continua a ser o <strong>Cloudflare Workers AI</strong>: 10 mil neurons por dia, de graça, sem marca de água.
+                        </div></div>
                         <input type="file" id="vertex-json-input" accept=".json,application/json" class="hidden" />
                     </div>
                 </div>

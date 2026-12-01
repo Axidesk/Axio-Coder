@@ -72,6 +72,7 @@ export const state = {
     settingsDeepseekEnabled: false,
     settingsGeminiEnabled: false,
     settingsBuscaProvedor: 'auto',
+    settingsImagensPremium: false,
     attachedImages: [],
     imageCounter: 1,
     historyPreloadTimer: null,
