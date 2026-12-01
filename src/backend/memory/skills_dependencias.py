@@ -9,6 +9,8 @@ import shutil
 import subprocess
 import sys
 
+from src.backend.tools.dependencias import BUILTINS_NODE
+
 TIMEOUT_INSTALACAO = 300
 _PASTAS_IGNORADAS = {".git", "node_modules", "__pycache__", ".venv", "venv", "env",
                      "dist", "build", ".axio", ".mypy_cache", ".pytest_cache"}
@@ -45,14 +47,7 @@ _DISTRIBUICOES = {
     "lxml": "lxml",
     "pptxgenjs": "pptxgenjs",
 }
-_BUILTINS_NODE = {
-    "assert", "async_hooks", "buffer", "child_process", "cluster", "console", "constants",
-    "crypto", "dgram", "diagnostics_channel", "dns", "domain", "events", "fs", "http",
-    "http2", "https", "inspector", "module", "net", "os", "path", "perf_hooks", "process",
-    "punycode", "querystring", "readline", "repl", "stream", "string_decoder", "sys",
-    "timers", "tls", "trace_events", "tty", "url", "util", "v8", "vm", "wasi",
-    "worker_threads", "zlib",
-}
+
 
 
 
@@ -209,7 +204,7 @@ def faltando(pasta):
     no_modules = _node_modules(pasta)
     node = []
     for pacote in sorted(_imports_node(pasta)):
-        if pacote in _BUILTINS_NODE:
+        if pacote in BUILTINS_NODE:
             continue
         if no_modules and os.path.isdir(os.path.join(no_modules, *pacote.split("/"))):
             continue

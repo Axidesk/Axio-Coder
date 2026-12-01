@@ -986,7 +986,7 @@ def parar_processo_reg(pid, reg, arvore=True):
     """Marca o processo como parado, encerra a arvore e devolve quem morreu e quem escapou."""
     popen = reg.get("popen")
     alvos = []
-    if popen is not None and _processo_vivo(reg):
+    if popen is not None and processo_vivo(reg):
         alvos = arvore_processos.arvore(getattr(popen, "pid", 0))
     reg["status"] = "parado"
     raiz = getattr(popen, "pid", 0) if popen is not None else 0
@@ -1233,17 +1233,17 @@ def tool_listar_processos(pid="", saida=0, esperar=0):
     if alvo and int(esperar or 0) > 0:
         reg = registros[alvo]
         inicio = time.time()
-        while _processo_vivo(reg) and time.time() - inicio < float(esperar):
+        while processo_vivo(reg) and time.time() - inicio < float(esperar):
             time.sleep(0.5)
         decorrido = time.time() - inicio
         nota = (
             f"{alvo} terminou ao fim de {_idade_texto(decorrido)}."
-            if not _processo_vivo(reg)
+            if not processo_vivo(reg)
             else f"{alvo} continua a correr depois de {_idade_texto(decorrido)} de espera."
         )
     linhas = []
     for chave, reg in registros.items():
-        if _processo_vivo(reg):
+        if processo_vivo(reg):
             estado_txt = "rodando"
         else:
             estado_txt = reg.get("status", "parado")
@@ -1263,7 +1263,7 @@ IDADE_PROCESSO_ANTIGO = 30 * 60
 LIMITE_BLOCO_PROCESSOS = 12
 
 
-def _processo_vivo(reg):
+def processo_vivo(reg):
     """O processo do registo ainda corre? Um popen ja fechado da False, sem levantar."""
     popen = (reg or {}).get("popen")
     if popen is None:
@@ -1285,7 +1285,7 @@ def _idade_texto(segundos):
 def limpar_processos_encerrados():
     """Tira do registo o que ja terminou: a lista e uma so e nao pode crescer a cada rodada."""
     registros = estado.get("processos", {})
-    mortos = [pid for pid, reg in list(registros.items()) if not _processo_vivo(reg)]
+    mortos = [pid for pid, reg in list(registros.items()) if not processo_vivo(reg)]
     for pid in mortos:
         registros.pop(pid, None)
         fechar_junta(pid)
@@ -1301,7 +1301,7 @@ def bloco_processos():
     """
     limpar_processos_encerrados()
     agora = time.time()
-    vivos = [(pid, reg) for pid, reg in estado.get("processos", {}).items() if _processo_vivo(reg)]
+    vivos = [(pid, reg) for pid, reg in estado.get("processos", {}).items() if processo_vivo(reg)]
     if not vivos:
         return ""
     linhas = []

@@ -11,6 +11,8 @@ import os
 import re
 import time
 
+from . import esqueleto
+
 _PY = (".py", ".pyw")
 _JS = (".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx")
 _C = (".c", ".cc", ".cpp", ".cxx", ".h", ".hpp", ".hh", ".hxx")
@@ -26,33 +28,12 @@ _PASTAS_FORA = {
 _MARCADORES = (".git", "package.json", "requirements.txt", "pyproject.toml",
                "CMakeLists.txt", "CMakePresets.json", "vcpkg.json")
 
-_PALAVRAS_DE_CONTROLE = {
-    "if", "for", "while", "switch", "catch", "return", "sizeof", "new", "delete",
-    "else", "do", "case", "throw", "using", "namespace", "typedef", "struct",
-    "class", "enum", "union", "template", "operator",
-}
 
-_RE_JS_FUNCAO = re.compile(
-    r"^[ \t]*(?:export[ \t]+(?:default[ \t]+)?)?(?:async[ \t]+)?function[ \t]*\*?[ \t]*"
-    r"([A-Za-z_$][\w$]*)[ \t]*\(", re.MULTILINE)
-_RE_JS_SETA = re.compile(
-    r"^[ \t]*(?:export[ \t]+)?(?:const|let|var)[ \t]+([A-Za-z_$][\w$]*)[ \t]*=[ \t]*"
-    r"(?:async[ \t]*)?(?:\([^)\n]*\)|[A-Za-z_$][\w$]*)[ \t]*=>", re.MULTILINE)
-_RE_JS_CLASSE = re.compile(
-    r"^[ \t]*(?:export[ \t]+(?:default[ \t]+)?)?class[ \t]+([A-Za-z_$][\w$]*)", re.MULTILINE)
-_RE_RUST_FUNCAO = re.compile(
-    r"^[ \t]*(?:pub(?:\([^)]*\))?[ \t]+)?(?:const[ \t]+)?(?:async[ \t]+)?(?:unsafe[ \t]+)?"
-    r"fn[ \t]+([A-Za-z_]\w*)", re.MULTILINE)
-_RE_RUST_TIPO = re.compile(
-    r"^[ \t]*(?:pub(?:\([^)]*\))?[ \t]+)?(?:struct|enum|trait)[ \t]+([A-Za-z_]\w*)", re.MULTILINE)
 
-_RE_C_ASSINATURA = re.compile(
-    r"^([A-Za-z_][\w:<>\*&\s\[\]]*?)\b([A-Za-z_]\w*)[ \t]*\(([^;{}\n]*)\)[ \t]*(?:const[ \t]*)?$",
-    re.MULTILINE)
 
 _TAMANHO_MINIMO_DO_ESQUELETO = 8
 _PALAVRA_COMUM = 40
-_VERSAO = 2
+_VERSAO = 3
 
 
 def raiz_do_projeto(caminho=None):
@@ -147,60 +128,12 @@ def _simbolos_py(texto):
     return simbolos
 
 
-def _simbolos_js(texto):
-    simbolos = []
-    vistos = set()
-    for padrao, tipo in ((_RE_JS_FUNCAO, "funcao"), (_RE_JS_SETA, "funcao"), (_RE_JS_CLASSE, "classe")):
-        for achado in padrao.finditer(texto):
-            nome = achado.group(1)
-            if nome in vistos:
-                continue
-            vistos.add(nome)
-            linha = texto.count("\n", 0, achado.start()) + 1
-            simbolos.append([nome, tipo, linha, tipo + " " + nome, "", 0])
-    return simbolos
-
-
-def _simbolos_c(texto):
-    simbolos = []
-    vistos = set()
-    for achado in _RE_C_ASSINATURA.finditer(texto):
-        nome = achado.group(2)
-        if nome in vistos or nome in _PALAVRAS_DE_CONTROLE:
-            continue
-        antes = achado.group(1).strip()
-        if not antes or antes.split()[0] in _PALAVRAS_DE_CONTROLE:
-            continue
-        vistos.add(nome)
-        linha = texto.count("\n", 0, achado.start()) + 1
-        simbolos.append([nome, "funcao", linha, (antes + " " + nome)[:120], "", 0])
-    return simbolos
-
-
-def _simbolos_rust(texto):
-    simbolos = []
-    vistos = set()
-    for padrao, tipo in ((_RE_RUST_FUNCAO, "funcao"), (_RE_RUST_TIPO, "tipo")):
-        for achado in padrao.finditer(texto):
-            nome = achado.group(1)
-            if nome in vistos:
-                continue
-            vistos.add(nome)
-            linha = texto.count("\n", 0, achado.start()) + 1
-            simbolos.append([nome, tipo, linha, tipo + " " + nome, "", 0])
-    return simbolos
-
-
 def _simbolos_de(caminho, texto):
     ext = os.path.splitext(caminho)[1].lower()
     if ext in _PY:
         return _simbolos_py(texto)
-    if ext in _JS:
-        return _simbolos_js(texto)
-    if ext in _C:
-        return _simbolos_c(texto)
-    if ext in _RS:
-        return _simbolos_rust(texto)
+    if ext in _JS or ext in _C or ext in _RS:
+        return esqueleto.simbolos_por_arvore(caminho, texto)
     return []
 
 
@@ -414,7 +347,7 @@ def parecidos(nome, corpo_esqueleto="", raiz=None, ficheiro_ignorado=None, limit
 def esqueleto_do_texto(caminho, texto, nome):
     """Esqueleto de uma funcao pelo texto editado, para comparar antes de o ficheiro entrar no indice."""
     if os.path.splitext(caminho)[1].lower() not in _PY:
-        return ""
+        return esqueleto.esqueleto_de(caminho, texto, nome)
     try:
         arvore = ast.parse(texto or "")
     except SyntaxError:

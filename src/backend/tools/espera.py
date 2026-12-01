@@ -20,6 +20,7 @@ import time
 
 from src.backend.services.ponte_preview import pedir
 from src.backend.state import emit_event, estado
+from src.backend.tools.process import processo_vivo
 from src.backend.tools.registry import register
 
 INTERVALO = 2.0
@@ -33,15 +34,6 @@ def _registro_do_processo(pid):
             return reg
     return None
 
-
-def _processo_vivo(reg):
-    popen = (reg or {}).get("popen")
-    if popen is None:
-        return False
-    try:
-        return popen.poll() is None
-    except Exception:
-        return False
 
 
 def _sonda_url(texto):
@@ -100,7 +92,7 @@ def _sonda_saida(pid, texto):
         achada = next((linha for linha in reversed(linhas) if alvo in (linha or "").lower()), "")
         if achada:
             return True, f"o processo {pid} disse: {achada.strip()[:160]}", ""
-        if not _processo_vivo(reg):
+        if not processo_vivo(reg):
             return False, f"o processo {pid} terminou ({reg.get('status')}) sem dizer '{texto}'", ""
         return False, f"a saida do processo {pid} ainda nao tem '{texto}'", ""
 
@@ -112,7 +104,7 @@ def _sonda_fim_do_processo(pid):
         reg = _registro_do_processo(pid)
         if reg is None:
             return False, "", f"nao ha processo '{pid}' nesta sessao (veja tool_listar_processos)"
-        if _processo_vivo(reg):
+        if processo_vivo(reg):
             return False, f"o processo {pid} ainda corre", ""
         return True, f"o processo {pid} terminou com estado '{reg.get('status')}'", ""
 
