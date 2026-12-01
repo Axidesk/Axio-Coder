@@ -59,7 +59,7 @@ def _texto_do_resultado(resultado):
 
 
 NOME_DO_LOTE = "execute_tool_script"
-PASSOS_MAXIMOS = 60
+PASSOS_MAXIMOS = 200
 TEMPO_DO_DESLIZE = 0.72
 DEPOIS_DA_CHAMADA = 0.08
 FALHAS_IGUAIS_SEGUIDAS = 3
@@ -79,6 +79,31 @@ def _argumentos_da_chamada(argumentos):
     if argumentos is None:
         return {}
     return argumentos if isinstance(argumentos, dict) else None
+
+
+def _envelope(dados):
+    """Desembrulha o 'call_tool' ate a ferramenta real: devolve (nome, argumentos).
+
+    O agente chama a ferramenta de tres formas - direta, com o conjunto a frente
+    no nome, ou dentro do envelope 'call_tool'. Sem isto o script de lote ia
+    inteiro para o editor numa chamada so, e o cursor nao tinha passo nenhum
+    para acompanhar: ficava parado a leva toda.
+    """
+    corpo = _argumentos_da_chamada(dados) or {}
+    nome = ""
+    atual = corpo
+    for _ in range(3):
+        nome = nome or str(atual.get("tool_name") or atual.get("ferramenta") or "")
+        dentro = atual.get("arguments")
+        if dentro is None:
+            dentro = atual.get("argumentos")
+        seguinte = _argumentos_da_chamada(dentro) if dentro is not None else None
+        if seguinte is None:
+            break
+        atual = seguinte
+        if any(chave in atual for chave in ("script", "actor", "xform", "transform", "location")):
+            break
+    return nome, atual
 
 
 def _chamar_passo(registro, ferramenta, dados):
@@ -130,9 +155,10 @@ def _passo_pelo_mcp(registro, ferramenta, dados, indice):
     'os cursores nao acompanham'.
     """
     curto = str(dados.get("tool_name") or ferramenta.split(".")[-1])
+    nome_real, args_reais = _envelope(dados)
     desenho = {}
     try:
-        cena.notar_alvo_de_mcp(dados)
+        cena.notar_alvo_de_mcp({"tool_name": nome_real or curto, "arguments": args_reais})
         desenho = cena.publicar() or {}
     except Exception as e:
         desenho = {"motivo": f"falhou: {e}"[:90]}
@@ -177,9 +203,10 @@ def _ambiente_do_script(execute_tool):
 
 
 def _script_do_lote(ferramenta, dados):
-    if (ferramenta or "").split(".")[-1] != NOME_DO_LOTE:
+    nome, args = _envelope(dados)
+    if (ferramenta or "").split(".")[-1] != NOME_DO_LOTE and (nome or "").split(".")[-1] != NOME_DO_LOTE:
         return ""
-    script = str(dados.get("script") or "")
+    script = str((args or {}).get("script") or "")
     if not script.strip():
         return ""
     try:
@@ -422,8 +449,9 @@ def tool_mcp(servidor, ferramenta="", argumentos=""):
             return f"'argumentos' nao e JSON valido: {e}"
         if not isinstance(dados, dict):
             return "'argumentos' tem de ser um objeto JSON."
+        nome_real, args_reais = _envelope(dados)
         try:
-            cena.notar_alvo_de_mcp(dados)
+            cena.notar_alvo_de_mcp({"tool_name": nome_real or ferramenta, "arguments": args_reais})
         except Exception:
             pass
         script = _script_do_lote(ferramenta, dados)

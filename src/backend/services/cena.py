@@ -41,6 +41,7 @@ _ativos = {}
 _desejado = {}
 _registo = [0.0, None]
 _projecao = {"quando": 0.0, "pontos": {}, "locais": {}, "idades": {}}
+_LOTE_TRAVADO = {"ate": 0.0}
 _ESPACO = {"camera": None, "quando": 0.0, "tan_h": 0.0, "tan_v": 0.0, "tamanho": None}
 _JANELA = {"hwnd": 0, "quando": 0.0}
 _PUBLICACAO = {"quando": 0.0, "visivel": False, "cursores": 0, "motivo": "nunca publicado"}
@@ -400,7 +401,17 @@ def _pontos(nomes, janela=None):
         usados = dict(_projecao["locais"])
         idades = dict(_projecao["idades"])
         calibrado = _ESPACO["tan_h"] > 0.0 and _ESPACO["tan_v"] > 0.0
-    camera = _camera(janela or {}) if (janela and calibrado) else None
+    camera = _camera(janela or {}) if janela else None
+    if janela and not calibrado:
+        with _trava:
+            guardada = _ESPACO["camera"]
+            tentou = float(_ESPACO.get("tentativa") or 0.0)
+        alvo = camera or guardada
+        if alvo and agora - tentou > 20.0:
+            with _trava:
+                _ESPACO["tentativa"] = agora
+            _calibrar(janela, alvo)
+            camera = alvo
     pedidos = {}
     for nome in nomes:
         dados = desejado.get(nome) or {}
@@ -429,7 +440,14 @@ def _pontos(nomes, janela=None):
                 idades[nome] = agora
             else:
                 pedidos[nome] = {"local": local}
-    pontos, erros = _projetar_lote(pedidos)
+    pontos, erros = {}, {}
+    if pedidos and time.monotonic() >= _LOTE_TRAVADO["ate"]:
+        comeco = time.monotonic()
+        pontos, erros = _projetar_lote(pedidos)
+        demora = time.monotonic() - comeco
+        if demora > 2.0:
+            _LOTE_TRAVADO["ate"] = time.monotonic() + 30.0
+            _rastrear(etapa="lote-travado", demora=round(demora, 2), pedidos=len(pedidos))
     for nome, ponto in pontos.items():
         guardados[nome] = ponto
         usados[nome] = (pedidos.get(nome) or {}).get("local")
@@ -770,10 +788,17 @@ def espelhar(nome, estado="", acao="", alvo=None):
 def _argumentos_da_ferramenta(dados):
     """Desembrulha a chamada do MCP ate aos argumentos reais da ferramenta."""
     corpo = dados if isinstance(dados, dict) else {}
-    for _ in range(3):
-        if "actor" in corpo or "xform" in corpo:
+    for _ in range(4):
+        if any(chave in corpo for chave in ("actor", "xform", "transform", "location")):
             return corpo
         interno = corpo.get("arguments")
+        if interno is None:
+            interno = corpo.get("argumentos")
+        if isinstance(interno, str):
+            try:
+                interno = json.loads(interno)
+            except ValueError:
+                return corpo
         if not isinstance(interno, dict):
             return corpo
         corpo = interno
@@ -790,7 +815,9 @@ def _local_do_xform(argumentos):
         return {}
     xform = argumentos.get("xform")
     if not isinstance(xform, dict):
-        return {}
+        xform = argumentos.get("transform")
+    if not isinstance(xform, dict):
+        xform = argumentos
     bruto = xform.get("location")
     if not isinstance(bruto, dict) or not all(eixo in bruto for eixo in ("x", "y", "z")):
         return {}
