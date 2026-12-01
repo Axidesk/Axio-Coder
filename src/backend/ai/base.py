@@ -5,6 +5,7 @@ import time
 from src.backend.ai.context import ErroContextoExcedido, eh_erro_contexto_limite, eh_erro_transitorio
 from src.backend.ai.gemini import get_gemini_client
 from src.backend.ai.deepseek import get_deepseek_client
+from src.backend.state import estado
 
 
 def gerar_texto(prompt, instrucao, temperatura=0.0, use_deepseek=False):
@@ -90,6 +91,27 @@ def _modelo_gemini(ai_model):
         "gemini-flash": "gemini-3.8-flash",
         "gemini": "gemini-3.1-pro-preview-customtools",
     }.get(ai_model, "gemini-3.1-pro-preview-customtools")
+
+
+def _anotar_cache_do_prompt(response):
+    """Diz em voz alta quanto do prompt veio da cache de disco da DeepSeek.
+
+    A API cobra 0,1x pelos tokens reaproveitados e devolve o tempo ate ao
+    primeiro token muito menor - mas SO se o prefixo for identico ao de um
+    pedido anterior. Sem este numero ninguem sabe se a cache esta a bater.
+    """
+    uso = getattr(response, "usage", None)
+    if uso is None:
+        return None
+    acertos = int(getattr(uso, "prompt_cache_hit_tokens", 0) or 0)
+    falhas = int(getattr(uso, "prompt_cache_miss_tokens", 0) or 0)
+    total = acertos + falhas
+    if not total:
+        return None
+    percentagem = 100.0 * acertos / total
+    estado["cache_do_prompt"] = {"acertos": acertos, "falhas": falhas, "percentagem": round(percentagem, 1)}
+    print(f"[cache] prompt: {acertos} da cache + {falhas} novos = {percentagem:.0f}% reaproveitado")
+    return estado["cache_do_prompt"]
 
 
 def _modelo_deepseek(ai_model):
@@ -267,7 +289,8 @@ def _chamar_com_retry_interno(historico, config, max_tentativas=5, use_deepseek=
                     if pensar:
                         pedido["reasoning_effort"] = "high"
                 response = get_deepseek_client().chat.completions.create(**pedido)
-                
+                _anotar_cache_do_prompt(response)
+
                 res_msg = response.choices[0].message
                 
                 class MockResponse:
