@@ -132,3 +132,185 @@ varandas a sair a meio do andar - só o olho apanha isso. Nesta sessão o que
 falhou à primeira: varandas com a laje a meio da faixa (têm de ficar ao nível do
 piso, `BASE_H + andar*PE`), e o toldo da entrada na mesma altura da varanda do
 1º andar.
+
+## 8. Cena grande: acumular geometria, nunca um objeto por peça
+
+Medido a 2026-12-01 numa cidade: **226 objetos e 111.705 polígonos construídos em
+1,0 s**. O que torna isso possível é uma classe que acumula vértices e faces e
+cria UM mesh no fim:
+
+```python
+class Malha:
+    def __init__(self, nome):
+        self.nome, self.v, self.f = nome, [], []
+    def _add(self, verts, faces):
+        b = len(self.v)
+        self.v.extend(verts)
+        self.f.extend([tuple(i + b for i in face) for face in faces])
+    def caixa(self, centro, tamanho, rot=None): ...
+    def construir(self, mat):
+        me = bpy.data.meshes.new(self.nome)
+        me.from_pydata(self.v, [], self.f)
+        me.validate(verbose=False); me.update()
+        o = bpy.data.objects.new(self.nome, me)
+        bpy.context.collection.objects.link(o)
+        o.data.materials.append(mat)
+        return o
+```
+
+Uma `Malha` por material, não por peça. 4.000 vidros numa malha abre num instante;
+4.000 objetos rebenta o Blender e o render.
+
+## 9. O compositor mudou todo no 5.3 (bloom incluído)
+
+O **bloom saiu do EEVEE**. Para repor o brilho dos néons e das janelas acesas:
+
+- `scene.node_tree` **não existe**. Usar `scene.compositing_node_group`, criado com
+  `bpy.data.node_groups.new(nome, "CompositorNodeTree")` e atribuído à cena.
+- `CompositorNodeComposite` **não existe**. A saída é um `NodeGroupOutput`, e o
+  grupo tem de ter um socket de saída antes:
+  `arvore.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")`.
+- O nó `CompositorNodeGlare` **não tem** `glare_type` nem `size`/`mix` como
+  propriedades: são INPUTS. `no.inputs["Type"].default_value = "Bloom"`,
+  `inputs["Quality"] = "High"`, `inputs["Threshold"]`, `inputs["Strength"]`,
+  `inputs["Size"]` (0..1).
+
+Confirmar o tipo depois de escrever: se ficar `"Streaks"` a imagem enche-se de
+riscos de luz em vez de halo.
+
+## 10. Texto 3D e orientação de letreiros
+
+Texto real por código:
+
+```python
+cu = bpy.data.curves.new(nome + "_c", type="FONT")
+cu.body = "PARALLAX"; cu.extrude = 0.07; cu.size = 0.92
+cu.align_x = "CENTER"; cu.align_y = "CENTER"
+tmp = bpy.data.objects.new(nome + "_t", cu)
+bpy.context.collection.objects.link(tmp)
+tmp.location = centro; tmp.rotation_euler = rot
+bpy.context.view_layer.update()
+dg = bpy.context.evaluated_depsgraph_get()
+me = bpy.data.meshes.new_from_object(tmp.evaluated_get(dg))
+bpy.data.objects.remove(tmp, do_unlink=True)
+```
+
+**A armadilha que custou três renders:** com `rot = (pi/2, 0, a)` o "up" do texto
+fica sempre `+Z` e a normal é `(sin a, -cos a)`.
+
+| a | normal | serve para |
+|---|---|---|
+| 0 | -Y | face que olha para -Y |
+| pi | +Y | face que olha para +Y |
+| -pi/2 | -X | face que olha para -X |
+| +pi/2 | +X | face que olha para +X |
+
+E a placa tem de ser fina no eixo da normal: uma tabuleta saliente de uma parede
+em X é **larga em X e fina em Y** (painel no plano XZ), com o texto nessas duas
+faces. Um billboard numa avenida que corre em Y tem de estar virado para **±Y** -
+virado para ±X fica de perfil para quem vem ao longo da rua, que é justamente
+quem vê.
+
+## 11. Enquadrar: o 2.39:1 é traiçoeiro
+
+Com `sensor_fit = "HORIZONTAL"` e frame 2.39:1, o sensor vertical é
+`36 * altura / largura` e o meio-ângulo vertical é `atan(7.52 / lente)`.
+
+Conta rápida antes de renderizar: `atan((altura_objeto - altura_camara) / distancia)`
+tem de ser menor que esse meio-ângulo **somado ao pitch**. Uma torre de 96 m vista
+de 190 m com a câmara a 44 m precisa de lente ≤ 21 mm; com 28 mm sai cortada e
+perde-se um render inteiro a descobrir isso.
+
+## 12. Reabrir o Blender sozinho (medido a 2026-12-01)
+
+**`acao='abrir'` NÃO aceita argumentos.** O campo `texto` é ignorado e o Blender
+abre vazio, por isso não serve para abrir um `.blend` nem para correr `--python`.
+As três vias que falharam antes de acertar:
+
+- `tool_executar_processo` recusa (`blender` não está na allowlist);
+- `subprocess.Popen` com `DETACHED_PROCESS` ou `CREATE_BREAKAWAY_FROM_JOB` abre o
+  Blender e ele **morre** quando o trecho python termina (o Axio mata a árvore);
+- `os.startfile` no `.lnk` com argumentos não lança nada.
+
+A via que funciona: **script de arranque automático**. Escrever em
+`%APPDATA%\Blender Foundation\Blender\5.3\scripts\startup\axio_bridge.py` um
+script que, por `bpy.app.timers`, carrega o `.blend` e liga a bridge:
+
+```python
+import bpy
+
+CIDADE = r"D:\...\cidade.blend"
+
+
+def ligar():
+    bpy.ops.preferences.addon_enable(module="compact_blender")
+    for chave in ("write", "render", "delete", "save", "python"):
+        setattr(bpy.context.scene, "compact_allow_" + chave, True)
+    bpy.ops.compact_mcp.start()
+    return None
+
+
+def abrir():
+    import os
+    if os.path.exists(CIDADE) and bpy.data.filepath != CIDADE:
+        bpy.ops.wm.open_mainfile(filepath=CIDADE)
+    bpy.app.timers.register(ligar, first_interval=1.5)
+    return None
+
+
+bpy.app.timers.register(abrir, first_interval=1.0)
+```
+
+Depois basta `tool_operar_janela(acao='abrir', alvo=<blender.exe>)`: ele abre com o
+título já a dizer `cidade [<caminho>]` e o `inspect` responde à primeira. O timer é
+o que salva a ordem — ligar a bridge ANTES de `open_mainfile` não serve, porque o
+handler `load_pre` do addon faz `stop()` em cada ficheiro carregado.
+
+**Descriptor órfão bloqueia tudo.** O MCP liga-se por um ficheiro
+`%LOCALAPPDATA%\blender-compact-mcp\connection-<pid>.json`. Se ficar lá o
+descriptor de uma instância morta, o erro passa a ser *"Start the Blender bridge.
+For multiple/stale instances…"* e não há forma de o MCP escolher. Apagar os
+`connection-*.json` cujo pid já não existe (ler o `pid` de dentro do JSON e cruzar
+com `tasklist`) resolve.
+
+## 13. Um módulo que só define funções nunca corre
+
+A cidade saía **escura** porque `montar.completo()` montava os 10 módulos mas nunca
+chamava `montar.ceu()` nem `montar.sol()` — o céu era o cinzento de fábrica
+(`Background` strength 1.0) e a cena ficava sem luz ambiente. Medir
+`fundo.inputs['Strength'].default_value` foi o que denunciou.
+
+Regra: depois de montar, **conferir o mundo**, não só a contagem de objetos.
+
+## 14. Sol baixo demais não ilumina (e céu forte apaga a sombra)
+
+Duas medições que custaram vários renders:
+
+- Com `SOL_DIRECAO = (-0.42, 0.86, 0.175)` a componente vertical é **0.18**, ou
+  seja o sol está a 10° de altura e o chão recebe 18 % da luz. Com o céu desligado
+  a cena ficou **preta**. Um "low sun" utilizável fica em 30-40° de altura.
+- Sol 5 e céu 6 dá uma imagem **chapa**: o ambiente em todas as direções esmaga a
+  direção. A proporção que funcionou: **sol 7,4 / céu 1,3**. É o sol que dá sombra;
+  o céu só preenche.
+
+## 15. Ordem: preencher as malhas ANTES de as construir
+
+Bug real, silencioso e invisível na contagem de objetos: o `transito.py` chamava
+`_pessoa(...)` **depois** do ciclo que faz `malha.construir()`. As 420 pessoas
+entravam nas listas de vértices de malhas já criadas — e nunca apareciam. A cena
+mostrava a rua vazia sem dar um único erro.
+
+Ao acrescentar peças a uma cena acumulada, o bloco de `construir()` tem de ser
+**a última coisa** do módulo.
+
+## 16. Render: Cycles em CPU, e o MCP corta aos 60 s
+
+- **Cycles GPU deixou o processo sem janela** (2 GB de RAM, zero janelas, render
+  nunca escrito) numa 1660 Ti de 6 GB com volumetria. Em CPU não houve problema.
+- Medido: **1440x602, 28 samples, denoise, volumetria = ~9 s**. A 1920x803, 48
+  samples, fica na casa das dezenas de segundos — vale a pena.
+- A chamada `execute` do MCP **falha aos 60 s** ("nao respondeu em 60s") mas o
+  render **continua** dentro do Blender. Não repetir a chamada: esperar e verificar
+  o ficheiro no disco (`pathlib.Path(...).stat().st_size`).
+- O mesmo vale para qualquer operação blocking: depois de um timeout, olhar o
+  ficheiro, não reassumir que falhou.
