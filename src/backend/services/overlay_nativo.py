@@ -240,10 +240,11 @@ def _pintar(hwnd, imagem, x, y):
         tamanho = wintypes.SIZE(int(largura), int(altura))
         origem = wintypes.POINT(0, 0)
         mistura = _BLENDFUNCTION(AC_SRC_OVER, 0, 255, AC_SRC_ALPHA)
-        _user32.UpdateLayeredWindow(hwnd, tela, ctypes.byref(destino), ctypes.byref(tamanho),
-                                    memoria, ctypes.byref(origem), 0,
-                                    ctypes.byref(mistura), ULW_ALPHA)
+        pintou = bool(_user32.UpdateLayeredWindow(
+            hwnd, tela, ctypes.byref(destino), ctypes.byref(tamanho),
+            memoria, ctypes.byref(origem), 0, ctypes.byref(mistura), ULW_ALPHA))
         _gdi32.SelectObject(memoria, anterior)
+        return pintou
     finally:
         if mapa:
             _gdi32.DeleteObject(mapa)
@@ -253,8 +254,32 @@ def _pintar(hwnd, imagem, x, y):
             _user32.ReleaseDC(None, tela)
 
 
+def estado():
+    """O que cada janela do ponteiro diz de si ao Win32: existe, esta visivel e onde."""
+    with _trava:
+        saida = []
+        for nome, entrada in _janelas.items():
+            hwnd = int(entrada.get("hwnd") or 0)
+            vivo = bool(hwnd) and bool(_user32.IsWindow(hwnd))
+            caixa = None
+            if vivo:
+                caixa_bruta = wintypes.RECT()
+                _user32.GetWindowRect(hwnd, ctypes.byref(caixa_bruta))
+                caixa = [int(caixa_bruta.left), int(caixa_bruta.top),
+                         int(caixa_bruta.right - caixa_bruta.left),
+                         int(caixa_bruta.bottom - caixa_bruta.top)]
+            saida.append({
+                "nome": nome,
+                "vivo": vivo,
+                "visivel": bool(_user32.IsWindowVisible(hwnd)) if vivo else False,
+                "caixa": caixa,
+            })
+        return saida
+
+
 def desenhar(cursores, janela):
     """Pinta um pino por agente sobre a janela do editor. Devolve False se nao der."""
+    desenhou = True
     try:
         base_x = int((janela or {}).get("x") or 0)
         base_y = int((janela or {}).get("y") or 0)
@@ -287,14 +312,17 @@ def desenhar(cursores, janela):
                 py = base_y + float(cursor.get("y") or 0.0) * altura
             except (TypeError, ValueError):
                 continue
-            _pintar(entrada["hwnd"], entrada["imagem"],
-                    round(px - PINO[0]), round(py - PINO[1]))
+            if not _user32.IsWindowVisible(entrada["hwnd"]):
+                _user32.ShowWindow(entrada["hwnd"], SW_SHOWNOACTIVATE)
+            if not _pintar(entrada["hwnd"], entrada["imagem"],
+                           round(px - PINO[0]), round(py - PINO[1])):
+                desenhou = False
         for nome, entrada in list(_janelas.items()):
             if nome in vistos:
                 continue
             if _user32.IsWindow(entrada["hwnd"]):
                 _user32.ShowWindow(entrada["hwnd"], SW_HIDE)
-        return True
+        return desenhou
 
 
 def limpar():

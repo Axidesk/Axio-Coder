@@ -499,6 +499,14 @@ def estado_da_publicacao():
         return dict(_PUBLICACAO)
 
 
+def estado_do_ponteiro_nativo():
+    """O que o Win32 diz de cada janela do ponteiro - existir nao e estar a vista."""
+    try:
+        return overlay_nativo.estado()
+    except Exception:
+        return []
+
+
 def publicar(visivel=True):
     janela = _janela_do_unreal()
     with _trava:

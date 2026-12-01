@@ -139,6 +139,29 @@ sem callback de Python, sem crash.
 Provado a 2026-11-30 com uma sonda de 3 pinos: os tres apareceram sobre o viewport, com a
 cor e o nome, e nenhuma excecao.
 
+### O pino existe mas esta ESCONDIDO - e o `desenhar` mentia que sim
+
+Medido a 2026-12-01, depois de o rasto dizer "649 publicacoes, 649 desenhou=True" e o
+utilizador continuar a nao ver nada. Duas causas somadas:
+
+1. `UpdateLayeredWindow` **nao mostra** uma janela escondida - pinta-a e cala-se. Como
+   `cena.dispersar()`/`limpar()` a esconde no fim de cada rodada, a janela REAPROVEITADA
+   ficava escondida para sempre e cada pintura seguinte caia no vazio.
+   Cura: `if not IsWindowVisible(hwnd): ShowWindow(hwnd, SW_SHOWNOACTIVATE)` antes de
+   pintar. A janela nova (a primeira de sempre) aparecia; era a reutilizada que nao.
+2. `desenhar` devolvia `True` no fim sem olhar ao resultado de `UpdateLayeredWindow`, por
+   isso o rasto dava 100% de sucesso com a tela vazia. Cura: `_pintar` devolve o BOOL do
+   `UpdateLayeredWindow` e `desenhar` devolve False quando alguma pintura falha.
+
+Como se olha para isto sem confiar no codigo: `overlay_nativo.estado()` devolve, por
+janela, `vivo`, `visivel` (IsWindowVisible) e a caixa que o Win32 reporta; sai no fim do
+`tool_cena_do_unreal(acao='tela')`. E o CONTEUDO prova-se com `PrintWindow(hwnd, mem, 2)`
+(PW_RENDERFULLCONTENT) + `GetDIBits` - no caso medido deu o pino verde e o chip "Axio".
+
+ARMADILHA: `tool_capturar_print` e o `ImageGrab` do PIL **nao apanham janelas em camadas**
+nos testes feitos aqui - a imagem sai sem o pino mesmo com ele a vista na tela. Um print
+sem pino NAO prova que ele nao esta la; quem prova e o `estado()` mais o `PrintWindow`.
+
 ## Se o cursor nao aparecer: o que a janela do Axio esconde
 
 Antes de investigar codigo, lembrar que o **processo principal do Electron** nao reinicia

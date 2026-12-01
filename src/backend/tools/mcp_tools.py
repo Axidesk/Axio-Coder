@@ -75,15 +75,30 @@ def _argumentos_da_chamada(argumentos):
 
 
 def _chamar_passo(registro, ferramenta, dados):
+    """Chama uma ferramenta do servidor aceitando o nome com o conjunto a frente.
+
+    O 'execute_tool' de um script do editor leva o caminho completo
+    ('editor_toolset.toolsets.scene.SceneTools.add_to_scene_from_asset'), mas a
+    ponte MCP so conhece 'call_tool' com 'toolset_name' e 'tool_name' separados.
+    Sem esta divisao o passo morria em "Tool ... not found" e o script inteiro
+    nao criava nada.
+    """
+    nome = str(ferramenta or "")
+    if nome != "call_tool" and "." in nome:
+        conjunto, _, curto = nome.rpartition(".")
+        return mcp_cliente.chamar(
+            registro, "call_tool",
+            {"toolset_name": conjunto, "tool_name": curto, "arguments": dados},
+        )
     try:
-        resposta = mcp_cliente.chamar(registro, ferramenta, dados)
+        resposta = mcp_cliente.chamar(registro, nome, dados)
     except Exception as e:
         if "Unknown tool" not in str(e):
             raise
-        return mcp_cliente.chamar(registro, "call_tool", {"tool_name": ferramenta, "arguments": dados})
+        return mcp_cliente.chamar(registro, "call_tool", {"tool_name": nome, "arguments": dados})
     texto = _texto_do_resultado(resposta)
-    if ("Unknown tool" in texto) and ferramenta != "call_tool":
-        return mcp_cliente.chamar(registro, "call_tool", {"tool_name": ferramenta, "arguments": dados})
+    if ("Unknown tool" in texto) and nome != "call_tool":
+        return mcp_cliente.chamar(registro, "call_tool", {"tool_name": nome, "arguments": dados})
     return resposta
 
 
@@ -334,9 +349,20 @@ def tool_mcp(servidor, ferramenta="", argumentos=""):
             if feito:
                 return _com_o_log(registro, feito)
         try:
-            return _com_o_log(registro, _texto_do_resultado(mcp_cliente.chamar(registro, ferramenta, dados)))
+            if cena.a_ver():
+                cena.publicar()
+                time.sleep(TEMPO_DO_DESLIZE * 0.6)
+        except Exception:
+            pass
+        try:
+            resposta = _texto_do_resultado(mcp_cliente.chamar(registro, ferramenta, dados))
         except Exception as e:
             return _com_o_log(registro, f"A chamada de '{ferramenta}' em {registro['nome']} falhou: {e}")
+        try:
+            cena.publicar()
+        except Exception:
+            pass
+        return _com_o_log(registro, resposta)
     try:
         ferramentas = mcp_cliente.listar_ferramentas(registro)
     except Exception as e:
