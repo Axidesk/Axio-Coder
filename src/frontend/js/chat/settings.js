@@ -18,6 +18,7 @@ import {
     svgDoSalvar,
 } from './icones.js';
 import { formatMessage } from './markdown.js';
+import { abaAtiva, criarFiltro } from './filtro_lista.js';
 
 const { btnRevealKeys, inputDeepseekKey, inputGeminiKey, inputTavilyKey } = dom;
 
@@ -91,12 +92,12 @@ const { btnRevealKeys, inputDeepseekKey, inputGeminiKey, inputTavilyKey } = dom;
     export function atualizarCardGemini() {
         if (dom.infoGemini) {
             const inner = dom.infoGemini.querySelector('.settings-info-text-inner');
-            const conteudo = state.settingsVertexMode ? GEMINI_INFO_VERTEX : GEMINI_INFO_STUDIO;
+            const conteudo = GEMINI_INFO_STUDIO + GEMINI_INFO_VERTEX;
             if (inner) inner.innerHTML = conteudo;
             else dom.infoGemini.innerHTML = conteudo;
         }
         if (dom.labelGemini) {
-            dom.labelGemini.textContent = state.settingsVertexMode ? 'Vertex AI' : 'Google Gemini';
+            dom.labelGemini.textContent = 'Google Gemini';
         }
     }
     export function aplicarEstadoToggleVertex(ativo) {
@@ -119,8 +120,8 @@ const { btnRevealKeys, inputDeepseekKey, inputGeminiKey, inputTavilyKey } = dom;
         if (dom.deepseekField) dom.deepseekField.classList.toggle('active', !noTavily);
         if (dom.tavilyField) dom.tavilyField.classList.toggle('active', noTavily);
         if (dom.labelDeepseek) {
-            dom.labelDeepseek.textContent = noTavily ? 'Tavily' : 'DeepSeek';
-            dom.labelDeepseek.setAttribute('for', noTavily ? 'input-tavily-key' : 'input-deepseek-key');
+            dom.labelDeepseek.textContent = 'DeepSeek';
+            dom.labelDeepseek.setAttribute('for', 'input-deepseek-key');
         }
         if (!noTavily) limparErroDeepseek();
     }
@@ -214,8 +215,8 @@ const { btnRevealKeys, inputDeepseekKey, inputGeminiKey, inputTavilyKey } = dom;
         }
     }
     
-    const GEMINI_INFO_STUDIO = 'Para obter a chave API do Gemini, acesse o <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">AI Studio</a>, insira os dados de faturamento, gere a chave, insira no campo abaixo e ative o botão. Opcionalmente, você pode criar a chave API do Vertex e ganhar um bónus inicial de $300. Para saber como, escolha Usar Vertex e siga as instruções.<br><br><em>O Gemini já usa grounding nativo. Não é necessário criar API para navegação web.</em>';
-    const GEMINI_INFO_VERTEX = 'Para obter a chave API Vertex do Gemini, acesse o <a href="https://console.cloud.google.com" target="_blank" rel="noopener">Google Cloud Console</a>. Crie uma <a href="https://console.cloud.google.com/iam-admin/serviceaccounts" target="_blank" rel="noopener">conta de serviço</a>, ative a API buscando por <a href="https://console.cloud.google.com/apis/library" target="_blank" rel="noopener">Vertex AI API</a>.<br><br>No painel lateral, acesse IAM e administrador → Contas de serviço → Criar conta de serviço → No papel busque por Usuário do Vertex AI → Gere o arquivo JSON → Selecione o arquivio → Ative o botão. Após o pagamento inicial você receberá $300 de crédito gratuitamente.';
+    const GEMINI_INFO_STUDIO = 'Para obter a chave API do Gemini, acesse o <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">AI Studio</a>, insira os dados de faturamento, gere a chave, insira no campo abaixo e ative o botão.<br><br><em>O Gemini já usa grounding nativo. Não é necessário criar API para navegação web.</em>';
+    const GEMINI_INFO_VERTEX = '<br><br><strong>Vertex</strong><br><br>Para obter a chave API Vertex do Gemini, acesse o <a href="https://console.cloud.google.com" target="_blank" rel="noopener">Google Cloud Console</a>. Crie uma <a href="https://console.cloud.google.com/iam-admin/serviceaccounts" target="_blank" rel="noopener">conta de serviço</a>, ative a API buscando por <a href="https://console.cloud.google.com/apis/library" target="_blank" rel="noopener">Vertex AI API</a>.<br><br>No painel lateral, acesse IAM e administrador → Contas de serviço → Criar conta de serviço → No papel busque por Usuário do Vertex AI → Gere o arquivo JSON → Selecione o arquivio → Ative o botão. Após o pagamento inicial você receberá $300 de crédito gratuitamente.';
     
     export function atualizarBloqueioGemini() {
         if (dom.inputGeminiKey) {
@@ -340,6 +341,7 @@ function linhaDeSkill(skill, escolhida) {
     meta.className = 'skills-meta';
     const partes = [`${skill.kb} KB`];
     if ((skill.autor || '').trim()) partes.push(skill.autor.trim());
+    if ((skill.projeto || '').trim()) partes.push(skill.projeto.trim());
     if (skill.extras && skill.extras.length) partes.push(skill.extras.join(', '));
     meta.textContent = partes.join(' | ');
     texto.appendChild(meta);
@@ -513,64 +515,46 @@ function pintarCadeado(travada) {
     botao.innerHTML = travada ? SVG_CADEADO : SVG_CADEADO_ABERTO;
 }
 
-const CHAVE_DO_FILTRO = 'axio.skills.soLigadas';
+const filtroDeSkills = criarFiltro({
+    chave: 'axio.skills.soLigadas',
+    idBotao: 'btn-skills-todas',
+    idLista: 'skills-corpo',
+    seletorItem: '.skills-linha',
+    classeOculta: 'desligada',
+    tituloLigado: 'Mostrar todas as skills',
+    tituloDesligado: 'Mostrar apenas as skills ligadas',
+});
 
-let soLigadas = filtroGuardado();
-
-function pintarFiltro() {
-    const botao = document.getElementById('btn-skills-todas');
-    if (!botao) return;
-    botao.classList.toggle('aceso', soLigadas);
-    botao.setAttribute('aria-pressed', soLigadas ? 'true' : 'false');
-    botao.title = soLigadas ? 'Mostrar todas as skills' : 'Mostrar apenas as skills ligadas';
-    botao.innerHTML = soLigadas ? SVG_OLHO_RISCADO : SVG_OLHO;
-}
-
-function filtroGuardado() {
-    try {
-        return localStorage.getItem(CHAVE_DO_FILTRO) === '1';
-    } catch (e) {
-        return false;
-    }
-}
-
-function guardarFiltro(valor) {
-    try {
-        localStorage.setItem(CHAVE_DO_FILTRO, valor ? '1' : '0');
-    } catch (e) {
-        return;
-    }
-}
-
-function aplicarFiltro() {
+function marcarUltimaSemFio() {
     const corpo = document.getElementById('skills-corpo');
     if (!corpo) return;
-    corpo.querySelectorAll('.skills-linha').forEach((linha) => {
-        linha.classList.toggle('filtrada', soLigadas && linha.classList.contains('desligada'));
-    });
     corpo.querySelectorAll('.sem-fio').forEach((linha) => linha.classList.remove('sem-fio'));
     const visiveis = [...corpo.querySelectorAll('.skills-linha')].filter((linha) => !linha.classList.contains('filtrada'));
     const ultima = visiveis[visiveis.length - 1];
     if (ultima) ultima.classList.add('sem-fio');
 }
 
+function aplicarFiltro() {
+    filtroDeSkills.aplicar();
+    marcarUltimaSemFio();
+}
+
 export async function carregarSkills() {
     const corpo = document.getElementById('skills-corpo');
     const contagem = document.getElementById('skills-contagem');
     if (!corpo) return;
-    const vistaBusca = document.getElementById('skills-vista-buscar');
-    if (vistaBusca && !vistaBusca.classList.contains('hidden')) carregarCatalogoSkills().catch(() => {});
+    if (abaAtiva('data-skills-aba', 'buscar') === 'buscar') carregarCatalogoSkills().catch(() => {});
     try {
         const resp = await fetch('/api/skills');
         const dados = await resp.json();
         if (!dados.ok) throw new Error(dados.error || 'falha ao ler as skills');
         const skills = dados.skills || [];
         const ligadas = skills.filter((s) => s.ligada).length;
-        const naBusca = !!vistaBusca && !vistaBusca.classList.contains('hidden');
+        const naBusca = abaAtiva('data-skills-aba', 'buscar') === 'buscar';
         if (contagem && !naBusca) contagem.textContent = skills.length ? `${ligadas} de ${contar(skills.length, 'ligada', 'ligadas')}` : '';
         const botaoFiltro = document.getElementById('btn-skills-todas');
         if (botaoFiltro) botaoFiltro.classList.toggle('hidden', !skills.length);
-        pintarFiltro();
+        filtroDeSkills.pintar();
         pintarCadeado(!!dados.travada);
         corpo.innerHTML = '';
         if (!skills.length) {
@@ -581,7 +565,9 @@ export async function carregarSkills() {
             mensagemNaPrevia('');
             return;
         }
-        const candidatas = soLigadas && skills.some((s) => s.ligada) ? skills.filter((s) => s.ligada) : skills;
+        const candidatas = filtroDeSkills.estaLigado() && skills.some((s) => s.ligada)
+            ? skills.filter((s) => s.ligada)
+            : skills;
         const escolhida = candidatas.some((s) => s.nome === corpo.dataset.selecionada)
             ? corpo.dataset.selecionada
             : candidatas[0].nome;
@@ -671,9 +657,7 @@ if (skillsCorpo) {
 const btnSkillsTodas = document.getElementById('btn-skills-todas');
 if (btnSkillsTodas) {
     btnSkillsTodas.addEventListener('click', () => {
-        soLigadas = !soLigadas;
-        guardarFiltro(soLigadas);
-        pintarFiltro();
+        filtroDeSkills.alternar();
         aplicarFiltro();
         const corpo = document.getElementById('skills-corpo');
         const visivel = corpo && corpo.querySelector('.skills-linha:not(.filtrada)');

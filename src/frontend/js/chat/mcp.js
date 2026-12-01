@@ -1,4 +1,5 @@
 import { SVG_CADEADO, SVG_CADEADO_ABERTO, svgDaEnergia, svgDaLixeira, svgDoLapis, svgDoTeste } from './icones.js';
+import { abaAtiva, criarFiltro } from './filtro_lista.js';
 import { criarVigiaDeFim } from './rolagem_infinita.js';
 import { seloDeItem } from './selo.js';
 import { contar } from './texto.js';
@@ -140,6 +141,7 @@ function cartaoInstalado(servidor) {
     texto.appendChild(el('div', 'mcp-cartao-titulo', servidor.titulo || servidor.nome));
     if (servidor.descricao) texto.appendChild(el('div', 'mcp-cartao-desc', servidor.descricao));
     const meta = [servidor.nome];
+    if ((servidor.projeto || '').trim()) meta.push(servidor.projeto.trim());
     if (servidor.transporte) meta.push(servidor.transporte);
     if (servidor.comando && servidor.comando.length) meta.push(servidor.comando[0]);
     if (servidor.url) meta.push(servidor.url);
@@ -232,19 +234,29 @@ function pintarInstalados() {
         return;
     }
     estado.instalados.forEach((servidor) => lista.appendChild(cartaoInstalado(servidor)));
+    filtroDeMcps.aplicar();
     pintarContagem();
 }
+
+const filtroDeMcps = criarFiltro({
+    chave: 'axio.mcp.soLigados',
+    idBotao: 'btn-mcp-todas',
+    idLista: 'mcp-instalados-lista',
+    seletorItem: '.mcp-cartao',
+    classeOculta: 'desligado',
+    tituloLigado: 'Mostrar todos os MCPs',
+    tituloDesligado: 'Mostrar apenas os MCPs ligados',
+});
+
+
 
 function pintarContagem() {
     const contagem = document.getElementById('mcp-contagem');
     if (!contagem) return;
-    const instalados = document.getElementById('mcp-vista-instalados');
-    if (instalados && !instalados.classList.contains('hidden')) {
+    if (abaAtiva('data-mcp-aba', 'catalogo') === 'instalados') {
         contagem.textContent = contar(estado.instalados.length, 'instalado', 'instalados');
         return;
     }
-    const catalogo = document.getElementById('mcp-vista-catalogo');
-    if (!catalogo || catalogo.classList.contains('hidden')) return;
     if (!estado.catalogo.length) {
         contagem.textContent = estado.pedindo ? 'a procurar...' : '';
         return;
@@ -303,7 +315,10 @@ export async function carregarMcp() {
         estado.travada = !!dados.travada;
         estado.runtimes = dados.runtimes || {};
         pintarCadeado();
+        filtroDeMcps.pintar();
         pintarInstalados();
+        const botaoFiltro = document.getElementById('btn-mcp-todas');
+        if (botaoFiltro) botaoFiltro.classList.toggle('hidden', !estado.instalados.length);
     } catch (e) {
         const contagem = document.getElementById('mcp-contagem');
         if (contagem) contagem.textContent = 'erro ao ler';
@@ -498,6 +513,13 @@ function ligarEventos() {
             evento.preventDefault();
             clearTimeout(relogio);
             buscar(campo.value.trim(), false);
+        });
+    }
+
+    const filtro = document.getElementById('btn-mcp-todas');
+    if (filtro) {
+        filtro.addEventListener('click', () => {
+            filtroDeMcps.alternar();
         });
     }
 

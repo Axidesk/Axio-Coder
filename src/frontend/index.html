@@ -842,8 +842,8 @@
                         </div>
                         <div id="gemini-error" class="settings-input-error hidden">Digite uma chave API válida ou selecione o json.</div>
                         <div id="modelo-provedor" class="busca-provedor" role="radiogroup" aria-label="Como usar o Gemini">
-                            <button type="button" class="busca-pill" data-modelo="vertex" role="radio" aria-checked="false" title="Usa o ficheiro JSON da conta de serviço do Google Cloud">Usar Vertex</button>
-                            <button type="button" class="busca-pill" data-modelo="studio" role="radio" aria-checked="false" title="Usa a chave do AI Studio">Usar Gemini</button>
+                            <button type="button" class="busca-pill" data-modelo="vertex" role="radio" aria-checked="false" title="Usa o ficheiro JSON da conta de serviço do Google Cloud">Vertex</button>
+                            <button type="button" class="busca-pill" data-modelo="studio" role="radio" aria-checked="false" title="Usa a chave do AI Studio">Gemini</button>
                         </div>
                         <input type="file" id="vertex-json-input" accept=".json,application/json" class="hidden" />
                     </div>
@@ -917,6 +917,8 @@
                         <label class="settings-label">MCP</label>
                         <span class="settings-info" data-info-target="info-mcp" title="O que são MCPs">i</span>
                         <span id="mcp-contagem" class="settings-contagem"></span>
+                        <button type="button" id="btn-mcp-todas" class="skills-acao hidden" aria-pressed="false"
+                            title="Mostrar apenas os MCPs ligados"></button>
                         <button type="button" id="btn-mcp-cadeado" class="skills-acao hidden" aria-pressed="false"
                             title="Cadeado aberto: eu posso instalar e remover MCPs sozinho"></button>
                     </div>

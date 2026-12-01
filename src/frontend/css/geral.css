@@ -467,7 +467,9 @@ body.inspect-mode * {
     opacity: 0.45;
 }
 
-.skills-linha.filtrada {
+.skills-linha.filtrada,
+.mcp-cartao.filtrada,
+.item-cartao.filtrada {
     display: none;
 }
 

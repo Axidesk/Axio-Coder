@@ -362,6 +362,13 @@ def registar_projeto_aberto(pasta):
     except OSError:
         pass
 
+def nome_do_projeto_atual():
+    """Nome da pasta do projeto aberto (o ultimo segmento da raiz), ou ''."""
+    raiz = estado.get("pasta_raiz", "")
+    if not raiz:
+        return ""
+    return os.path.basename(os.path.normpath(os.path.abspath(raiz)))
+
 def no_diretorio_do_axio():
     """True quando a pasta de projeto aberta e a raiz do proprio Axio.
 

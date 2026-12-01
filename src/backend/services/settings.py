@@ -1,5 +1,6 @@
 import json
 import os
+import shutil
 
 from src.backend.config import caminho_data
 
@@ -35,19 +36,39 @@ def _deep_merge(base, extra):
     return base
 
 def load_settings():
+    """Le as configuracoes, caindo na copia de seguranca quando o ficheiro esta partido.
+
+    A escrita e atomica (tmp + replace), mas o processo pode morrer a meio de uma
+    gravacao antiga: sem a copia, um JSON truncado devolvia os defaults e o
+    salvamento seguinte gravava por cima das chaves ja configuradas.
+    """
     dados = json.loads(json.dumps(DEFAULT_SETTINGS))
-    try:
-        with open(SETTINGS_PATH, "r", encoding="utf-8") as f:
-            persistido = json.load(f)
-    except (FileNotFoundError, json.JSONDecodeError, OSError):
-        persistido = {}
+    persistido = {}
+    for caminho in (SETTINGS_PATH, SETTINGS_PATH + ".bak"):
+        try:
+            with open(caminho, "r", encoding="utf-8") as f:
+                lido = json.load(f)
+        except (FileNotFoundError, json.JSONDecodeError, OSError, ValueError):
+            continue
+        if isinstance(lido, dict):
+            persistido = lido
+            break
     _deep_merge(dados, persistido)
     return dados
 
 def _gravar_settings(dados):
     os.makedirs(os.path.dirname(SETTINGS_PATH), exist_ok=True)
-    with open(SETTINGS_PATH, "w", encoding="utf-8") as f:
+    if os.path.isfile(SETTINGS_PATH):
+        try:
+            shutil.copyfile(SETTINGS_PATH, SETTINGS_PATH + ".bak")
+        except OSError:
+            pass
+    temporario = SETTINGS_PATH + ".tmp"
+    with open(temporario, "w", encoding="utf-8") as f:
         json.dump(dados, f, ensure_ascii=False, indent=2)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(temporario, SETTINGS_PATH)
     return dados
 
 def atualizar_settings(parcial):
@@ -104,8 +125,36 @@ def definir_provedor_de_busca(valor):
     atualizar_settings({"busca": {"provedor": valor}})
     return valor
 
+_CHAVES_PRESERVADAS = ("api_key", "studio_api_key")
+
+def _manter_chaves_vazias(antigo, novo):
+    """Chave vazia no pedido nao apaga a que ja esta gravada.
+
+    O formulario envia o valor que tem no campo; uma leitura atrasada, ou um
+    clique antes de as chaves chegarem do servidor, mandava '' e apagava tudo.
+    Para trocar a chave basta escrever a nova; para a remover, `limpar_chaves`.
+    """
+    if not isinstance(antigo, dict) or not isinstance(novo, dict):
+        return
+    for bloco, valores in novo.items():
+        if not isinstance(valores, dict):
+            continue
+        anteriores = antigo.get(bloco)
+        if not isinstance(anteriores, dict):
+            continue
+        for chave in _CHAVES_PRESERVADAS:
+            if chave in valores and not str(valores.get(chave) or "").strip():
+                guardada = str(anteriores.get(chave) or "").strip()
+                if guardada:
+                    valores[chave] = anteriores[chave]
+
 def save_settings(dados):
-    dados = _deep_merge(load_settings(), dados or {})
+    anteriores = load_settings()
+    dados = dados or {}
+    if not dados.get("limpar_chaves"):
+        _manter_chaves_vazias(anteriores, dados)
+    dados.pop("limpar_chaves", None)
+    dados = _deep_merge(anteriores, dados)
 
     gemini = dados.get("gemini") or {}
     vertex_json = gemini.get("vertex_json")

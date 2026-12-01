@@ -1,6 +1,7 @@
 import { criarVigiaDeFim } from './rolagem_infinita.js';
 import { seloDeItem } from './selo.js';
 import { trocarVista } from './troca_suave.js';
+import { abaAtiva } from './filtro_lista.js';
 import { showAlert } from './ui.js';
 
 const PAGINA = 30;
@@ -124,8 +125,7 @@ function pintar() {
 
 function pintarContagem() {
     const alvo = document.getElementById('skills-contagem');
-    const vista = document.getElementById('skills-vista-buscar');
-    if (!alvo || !vista || vista.classList.contains('hidden')) return;
+    if (!alvo || abaAtiva('data-skills-aba', 'buscar') !== 'buscar') return;
     if (!estado.itens.length) {
         alvo.textContent = estado.pedindo ? 'a procurar...' : '';
         return;

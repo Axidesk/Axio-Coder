@@ -8,6 +8,7 @@ import urllib.request
 
 from src.backend.config import caminho_data
 from src.backend.services.mcp_cliente import achar_executavel
+from src.backend.state import nome_do_projeto_atual
 
 REGISTRO = "https://registry.modelcontextprotocol.io"
 PAGINA_PADRAO = 30
@@ -363,6 +364,7 @@ def instalar(servidor):
     novo["argumentos"] = (anterior or {}).get("argumentos") or servidor.get("argumentos") or []
     novo["token"] = (anterior or {}).get("token") or servidor.get("token") or ""
     novo["oauth"] = (anterior or {}).get("oauth") or servidor.get("oauth") or None
+    novo["projeto"] = (anterior or {}).get("projeto") or nome_do_projeto_atual()
     novo["instalado_em"] = time.strftime("%Y-%m-%d %H:%M:%S")
     restantes = [s for s in dados["servidores"] if s.get("nome") != nome]
     restantes.append(novo)

@@ -5,6 +5,7 @@ import shutil
 import unicodedata
 
 from src.backend.config import caminho_data
+from src.backend.state import nome_do_projeto_atual
 
 LIMITE_DESCRICAO = 1024
 LIMITE_DESCRICAO_NO_PROMPT = 130
@@ -173,6 +174,7 @@ def ler_skill(nome):
         "titulo": campos.get("name") or str(nome),
         "descricao": campos.get("description") or "",
         "autor": campos.get("author") or "",
+        "projeto": campos.get("project") or "",
         "corpo": corpo.strip(),
         "caminho": alvo,
         "mtime": os.path.getmtime(alvo),
@@ -246,6 +248,10 @@ def escrever_skill(nome, descricao, corpo, ligada=True):
     cabeca = [f"name: {slug}", f"description: {_valor_yaml(descricao)}"]
     if not _autor_nos_blocos(extras):
         cabeca.append(f"author: {_valor_yaml(AUTOR_AXIO)}")
+    if not _campo_nos_blocos(extras, "project"):
+        projeto = nome_do_projeto_atual()
+        if projeto:
+            cabeca.append(f"project: {_valor_yaml(projeto)}")
     for bloco in extras:
         cabeca.extend(bloco)
     texto = "---\n" + "\n".join(cabeca) + "\n---\n\n" + str(corpo or "").strip() + "\n"
@@ -259,6 +265,13 @@ def escrever_skill(nome, descricao, corpo, ligada=True):
 def _autor_nos_blocos(blocos):
     return any(
         bloco and bloco[0].split(":", 1)[0].strip().lower() == "author"
+        for bloco in blocos
+    )
+
+
+def _campo_nos_blocos(blocos, campo):
+    return any(
+        bloco and bloco[0].split(":", 1)[0].strip().lower() == campo
         for bloco in blocos
     )
 
@@ -285,6 +298,31 @@ def _gravar_autor(destino, autor):
     return True
 
 
+def _gravar_projeto(destino, projeto=""):
+    """Grava de qual projeto a skill partiu, e so quando o SKILL.md ainda nao diz."""
+    caminho = os.path.join(destino, FICHEIRO_DA_SKILL)
+    if not os.path.isfile(caminho):
+        return False
+    projeto = str(projeto or "").strip() or nome_do_projeto_atual()
+    if not projeto:
+        return False
+    try:
+        with open(caminho, "r", encoding="utf-8") as fh:
+            texto = fh.read()
+    except (OSError, UnicodeError):
+        return False
+    casamento = _RE_CABECALHO.match(texto)
+    if not casamento:
+        return False
+    campos, _corpo = _separar_cabecalho(texto)
+    if (campos.get("project") or "").strip():
+        return False
+    cabeca = casamento.group(1).rstrip("\n") + "\nproject: " + _valor_yaml(projeto)
+    with open(caminho, "w", encoding="utf-8") as fh:
+        fh.write("---\n" + cabeca + "\n---\n" + texto[casamento.end():])
+    return True
+
+
 def importar_skill(origem, ligada=True, autor=""):
     """Copia uma pasta de skill de fora para a biblioteca (SKILL.md + scripts/).
 
@@ -304,6 +342,7 @@ def importar_skill(origem, ligada=True, autor=""):
     shutil.copytree(origem, destino)
     if autor:
         _gravar_autor(destino, autor)
+    _gravar_projeto(destino)
     if not ligada:
         definir_ligada(slug, False)
     return slug

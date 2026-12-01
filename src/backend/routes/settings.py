@@ -29,6 +29,7 @@ def listar_as_skills():
                     "nome": s["nome"],
                     "descricao": s["descricao"],
                     "autor": s["autor"],
+                    "projeto": s.get("projeto", ""),
                     "ligada": s["ligada"],
                     "extras": s["extras"],
                     "kb": round(len(s["corpo"].encode("utf-8")) / 1024, 1),
