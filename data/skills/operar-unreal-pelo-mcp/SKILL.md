@@ -20,6 +20,23 @@ tool_mcp(
 
 O `tool_name` aceita o caminho completo (`editor_toolset.toolsets.actor.ActorTools.set_actor_transform`).
 
+**O `toolset_name` exige o caminho COMPLETO neste servidor.** Medido a 2026-12-01:
+`toolset_name="SceneTools"` (e `"ActorTools"`, `"EditorAppToolset"`) devolve
+`Toolset 'SceneTools' not found` em TODAS as chamadas - uma leva de 4 subagentes gastou
+40 chamadas para 0 pecas. Os nomes que funcionam:
+
+| para que | toolset_name |
+|---|---|
+| criar/apagar/listar atores, niveis | `editor_toolset.toolsets.scene.SceneTools` |
+| transform, label, tags, componentes | `editor_toolset.toolsets.actor.ActorTools` |
+| camera do viewport, console, play | `EditorToolset.EditorAppToolset` |
+| propriedades de objetos | `editor_toolset.toolsets.object.ObjectTools` |
+
+Sintoma a reconhecer: `Toolset 'X' not found`. A cura e **uma** chamada a
+`tool_mcp(servidor='Unreal Editor', ferramenta='list_toolsets')` - ela devolve os nomes
+completos de todos e mata a duvida em 3 segundos, em vez de adivinhar. Fazer isso ANTES de
+mandar uma leva de subagentes: o custo do erro e a leva inteira.
+
 ## Achar um ator por nome
 
 `editor_toolset.toolsets.scene.SceneTools` / `find_actors`
