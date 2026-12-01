@@ -7037,10 +7037,10 @@
       "descricao": "Um marcador por subagente na cena do Unreal (forma diferente por agente, nome no rotulo), a projecao dele na tela (WorldPosToScreenCoords) e o PNG do viewport com os nomes desenhados. A ferramenta e tool_cena_do_unreal; o rotulo e atualizado pela telemetria de subagentes._avisar.",
       "localizacao": {
         "arquivo": "src/backend/services/cena.py",
-        "linha": 611,
+        "linha": 618,
         "conferido": [
-          1796086682.393,
-          34918
+          1796088405.832,
+          36149
         ]
       }
     },

@@ -198,7 +198,10 @@ def _script_da_projecao(mapa):
         "json.dumps({'position': local}))['returnValue']\n"
         "            saida[nome] = {'x': float(ponto['x']), 'y': float(ponto['y'])}\n"
         "        except Exception as erro:\n"
-        "            saida[nome] = {'erro': str(erro)[:80]}\n"
+        "            texto = str(erro)\n"
+        "            baixo = texto.lower()\n"
+        "            morto = any(m in baixo for m in ('has been destroyed', 'not valid actor', 'does not exist'))\n"
+        "            saida[nome] = {'erro': ('ATOR MORTO: ' if morto else '') + texto[:300]}\n"
         "    return {'pontos': saida}\n"
     )
 
@@ -805,11 +808,12 @@ def _apaga_ator(dados):
         return False
     curto = nome.rstrip(".")
     if curto.endswith(("remove_from_scene", "delete_actor", "destroy_actor")):
-        return True
+        return "um"
     if curto.endswith("execute_tool_script") and isinstance(argumentos, dict):
         script = str(argumentos.get("script") or "")
-        return any(chave in script for chave in ("remove_from_scene", "delete_actor", "destroy_actor"))
-    return False
+        if any(chave in script for chave in ("remove_from_scene", "delete_actor", "destroy_actor")):
+            return "lote"
+    return ""
 
 
 def _esquecer_alvo(nome):
@@ -822,7 +826,7 @@ def _esquecer_alvo(nome):
     _acordar()
 
 
-_ATOR_MORTO = ("has been destroyed", "not valid actor", "does not exist", "not found")
+_ATOR_MORTO = ("ator morto", "has been destroyed", "not valid actor", "does not exist", "not found")
 
 
 def _esquecer_ator_morto(nome, motivo):
@@ -840,6 +844,16 @@ def _esquecer_ator_morto(nome, motivo):
     return True
 
 
+def _esquecer_alvos_de_todos():
+    """Um script que apaga em lote mata as pecas de TODOS os agentes, nao so a de quem o correu."""
+    with _trava:
+        for registo in _desejado.values():
+            if "alvo" in registo:
+                registo.pop("alvo", None)
+                registo["sujo"] = True
+    _acordar()
+
+
 def notar_alvo_de_mcp(dados):
     """Le de cada chamada do agente a peca em que ele esta a mexer e onde ela ficou.
 
@@ -849,8 +863,12 @@ def notar_alvo_de_mcp(dados):
     e caia na fila de presenca, longe da peca que o agente acabou de criar.
     """
     nome = _AGENTE.get() or "Axio"
-    if _apaga_ator(dados):
-        _esquecer_alvo(nome)
+    apagamento = _apaga_ator(dados)
+    if apagamento:
+        if apagamento == "lote":
+            _esquecer_alvos_de_todos()
+        else:
+            _esquecer_alvo(nome)
         return
     argumentos = _argumentos_da_ferramenta(dados)
     ref = str(((argumentos.get("actor") or {}) or {}).get("refPath") or "")
