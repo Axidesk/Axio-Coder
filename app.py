@@ -24,6 +24,7 @@ from flask import cli
 from src.backend.memory.vector import preaquecer_mempalace
 from src.backend.services.persistencia import limpar_temporarios_orfaos
 from src.backend.services.arranque import registar_arranque
+from src.backend.services.aquecimento import aquecer_contexto_do_turno
 from src.backend.services.envio_automatico import iniciar_vigia_do_envio
 from src.backend.services.despertador import iniciar_vigia as iniciar_vigia_do_despertador
 from src.backend.services.session import pasta_session_logs_em
@@ -94,6 +95,7 @@ if __name__ == '__main__':
         print(f"[limpeza] {recolhidos} temporario(s) orfao(s) de escrita recolhido(s)")
     migrar_automatico_padrao()
     preaquecer_mempalace()
+    aquecer_contexto_do_turno(PORTA_DO_SERVIDOR)
     iniciar_vigia_do_envio()
     iniciar_vigia_do_despertador()
     carregar_ferramentas_em_segundo_plano(PORTA_DO_SERVIDOR)

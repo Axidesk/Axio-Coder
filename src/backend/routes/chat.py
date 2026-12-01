@@ -42,6 +42,7 @@ def set_folder():
     from google.genai import types
     from src.backend.ai.atrito import ao_abrir_projeto
     from src.backend.services.git_projeto import preparar_ao_abrir
+    from src.backend.services.aquecimento import aquecer_contexto_do_turno
     from src.backend.tools.projeto_info import preaquecer_info_projeto
     data = request.json
     pasta = data.get("folder")
@@ -95,6 +96,7 @@ def set_folder():
             limpar_eventos()
         preaquecer_info_projeto(pasta)
         preaquecer_indices_de_sessao()
+        aquecer_contexto_do_turno()
         return jsonify({"folder": pasta, "status": "ready", "processos_parados": parados,
                         "arvore_morta": arvore_morta, "sobreviventes": sobreviventes})
     return jsonify({"error": "Nenhuma pasta fornecida"}), 400

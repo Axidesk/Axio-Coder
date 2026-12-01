@@ -327,7 +327,6 @@ def verificar_glossario(forcar=False):
         if assin is None:
             for t in entradas:
                 loc = t.setdefault("localizacao", {})
-                pendentes.append((arquivo, t, loc, "arquivo nao existe"))
                 if not loc.get("ausente"):
                     loc["ausente"] = True
                     loc.pop("conferido", None)
@@ -865,9 +864,13 @@ def pendencias_de_memoria(intervalo=INTERVALO_PENDENCIAS):
         dados = load_glossary()
         for t in dados.get("termos", []):
             loc = t.get("localizacao") or {}
-            if loc.get("ausente"):
-                linhas.append(f'glossario: "{t.get("termo", "")}" -> {t.get("identificador", "")} '
-                              f'({loc.get("arquivo", "")}) - alvo nao encontrado no ficheiro')
+            if not loc.get("ausente"):
+                continue
+            arquivo = loc.get("arquivo", "")
+            if not caminho_do_arquivo(arquivo):
+                continue
+            linhas.append(f'glossario: "{t.get("termo", "")}" -> {t.get("identificador", "")} '
+                          f'({arquivo}) - alvo nao encontrado no ficheiro')
     except Exception:
         pass
 
