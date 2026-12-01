@@ -416,19 +416,16 @@ def coletar_contexto(prompt_usuario, wing_atual, palace_path):
         t.start()
 
     fases = ["Coletando memória", "Indexado", "Processando..."]
-    INTERVALO_FASE = 1.0
+    INTERVALO_FASE = 0.15
     idx_fase = 0
     ultimo_avanco = time.time()
 
-    while True:
-        todas_concluidas = not any(t.is_alive() for t in threads)
+    while any(t.is_alive() for t in threads):
         agora = time.time()
         if idx_fase < len(fases) - 1 and (agora - ultimo_avanco) >= INTERVALO_FASE:
             idx_fase += 1
             emit_event("status", message=f"{fases[idx_fase]}...")
             ultimo_avanco = agora
-        if todas_concluidas and idx_fase >= len(fases) - 1 and (agora - ultimo_avanco) >= INTERVALO_FASE:
-            break
         time.sleep(0.04)
 
     for t in threads:

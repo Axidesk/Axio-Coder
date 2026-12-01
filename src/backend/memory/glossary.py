@@ -1,5 +1,7 @@
 import os
 import json
+import re
+import time
 
 from src.backend.config import APP_ROOT, caminho_data
 from src.backend.services.persistencia import gravar_json_atomico
@@ -61,20 +63,19 @@ def identificador_concreto(identificador):
         return False
     return True
 
-def caminho_do_arquivo(arquivo):
-    """Caminho absoluto de um arquivo citado pelo glossario.
+_caminho_em_cache = {}
+_CAMINHO_CACHE_MAX = 800
+_CAMINHO_TTL = 60.0
 
-    Mede primeiro contra a pasta do projeto aberto (termos do projeto do usuario)
-    e, se ai nao existir, contra a raiz do Axio: o glossario e GLOBAL
-    (data/glossary.json) e a maioria dos alvos sao ficheiros do proprio Axio. Sem
-    a segunda base, abrir qualquer outro projeto fazia `verificar_glossario`
-    marcar as ~46 entradas como "ausente" e encher o bloco de pendencias de ruido
-    em todas as rodadas, apagando a linha conferida de cada termo.
-    """
-    if not arquivo:
-        return ""
-    if os.path.isabs(arquivo):
-        return arquivo
+
+def _marca_dos_projetos():
+    try:
+        return os.stat(os.path.join(APP_ROOT, "data", "projetos_abertos.json")).st_mtime_ns
+    except OSError:
+        return 0
+
+
+def _resolver_caminho(arquivo):
     for base in (estado.get("pasta_raiz") or "", APP_ROOT):
         if not base:
             continue
@@ -90,6 +91,36 @@ def caminho_do_arquivo(arquivo):
     return ""
 
 
+def caminho_do_arquivo(arquivo):
+    """Caminho absoluto de um arquivo citado pelo glossario.
+
+    Mede primeiro contra a pasta do projeto aberto (termos do projeto do usuario)
+    e, se ai nao existir, contra a raiz do Axio: o glossario e GLOBAL
+    (data/glossary.json) e a maioria dos alvos sao ficheiros do proprio Axio. Sem
+    a segunda base, abrir qualquer outro projeto fazia `verificar_glossario`
+    marcar as ~46 entradas como "ausente" e encher o bloco de pendencias de ruido
+    em todas as rodadas, apagando a linha conferida de cada termo.
+
+    O resultado fica em cache por _CAMINHO_TTL segundos: a curadoria pergunta a
+    mesma duzia de ficheiros centenas de vezes na mesma passagem, e cada resposta
+    custa um `os.path.exists` por base. Medido a 2026-12-01: 7.920 stats, 12,3s.
+    """
+    if not arquivo:
+        return ""
+    if os.path.isabs(arquivo):
+        return arquivo
+    chave = (arquivo, estado.get("pasta_raiz") or "")
+    guardado = _caminho_em_cache.get(chave)
+    agora = time.time()
+    if guardado is not None and agora - guardado[0] < _CAMINHO_TTL:
+        return guardado[1]
+    resultado = _resolver_caminho(arquivo)
+    if len(_caminho_em_cache) >= _CAMINHO_CACHE_MAX:
+        _caminho_em_cache.clear()
+    _caminho_em_cache[chave] = (agora, resultado)
+    return resultado
+
+
 _bases_extra = {"marca": None, "pastas": []}
 
 
@@ -100,10 +131,7 @@ def _pastas_de_outros_projetos():
     utilizador: um alvo do Tibia74 marcado como ausente enquanto o Axio esta aberto
     enchia o bloco de pendencias de ruido em todas as rodadas.
     """
-    try:
-        marca = os.stat(os.path.join(APP_ROOT, "data", "projetos_abertos.json")).st_mtime_ns
-    except OSError:
-        marca = 0
+    marca = _marca_dos_projetos()
     if _bases_extra["marca"] != marca:
         _bases_extra["pastas"] = projetos_ja_abertos()
         _bases_extra["marca"] = marca
@@ -163,27 +191,106 @@ def _padroes_do_identificador(ident):
             f"{ident} =", f"{ident}:")
 
 
+_regex_em_cache = {}
+_REGEX_CACHE_MAX = 2000
+
+
+def _regex_do_identificador(ident):
+    """Padroes de definicao do identificador, compilados uma vez.
+
+    A versao anterior testava cada padrao contra cada linha em Python puro:
+    medido a 2026-12-01, 95 milhoes de comparacoes por rodada so no medidor do
+    glossario. Compilado, o mesmo trabalho corre no motor de regex em C.
+    """
+    if ident in _regex_em_cache:
+        return _regex_em_cache[ident]
+    padroes = _padroes_do_identificador(ident)
+    regex = re.compile("|".join(re.escape(p) for p in padroes)) if padroes else None
+    if len(_regex_em_cache) >= _REGEX_CACHE_MAX:
+        _regex_em_cache.clear()
+    _regex_em_cache[ident] = regex
+    return regex
+
+
 def _linha_da_variante(linhas, ident):
     """Numero da primeira linha que casa com um identificador simples."""
-    exatos = _padroes_do_identificador(ident)
-    for numero, linha in enumerate(linhas, start=1):
-        if any(padrao in linha for padrao in exatos):
-            return numero
+    numero = _linha_de_definicao(linhas, ident)
+    if numero:
+        return numero
     if ident.startswith(("#", ".")):
         return None
-    for numero, linha in enumerate(linhas, start=1):
-        if ident in linha:
-            return numero
-    return None
+    texto = linhas if isinstance(linhas, str) else "".join(linhas)
+    posicao = texto.find(ident)
+    if posicao < 0:
+        return None
+    return texto.count("\n", 0, posicao) + 1
 
 
 def _linha_de_definicao(linhas, ident):
     """Linha onde o identificador e DEFINIDO; sem a queda para a simples mencao."""
-    padroes = _padroes_do_identificador(ident)
-    for numero, linha in enumerate(linhas, start=1):
-        if any(padrao in linha for padrao in padroes):
-            return numero
-    return None
+    regex = _regex_do_identificador(ident)
+    if regex is None:
+        return None
+    texto = linhas if isinstance(linhas, str) else "".join(linhas)
+    achado = regex.search(texto)
+    if not achado:
+        return None
+    return texto.count("\n", 0, achado.start()) + 1
+
+_linhas_em_cache = {}
+_LINHAS_CACHE_MAX = 300
+
+
+def _linhas_do_arquivo(caminho):
+    """Linhas do ficheiro, reaproveitadas enquanto a assinatura nao mudar.
+
+    A curadoria da memoria chama o medidor dezenas de vezes para o MESMO
+    ficheiro (uma nota que cita 20 simbolos do mesmo modulo le e varre o modulo
+    20 vezes). Medido a 2026-12-01: 35.395 varreduras por rodada, 16s de CPU
+    para responder a algo que cabe numa leitura. A assinatura e (mtime, tamanho),
+    por isso um ficheiro editado volta a ser lido.
+    """
+    try:
+        st = os.stat(caminho)
+    except OSError:
+        return None
+    assinatura = (st.st_mtime_ns, st.st_size)
+    guardado = _linhas_em_cache.get(caminho)
+    if guardado is not None and guardado[0] == assinatura:
+        return guardado
+    try:
+        with open(caminho, "r", encoding="utf-8", errors="replace") as f:
+            linhas = f.readlines()
+    except OSError:
+        return None
+    if len(_linhas_em_cache) >= _LINHAS_CACHE_MAX:
+        _linhas_em_cache.clear()
+    _linhas_em_cache[caminho] = (assinatura, linhas)
+    return assinatura, linhas
+
+
+_resultado_em_cache = {}
+_RESULTADO_CACHE_MAX = 4000
+
+
+_texto_em_cache = {}
+
+
+def _texto_do_arquivo(caminho):
+    """Texto inteiro do ficheiro, junto uma vez e reaproveitado pela assinatura."""
+    obtido = _linhas_do_arquivo(caminho)
+    if obtido is None:
+        return None
+    assinatura, linhas = obtido
+    guardado = _texto_em_cache.get(caminho)
+    if guardado is not None and guardado[0] == assinatura:
+        return guardado[1]
+    texto = "".join(linhas)
+    if len(_texto_em_cache) >= _LINHAS_CACHE_MAX:
+        _texto_em_cache.clear()
+    _texto_em_cache[caminho] = (assinatura, texto)
+    return texto
+
 
 def achar_linha_identificador(arquivo, identificador):
     """Mede no ficheiro a linha onde o identificador vive; None se nao achar.
@@ -196,16 +303,22 @@ def achar_linha_identificador(arquivo, identificador):
     caminho = caminho_do_arquivo(arquivo)
     if not caminho or not os.path.isfile(caminho):
         return None
-    try:
-        with open(caminho, "r", encoding="utf-8", errors="replace") as f:
-            linhas = f.readlines()
-    except OSError:
+    obtido = _linhas_do_arquivo(caminho)
+    if obtido is None:
         return None
+    assinatura, linhas = obtido
+    chave = (caminho, assinatura, identificador)
+    if chave in _resultado_em_cache:
+        return _resultado_em_cache[chave]
+    numero = None
     for variante in _variantes_do_identificador(identificador):
         numero = _linha_da_variante(linhas, variante)
         if numero:
-            return numero
-    return None
+            break
+    if len(_resultado_em_cache) >= _RESULTADO_CACHE_MAX:
+        _resultado_em_cache.clear()
+    _resultado_em_cache[chave] = numero
+    return numero
 
 
 EXTENSOES_DE_ALVO = (".py", ".js", ".mjs", ".cjs", ".html", ".css")
@@ -272,19 +385,19 @@ def localizar_alvos(identificadores, fontes=None):
     if fontes is None:
         fontes = _caminhos_para_alvo()
     achados = {ident: [] for ident in variantes}
+    pendentes = set(variantes)
     for relativo, caminho in fontes:
-        if all(len(v) >= MAX_CANDIDATOS_ALVO for v in achados.values()):
+        if not pendentes:
             break
-        try:
-            with open(caminho, "r", encoding="utf-8", errors="replace") as f:
-                linhas = f.readlines()
-        except OSError:
+        texto = _texto_do_arquivo(caminho)
+        if texto is None:
             continue
-        for ident, lista in variantes.items():
+        for ident in list(pendentes):
             if len(achados[ident]) >= MAX_CANDIDATOS_ALVO:
+                pendentes.discard(ident)
                 continue
-            for variante in lista:
-                numero = _linha_de_definicao(linhas, variante)
+            for variante in variantes[ident]:
+                numero = _linha_de_definicao(texto, variante)
                 if numero:
                     achados[ident].append((relativo, numero))
                     break
