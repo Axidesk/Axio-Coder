@@ -26,18 +26,25 @@ from src.backend.state import (desligar_workspace, emit_event, ligar_workspace,
 from src.backend.tools.registry import dispatch, tool_names
 
 TETO_DE_AGENTES = 4
+TETO_DE_TAREFAS = 16
 LIMITE_DE_PASSOS = 12
 TETO_DO_RESUMO = 3500
 
 
 def executar(tarefas, modo="auto", use_deepseek=False, ai_model="gemini"):
-    """Corre as tarefas em paralelo e devolve o resumo de cada uma, na ordem pedida."""
+    """Corre as tarefas numa fila de TETO_DE_AGENTES trabalhadores.
+
+    Ninguem fica sozinho no fim: quem acaba pega a proxima tarefa da fila, ate
+    nao restar nenhuma. E a diferenca entre '4 agentes para 4 tarefas' e '4
+    agentes para 10 tarefas', que era o que deixava um unico agente a fechar a
+    cena depois de os outros concluirem.
+    """
     validas = [t for t in (tarefas or []) if isinstance(t, dict) and str(t.get("instrucao") or "").strip()]
     if not validas:
         return {"ok": False, "erro": "Nenhuma tarefa valida: cada item precisa de 'instrucao'.", "resultados": []}
 
-    cortadas = max(0, len(validas) - TETO_DE_AGENTES)
-    validas = validas[:TETO_DE_AGENTES]
+    cortadas = max(0, len(validas) - TETO_DE_TAREFAS)
+    validas = validas[:TETO_DE_TAREFAS]
 
     chave = chave_do_workspace()
     turno = turn_id_atual()
@@ -48,7 +55,7 @@ def executar(tarefas, modo="auto", use_deepseek=False, ai_model="gemini"):
     except Exception:
         pass
 
-    with ThreadPoolExecutor(max_workers=len(validas)) as pool:
+    with ThreadPoolExecutor(max_workers=min(TETO_DE_AGENTES, len(validas))) as pool:
         futuros = [pool.submit(_correr_um, t, modo, use_deepseek, ai_model, chave, turno, leva) for t in validas]
         resultados = []
         for tarefa, futuro in zip(validas, futuros):
@@ -60,7 +67,8 @@ def executar(tarefas, modo="auto", use_deepseek=False, ai_model="gemini"):
                     "ok": False,
                     "resumo": f"falhou: {type(erro).__name__}: {erro}",
                 })
-    return {"ok": True, "resultados": resultados, "cortadas": cortadas}
+    return {"ok": True, "resultados": resultados, "cortadas": cortadas,
+            "tarefas": len(validas), "simultaneos": min(TETO_DE_AGENTES, len(validas))}
 
 
 def descrever(resultado):
@@ -79,7 +87,13 @@ def descrever(resultado):
         linhas.append("")
     if resultado.get("cortadas"):
         linhas.append(
-            f"({resultado['cortadas']} tarefa(s) ficaram de fora: o teto e {TETO_DE_AGENTES} agentes por chamada.)"
+            f"({resultado['cortadas']} tarefa(s) ficaram de fora: o teto e {TETO_DE_TAREFAS} tarefas por chamada.)"
+        )
+    tarefas = int(resultado.get("tarefas") or 0)
+    simultaneos = int(resultado.get("simultaneos") or 0)
+    if tarefas > simultaneos > 0:
+        linhas.append(
+            f"_({tarefas} tarefas por {simultaneos} agentes: cada um pegou a proxima da fila assim que acabou.)_"
         )
     return "\n".join(linhas).strip()
 

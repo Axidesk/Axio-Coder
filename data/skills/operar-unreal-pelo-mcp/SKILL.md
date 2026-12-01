@@ -37,6 +37,29 @@ Sintoma a reconhecer: `Toolset 'X' not found`. A cura e **uma** chamada a
 completos de todos e mata a duvida em 3 segundos, em vez de adivinhar. Fazer isso ANTES de
 mandar uma leva de subagentes: o custo do erro e a leva inteira.
 
+## Orquestrar a leva: mais tarefas do que agentes (medido a 2026-12-01)
+
+`tool_agentes` aceita ate **16 tarefas** e corre **4 de cada vez**: quando um agente
+termina, ele pega a proxima da fila. Nao ha mais o caso do "ultimo agente a fechar a
+cena sozinho" - isso acontecia porque as tarefas eram cortadas em 4 e quem acabava ia
+embora.
+
+Regra pratica ao dividir uma cena: **pelo menos duas tarefas por agente**. Uma cidade de
+200 pecas pede 8 a 12 tarefas, nao 4. Assim a fila nunca esvazia antes do fim, e uma
+tarefa que empaca nao deixa os outros tres ociosos.
+
+O agente principal **nao tem ponteiro na cena**: `notar_alvo_de_mcp` so regista quando
+ha um subagente no contexto (`_AGENTE`); as minhas proprias chamadas ao MCP apagavam
+pecas e criavam um cursor chamado "Axio", que ficava a olhar para a cena sem fazer nada.
+Quem apaga em lote continua a limpar as referencias de todos os agentes - isso corre
+antes da verificacao do nome.
+
+O fps do editor cai quando o desenho compete com os agentes pela fila unica do MCP.
+A leitura da camara (`GetCameraTransform`, ~1,5 s) agora so acontece quando a copia tem
+mais de 30 s: era forcada a cada 2,5 s enquanto houvesse agente a trabalhar, e nesse
+tempo o editor ficava a responder-me em vez de desenhar. A posicao dos agentes continua
+a ser projetada localmente (trigonometria), que nao toca no editor.
+
 ## Achar um ator por nome
 
 `editor_toolset.toolsets.scene.SceneTools` / `find_actors`

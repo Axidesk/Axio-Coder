@@ -45,8 +45,8 @@ _ESPACO = {"camera": None, "quando": 0.0, "tan_h": 0.0, "tan_v": 0.0, "tamanho":
 _JANELA = {"hwnd": 0, "quando": 0.0}
 _PUBLICACAO = {"quando": 0.0, "visivel": False, "cursores": 0, "motivo": "nunca publicado"}
 VALIDADE_DA_CAMERA = 30.0
-INTERVALO_DA_CAMERA = 2.5
-INTERVALO_DA_CAMERA_OCIOSO = 8.0
+INTERVALO_DA_CAMERA = 10.0
+INTERVALO_DA_CAMERA_OCIOSO = 30.0
 FALHAS_ATE_PARAR = 12
 VALIDADE_DO_HWND = 10.0
 _sincronizador = None
@@ -296,11 +296,11 @@ def _vigia_da_camera():
     falhas = 0
     while not _parar.is_set():
         with _trava:
-            vivos = [n for n, a in _desejado.items() if not _estado_do_cursor(a.get("estado"))]
+            trabalhando = [n for n, a in _desejado.items() if not _estado_do_cursor(a.get("estado"))]
         try:
             janela = _janela_do_unreal()
             if janela:
-                camera = _camera(janela, forcar=bool(vivos))
+                camera = _camera(janela)
                 if camera:
                     with _trava:
                         quente = _ESPACO["tan_h"] > 0.0 and _ESPACO["tan_v"] > 0.0
@@ -315,7 +315,7 @@ def _vigia_da_camera():
             falhas += 1
             if falhas >= FALHAS_ATE_PARAR:
                 return
-        time.sleep(INTERVALO_DA_CAMERA if vivos else INTERVALO_DA_CAMERA_OCIOSO)
+        time.sleep(INTERVALO_DA_CAMERA if trabalhando else INTERVALO_DA_CAMERA_OCIOSO)
 
 
 def _calibrar(janela, camera):
@@ -862,13 +862,15 @@ def notar_alvo_de_mcp(dados):
     sem 'actor' nenhum). Sem a segunda metade o ponteiro ficava cego a construcao
     e caia na fila de presenca, longe da peca que o agente acabou de criar.
     """
-    nome = _AGENTE.get() or "Axio"
+    nome = _AGENTE.get()
     apagamento = _apaga_ator(dados)
     if apagamento:
         if apagamento == "lote":
             _esquecer_alvos_de_todos()
-        else:
+        elif nome:
             _esquecer_alvo(nome)
+        return
+    if not nome:
         return
     argumentos = _argumentos_da_ferramenta(dados)
     ref = str(((argumentos.get("actor") or {}) or {}).get("refPath") or "")
