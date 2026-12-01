@@ -51,6 +51,32 @@ _SO_EM_FILA = (
     "tool_mcp",
 )
 
+SO_DO_PRINCIPAL = (
+    "tool_executar_processo",
+    "tool_parar_processo",
+    "tool_listar_processos",
+    "tool_gerir_projeto",
+    "tool_operar_",
+    "tool_observar_",
+    "tool_capturar_",
+    "tool_medir_pintura",
+    "tool_medir_fluidez",
+    "tool_agentes",
+    "tool_agendar_",
+    "tool_reiniciar_",
+    "tool_aguardar_",
+    "tool_publicar_",
+    "tool_instalar_",
+    "tool_remover_mcp",
+    "tool_gerenciar_memoria",
+    "tool_gerenciar_preferencias",
+    "tool_gerenciar_glossario",
+    "tool_gerenciar_cofre",
+    "tool_gerenciar_bootstrap",
+    "tool_gerenciar_banco_vetorial",
+    "tool_buscar_web",
+)
+
 
 def pode_correr_junto(nome):
     """Diz se uma ferramenta pode ser executada ao mesmo tempo que outra."""
@@ -60,14 +86,19 @@ def pode_correr_junto(nome):
 def disponivel_para_subagente(nome):
     """Diz se a ferramenta pode entrar no conjunto de um subagente.
 
-    Nao e a mesma pergunta de pode_correr_junto: aqui o que decide e poder ser
-    USADA, nao poder ser usada ao mesmo tempo. O MCP de um programa de fora
-    (Unreal, Blender) e um recurso unico - o subagente usa-o, mas a chamada
-    entra numa fila global em mcp_cliente, nunca corre em paralelo com outra.
+    Nao e a pergunta de pode_correr_junto: essa e sobre correr AO MESMO TEMPO,
+    esta e sobre PODER USAR. Confundir as duas deixava o subagente sem nenhuma
+    ferramenta de escrita - a lista de paralelismo exclui justamente
+    tool_salvar_ e tool_substituir_, e um agente que nao escreve nao serve.
+
+    O que fica de fora e o recurso UNICO do programa - terminal, processos,
+    preview, janelas, git, memoria e os proprios agentes. Escrever ficheiros
+    nao e recurso unico: cada subagente tem o seu territorio, imposto no
+    despacho por ai/territorio.py.
     """
-    if pode_correr_junto(nome):
-        return True
-    return any(str(nome).startswith(prefixo) for prefixo in _SO_EM_FILA)
+    if any(str(nome).startswith(prefixo) for prefixo in SO_DO_PRINCIPAL):
+        return False
+    return True
 
 
 def correr(chamadas, executar):
