@@ -51,6 +51,7 @@ _RE_C_ASSINATURA = re.compile(
     re.MULTILINE)
 
 _TAMANHO_MINIMO_DO_ESQUELETO = 8
+_PALAVRA_COMUM = 40
 _VERSAO = 2
 
 
@@ -345,14 +346,28 @@ def procurar(nome, raiz=None, limite=6):
     return encontrados[:limite]
 
 
+def _radical(pedaco):
+    """Palavra comparavel: o plural simples cai, para 'arquivo' casar com 'arquivos'."""
+    pedaco = pedaco.lower()
+    if len(pedaco) > 3 and pedaco.endswith("s") and not pedaco.endswith("ss"):
+        return pedaco[:-1]
+    return pedaco
+
+
+def _palavras_de(nome):
+    return {_radical(pedaco) for pedaco in re.split(r"[^A-Za-z0-9]+", str(nome or ""))
+            if len(pedaco) >= 3}
+
+
 def parecidos(nome, corpo_esqueleto="", raiz=None, ficheiro_ignorado=None, limite=4):
     """O que ja existe que esta perto do que se vai criar: nome igual em outro sitio,
     nome com as mesmas palavras, ou corpo com o mesmo esqueleto."""
     dados = carregar(raiz)
     por_nome = _achados(dados, nome, ficheiro_ignorado)
-    palavras = {pedaco.lower() for pedaco in re.split(r"[^A-Za-z0-9]+", str(nome or ""))
-                if len(pedaco) >= 3}
-    achados = {item["ficheiro"] + ":" + str(item["linha"]): item for item in por_nome}
+    palavras = _palavras_de(nome)
+    achados = {}
+    for item in por_nome:
+        achados[item["ficheiro"] + ":" + str(item["linha"])] = dict(item, peso=99)
     if corpo_esqueleto:
         for relativo, item in dados["ficheiros"].items():
             if relativo == ficheiro_ignorado:
@@ -363,25 +378,36 @@ def parecidos(nome, corpo_esqueleto="", raiz=None, ficheiro_ignorado=None, limit
                 chave = relativo + ":" + str(simbolo[2])
                 achados.setdefault(chave, {
                     "nome": simbolo[0], "tipo": simbolo[1], "ficheiro": relativo,
-                    "linha": simbolo[2], "assinatura": simbolo[3], "exato": False,
+                    "linha": simbolo[2], "assinatura": simbolo[3], "exato": False, "peso": 98,
                 })
     if palavras:
+        frequencia = {}
+        for item in dados["ficheiros"].values():
+            for simbolo in item.get("simbolos", []):
+                for pedaco in _palavras_de(str(simbolo[0]).rsplit(".", 1)[-1]):
+                    frequencia[pedaco] = frequencia.get(pedaco, 0) + 1
         for relativo, item in dados["ficheiros"].items():
             if relativo == ficheiro_ignorado:
                 continue
             for simbolo in item.get("simbolos", []):
                 nome_existente = str(simbolo[0]).rsplit(".", 1)[-1]
-                proprias = {pedaco.lower() for pedaco in re.split(r"[^A-Za-z0-9]+", nome_existente)
-                            if len(pedaco) >= 3}
-                if not proprias or len(palavras & proprias) < 2:
+                comuns = palavras & _palavras_de(nome_existente)
+                if not comuns:
+                    continue
+                if len(comuns) < 2 and min(frequencia.get(pedaco, 0) for pedaco in comuns) > _PALAVRA_COMUM:
                     continue
                 chave = relativo + ":" + str(simbolo[2])
-                achados.setdefault(chave, {
+                atual = achados.setdefault(chave, {
                     "nome": simbolo[0], "tipo": simbolo[1], "ficheiro": relativo,
                     "linha": simbolo[2], "assinatura": simbolo[3], "exato": False,
                 })
+                atual["peso"] = max(atual.get("peso", 0), len(comuns))
     lista = list(achados.values())
-    lista.sort(key=lambda item: (not item["exato"], item["ficheiro"], item["linha"]))
+    lista.sort(key=lambda item: (-item.get("peso", 0), not item["exato"],
+                                item["ficheiro"], item["linha"]))
+    com_peso_alto = [item for item in lista if item.get("peso", 0) >= 2]
+    if com_peso_alto:
+        lista = com_peso_alto
     return lista[:limite]
 
 

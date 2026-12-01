@@ -464,10 +464,10 @@
       "descricao": "Checklist estrutural automático anexado ao retorno das ferramentas de edição: avisa quando uma edição cria funções novas (obriga a checar duplicação) ou remove funções (obriga a checar dead code órfão)",
       "localizacao": {
         "arquivo": "src/backend/tools/syntax_estrutural.py",
-        "linha": 196,
+        "linha": 238,
         "conferido": [
-          1791648265.29,
-          17233
+          1796141737.068,
+          22513
         ]
       }
     },
@@ -824,10 +824,10 @@
       "descricao": "Trava de escrita ligada as ferramentas de edicao: recusa edicoes que introduzem import de biblioteca padrao dentro de uma funcao/bloco. Stdlib vai sempre no topo do arquivo; dependencia externa ou do proprio projeto so gera aviso, e a excecao pode ser declarada com '# import-local: motivo' na propria linha.",
       "localizacao": {
         "arquivo": "src/backend/tools/syntax_estrutural.py",
-        "linha": 330,
+        "linha": 426,
         "conferido": [
-          1791648265.29,
-          17233
+          1796141737.068,
+          22513
         ]
       }
     },
@@ -879,10 +879,10 @@
       "descricao": "Revisor automatico de saude da memoria: detecta glossario com alvo desaparecido e notas de knowledge que citam ficheiros inexistentes; o bloco de aviso so aparece na injecao quando ha algo a curar",
       "localizacao": {
         "arquivo": "src/backend/memory/manutencao.py",
-        "linha": 847,
+        "linha": 846,
         "conferido": [
-          1795928610.601,
-          47062
+          1796140765.053,
+          47115
         ]
       }
     },
@@ -898,10 +898,10 @@
       "descricao": "Mede TUDO o que entra no contexto do agente (glossario, notas de knowledge, vetor, busca semantica) e devolve veredito LIMPA ou N pontos a curar; exposto como tool_gerenciar_memoria(acao='diagnostico')",
       "localizacao": {
         "arquivo": "src/backend/memory/manutencao.py",
-        "linha": 952,
+        "linha": 955,
         "conferido": [
-          1795928610.601,
-          47062
+          1796140765.053,
+          47115
         ]
       }
     },
@@ -1089,8 +1089,8 @@
         "arquivo": "src/backend/routes/chat.py",
         "linha": 41,
         "conferido": [
-          1795999994.31,
-          10797
+          1796140679.479,
+          10910
         ]
       }
     },
@@ -1149,8 +1149,8 @@
         "arquivo": "src/backend/ai/coleta.py",
         "linha": 284,
         "conferido": [
-          1795928540.3,
-          18197
+          1796139422.235,
+          18035
         ]
       }
     },
@@ -5498,10 +5498,10 @@
       "descricao": "Aviso que aparece no retorno de qualquer edicao de um .py (CHECKLIST ESTRUTURAL) quando uma chamada a funcao do proprio modulo usa uma palavra-chave que a assinatura dela nao tem. A sintaxe passa e so rebenta em execucao, com TypeError a meio da ferramenta - foi o caso do _texto_depuracao(registo_id=) contra def _texto_depuracao(registro_id,...). Nao bloqueia a escrita; confirma no codigo real e acerta a chamada ou a assinatura.",
       "localizacao": {
         "arquivo": "src/backend/tools/syntax_estrutural.py",
-        "linha": 270,
+        "linha": 366,
         "conferido": [
-          1791648265.29,
-          17233
+          1796141737.068,
+          22513
         ]
       }
     },
@@ -5709,8 +5709,8 @@
         "arquivo": "app.py",
         "linha": 5,
         "conferido": [
-          1796078504.498,
-          3872
+          1796140677.039,
+          3994
         ]
       }
     },
@@ -6555,10 +6555,10 @@
       "descricao": "Tira a linha do resumo do que fica a vista no chat e guarda-a para o contexto da rodada seguinte.",
       "localizacao": {
         "arquivo": "src/backend/ai/loop.py",
-        "linha": 280,
+        "linha": 281,
         "conferido": [
-          1795991777.07,
-          30205
+          1796141757.105,
+          30229
         ]
       }
     },
@@ -7081,6 +7081,28 @@
         "conferido": [
           1796064867.964,
           98820
+        ]
+      }
+    },
+    {
+      "termo": "vasculhar o projeto antes de criar",
+      "aliases": [
+        "nao criar funcao que ja existe",
+        "evitar redundancia",
+        "indice de simbolos",
+        "verificar se ja existe",
+        "funcao repetida",
+        "duplicar codigo",
+        "antes de criar verificar"
+      ],
+      "identificador": "indice_simbolos.construir / _aviso_duplicado / tool_consultar_simbolos",
+      "descricao": "Indice de simbolos do projeto em disco (.axio/indice_simbolos.json), consultado sob demanda. O gate de edicao avisa JA EXISTE / PARECIDA quando uma funcao nova repete nome ou forma de outra.",
+      "localizacao": {
+        "arquivo": "src/backend/tools/syntax_estrutural.py",
+        "linha": 199,
+        "conferido": [
+          1796141737.068,
+          22513
         ]
       }
     }
