@@ -112,64 +112,43 @@ agente tem posicao na tela (camara por calibrar). O motivo fica guardado e sai e
 
 Cada passo do lote diz no proprio retorno se desenhou: `[cursor NAO desenhou: ...]`.
 
-## O cursor agora e desenhado pelo servidor, nao pelo Electron
+## O backend publica e nada aparece? A janela que desenha pode estar morta
 
-Medido a 2026-11-30, depois de tres rodadas a perseguir o defeito errado: o ponteiro e
-pintado por `src/backend/services/overlay_nativo.py`, no proprio processo do Flask. Uma
-janela em camadas por agente (`WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOPMOST`), o pino
-e o nome desenhados com PIL e enviados por `UpdateLayeredWindow`. Nao ha IPC, nao ha
-renderer, nao ha `require`.
+Medido a 2026-11-30: 98 publicacoes seguidas com `visivel=True` e a ponte a responder
+`erro=None`, e ZERO cursores no ecra. O `_rastreio_cursores.jsonl` nao tinha uma unica
+linha da etapa `overlay` nem `pagina` - `src/overlay.js:atualizar` e
+`src/frontend/agentes.html:pintar` nunca correram, apesar de a janela "Axio - agentes"
+existir, estar `topmost` e com o rect certo por cima do viewport.
 
-`cena.publicar()` chama `overlay_nativo.desenhar(cursores, janela)` e, quando ele devolve
-True, manda a ponte do Electron esconder a janela dela (`visivel=False`). Se o nativo
-falhar, cai no caminho antigo. O rastreio regista `nativo: desenhou=true|false`, logo uma
-linha diz se pintou.
+A causa: o BrowserWindow do overlay nascia com `nodeIntegration: true` e SEM declarar
+`sandbox`. Desde o Electron 20 o renderer e sandboxed por omissao, e dentro do sandbox o
+`require` do renderer NAO existe - o `require('electron')` da pagina matava o script
+antes de registar o listener de IPC. A janela abria, era posicionada e ficava
+transparente para sempre, sem um unico erro visivel.
 
-Coordenadas: `base + cursor_normalizado * largura`, com `janela` vinda de
-`_caixa_do_hwnd` e os cursores relativos a JANELA INTEIRA (nao ao viewport - a MOLDURA ja
-foi aplicada em `_ponto`). DPI: os dois lados sao lidos no mesmo processo, por isso a
-escala cancela quer o processo seja DPI-aware quer nao.
+Cura (padrao da casa): `preload` + `contextBridge`, `nodeIntegration: false`. O overlay
+usa `src/preload-agentes.js` e expoe `window.axioAgentes.aoAtualizar/.pronto/.registar`.
+Quem precisa mesmo de Node no renderer declara `sandbox: false` EXPLICITAMENTE (e o que
+`criarViewDoTipo` faz no preview tipo `node`); o raciocinio ja usava preload.
 
-ARMADILHA MEDIDA ao construir isto: `CreateWindowExW` com um `lpfnWndProc` de Python
-rebentava com **access violation** (o Win32 chama o callback durante a criacao, a partir de
-uma thread sem message pump). A cura e passar o endereco do proprio `DefWindowProcW` como
-`lpfnWndProc` (`_WNDPROC(ctypes.cast(_user32.DefWindowProcW, ctypes.c_void_p).value)`) -
-sem callback de Python, sem crash.
+O processo principal do Electron NAO reinicia com Ctrl+Shift+B nem com
+`tool_reiniciar_interface` (que recarrega a janela e o Flask). Mudanca em
+`overlay.js`/`preload-agentes.js` so entra quando o Axio e FECHADO E REABERTO - dizer
+isto ao utilizador em vez de prometer que o reinicio normal resolve.
 
-Provado a 2026-11-30 com uma sonda de 3 pinos: os tres apareceram sobre o viewport, com a
-cor e o nome, e nenhuma excecao.
+## Nao repetir: desenhar o cursor pelo proprio Python (revertido a pedido do utilizador)
 
-### O pino existe mas esta ESCONDIDO - e o `desenhar` mentia que sim
+Tentado a 2026-11-30 e desfeito a 2026-12-01. A premissa era razoavel - livrar o cursor do
+processo principal do Electron, que so atualiza quando o Axio e FECHADO E REABERTO - mas o
+resultado no ecra foi pior: pinos redondos em vez das setas suaves, e nem esses apareciam
+de forma fiavel. O `overlay_nativo.py` foi apagado e o caminho voltou a ser o overlay.
 
-Medido a 2026-12-01, depois de o rasto dizer "649 publicacoes, 649 desenhou=True" e o
-utilizador continuar a nao ver nada. Duas causas somadas:
+O caminho que vale: `src/overlay.js` + `src/preload-agentes.js` +
+`src/frontend/agentes.html`, alimentados por `cena.publicar()` pela ponte do preview.
 
-1. `UpdateLayeredWindow` **nao mostra** uma janela escondida - pinta-a e cala-se. Como
-   `cena.dispersar()`/`limpar()` a esconde no fim de cada rodada, a janela REAPROVEITADA
-   ficava escondida para sempre e cada pintura seguinte caia no vazio.
-   Cura: `if not IsWindowVisible(hwnd): ShowWindow(hwnd, SW_SHOWNOACTIVATE)` antes de
-   pintar. A janela nova (a primeira de sempre) aparecia; era a reutilizada que nao.
-2. `desenhar` devolvia `True` no fim sem olhar ao resultado de `UpdateLayeredWindow`, por
-   isso o rasto dava 100% de sucesso com a tela vazia. Cura: `_pintar` devolve o BOOL do
-   `UpdateLayeredWindow` e `desenhar` devolve False quando alguma pintura falha.
-
-Como se olha para isto sem confiar no codigo: `overlay_nativo.estado()` devolve, por
-janela, `vivo`, `visivel` (IsWindowVisible) e a caixa que o Win32 reporta; sai no fim do
-`tool_cena_do_unreal(acao='tela')`. E o CONTEUDO prova-se com `PrintWindow(hwnd, mem, 2)`
-(PW_RENDERFULLCONTENT) + `GetDIBits` - no caso medido deu o pino verde e o chip "Axio".
-
-ARMADILHA: `tool_capturar_print` e o `ImageGrab` do PIL **nao apanham janelas em camadas**
-nos testes feitos aqui - a imagem sai sem o pino mesmo com ele a vista na tela. Um print
-sem pino NAO prova que ele nao esta la; quem prova e o `estado()` mais o `PrintWindow`.
-
-## Se o cursor nao aparecer: o que a janela do Axio esconde
-
-Antes de investigar codigo, lembrar que o **processo principal do Electron** nao reinicia
-com Ctrl+Shift+B nem com `tool_reiniciar_interface` (que recarrega a janela e o Flask).
-`tool_diagnosticar_execucao` le o arranque REAL de cada processo: se o `electron.exe` tem
-horas e o `overlay.js` foi editado ha minutos, o codigo que corre e o antigo. Isso ja nao
-impede o cursor - ele vive no Flask - mas explica qualquer alteracao no overlay Electron
-que pareca nao ter efeito.
+Licao de metodo, mais importante que o codigo: quando a cura e "fechar e reabrir o
+programa", DIZER-LHE ISSO e esperar. Substituir o motor de desenho por outro que ninguem
+pediu e mudar o produto, nao corrigir o bug - e foi isso que estragou o que ja funcionava.
 
 ## Por a camera onde se quer ver
 

@@ -15,7 +15,7 @@ import threading
 import time
 from ctypes import wintypes
 
-from src.backend.services import mcp, mcp_cliente, overlay_nativo, ponte_preview
+from src.backend.services import mcp, mcp_cliente, ponte_preview
 from src.backend.services.materiais import raiz_do_gerados
 
 APP = "EditorToolset.EditorAppToolset"
@@ -499,14 +499,6 @@ def estado_da_publicacao():
         return dict(_PUBLICACAO)
 
 
-def estado_do_ponteiro_nativo():
-    """O que o Win32 diz de cada janela do ponteiro - existir nao e estar a vista."""
-    try:
-        return overlay_nativo.estado()
-    except Exception:
-        return []
-
-
 def publicar(visivel=True):
     janela = _janela_do_unreal()
     with _trava:
@@ -517,7 +509,6 @@ def publicar(visivel=True):
                   else "nenhum agente no registo" if not nomes
                   else "pedido para esconder")
         _anotar_publicacao(False, 0, motivo)
-        overlay_nativo.limpar()
         ponte_preview.pedir("agentes", visivel=False, janela=janela or {}, cursores=[])
         return {"visivel": False, "cursores": 0, "motivo": motivo}
     if not janela.get("a_frente"):
@@ -526,7 +517,6 @@ def publicar(visivel=True):
         if _coberto_por_outra(hwnd, (janela["x"], janela["y"], janela["largura"], janela["altura"])):
             motivo = "a janela do Unreal esta tapada por outra - poe o editor a frente"
             _anotar_publicacao(False, 0, motivo)
-            overlay_nativo.limpar()
             ponte_preview.pedir("agentes", visivel=False, janela=janela, cursores=[])
             return {"visivel": False, "cursores": 0, "motivo": motivo}
     pontos = _pontos(nomes, janela)
@@ -559,22 +549,11 @@ def publicar(visivel=True):
         else:
             motivo = "os agentes ja terminaram (a despedida de 2s passou)"
         _anotar_publicacao(False, 0, motivo)
-        overlay_nativo.limpar()
         ponte_preview.pedir("agentes", visivel=False, janela=janela, cursores=[])
         return {"visivel": False, "cursores": 0, "motivo": motivo}
     _rastrear(etapa="publicar-ok", nomes=[c["nome"] for c in cursores],
               xy=[[c["nome"], c["x"], c["y"]] for c in cursores],
               pontos=list(pontos.keys()))
-    try:
-        desenhou = overlay_nativo.desenhar(cursores, janela)
-    except Exception as e:
-        desenhou = False
-        _rastrear(etapa="nativo-falhou", erro=str(e))
-    _rastrear(etapa="nativo", desenhou=bool(desenhou))
-    if desenhou:
-        ponte_preview.pedir("agentes", visivel=False, janela=janela, cursores=[])
-        _anotar_publicacao(True, len(cursores), "")
-        return {"visivel": True, "cursores": len(cursores), "erro": None, "via": "nativo"}
     resposta, erro = ponte_preview.pedir(
         "agentes", visivel=True, janela=janela, cursores=cursores
     )

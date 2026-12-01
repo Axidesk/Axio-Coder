@@ -93,26 +93,8 @@ def _rodape_da_publicacao():
         return "Ultima pintura: nenhuma ainda."
     idade = time.monotonic() - quando
     if ultimo.get("visivel"):
-        linha = f"Ultima pintura: {ultimo.get('cursores')} cursor(es) desenhado(s), ha {idade:.1f}s."
-    else:
-        linha = f"Ultima pintura: NAO desenhou ({ultimo.get('motivo') or 'sem motivo'}), ha {idade:.1f}s."
-    return linha + _estado_das_janelas()
-
-
-def _estado_das_janelas():
-    try:
-        janelas = cena.estado_do_ponteiro_nativo()
-    except Exception:
-        return ""
-    if not janelas:
-        return "\nJanelas do ponteiro: nenhuma criada."
-    linhas = ["Janelas do ponteiro (o que o Windows ve):"]
-    for janela in janelas:
-        caixa = janela.get("caixa")
-        onde = f"em {caixa[0]},{caixa[1]} com {caixa[2]}x{caixa[3]}" if caixa else "sem caixa"
-        marca = "visivel" if janela.get("visivel") else "ESCONDIDA"
-        linhas.append(f"- {janela.get('nome')}: {marca}, {onde}")
-    return "\n" + "\n".join(linhas)
+        return f"Ultima pintura: {ultimo.get('cursores')} cursor(es) desenhado(s), ha {idade:.1f}s."
+    return f"Ultima pintura: NAO desenhou ({ultimo.get('motivo') or 'sem motivo'}), ha {idade:.1f}s."
 
 
 def _retrato(destino):
