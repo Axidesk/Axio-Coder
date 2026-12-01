@@ -1,4 +1,5 @@
 import json
+import re
 import time
 
 from src.backend.services import cena
@@ -102,6 +103,19 @@ def _chamar_passo(registro, ferramenta, dados):
     return resposta
 
 
+def _ator_criado(resposta):
+    """O ator que a chamada devolveu, quando devolveu um - e por onde o cursor se agarra.
+
+    Um agente que construa por lote, ou que mande a peca sem 'xform' nenhum, nao
+    deixa posicao na chamada: o ponteiro ficava parado enquanto as pecas nasciam.
+    A resposta traz o 'refPath' do ator criado, e com ele o ponteiro volta a ter
+    onde apontar sem gastar uma leitura a mais ao editor.
+    """
+    texto = resposta if isinstance(resposta, str) else _texto_do_resultado(resposta)
+    achado = re.search(r'"refPath"\s*:\s*"([^"]+)"', texto or "")
+    return achado.group(1) if achado else ""
+
+
 def _passo_pelo_mcp(registro, ferramenta, dados, indice):
     """Desenha o cursor onde a peca vai nascer, espera o deslize e so entao chama.
 
@@ -122,6 +136,10 @@ def _passo_pelo_mcp(registro, ferramenta, dados, indice):
     except Exception as e:
         return f"[{indice}] {curto}: falhou - {e}"
     try:
+        if not desenho.get("visivel"):
+            referencia = _ator_criado(resposta)
+            if referencia:
+                cena.notar_alvo_de_mcp({"actor": {"refPath": referencia}})
         cena.publicar()
     except Exception:
         pass
@@ -359,6 +377,10 @@ def tool_mcp(servidor, ferramenta="", argumentos=""):
         except Exception as e:
             return _com_o_log(registro, f"A chamada de '{ferramenta}' em {registro['nome']} falhou: {e}")
         try:
+            if not (cena.estado_da_publicacao() or {}).get("visivel"):
+                referencia = _ator_criado(resposta)
+                if referencia:
+                    cena.notar_alvo_de_mcp({"actor": {"refPath": referencia}})
             cena.publicar()
         except Exception:
             pass

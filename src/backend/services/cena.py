@@ -27,7 +27,7 @@ ETIQUETA = "axio_agente"
 INTERVALO = 0.4
 VALIDADE_DO_REGISTO = 30.0
 OCIOSO_ATE_PARAR = 20
-DESPEDIDA = 2.0
+DESPEDIDA = 6.0
 LEMBRANCA = 30.0
 SILENCIO_ATE_ESQUECER = 90.0
 
@@ -452,8 +452,20 @@ def _estado_do_cursor(estado):
     return ""
 
 
-def _ainda_aparece(dados, agora):
-    """Agente terminado sai da tela; so fica a despedida curta do estado final."""
+def _leva_viva(estados):
+    """True enquanto houver pelo menos um agente sem estado final.
+
+    Sem isto o cursor de cada agente desaparecia 2 s depois de ELE terminar, mesmo
+    com os outros a trabalhar: as ultimas pecas da leva nasciam sem seta e parecia
+    que o desenho tinha parado.
+    """
+    return any(not _estado_do_cursor((d or {}).get("estado")) for d in estados.values())
+
+
+def _ainda_aparece(dados, agora, viva=True):
+    """Com a leva viva todos ficam; terminada a leva, vale a despedida do ultimo."""
+    if viva:
+        return True
     if not _estado_do_cursor((dados or {}).get("estado")):
         return True
     fim = float((dados or {}).get("fim") or 0.0)
@@ -522,10 +534,11 @@ def publicar(visivel=True):
     pontos = _pontos(nomes, janela)
     esquerda, topo, largura, altura = MOLDURA
     agora = time.monotonic()
+    viva = _leva_viva(estados)
     cursores = []
     for indice, nome in enumerate(nomes):
         dados = estados.get(nome) or {}
-        if not _ainda_aparece(dados, agora):
+        if not _ainda_aparece(dados, agora, viva):
             continue
         ponto = pontos.get(nome)
         if not ponto:
