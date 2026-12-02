@@ -86,6 +86,52 @@ Ficheiros: `index.html` + `css/estilo.css` + `js/cena.js` (WebGL) + `js/pagina.j
 - **Zero dependencias** quando o efeito cabe em WebGL puro. Nada de puxar three.js por CDN
   para desenhar cinco quads (e o CDN falha offline e a pagina fica preta).
 
+## OBJETO 3D A SERIO QUE EXPLODE COM O SCROLL (motor AXIO 1.6, 2026-12-02)
+
+Quando o pedido e "um objeto que se desmonta" (motor, drone, camara, relogio) o
+multiplano NAO serve: as camadas sao fotografia, e aqui as pecas tem de se separar
+com identidade propria. E geometria 3D real, e a receita e outra.
+
+**Motor escolhido: three.js local, nunca CDN.** Copiar `node_modules/three/build/
+three.module.js` + `three.core.js` para `vendor/` da pagina (o module importa o core
+por caminho relativo - os dois tem de la estar). CDN falha offline e a pagina fica
+preta; o vendor sao 2 MB e nunca mente.
+
+**Primitivas procedurais, nao modelo importado.** Caixas, cilindros, toros e
+TubeGeometry (CatmullRomCurve3) fazem um motor inteiro em ~180 meshes. Vantagens
+sobre um GLB: controlo total da animacao por peca, zero download, e cada peca tem
+nome. Um modelo descarregado da web nunca tem as pecas separadas por nome.
+
+**Cada peca e um Group com quatro numeros**: `dir` (direcao normalizada), `dist`,
+`atraso` (0-1) e a posicao base zero. A posicao no ecra e
+`dir * dist * suave((e - atraso*0.85) / 0.35)` - o stagger sai do atraso, nunca de
+uma tabela de keyframes.
+
+**O ENCAIXE DA CAMARA E POR ESFERA, e isto e o que separa o resultado de amador:**
+medir `Box3.setFromObject(raiz)` com as pecas na posicao base e outra vez com todas
+em `dir*dist`; guardar os dois raios e os dois centros. Por quadro,
+`raio = lerp(r0, r1, e)` e `dist = raio / sin(min(fovV, fovH)/2) * 1.12`. Sem isto
+acontece o que aconteceu na primeira tentativa: o objeto cortado no topo ao abrir e
+minusculo ao fechar. O `min(fovV, fovH)` resolve o telemovel sem media query.
+
+**Caixa deixa de ler como caixa com o TRONCO DE PIRAMIDE**: `CylinderGeometry(1, k, h,
+4)` + `rotateY(Math.PI/4)` da um frustum retangular; escalar em x/z da-lhe a
+proporcao. Foi o que virou o carter e o bloco de "tabua" em "motor". Com k=0.78 o
+carter le-se como casco de barco - 0.88 e o ponto.
+
+**Pecas que explodem em +Z projetam-se POR CIMA do objeto** quando a camara esta no
+quadrante +Z: o coletor de admissao ficava uma barra diagonal a atravessar o bloco.
+Mandar a admissao para CIMA (dir [0,1,0.3]) resolveu de vez.
+
+**Motor a trabalhar antes de abrir:** angulo da manivela a rodar; pino em
+`(x, R cos θ, R sin θ)`; pisto em `y = cy + sqrt(L² - cz²)`; biela orientada por
+`quaternion.setFromUnitVectors(UP, direcao)`. Multiplicar o angulo por `(1 - e*1.7)`
+faz a cambota PARAR alinhada quando o objeto abre - sem isso as bielas ficam
+tortas no ar e le-se como avaria.
+
+**Perf medida nesta pagina:** 99.3 q/s, p95 10.1 ms, 0 quadros acima de 32 ms
+(1048x997, DPR 2, env map de canvas + 4 luzes direcionais + grade de fundo).
+
 ## O CICLO DE TRABALHO, NA ORDEM
 
 1. Ler a referencia (video, print, site) com `tool_ver_video` / `tool_ver_imagem` e dizer
