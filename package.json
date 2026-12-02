@@ -1,6 +1,6 @@
 {
   "name": "axio-coder",
-  "version": "4.1.1",
+  "version": "4.2.0",
   "productName": "Axio Coder",
   "description": "Interface moderna para o Axio Coder",
   "main": "src/main.js",

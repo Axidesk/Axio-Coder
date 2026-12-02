@@ -404,6 +404,11 @@
       "area": "video",
       "texto": "VER VIDEO - PROVA ANTES DA OPINIAO (pedido a 2026-12-02, ampliado no mesmo dia): 1) NUNCA tratar a descricao de um modelo (Gemini) como facto sobre um video sem olhar os fotogramas: a folha de contacto vem primeiro e fica ao lado do que o modelo disse. Discordando, a folha ganha. 2) A ordem e FRAMES -> medicao do audio -> e so entao whisper/Gemini, sob demanda. Whisper e Gemini nao se removem: continuam a existir para quando a pergunta pedir fala, som ou interpretacao - o que muda e nao serem o primeiro passo. 3) Video com musica ou mudo NAO se transcreve: medir a banda da fala, as pausas e a dinamica e dizer em numeros por que se saltou. MAS a TRILHA SONORA e informacao legitima: quando o pedido envolver o clima, o ritmo, a emocao ou a escolha musical de um video, analisar a trilha faz parte da resposta - e a autonomia e minha, sem esperar que ele peca. 4) Video longo/grande: local primeiro (o envio ao Gemini tem teto de 18 MB).",
       "atualizado": "2026-12-02 22:08:57"
+    },
+    {
+      "area": "publicacao",
+      "texto": "ANTES DE PUBLICAR QUALQUER IMAGEM, ABRIR E OLHAR (pedido a 2026-12-02, depois de eu publicar um logotipo de 88px e um social-preview que era um modelo 3D de Natal). Conferir quatro coisas, sempre: (1) é a imagem CERTA — o nome do ficheiro mente (data/repositorio/social-preview.jpg continha a árvore de Natal, e interface.jpg continha a janela vazia); (2) tem CONTEÚDO — uma captura de tela preta não serve de abertura, por muito que se chame \"interface\"; (3) a PROPORÇÃO e o tamanho em que vai aparecer — um logotipo de 1408x640 renderizado a 88px de largura fica ilegível e o GitHub mostra-o como um selo minúsculo; a abertura quer-se uma faixa larga (1280x400) com a marca e o nome; (4) faz sentido com o texto ao lado. Faltando imagem para o efeito desejado, COMPOR (PIL: fundo, marca, tipografia Segoe UI) ou gerar com IA — nunca publicar o que não se olhou. Depois de publicar, abrir a página publicada e olhar o RENDER, não só o ficheiro: é o render que mostra se a faixa ficou pequena, se os badges quebram mal ou se a imagem empurra o texto.",
+      "atualizado": "2026-12-02 22:23:17"
     }
   ]
 }
