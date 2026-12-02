@@ -21,6 +21,8 @@ import { formatMessage } from './markdown.js';
 import { abaAtiva, criarFiltro } from './filtro_lista.js';
 
 const { btnRevealKeys, inputDeepseekKey, inputGeminiKey, inputTavilyKey } = dom;
+const inputNanoKey = document.getElementById('input-nano-key');
+const inputVideoKey = document.getElementById('input-video-key');
 
 
     export function openSettingsModal() {
@@ -65,6 +67,7 @@ const { btnRevealKeys, inputDeepseekKey, inputGeminiKey, inputTavilyKey } = dom;
             const gem = dados.gemini || {};
             const tv = dados.tavily || {};
             const busca = dados.busca || {};
+            const vd = dados.videos || {};
             if (dom.inputDeepseekKey) dom.inputDeepseekKey.value = ds.api_key || '';
             state.settingsDeepseekEnabled = !!ds.enabled;
             state.settingsVertexMode = gem.mode === 'vertex';
@@ -75,12 +78,15 @@ const { btnRevealKeys, inputDeepseekKey, inputGeminiKey, inputTavilyKey } = dom;
             if (dom.inputGeminiKey) dom.inputGeminiKey.value = state.settingsStudioApiKey || '';
             if (dom.inputVertexKey) dom.inputVertexKey.value = state.settingsVertexJsonName || '';
             if (dom.inputTavilyKey) dom.inputTavilyKey.value = tv.api_key || '';
+            if (inputNanoKey) inputNanoKey.value = state.settingsStudioApiKey || '';
+            if (inputVideoKey) inputVideoKey.value = vd.api_key || '';
             atualizarCardGemini();
             aplicarEstadoToggleVertex(state.settingsVertexMode);
             aplicarEstadoToggleDeepseek(state.settingsDeepseekEnabled);
             aplicarEstadoToggleGemini(state.settingsGeminiEnabled);
             aplicarProvedorDeBusca(busca.provedor || 'auto');
             aplicarImagensPremium(!!(dados.imagens || {}).premium);
+            aplicarVideosAtivo(!!vd.ativo);
             atualizarBotaoLimparVertex();
             state.settingsCarregado = true;
             return true;
@@ -117,14 +123,19 @@ const { btnRevealKeys, inputDeepseekKey, inputGeminiKey, inputTavilyKey } = dom;
         }
         atualizarBloqueioGemini();
     }
-    function mostrarCampoDaChave(noTavily) {
-        if (dom.deepseekField) dom.deepseekField.classList.toggle('active', !noTavily);
-        if (dom.tavilyField) dom.tavilyField.classList.toggle('active', noTavily);
+    const CAMPOS_DA_CHAVE = ['deepseek', 'tavily', 'nano', 'video'];
+
+    function mostrarCampoDaChave(qual) {
+        const ativo = CAMPOS_DA_CHAVE.includes(qual) ? qual : 'deepseek';
+        CAMPOS_DA_CHAVE.forEach((nome) => {
+            const campo = document.getElementById(nome + '-field');
+            if (campo) campo.classList.toggle('active', nome === ativo);
+        });
         if (dom.labelDeepseek) {
             dom.labelDeepseek.textContent = 'DeepSeek';
             dom.labelDeepseek.setAttribute('for', 'input-deepseek-key');
         }
-        if (!noTavily) limparErroDeepseek();
+        if (ativo === 'deepseek') limparErroDeepseek();
     }
     export function aplicarEstadoToggleDeepseek(ativo) {
         state.settingsDeepseekEnabled = !!ativo;
@@ -135,14 +146,16 @@ const { btnRevealKeys, inputDeepseekKey, inputGeminiKey, inputTavilyKey } = dom;
         }
         if (dom.inputDeepseekKey) dom.inputDeepseekKey.readOnly = state.settingsDeepseekEnabled;
     }
+    export function aplicarServico(nome, ativo) {
+        const botao = document.getElementById('btn-servico-' + nome);
+        if (!botao) return;
+        botao.classList.toggle('on', !!ativo);
+        botao.setAttribute('aria-checked', ativo ? 'true' : 'false');
+    }
+
     export function aplicarProvedorDeBusca(valor) {
-        state.settingsBuscaProvedor = ['auto', 'tavily', 'deepseek'].includes(valor) ? valor : 'auto';
-        document.querySelectorAll('#busca-provedor .busca-pill').forEach((botao) => {
-            const ativo = botao.dataset.provedor === state.settingsBuscaProvedor;
-            botao.classList.toggle('on', ativo);
-            botao.setAttribute('aria-checked', ativo ? 'true' : 'false');
-        });
-        mostrarCampoDaChave(state.settingsBuscaProvedor === 'tavily');
+        state.settingsBuscaProvedor = valor === 'deepseek' ? 'deepseek' : 'auto';
+        aplicarServico('busca', state.settingsBuscaProvedor === 'auto');
     }
     export function aplicarEstadoToggleGemini(ativo) {
         state.settingsGeminiEnabled = !!ativo;
@@ -159,11 +172,12 @@ const { btnRevealKeys, inputDeepseekKey, inputGeminiKey, inputTavilyKey } = dom;
     }
     export function aplicarImagensPremium(ativo) {
         state.settingsImagensPremium = !!ativo;
-        const botao = document.getElementById('toggle-imagens-premium');
-        if (!botao) return;
-        botao.classList.toggle('on', state.settingsImagensPremium);
-        botao.setAttribute('aria-checked', state.settingsImagensPremium ? 'true' : 'false');
-        botao.title = state.settingsImagensPremium ? 'Desligar: voltar ao Cloudflare (gratis)' : 'Ligar: gerar pelo Google';
+        aplicarServico('imagem', state.settingsImagensPremium);
+    }
+
+    export function aplicarVideosAtivo(ativo) {
+        state.settingsVideosAtivo = !!ativo;
+        aplicarServico('video', state.settingsVideosAtivo);
     }
 
     export function atualizarBotaoLimparVertex() {
@@ -202,7 +216,8 @@ const { btnRevealKeys, inputDeepseekKey, inputGeminiKey, inputTavilyKey } = dom;
             gemini: geminiPayload,
             tavily: { api_key: tavilyKey, enabled: !!tavilyKey },
             busca: { provedor: state.settingsBuscaProvedor },
-            imagens: { premium: !!state.settingsImagensPremium }
+            imagens: { premium: !!state.settingsImagensPremium },
+            videos: { ativo: !!state.settingsVideosAtivo, api_key: inputVideoKey ? inputVideoKey.value.trim() : '' }
         };
         try {
             const resp = await fetch('/api/settings', {
@@ -701,24 +716,77 @@ document.querySelectorAll('[data-settings-tab]').forEach((botao) => {
     botao.addEventListener('click', () => mostrarAbaSettings(botao.dataset.settingsTab));
 });
 
-const toggleImagensPremium = document.getElementById('toggle-imagens-premium');
-if (toggleImagensPremium) {
-    toggleImagensPremium.addEventListener('click', async () => {
-        const novo = !state.settingsImagensPremium;
-        aplicarImagensPremium(novo);
-        try {
-            const resp = await fetch('/api/settings/parcial', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ imagens: { premium: novo } })
-            });
-            const resultado = await resp.json();
-            if (!resp.ok || !resultado.ok) throw new Error((resultado && resultado.error) || 'resposta invalida');
-        } catch (erro) {
-            aplicarImagensPremium(!novo);
-            showAlert('Nao consegui gravar a preferencia: ' + erro.message);
-        }
+async function gravarPreferencia(corpo, desfazer) {
+    try {
+        const resp = await fetch('/api/settings/parcial', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(corpo)
+        });
+        const resultado = await resp.json();
+        if (!resp.ok || !resultado.ok) throw new Error((resultado && resultado.error) || 'resposta invalida');
+    } catch (erro) {
+        desfazer();
+        showAlert('Nao consegui gravar a preferencia: ' + erro.message);
+    }
+}
+
+const SERVICOS = {
+    busca: {
+        campo: 'tavily',
+        estah: () => state.settingsBuscaProvedor === 'auto',
+        por: (ligado) => {
+            state.settingsBuscaProvedor = ligado ? 'auto' : 'deepseek';
+            aplicarServico('busca', ligado);
+        },
+        corpo: (ligado) => ({ busca: { provedor: ligado ? 'auto' : 'deepseek' } })
+    },
+    imagem: {
+        campo: 'nano',
+        estah: () => state.settingsImagensPremium,
+        por: (ligado) => aplicarImagensPremium(ligado),
+        corpo: (ligado) => ({ imagens: { premium: ligado } })
+    },
+    video: {
+        campo: 'video',
+        estah: () => state.settingsVideosAtivo,
+        por: (ligado) => {
+            state.settingsVideosAtivo = ligado;
+            aplicarServico('video', ligado);
+        },
+        corpo: (ligado) => ({ videos: { ativo: ligado } })
+    }
+};
+
+Object.entries(SERVICOS).forEach(([nome, servico]) => {
+    const botao = document.getElementById('btn-servico-' + nome);
+    if (!botao) return;
+    botao.addEventListener('click', async () => {
+        const antes = servico.estah();
+        const agora = !antes;
+        servico.por(agora);
+        if (agora) mostrarCampoDaChave(servico.campo);
+        await gravarPreferencia(servico.corpo(agora), () => servico.por(antes));
+    });
+});
+
+function espelharChave(origem, destino) {
+    if (!origem || !destino) return;
+    origem.addEventListener('input', () => {
+        if (destino.value !== origem.value) destino.value = origem.value;
+    });
+    destino.addEventListener('input', () => {
+        if (origem.value !== destino.value) origem.value = destino.value;
     });
 }
+
+espelharChave(inputNanoKey, dom.inputGeminiKey);
+
+[inputNanoKey, inputVideoKey].forEach((campo) => {
+    if (!campo) return;
+    campo.addEventListener('change', async () => {
+        await salvarConfiguracoes({ alertar: false });
+    });
+});
 
 ligarEventosCofre();

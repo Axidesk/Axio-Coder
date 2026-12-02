@@ -73,6 +73,7 @@ export const state = {
     settingsGeminiEnabled: false,
     settingsBuscaProvedor: 'auto',
     settingsImagensPremium: false,
+    settingsVideosAtivo: false,
     attachedImages: [],
     imageCounter: 1,
     historyPreloadTimer: null,

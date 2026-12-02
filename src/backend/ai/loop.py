@@ -78,6 +78,7 @@ from src.backend.tools import (
     rotas,
     selfcheck,
     similarity,
+    video,
     structure,
     syntax,
     syntax_estrutural,

@@ -23,6 +23,7 @@ ASSUNTOS = {
     "planilha": "planilhas",
     "apresentacao": "apresentacoes",
     "imagem": "imagens",
+    "video": "videos",
     "modelo": "modelos",
     "desenho": "desenhos",
     "relatorio": "relatorios",

@@ -1013,10 +1013,6 @@ body.inspect-mode * {
     color: var(--vermelho-vivo);
 }
 
-.busca-bloco {
-    margin-top: 18px;
-}
-
 .busca-provedor {
     display: flex;
     gap: 6px;
@@ -1127,6 +1123,35 @@ body.inspect-mode * {
 }
 .settings-toggle-mini.on {
     background: var(--oliva);
+}
+
+.settings-servico {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 9999px;
+    background: transparent;
+    color: var(--text-suave);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    outline: none;
+    transition: background var(--dur-3) var(--ease-fluid), color var(--dur-3) var(--ease-fluid);
+}
+.settings-servico:hover {
+    background: var(--bg-hover-suave);
+    color: var(--text-claro);
+}
+.settings-servico:focus-visible {
+    background: var(--bg-selecao);
+}
+.settings-servico.on {
+    color: var(--oliva);
+}
+.settings-servico.on:hover {
+    background: var(--bg-hover-suave);
 }
 .settings-toggle-mini.on .settings-toggle-knob {
     background: var(--text-branco);

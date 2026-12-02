@@ -1,6 +1,7 @@
 import json
 import os
 import shutil
+import threading
 
 from src.backend.config import caminho_data
 
@@ -21,6 +22,7 @@ DEFAULT_SETTINGS = {
     "tavily": {"api_key": "", "enabled": False},
     "busca": {"provedor": "auto"},
     "imagens": {"premium": False},
+    "videos": {"ativo": False, "api_key": "", "modelo": ""},
     "projeto": {"ultima_pasta": ""},
     "interface": {"zoom": 1},
     "git": {"automatico": True, "automatico_escolhido": False},
@@ -72,14 +74,22 @@ def _gravar_settings(dados):
     os.replace(temporario, SETTINGS_PATH)
     return dados
 
+_TRAVA_DE_GRAVACAO = threading.Lock()
+
 def atualizar_settings(parcial):
     """Merge parcial no disco SEM resetar os clientes de IA.
 
     Usar para preferencias que nao mexem em credenciais (ex: shell do
-    terminal). Gravar pelo modulo de IA derrubaria os clientes a cada clique."""
-    dados = load_settings()
-    _deep_merge(dados, parcial or {})
-    return _gravar_settings(dados)
+    terminal). Gravar pelo modulo de IA derrubaria os clientes a cada clique.
+
+    MEDIDO a 2026-12-02: dois cliques em icones diferentes no mesmo instante
+    corriam dois ler-juntar-gravar ao mesmo tempo e o segundo apagava o
+    primeiro (o Flask atende em threads). A trava serializa - o que se perde
+    e' so a espera de um milissegundo."""
+    with _TRAVA_DE_GRAVACAO:
+        dados = load_settings()
+        _deep_merge(dados, parcial or {})
+        return _gravar_settings(dados)
 
 def git_automatico():
     """Modo automatico: a cada rodada o agente guarda o ponto sem o utilizador pedir."""
@@ -111,6 +121,15 @@ def pasta_anexada():
     if "pasta_anexada" in projeto:
         return bool(projeto.get("pasta_anexada"))
     return bool(str(projeto.get("ultima_pasta") or "").strip())
+
+def imagem_premium():
+    """O icone da imagem ligado: o Google entra antes do Cloudflare."""
+    return bool((load_settings().get("imagens") or {}).get("premium"))
+
+def video_ativo():
+    """O icone do video ligado, com chave do fal.ai configurada."""
+    videos = load_settings().get("videos") or {}
+    return bool(videos.get("ativo")) and bool(str(videos.get("api_key") or "").strip())
 
 PROVEDORES_DE_BUSCA = ("auto", "tavily", "deepseek")
 
@@ -150,6 +169,10 @@ def _manter_chaves_vazias(antigo, novo):
                     valores[chave] = anteriores[chave]
 
 def save_settings(dados):
+    with _TRAVA_DE_GRAVACAO:
+        return _save_settings_travado(dados)
+
+def _save_settings_travado(dados):
     anteriores = load_settings()
     dados = dados or {}
     if not dados.get("limpar_chaves"):
