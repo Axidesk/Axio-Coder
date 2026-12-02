@@ -270,6 +270,15 @@ export function isDockCollapsedForFocus() {
     return state.dockCollapsedForFocus;
 }
 
+function aplicarBarraDeAcoes(isRight) {
+    const acoes = document.getElementById('explorer-acoes');
+    const header = document.getElementById('explorer-header');
+    if (!acoes || !header) return;
+    const destino = isRight ? state.explorerView : header;
+    if (!destino || acoes.parentElement === destino) return;
+    destino.appendChild(acoes);
+}
+
 export function applyDockLayout() {
     const isRight = state.dockSide === 'right';
     const panel = document.getElementById('editor-panel');
@@ -277,6 +286,7 @@ export function applyDockLayout() {
         panel.classList.toggle('dock-right', isRight);
         panel.classList.toggle('dock-bottom', !isRight);
     }
+    aplicarBarraDeAcoes(isRight);
     applyFilesLayout();
     applyExplorerSize(true);
     if (state.btnDockRight) {
