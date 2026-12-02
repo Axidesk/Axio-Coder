@@ -11,15 +11,40 @@ NAO PERDER TEMPO A INSTALAR O WINGET A MAO: sao o msixbundle do DesktopAppInstal
 O CAMINHO QUE FUNCIONA: o `curl.exe` existe em qualquer Windows 10/11 (System32, desde 1803) e tambem dentro do Sandbox. Baixa-se o instalador oficial e corre-se em silencio, no cmd:
 
 ```bat
-curl -L -o "%TEMP%\git.exe" https://github.com/git-for-windows/git/releases/download/v2.56.1.windows.2/Git-2.56.1.2-64-bit.exe
-"%TEMP%\git.exe" /VERYSILENT /NORESTART
+cd /d "%TEMP%"
 
-curl -L -o "%TEMP%\python.exe" https://www.python.org/ftp/python/3.12.10/python-3.12.10-amd64.exe
-"%TEMP%\python.exe" /quiet InstallAllUsers=1 PrependPath=1
+echo === GIT ===
+curl -L -o git.exe https://github.com/git-for-windows/git/releases/download/v2.56.1.windows.2/Git-2.56.1.2-64-bit.exe
+dir git.exe
+start /wait git.exe /VERYSILENT /NORESTART
+dir "C:\Program Files\Git\cmd\git.exe"
 
-curl -L -o "%TEMP%\node.msi" https://nodejs.org/dist/v26.14.0/node-v26.14.0-x64.msi
-msiexec /i "%TEMP%\node.msi" /qn /norestart
+echo === PYTHON ===
+curl -L -o python.exe https://www.python.org/ftp/python/3.12.10/python-3.12.10-amd64.exe
+dir python.exe
+start /wait python.exe /quiet InstallAllUsers=1 PrependPath=1
+dir "C:\Program Files\Python312\python.exe"
+
+echo === NODE ===
+curl -L -o node.msi https://nodejs.org/dist/v26.14.0/node-v26.14.0-x64.msi
+dir node.msi
+start /wait msiexec /i node.msi /qn /norestart
+dir "C:\Program Files\nodejs\node.exe"
 ```
+
+**O `start /wait` NAO E ENFEITE — e a razao de o bloco acima falhar colado de uma vez.** Instalador de Windows e programa de interface (subsistema GUI), mesmo em modo silencioso: o cmd NAO espera por ele e salta para a linha seguinte. Colado tudo junto, o Git, o Python e o `msiexec` instalam ao mesmo tempo, a competir pelo mesmo registo e pelo mesmo `PATH` — e o resultado e instalacao pela metade, sem erro nenhum no ecra. O `start /wait` obriga o cmd a esperar cada um terminar.
+
+**O `dir` a seguir a cada `start /wait` e a prova de que ficou instalado**, sem depender do `PATH`: se o ficheiro existe no caminho, instalou; se nao existe, o instalador falhou e a mensagem do Windows esta por tras da janela.
+
+PROVAR SEM `PATH` (a sessao atual so ve o `PATH` novo numa janela nova):
+
+```bat
+"C:\Program Files\Git\cmd\git.exe" --version
+"C:\Program Files\Python312\python.exe" --version
+"C:\Program Files\nodejs\node.exe" --version
+```
+
+Se estes tres respondem e o `git --version` sozinho nao, e so o `PATH`: fechar o cmd e abrir outro.
 
 Se a maquina tiver winget, ele e mais simples (`winget install --id Git.Git -e --source winget`, e o mesmo para `Python.Python.3.12` e `OpenJS.NodeJS.LTS`). Nao vale a pena escrever as versoes do winget: ele resolve a ultima sozinho.
 
