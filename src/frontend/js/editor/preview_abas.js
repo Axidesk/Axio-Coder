@@ -12,6 +12,9 @@ const SVG_PINO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fi
 let aoTrocarDeAba = null;
 let abaDoMenu = null;
 let gravacaoAgendada = null;
+let alvoPedido = '';
+let quandoPedido = 0;
+const ESPERA_DO_PEDIDO = 2500;
 
 export function definirAoTrocarDeAba(fn) {
     aoTrocarDeAba = fn;
@@ -72,6 +75,22 @@ function alvoLimpo(alvo) {
     return String(alvo || '').replace(/[?&]zx=\d+/g, '').replace(/[?&]$/, '');
 }
 
+function pedirAlvo(alvo) {
+    alvoPedido = String(alvo || '').trim();
+    quandoPedido = Date.now();
+}
+
+function pedidoAindaVale(url) {
+    if (!alvoPedido) return true;
+    if (mesmaChave(url, alvoPedido)) {
+        alvoPedido = '';
+        return true;
+    }
+    if (Date.now() - quandoPedido < ESPERA_DO_PEDIDO) return false;
+    alvoPedido = '';
+    return true;
+}
+
 function lerHistorico() {
     try {
         return JSON.parse(localStorage.getItem(HISTORICO_POR_PROJETO) || '{}') || {};
@@ -99,11 +118,12 @@ function registarNoHistorico(aba) {
     const chave = pasta.toLowerCase();
     const lista = Array.isArray(tudo[chave]) ? tudo[chave] : [];
     const semRepetido = lista.filter((item) => !(alvoLimpo(item.alvo) === alvo && item.tipo === aba.tipo));
+    const tituloDaqui = alvoLimpo(aba.tituloDe) === alvo ? String(aba.titulo || '') : '';
     semRepetido.unshift({
         tipo: aba.tipo,
         alvo,
         nome: aba.nome || alvo,
-        titulo: aba.titulo || '',
+        titulo: tituloDaqui,
         quando: Date.now()
     });
     tudo[chave] = semRepetido.slice(0, MAX_HISTORICO);
@@ -310,7 +330,7 @@ export async function restaurarAbasFixadas() {
 }
 
 function mesmaChave(a, b) {
-    const limpar = (valor) => String(valor || '').replace(/\//g, '\\').toLowerCase();
+    const limpar = (valor) => String(valor || '').trim().replace(/[\\/]+$/, '').replace(/\//g, '\\').toLowerCase();
     return limpar(a) === limpar(b);
 }
 
@@ -348,6 +368,8 @@ function criar(tipo, alvo, fixada) {
         tipo,
         alvo,
         fixada: !!fixada,
+        titulo: '',
+        tituloDe: '',
         nome: tipo === 'web' ? nomeDaAbaWeb(alvo) : (nomeDe(alvo) || 'Ficheiro')
     };
     state.previewAbas.push(aba);
@@ -528,6 +550,7 @@ function ativar(id) {
 export function ativarAlvoJaCarregado(alvo, tipo) {
     const texto = String(alvo || '').trim();
     if (!texto) return null;
+    pedirAlvo(texto);
     const existente = state.previewAbas.find((aba) => aba.tipo === tipo && mesmaAbaDe(aba, texto));
     const aba = existente || criar(tipo, texto);
     aba.alvo = texto;
@@ -558,8 +581,13 @@ export function abrirAbaWeb(url, mesmaAba) {
     const alvo = String(url || '').trim();
     if (!alvo) return null;
     const ativa = abaAtiva();
+    pedirAlvo(alvo);
     if (ativa && (mesmaAba || ativa.tipo === 'web')) {
         ativa.tipo = 'web';
+        if (!mesmaChave(alvo, ativa.alvo)) {
+            ativa.titulo = '';
+            ativa.tituloDe = '';
+        }
         ativa.alvo = alvo;
         ativa.nome = nomeDaAbaWeb(alvo);
         if (ativa.fixada) agendarGravacao();
@@ -571,6 +599,7 @@ export function abrirAbaWeb(url, mesmaAba) {
 }
 
 export function novaAba() {
+    pedirAlvo(PAGINA_INICIAL);
     return ativar(criar('web', PAGINA_INICIAL).id);
 }
 
@@ -630,17 +659,22 @@ function alternarFixada(aba) {
 export function sincronizarEndereco(url, titulo) {
     const aba = abaAtiva();
     if (!aba || aba.tipo !== 'web') return;
-    const novo = String(titulo || '').trim();
-    if (novo && novo !== aba.titulo) {
-        aba.titulo = novo;
-        atualizarTituloNoHistorico(aba.alvo, 'web', novo);
+    const alvo = String(url || '').trim();
+    if (!alvo) return;
+    if (!pedidoAindaVale(alvo) && !mesmaChave(alvo, aba.alvo)) return;
+    if (!mesmaChave(alvo, aba.alvo)) {
+        aba.alvo = alvo;
+        aba.nome = nomeDaAbaWeb(alvo);
+        aba.titulo = '';
+        aba.tituloDe = '';
+        if (aba.fixada) agendarGravacao();
+        pintar();
     }
-    const alvo = String(url || '');
-    if (!alvo || alvo === aba.alvo) return;
-    aba.alvo = alvo;
-    aba.nome = nomeDaAbaWeb(alvo);
-    if (aba.fixada) agendarGravacao();
-    pintar();
+    const novo = String(titulo || '').trim();
+    if (!novo || novo === aba.titulo) return;
+    aba.titulo = novo;
+    aba.tituloDe = aba.alvo;
+    atualizarTituloNoHistorico(aba.alvo, 'web', novo);
 }
 
 if (state.previewHistoricoBusca) {
