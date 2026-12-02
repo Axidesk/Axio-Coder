@@ -4,14 +4,14 @@ description: "Publica um repositorio com cara profissional: o README, o about, a
 author: Axio Coder
 ---
 
-MEDIDO E REESCRITO A 2026-12-02 (10a versao: a vitrine passou a ser tratada como produto, o about passou a ter receita por API e o falso "PRIVADO" foi corrigido). As versoes anteriores (9a) tinham o caminho `docs/interface/` para as capturas, que hoje vivem em `data/repositorio/`.
+MEDIDO E REESCRITO A 2026-12-02 (11a versao: a abertura passou a ser uma faixa composta, e o "logotipo pequeno" foi refutado a olho). As versoes anteriores (9a) tinham o caminho `docs/interface/` para as capturas, que hoje vivem em `data/repositorio/`.
 
 # PARTE 1 - O README (a pagina que decide se alguem instala)
 
 ## A estrutura que os repositorios com tracao usam
 Levantada de tres fontes a 2026-12-02 (freecodecamp "how to structure your readme", o template do iuricode, e o relato de quem levou o Daytona a 4000 estrelas na primeira semana). A ordem importa mais que o texto:
 
-1. **Logo** centrado, pequeno (80-100 px).
+1. **Abertura** — uma FAIXA larga (1280x400) com a marca, o nome e a frase. O "logotipo pequeno de 80-100 px" que estas fontes recomendam foi REFUTADO a 2026-12-02: um PNG/JPG de marca renderizado a 88 px vira um selo ilegivel e foi a primeira coisa que o utilizador apontou. Ver a receita da faixa abaixo.
 2. **Nome + uma frase** que diz o que e, e por baixo uma linha de contexto.
 3. **Badges** logo abaixo: release, plataforma, linguagens, licenca.
 4. **Uma captura do produto** — a imagem que mostra a coisa a correr, nao um diagrama.
@@ -33,6 +33,17 @@ O aviso que se repete nas tres fontes: **README longo afasta**. O que nao for es
 
 ## Regra de escrita
 Cada frase responde a uma pergunta que o visitante faria. Se ele nao faria a pergunta, a frase sai. As datas e os numeros que envelhecem ("12 capturas desde setembro") nunca entram.
+
+## A faixa de abertura (hero) — como se compoe em 5 minutos
+
+Nao se gera com IA (a tipografia sai deformada). Compõe-se com PIL sobre o proprio material da marca:
+
+1. Fundo 1280x400, quase-preto, com um radial verde muito subtil (alpha maximo ~24/255) por tras da marca.
+2. A marca recortada do logotipo original. **A armadilha medida**: colar o recorte em RGB deixa um RETANGULO visivel (o fundo do JPG e mais claro que o nosso). Duas tentativas falharam antes da cura: colar com mascara radial (a caixa continuou) e `ImageChops.screen` (a caixa ficou). O que funciona e a CHAVE DE LUMINANCIA: `alfa = 0` quando `l < 30`, senao `((l-30)/96)**1.05` — o fundo do JPG (l~20) desaparece e a neon mantem-se.
+3. Halo: a marca desfocada (GaussianBlur 16) por tras, a 50% — mas com **almofada de 60 px** antes de desfocar. Sem ela o desfoque e cortado na borda do recorte e aparece uma emenda vertical.
+4. Tipografia: Segoe UI Bold 104 para o nome, Segoe UI 27 para a frase, 19 para a linha de meta. `C:\Windows\Fonts\segoeuib.ttf` existe em qualquer Windows.
+
+O mesmo desenho em 1280x640 (centralizado) serve de `social-preview.jpg` — que continua a **nao ter API**: e upload manual em Settings → Social preview. O ficheiro antigo deste projeto chamava-se social-preview.jpg e continha um modelo 3D de Natal.
 
 # PARTE 2 - O ABOUT DO REPOSITORIO (descricao, topics, homepage)
 
@@ -56,7 +67,7 @@ req = urllib.request.Request(
              "Connection": "close"})
 ```
 
-**Acentos**: `ensure_ascii=False` + `charset=utf-8`. Sem isso a descricao fica com `\u00f3` literal. Confirme no fim que a resposta bate com a string enviada.
+**Acentos**: `ensure_ascii=False` + `charset=utf-8`. Sem isso a descricao fica com `ó` literal. Confirme no fim que a resposta bate com a string enviada.
 
 **Armadilha do about pela janela**: os topics sao um combobox React. Escrever e premir Enter com 150 ms de espera NAO commita o token e o texto acumula (`ai-agentcoding-agent`); com 500 ms entra sempre. Os chips nao tem botao de remover — o que funciona e focar o chip e enviar um `keydown Backspace` sintetico.
 

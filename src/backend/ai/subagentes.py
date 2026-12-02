@@ -150,6 +150,16 @@ def _avisar(nome, estado, acao, etiqueta, leva=None):
 def _instrucao_do_agente(tarefa, permitidas):
     papel = str(tarefa.get("papel") or "engenheiro de software senior").strip()
     divisa = ", ".join(tarefa.get("territorio") or []) or "(nenhum arquivo)"
+    pedidas = [str(p).strip() for p in (tarefa.get("ferramentas") or []) if str(p).strip()]
+    faltando = [p for p in pedidas if p not in set(permitidas)]
+    aviso = ""
+    if faltando:
+        aviso = (
+            "Pedidas e NAO disponiveis neste agente: " + ", ".join(faltando) + ". "
+            "Sao recursos unicos do agente principal (terminal, navegador, janelas, git, "
+            "memoria, cofre e busca na web). Nao contes com elas nem prometas o que dependa "
+            "delas: faz o que der com as tuas e diz no resumo o que ficou por fazer por isso.\n"
+        )
     return (
         f"Voce e o subagente '{_nome(tarefa)}' do Axio, no papel de {papel}.\n"
         "Trabalha sozinho: nao fala com o usuario, nao pede aprovacao e nao espera resposta.\n"
@@ -157,6 +167,7 @@ def _instrucao_do_agente(tarefa, permitidas):
         "Qualquer escrita fora disso e bloqueada pelo programa - se precisares de mexer "
         "fora, descreve no resumo o que era preciso e deixa para quem e dono.\n"
         f"Ferramentas disponiveis: {', '.join(permitidas) or '(nenhuma)'}.\n"
+        f"{aviso}"
         "Nao explores antes de agir: a tua PRIMEIRA chamada de ferramenta deve ser a acao pedida, "
         "e nao uma leitura para confirmar o que ja sabes.\n"
         "Num programa de fora (Unreal, Blender) cada chamada bloqueia o editor enquanto corre: "
