@@ -61,6 +61,7 @@ from src.backend.tools import (
     memory_tools,
     midia,
     modelagem,
+    modelos3d,
     ocr,
     otbm,
     paint,
