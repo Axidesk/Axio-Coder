@@ -1,0 +1,399 @@
+"""Ver video: entregar ao modelo o que um ficheiro mostra, em folhas de contacto medidas."""
+import io
+import os
+import shutil
+import subprocess
+import tempfile
+import time
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+from src.backend.services.file_service import resolver_caminho
+from src.backend.services.imagem import codificar_para_envio, registar_imagem_olhada
+from src.backend.state import caminho_estado_projeto, emit_event
+from src.backend.tools.registry import register
+
+LARGURA_FOLHA = 1200
+AMOSTRAS_DE_MOVIMENTO = 8
+LARGURA_QUADRO = 1600
+MAXIMO_FOLHAS = 36
+TEMPO_DO_FFMPEG = 900
+LARGURA_PROXY = 64
+ALTURA_PROXY = 36
+
+
+def _cv2():
+    try:
+        import cv2
+        return cv2
+    except Exception:
+        return None
+
+
+def _segundos(valor, padrao=0.0):
+    texto = str(valor or "").strip().replace(",", ".")
+    if not texto:
+        return float(padrao)
+    try:
+        partes = texto.split(":")
+        total = 0.0
+        for parte in partes:
+            total = total * 60 + float(parte)
+        return max(0.0, total)
+    except ValueError:
+        return float(padrao)
+
+
+def _rotulo(segundos):
+    segundos = max(0.0, float(segundos))
+    minutos = int(segundos // 60)
+    resto = segundos - minutos * 60
+    if minutos >= 60:
+        horas = minutos // 60
+        return f"{horas}:{minutos % 60:02d}:{resto:04.1f}"
+    return f"{minutos}:{resto:04.1f}"
+
+
+def _fonte(tamanho):
+    for nome in ("segoeui.ttf", "arial.ttf", "DejaVuSans.ttf"):
+        try:
+            return ImageFont.truetype(nome, tamanho)
+        except Exception:
+            continue
+    return ImageFont.load_default()
+
+
+def _medidas(caminho):
+    cv2 = _cv2()
+    if cv2 is None:
+        raise RuntimeError("OpenCV nao esta instalado: 'pip install opencv-python'.")
+    captura = cv2.VideoCapture(caminho)
+    if not captura.isOpened():
+        raise RuntimeError("nao consegui abrir o ficheiro como video.")
+    try:
+        fps = float(captura.get(cv2.CAP_PROP_FPS) or 0) or 25.0
+        quadros = int(captura.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
+        largura = int(captura.get(cv2.CAP_PROP_FRAME_WIDTH) or 0)
+        altura = int(captura.get(cv2.CAP_PROP_FRAME_HEIGHT) or 0)
+    finally:
+        captura.release()
+    duracao = quadros / fps if fps else 0.0
+    return {"fps": fps, "quadros": quadros, "largura": largura, "altura": altura, "duracao": duracao}
+
+
+def _curva_de_movimento(ffmpeg, caminho):
+    pasta = tempfile.mkdtemp(prefix="axio_movimento_")
+    bruto = os.path.join(pasta, "proxy.raw")
+    try:
+        subprocess.run(
+            [
+                ffmpeg, "-v", "error", "-i", caminho,
+                "-vf", f"fps={AMOSTRAS_DE_MOVIMENTO},scale={LARGURA_PROXY}:{ALTURA_PROXY}",
+                "-f", "rawvideo", "-pix_fmt", "gray", "-y", bruto,
+            ],
+            capture_output=True, timeout=TEMPO_DO_FFMPEG,
+        )
+        if not os.path.exists(bruto):
+            return np.zeros(0), 1.0 / AMOSTRAS_DE_MOVIMENTO
+        dados = np.fromfile(bruto, dtype=np.uint8)
+    finally:
+        shutil.rmtree(pasta, ignore_errors=True)
+    lado = LARGURA_PROXY * ALTURA_PROXY
+    total = dados.size // lado
+    if total < 3:
+        return np.zeros(0), 1.0 / AMOSTRAS_DE_MOVIMENTO
+    cubo = dados[: total * lado].reshape(total, ALTURA_PROXY, LARGURA_PROXY).astype(np.float32)
+    diferencas = np.abs(np.diff(cubo, axis=0)).mean(axis=(1, 2)) / 255.0
+    return diferencas, 1.0 / AMOSTRAS_DE_MOVIMENTO
+
+
+def _cortes(diferencas, passo):
+    if diferencas.size < 3:
+        return []
+    limite = max(0.08, float(diferencas.mean() + 2.5 * diferencas.std()))
+    marcas = []
+    for indice in range(1, diferencas.size - 1):
+        valor = float(diferencas[indice])
+        if valor < limite:
+            continue
+        if valor < float(diferencas[indice - 1]) or valor < float(diferencas[indice + 1]):
+            continue
+        marcas.append((indice + 1) * passo)
+    juntos = []
+    for quando in marcas:
+        if not juntos or quando - juntos[-1] > 0.6:
+            juntos.append(quando)
+    return juntos
+
+
+def _picos(diferencas, passo, quantos=5):
+    if diferencas.size < 2:
+        return []
+    ordem = np.argsort(diferencas)[::-1][:quantos]
+    return sorted((float((indice + 1) * passo), float(diferencas[indice])) for indice in ordem)
+
+
+def _trecho_agitado(diferencas, passo, janela=0.6):
+    """Faixa de maior movimento continuo, em segundos - a media move-se, o pico de um quadro nao."""
+    if diferencas.size < 3:
+        return None
+    amostras = max(1, int(round(janela / passo)))
+    if amostras >= diferencas.size:
+        return (0.0, float(diferencas.size * passo))
+    somas = np.convolve(diferencas, np.ones(amostras) / amostras, mode="valid")
+    melhor = int(np.argmax(somas))
+    return (float(melhor * passo), float((melhor + amostras) * passo))
+
+
+def _espalhar(tempos, duracao, maximo):
+    ordenados = sorted({round(float(t), 2) for t in tempos if 0 <= float(t) < duracao})
+    if not ordenados:
+        ordenados = [0.0]
+    if len(ordenados) > maximo:
+        salto = len(ordenados) / maximo
+        return [ordenados[int(i * salto)] for i in range(maximo)]
+    while len(ordenados) < maximo:
+        vazios = [(b - a, (a + b) / 2) for a, b in zip(ordenados, ordenados[1:])]
+        vazios.append((duracao - ordenados[-1], (ordenados[-1] + duracao) / 2))
+        vazios.append((ordenados[0], ordenados[0] / 2))
+        vazios = [v for v in vazios if v[0] > 0.35]
+        if not vazios:
+            break
+        vazios.sort(reverse=True)
+        ordenados = sorted(ordenados + [round(vazios[0][1], 2)])
+    return ordenados
+
+
+def _uniforme(inicio, fim, maximo, salto_minimo=0.2):
+    if fim <= inicio:
+        fim = inicio + 1.0
+    salto = max(float(salto_minimo), (fim - inicio) / max(1, maximo))
+    tempos = []
+    quando = inicio
+    while quando < fim and len(tempos) < maximo:
+        tempos.append(round(quando, 2))
+        quando += salto
+    return tempos or [inicio]
+
+
+def _gravar_quadro(ffmpeg, caminho, quando, largura, destino):
+    subprocess.run(
+        [
+            ffmpeg, "-v", "error", "-ss", f"{max(0.0, quando):.3f}", "-i", caminho,
+            "-frames:v", "1", "-vf", f"scale={largura}:-2", "-y", destino,
+        ],
+        capture_output=True, timeout=120,
+    )
+    if not os.path.exists(destino) or os.path.getsize(destino) == 0:
+        return None
+    try:
+        with Image.open(destino) as imagem:
+            imagem.load()
+            return imagem.convert("RGB")
+    except Exception:
+        return None
+
+
+def _folha(quadros, colunas, largura_folha=LARGURA_FOLHA):
+    colunas = max(1, min(int(colunas or 4), len(quadros)))
+    linhas = (len(quadros) + colunas - 1) // colunas
+    largura_celula = max(120, largura_folha // colunas)
+    primeira = quadros[0][1]
+    proporcao = (primeira.height / primeira.width) if primeira.width else 0.5625
+    altura_celula = max(60, int(round(largura_celula * proporcao)))
+    faixa = 20
+    folga = 4
+    largura = colunas * largura_celula + (colunas + 1) * folga
+    altura = linhas * (altura_celula + faixa) + (linhas + 1) * folga
+    tela = Image.new("RGB", (largura, altura), (16, 16, 16))
+    desenho = ImageDraw.Draw(tela)
+    fonte = _fonte(13)
+    for indice, (quando, imagem) in enumerate(quadros):
+        coluna = indice % colunas
+        linha = indice // colunas
+        x = folga + coluna * (largura_celula + folga)
+        y = folga + linha * (altura_celula + faixa + folga)
+        tela.paste(imagem.resize((largura_celula, altura_celula), Image.Resampling.LANCZOS), (x, y))
+        desenho.text((x + 5, y + altura_celula + 1), f"{indice + 1:02d}  {_rotulo(quando)}",
+                     fill=(205, 205, 205), font=fonte)
+    return tela
+
+
+def _pasta_das_folhas():
+    pasta = caminho_estado_projeto("prints")
+    if not pasta:
+        pasta = os.path.join(tempfile.gettempdir(), "axio_video")
+    os.makedirs(pasta, exist_ok=True)
+    return pasta
+
+
+def _entregar(folhas, caminho_relativo, texto):
+    entregas = []
+    pasta = _pasta_das_folhas()
+    base = "video_" + os.path.splitext(os.path.basename(caminho_relativo))[0][:40] + "_" + time.strftime("%H%M%S")
+    for indice, folha in enumerate(folhas, 1):
+        nome = os.path.join(pasta, f"{base}_{indice}.png")
+        try:
+            folha.save(nome, format="PNG", optimize=True)
+            registar_imagem_olhada(nome)
+        except Exception:
+            nome = ""
+        buffer = io.BytesIO()
+        folha.save(buffer, format="PNG", optimize=True)
+        base64_img, mime, _ = codificar_para_envio(buffer.getvalue())
+        entregas.append({
+            "base64": base64_img,
+            "mime": mime,
+            "rotulo": f"[Video '{caminho_relativo}' - folha {indice}/{len(folhas)}]",
+        })
+    resultado = {"texto": texto + (f"\nFolhas gravadas em: {pasta}" if pasta else "")}
+    if len(entregas) == 1:
+        resultado["imagem"] = entregas[0]
+    else:
+        resultado["imagens"] = entregas
+    return resultado
+
+
+@register(
+    "tool_ver_video",
+    "Olha para um video: extrai fotogramas e entrega-os em folhas de contacto numeradas (12 por "
+    "imagem, cada uma com o seu tempo), em vez de uma imagem por ficheiro. 'mapa' segue os cortes de "
+    "cena e os picos de movimento; 'denso' ve uma faixa segundo a segundo; 'quadro' abre um instante "
+    "em tamanho real. LEIA O MANUAL: tool_manual('tool_ver_video').",
+    {
+        "caminho_relativo": {
+            "tipo": "STRING", "obrig": True, "padrao": "",
+            "desc": "Ficheiro de video dentro do projeto (.mp4, .mov, .avi, .mkv, .webm).",
+        },
+        "modo": {
+            "tipo": "STRING", "obrig": False, "padrao": "mapa",
+            "desc": "'mapa' (cortes de cena + picos de movimento), 'denso' (faixa segundo a segundo, use inicio/fim) ou 'quadro' (um instante em tamanho real, use alvo).",
+        },
+        "inicio": {
+            "tipo": "STRING", "obrig": False, "padrao": "",
+            "desc": "Comeco da faixa, em segundos ou 'm:ss' (ex: '1:20'). Vazio = do inicio.",
+        },
+        "fim": {
+            "tipo": "STRING", "obrig": False, "padrao": "",
+            "desc": "Fim da faixa. Vazio = ate ao fim do video.",
+        },
+        "alvo": {
+            "tipo": "STRING", "obrig": False, "padrao": "",
+            "desc": "Instante exato a abrir no modo 'quadro' (ex: '1:23.5').",
+        },
+        "maximo": {
+            "tipo": "INTEGER", "obrig": False, "padrao": 12,
+            "desc": "Quantos fotogramas no total (1 a 36). Acima de 12 saem varias folhas.",
+        },
+        "colunas": {
+            "tipo": "INTEGER", "obrig": False, "padrao": 4,
+            "desc": "Colunas por folha (3 a 6). Menos colunas = cada celula maior.",
+        },
+    },
+)
+def tool_ver_video(caminho_relativo, modo="mapa", inicio="", fim="", alvo="", maximo=12, colunas=4):
+    emit_event("executing", function=f"Olhando o video: {caminho_relativo}")
+    caminho, erro = resolver_caminho(caminho_relativo, permitir_extra=True)
+    if erro:
+        return erro
+    if not os.path.isfile(caminho):
+        return f"ERRO: ficheiro nao encontrado: {caminho_relativo}"
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        return "ERRO: 'ffmpeg' nao esta no PATH (winget install Gyan.FFmpeg)."
+
+    try:
+        medidas = _medidas(caminho)
+    except RuntimeError as falha:
+        return f"ERRO: {falha}"
+    duracao = medidas["duracao"]
+    if duracao <= 0:
+        return f"ERRO: '{caminho_relativo}' nao tem duracao legivel (nao e um video?)."
+
+    limite = max(1, min(int(maximo or 12), MAXIMO_FOLHAS))
+    escolhido = str(modo or "mapa").strip().lower()
+    pasta = tempfile.mkdtemp(prefix="axio_video_")
+    try:
+        if escolhido == "quadro":
+            quando = _segundos(alvo or inicio, 0.0)
+            if quando >= duracao:
+                return f"ERRO: '{alvo or inicio}' esta fora do video (dura {_rotulo(duracao)})."
+            largura = min(LARGURA_QUADRO, medidas["largura"] or LARGURA_QUADRO)
+            imagem = _gravar_quadro(ffmpeg, caminho, quando, largura, os.path.join(pasta, "um.png"))
+            if imagem is None:
+                return f"ERRO: nao consegui extrair o fotograma em {_rotulo(quando)}."
+            texto = (
+                f"VIDEO '{caminho_relativo}': {medidas['largura']}x{medidas['altura']}, "
+                f"{medidas['fps']:.3f} fps, {duracao:.2f} s.\n"
+                f"FOTOGRAMA em {_rotulo(quando)}, entregue em tamanho real."
+            )
+            return _entregar([imagem], caminho_relativo, texto)
+
+        diferencas, passo = _curva_de_movimento(ffmpeg, caminho)
+        cortes = _cortes(diferencas, passo)
+        picos = _picos(diferencas, passo)
+
+        if escolhido == "denso":
+            comeco = _segundos(inicio, 0.0)
+            final = _segundos(fim, duracao)
+            if final <= comeco:
+                final = duracao
+            tempos = _uniforme(comeco, min(final, duracao), limite, 1.0)
+        else:
+            tempos = _espalhar([0.0] + cortes, duracao, limite) if cortes else _uniforme(0.0, duracao, limite)
+
+        quadros = []
+        for quando in tempos:
+            imagem = _gravar_quadro(
+                ffmpeg, caminho, quando, min(560, medidas["largura"] or 560),
+                os.path.join(pasta, f"q_{len(quadros):03d}.png"),
+            )
+            if imagem is not None:
+                quadros.append((quando, imagem))
+        if not quadros:
+            return f"ERRO: nao consegui extrair nenhum fotograma de '{caminho_relativo}'."
+
+        por_folha = max(2, min(int(colunas or 4), 6) * 3)
+        folhas = []
+        indices = []
+        for comeco in range(0, len(quadros), por_folha):
+            bloco = quadros[comeco:comeco + por_folha]
+            folhas.append(_folha(bloco, colunas))
+            indices.append([(i + comeco + 1, t) for i, (t, _) in enumerate(bloco)])
+
+        linhas = [
+            f"VIDEO '{caminho_relativo}': {medidas['largura']}x{medidas['altura']}, "
+            f"{medidas['fps']:.3f} fps, {duracao:.2f} s ({medidas['quadros']} quadros).",
+            f"LEITURA: {len(quadros)} fotograma(s) em {len(folhas)} folha(s) de contacto; "
+            f"movimento medido a {AMOSTRAS_DE_MOVIMENTO} amostras por segundo.",
+            "CORTES DE CENA: "
+            + (", ".join(_rotulo(t) for t in cortes[:12]) if cortes else "nenhum corte nitido (plano continuo)"),
+        ]
+        media = float(diferencas.mean()) if diferencas.size else 0.0
+        if picos and media > 0:
+            linhas.append(
+                "MOVIMENTO (picos): "
+                + ", ".join(f"{_rotulo(t)} ({v / media:.1f}x a media)" for t, v in picos[:3])
+            )
+            agitado = _trecho_agitado(diferencas, passo)
+            if agitado:
+                linhas.append(f"TRECHO MAIS AGITADO: {_rotulo(agitado[0])} a {_rotulo(agitado[1])}")
+        else:
+            linhas.append("MOVIMENTO: praticamente parado (nenhuma mudanca mensuravel).")
+        for numero, lista in enumerate(indices, 1):
+            linhas.append(
+                f"Folha {numero}: "
+                + " | ".join(f"{i:02d}={_rotulo(t)}" for i, t in lista)
+            )
+        linhas.append(
+            "Cada celula mostra o numero e o tempo. Para um trecho, use modo='denso' com inicio e fim; "
+            "para um instante exato, modo='quadro' com alvo."
+        )
+        return _entregar(folhas, caminho_relativo, "\n".join(linhas))
+    except subprocess.TimeoutExpired:
+        return f"ERRO: a leitura de '{caminho_relativo}' passou {TEMPO_DO_FFMPEG}s e foi cortada."
+    except Exception as falha:
+        return f"ERRO: nao consegui ler '{caminho_relativo}' ({falha})."
+    finally:
+        shutil.rmtree(pasta, ignore_errors=True)

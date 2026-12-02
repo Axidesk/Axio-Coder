@@ -79,6 +79,7 @@ from src.backend.tools import (
     selfcheck,
     similarity,
     video,
+    video_visao,
     structure,
     syntax,
     syntax_estrutural,
