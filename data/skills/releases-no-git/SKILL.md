@@ -1,77 +1,105 @@
 ---
 name: releases-no-git
-description: "Publica um release: a etiqueta, a versao no codigo, o que fica fora do commit e o que se confere no remoto. Usar quando for lancar uma versao."
+description: "Publica um repositorio com cara profissional: o README, o about, a versao, a etiqueta e o Release. Usar quando for arrumar a vitrine, lancar versao ou empurrar o trabalho."
 author: Axio Coder
 ---
-MEDIDO E REESCRITO A 2026-09-19 (4a versao), CORRIGIDO E AMPLIADO A 2026-09-25 (5a: o README passou a descrever as notas, as etiquetas da arvore e o modo inspecionar; as capturas eram 11) E REESCRITO NA 6a (as capturas passaram a 10: o `notas.jpg` deixou de ser recorte e o `leitura-de-documento.jpg` saiu do README e do disco). A 7a (2026-09-19) leva as capturas a 11 - entram `interface.jpg` e `config.jpg` e o `janela-paint.jpg` sai do repositorio -, acrescenta os paragrafos da janela, do diff a um clique e das Configuracoes/cofre, e faz a imagem do navegador mudar de nome pela 3a vez: o ficheiro nunca esteve errado, o que persistia era o endereco em cache. A versao anterior dizia "main == ultima tag" como se fosse garantido. Nao e: a v3.1.1 e a v3.1.2 ficaram as DUAS 1 commit atras, porque a auto-melhoria da rodada foi commitada DEPOIS da etiqueta. O que fecha o ciclo nao e so o bump no mesmo commit - e a etiqueta ser o ULTIMO commit da rodada (ou, quando ha um commit de documentacao depois, a versao no ficheiro CONTINUAR a bater com a etiqueta, que e o que a inconsistencia de facto significa). A 9a (2026-09-25, a seguir ao push manual do utilizador) repoe a captura do painel de git: o `backup-git.jpg` estava aparado a 1920x600 desde 24/09 e, ao lado das outras (1920x~1050), lia-se na pagina como uma tira esquisita. A metade cortada nao era fundo morto - era a JANELA do Axio com os paineis vazios. Voltou inteira (3837x2097 -> 1920x1049) e com nome novo, `painel-de-git.jpg`, porque aquele endereco ja tinha servido a versao aparada.
 
-A 8a e da VITRINE: o repositorio tinha produto e nao tinha casa. Medido pela API antes de mexer: descricao NULA, topics VAZIOS, licenca NENHUMA e ZERO Releases para SETE etiquetas - a etiqueta leva o codigo, o RELEASE e que notifica quem segue o repositorio e aparece na aba `/releases`; sem ele, sete lancamentos eram invisiveis a quem nao usa a linha de comandos. Ficou feito: descricao, 14 topics (`ai-agent`, `coding-agent`, `autonomous-agents`, `llm`, `electron`, `python`, `ui-automation`, `computer-use`, `cad`, `bim`, `ifc`, `dxf`, `archicad`, `three-js`), licenca AGPL-3.0 (`LICENSE` na raiz, 662 linhas, texto oficial lido de `api.github.com/licenses/agpl-3.0`; o GitHub mostra-a na barra lateral) e os SETE Releases - a v3.1.3 com notas escritas a mao, as outras seis geradas das mensagens dos commits.
+MEDIDO E REESCRITO A 2026-12-02 (10a versao: a vitrine passou a ser tratada como produto, o about passou a ter receita por API e o falso "PRIVADO" foi corrigido). As versoes anteriores (9a) tinham o caminho `docs/interface/` para as capturas, que hoje vivem em `data/repositorio/`.
 
-- ARMADILHA DO ABOUT (custo medido): os topics sao um combobox React. Escrever e premir Enter com 150 ms de espera NAO commita o token e o texto acumula (nasceu um `ai-agentcoding-agent`); com 500 ms entra sempre. Os chips nao tem botao de remover (sao spans, removiveis so por teclado): o que funciona e focar o chip e enviar um `keydown Backspace` sintetico - o `focus()` por si nao chega, porque o Enter seguinte e apanhado pelo input.
-- ARMADILHA DO NOME DO TOPIC: escrever `step` e premir Enter grava `step-functions` (o autocomplete substitui pelo que esta destacado). `step` acabou por sair da lista.
-- A LICENCA e AGPL-3.0 e nao MIT por causa do Kirvano no cofre: quem reembalar e vender tem de abrir o codigo, e o autor pode vender licenca comercial (dual licensing). Trocar antes de haver contribuicoes e substituir um ficheiro.
-- O SOCIAL PREVIEW NAO TEM API (verificado em duas discussoes da comunidade GitHub, uma respondida por maintainer: nao ha `PUT /repos/{owner}/{repo}/social-preview` nem campo `og_image`; o cliente web usa um endpoint interno, `POST github.com/upload/policies/repository-images`). Subir o `docs/social-preview.jpg` (1280x640, gerado do `visualizador-ifc.jpg` com a faixa preta da esquerda cortada) e passo MANUAL: Settings -> Social preview -> Edit -> Upload an image. Foi a unica peca da vitrine que nao se conseguiu por codigo.
+# PARTE 1 - O README (a pagina que decide se alguem instala)
 
-## O REPOSITORIO
-- `github.com/Axidesk/Axio-Coder`, branch `main`, `credential.helper=manager` (a credencial do PUSH vive no Windows Credential Manager e continua a passar sem pedir nada). O cartao `github` do cofre tem AGORA um classic token no campo `chave` (escopo `repo`, criado a 2026-09-19 com validade de 30 dias): e com ele que a `tool_publicar_release` fala com a API. Se a API responder 401, a chave expirou - entre-se na conta pelo cofre e gere-se outra para o MESMO campo.
-- Tags publicadas (as antigas sao LEVES; da v3.1.1 em diante ANOTADAS):
-  - `v1.0.0` -> 89df28e | `v2.0.0` -> aa56159 | `v3.0.0` -> 68f6d8c (2026-08-15, leves)
-  - `v3.1.0` -> d77b64e - primeira sincronizacao depois do refactor (207 ficheiros, +49083/-10724)
-  - `v3.1.1` -> 7067a2f (anotada) - a limpeza: `gerados/`, `PLANO.md` e `REFACTOR_PLAN.md` fora do indice, README publicado, `services/saida.py`. Ficou 3 commits atras de `main`.
-  - `v3.1.2` -> 8f0db5b (anotada) - as capturas de setembro/2026, o README com a chamada nova e a versao 3.1.2 no mesmo commit. Ficou 1 commit atras (o `42494a6` da auto-melhoria entrou depois).
-  - `v3.1.3` -> 326ae67 (anotada) - README com o computer use por outro caminho e a refatoracao verbatim + hash. Ficaram 11 commits por cima ao fim da rodada da vitrine (`bf4ea8d` a vitrine na `tool_estado_git`, `9408343` a licenca e o cartao de partilha, `12268f9` a `tool_publicar_release`), TODOS de documentacao, de ferramenta ou de interface, nenhum a mexer na versao: `418cb84` (as notas / etiquetas / modo inspecionar no README), `bf5cdb7` (a `tool_preparar_captura`), `b389e6d` (as capturas fechadas, `leitura-de-documento.jpg` fora), `85cd25d` (`fins_do_conteudo`, os blocos de conteudo do recorte), `8d7aa3f` (o `navegador no preview` volta a ser a janela inteira e o editor sem zona morta) `aea8304` (a conversa limpa as duas colunas, a janela de Configuracoes responsiva e a captura com nome novo) e `698c4a0` (o README com a janela de trabalho, o diff a um clique e as Configuracoes/cofre, mais `interface.jpg` e `config.jpg`). A versao no `package.json` continua a bater com a etiqueta (3.1.3) - e isso que a excecao abaixo exige.
-- A regra que se prova: bump da versao + etiqueta NO MESMO commit E a etiqueta como ULTIMO commit da rodada. Se houver uma auto-melhoria depois de publicar, ou se faz um segundo commit que volta a subir a versao+etiqueta, ou o `main` volta a andar 1 a frente. Nao mover a etiqueta antiga nunca.
-- EXCECAO DELIBERADA (2026-09-25): commit SO de documentacao (README + `docs/`) depois da etiqueta NAO leva bump, porque nao ha versao para subir - a etiqueta marca a release, nao a ponta do ramo, e o `package.json` continua a bater com ela. O que nao pode existir e o ficheiro da versao a discordar da etiqueta.
-- Como inspecionar as tags de uma vez: `git for-each-ref --format="%(refname:short) | %(objecttype) | %(objectname:short) | %(contents:subject)" refs/tags` - o tipo diz se e leve (commit) ou anotada (tag). E `git log --oneline --decorate -8` mostra a etiqueta agarrada ao commit, que e o retrato que interessa.
+## A estrutura que os repositorios com tracao usam
+Levantada de tres fontes a 2026-12-02 (freecodecamp "how to structure your readme", o template do iuricode, e o relato de quem levou o Daytona a 4000 estrelas na primeira semana). A ordem importa mais que o texto:
 
-## ARMADILHA: O NOME DA TAG PODE JA ESTAR TOMADO
-O pedido foi "versiona pra v3" - mas `v3.0.0` JA EXISTIA, local E no remoto, a apontar para um commit de 2026-08-15. Um nome de tag publicada nunca se move: reescrever referencia ja publicada exige force-push e quebra quem a tenha. A continuacao honesta foi `v3.1.0`. REGRA: antes de escolher o nome, `git ls-remote --tags origin` - o `git tag --list` local nao chega para saber se ja foi publicado.
+1. **Logo** centrado, pequeno (80-100 px).
+2. **Nome + uma frase** que diz o que e, e por baixo uma linha de contexto.
+3. **Badges** logo abaixo: release, plataforma, linguagens, licenca.
+4. **Uma captura do produto** — a imagem que mostra a coisa a correr, nao um diagrama.
+5. **Comando unico de instalacao**, copiavel de uma vez. E o segundo bloco que o visitante procura, e no GitHub ele procura antes de ler o resto.
+6. **O que faz** — lista de 8 a 10 linhas, cada uma comecando por um verbo. Sem paragrafo.
+7. **Duas ou tres seccoes com imagem**, cada uma a mostrar uma capacidade diferente.
+8. **Instalacao detalhada** (requisitos em tabela, passo a passo, chaves, problemas comuns).
+9. **Stack** em tabela.
+10. **Contribuir** e **Licenca** — curtos.
 
-## A VERSAO VIVE EM DOIS FICHEIROS (e o lock tem duas ocorrencias)
-`package.json` (`"version"`) e `package-lock.json` DUAS vezes (a raiz e `packages[""]`). NUNCA `tool_substituir_tudo` com o numero antigo - ha dependencias com a mesma versao no lock (o 3.1.2 casava `camera-controls` 3.1.2, `@jridgewell/resolve-uri` 3.1.2 e `@socket.io/component-emitter` 3.1.2) e o resultado seria um lock mentiroso. Usar ancoras: `"version": "X",\n  "lockfileVersion": 3,` e `"": {\n      "name": "axio-coder",\n      "version": "X",`. Antes de mexer, `tool_pesquisar_no_projeto` pelo numero para ver TODOS os sitios onde ele aparece - e no fim confirmar que os que sobram sao so dependencias.
+O aviso que se repete nas tres fontes: **README longo afasta**. O que nao for essencial sai para `docs/` ou para o proprio produto.
 
-## O QUE NAO ENTRA NO GIT (decidido pelo utilizador a 2026-09-19)
-- `gerados/` INTEIRO (nao so os `.ifc`): o material que o agente produz vive no disco, em pastas por assunto. Os 69 MB dos IFC foram a primeira razao; o resto do material (amostras do visualizador, codigo do modelo em `gerados/arvore/*.py`) saiu pela mesma regra - "so o que for do projeto".
-- `PLANO.md` e `REFACTOR_PLAN.md`: notas internas de planeamento, so no disco.
-- `data/cache_modelos/` (15,8 MB), `src/frontend/vendor/viewer/dist/` + `pptx.browser.es.js` (build do `npm run build:viewer`).
-- Credenciais: `data/settings.json`, `data/cofre.json`, `data/vertex_credentials.json`, `.env`, `entities.json`, `mempalace.yaml`.
-- O README NAO tem seccoes a listar isto nem "Demonstracao" (o utilizador pediu para as tirar a 2026-09-25): quem le a pagina do GitHub nao precisa do inventario do que ficou de fora.
+## O que NAO entra
+- Explicacao de como se obtem uma chave de API ("ao lado de cada campo esta o i com o passo a passo") — isso e manual de utilizador, vive dentro do produto.
+- Inventario da estrutura de pastas (ninguem instala por causa de uma arvore).
+- Lista do que ficou fora do git.
+- Historia do projeto e dores do autor no corpo do README; se valer a pena, vai para um paragrafo curto no fim.
+- Adjetivos sem prova ("moderno", "poderoso"). O que convence e o numero medido ou a captura.
 
-## O QUE ENTRA
-`README.md` (apresentacao do projeto, e a pagina do GitHub), `docs/interface/` (12 capturas usadas no README), `docs/material-institucional.md` (indice do material da pasta institucional, escrito aqui porque a escrita fora da pasta do projeto e bloqueada - CONTINUA A ESPERA de ser movido para `INSTITUCIONAL/REFATORADO/`), `data/glossary.json` e `data/preferencias.json` (dados de trabalho, sem segredo).
+## Regra de escrita
+Cada frase responde a uma pergunta que o visitante faria. Se ele nao faria a pergunta, a frase sai. As datas e os numeros que envelhecem ("12 capturas desde setembro") nunca entram.
 
-## O README (o que a pagina do GitHub diz, 2026-09-25)
-- Abertura (7a versao, 2026-09-19): depois do paragrafo da janela de trabalho entra a descricao da interface ("A janela e escura e sem ruido - sem molduras nem caixas a contornar... uma barra de icones a esquerda troca de ferramenta, o trabalho fica ao centro e a conversa a direita") com a `interface.jpg` logo abaixo; so depois vem "A atualizacao que o VS Code nunca teve" + o "Imagine. E o Axio executa.".
-- **"Ve cada edicao antes e depois"** (7a versao, logo antes da `historico.jpg`): o diff lado a lado - o que saiu a vermelho, o que entrou a verde, as linhas evidenciadas e a linha exata da mudanca - chega-se com **um clique**, pelo cartao do log da sessao (lista cada ficheiro tocado na rodada) ou pela tarefa no historico das sessoes. O argumento escrito no README: olhar para o que mudou e a operacao mais frequente de quem trabalha com um agente, e por isso esta a um clique em vez de escondida num menu.
-- **Configuracoes e cofre** (7a versao; funde o antigo paragrafo "Guarda as tuas credenciais" e traz a `config.jpg`): na aba **APIs** colam-se as chaves e liga-se o interruptor - **Google Gemini** (chave do AI Studio ou o JSON da conta de servico do Vertex AI) e **DeepSeek**, com o campo a alternar para a chave do **Tavily**; na aba **Cofre** ficam identidade, email e as contas dos sites, cada uma com a chave de API no mesmo cartao, num cofre so partilhado por todos os projetos (`data/cofre.json`, fora do git, valores em claro, `{{cofre:id.campo}}` trocado no gesto sem passar pelo contexto).
-- **A stack corrigida**: a tabela dizia "IA | Google Gemini, OpenAI, Tavily (busca web)" e a frase de arranque dizia "(Gemini ou OpenAI)". FALSO: `services/settings.py` (DEFAULT_SETTINGS) e a janela de Configuracoes so tem chaves de `deepseek` e de `gemini` - o pacote `openai` esta instalado por ser o CLIENTE usado para falar com a API do DeepSeek (`ai/deepseek.py`), nao por ser um provedor. Corrigido para "Google Gemini, DeepSeek, Tavily (busca web)" e "(Google Gemini ou DeepSeek), ligando o interruptor ao lado dela".
-- **Refatoracoes grandes com margem de erro praticamente nula**: descreve o movimento VERBATIM (`tool_mover_funcao_verbatim`, bytes exatos do disco, alcance por AST/balanceamento de chaves, `preview` com SHA-256, `tool_verificar_integridade_refatoracao` a reconfirmar byte a byte) e as recusas (funcoes aninhadas, funcao que ja existe no destino, chaves desbalanceadas). Isto existia no CODIGO desde o inicio e faltava no README.
-- **"O que um computer use faz, por outro caminho"**: a comparacao explicita com o Codex/Astra - eles por captura de ecra e grounding treinado, nos por ESTRUTURA (indice dos controlos do preview + arvore de acessibilidade do Windows), com o numero medido da bateria (~95 chamadas/7 min -> ~17/2 min) e a nuance honesta: na tela plana (Paint) o pixel do ecra E o pixel do desenho, entao 'arrastar' por coordenada funciona; num viewport de CAD/3D o mesmo pixel vale distancias diferentes e a resposta e a API do programa, nunca o olho. O olho e o ultimo recurso.
-- **"Escreve como falas - o agente traduz"** (2026-09-25): o caderno do projeto em abas e a varinha (`#btn-notes-wand`). O mecanismo real, lido em `services/traducao.py`: o texto selecionado (ou a nota toda, ate `MAX_CHARS_TEXTO`=20000) vai por POST para `/api/projeto/traduzir`, que dispara numa THREAD e devolve o mesmo pedido reescrito no vocabulario do projeto; o agente tem so as ferramentas de LEITURA (`tool_listar_pasta/arvore`, `mapear_codigo`, `ler_arquivo/trecho/assinaturas`, `pesquisar_no_projeto`, `buscar_codigo`), no maximo `MAX_PASSOS`=6, e o ULTIMO passo corre sem ferramentas com um pedido explicito do texto final (era o que faltava quando o agente gastava os passos a consultar e nao devolvia traducao). O glossario e o retrato do projeto vao no `system_instruction` para ter de pesquisar cada vez menos. O resultado sai com o `AVISO` ("Reescrito pelo agente ... pode conter erros"). O frontend faz polling a `GET /api/projeto/traducao` a cada 700ms.
-- **As etiquetas da arvore** (2026-09-25, no texto do painel de informacoes): o motor deterministico (`tools/projeto_info.py`, `tools/dependencias.py`) mede a arvore/linguagens/dependencias e a IA so da um NOME curto ao papel de cada no (ate 5 palavras, "endpoints http", "processo electron"), a partir do docstring e dos imports. Repete-se so o que falta ou mudou (assinatura = mtime + nomes dos filhos), a primeira etiquetagem e automatica e acontece uma vez (o marco vive no proprio `etiquetas.json`, por projeto), corre em thread silenciosa e o painel acompanha por polling. Ver `services/etiquetas.py`.
-- **O modo inspecionar** (2026-09-25, no texto do preview e na imagem `navegador-no-preview-inspecionar.jpg`): passar o rato por um elemento - da pagina do preview OU do DOM do Axio - abre o cartao com nome, descricao (do GLOSSARIO, nao um rotulo generico), fonte, cor, classes e localizacao no codigo (ligacao abre o ficheiro na linha, ex. `src/frontend/index.html:487`). `Tab` percorre os campos, `Enter` copia (ou abre o ficheiro), `Shift+clique` deixa o clique passar, `Esc` sai. O README cita o `index.html:487` porque e o que a captura mostra.
+# PARTE 2 - O ABOUT DO REPOSITORIO (descricao, topics, homepage)
 
-## AS CAPTURAS DO README (12 desde 2026-09-25)
-- O conjunto de setembro/2026 substituiu as capturas antigas, que mostravam a sidebar de 4 icones. Saíram do indice (e do disco) `interface-historico.jpg`, `preview.jpg` e `visualizador.jpg`; na 5a saiu tambem o `leitura-de-documento.jpg` (retirado do README a pedido do utilizador e mandado para a lixeira - a resposta a um memorial ficou sem captura no repositorio; o ficheiro de origem continua na pasta institucional).
-- As 12 de agora: `historico.jpg` (capa, historico com diff), `interface.jpg`, `painel-de-git.jpg`, `plano-visual.jpg`, `navegador-no-preview-inspecionar.jpg`, `visualizador-ifc.jpg`, `terminal-cards.jpg`, `gimp.jpg`, `informacoes-do-projeto.jpg`, `notas.jpg`, `config.jpg` e `raciocinio.jpg`.
-- `navegador-no-preview-inspecionar.jpg` e a JANELA INTEIRA (1920x1050, 77 KB), e ja teve TRES nomes: `preview-navegador.jpg` na 5a, `preview-navegador-inspecionar.jpg` na 6a e `navegador-no-preview-inspecionar.jpg` na 7a - TRES nomes para o MESMO blob (sha `e0089effe588`), e o git disse `rename ... (100%)` em todas as mudancas. Chegou a ser a UNICA captura recortada - (900,0)-(3831,1000) do original - e o utilizador voltou a ve-la cortada no GitHub duas rodadas depois de a copia do disco ja ser a janela inteira. A causa nao era o recorte nem o ficheiro: era a CACHE DO ENDERECO. PROVA mais forte (medida a 2026-09-19): com o ficheiro antigo ja APAGADO do repositorio (o commit `698c4a0` so tem o nome novo), o endereco `preview-navegador-inspecionar.jpg` CONTINUAVA a responder 200 no raw, servido pela cache do CDN - e servia a imagem INTEIRA, o que descarta de vez a hipotese de haver uma versao recortada publicada. O endereco da versao genuinamente recortada (`preview-navegador.jpg`) da 404. LICAO: quando o utilizador disser que uma imagem do README "continua a versao antiga", o suspeito e a cache da URL e o conserto e MUDAR O NOME; re-exportar para o mesmo caminho nao resolve, e do lado dele pode ser preciso `Ctrl+Shift+R` porque a PAGINA do GitHub tambem fica em cache. Ficou escrito no indice da pasta institucional, para nao se repetir a cacada.
-- `interface.jpg` (7a versao; 1920x1052, 30 KB) e a JANELA DE TRABALHO vazia, com a saudacao do agente no chat - a abertura do README. Veio de `interface.jpg` da pasta institucional. `config.jpg` (7a versao; 1920x1052, 52 KB) e a janela de Configuracoes na aba **Cofre**: identidade, emails e a lista das contas de sites (Firebase, Godaddy, Cloudflare, Kirvano, Deepseek, Tavily com o aviso de que falta a senha, GitHub). As duas em 1920, sem recorte.
-- `painel-de-git.jpg` (9a versao, 2026-09-25; 1920x1049, 60 KB) veio de `backup git.jpg` da pasta institucional, INTEIRO (3837x2097), como as outras. O nome antigo (`backup-git.jpg`, 1920x600) saiu do disco por causa da cache do endereco.
-- ARMADILHA DO RECORTE (reescrita a 2026-09-25, depois de partir a captura do painel de git): uma captura do README NUNCA se apara. "A metade de baixo parece vazia" NAO e criterio - aquela metade pode ser a JANELA (paineis do Axio sem conteudo, com os divisores das colunas a atravesarem-na de cima a baixo, o cabecalho do log a meio e a engrenagem na barra lateral a descer ate ao fundo). Medir o TEXTO claro por linha tambem nao decide: o texto acaba onde as listas acabam, muito antes de a janela acabar (no `backup-git.jpg` o texto acabava a y~1199 de 2097 e a janela ia toda). O que decide e a MOLDURA da janela. Sem recorte a imagem fica com o formato das outras (1920x~1050); aparada, sai com um formato proprio e destoa na pagina. Dois casos ja pagos: o `notas.jpg` foi cortado por se ter medido o PAINEL em vez da JANELA (o painel so acaba em y=577) e o `backup-git.jpg` por se ter medido o TEXTO em vez da janela. Vale para as linhas e para as colunas.
-- NEM TODAS as copias estao a 1920 px de largura: `gimp.jpg` (3836x2160, 504 KB) e `plano-visual.jpg` (2301x1392, 143 KB) estao no tamanho de origem. As outras 10 estao a 1920 de largura e entre 1048 e 1054 de altura. Fora do README ficam `paint-foguete.jpg` (1920x790), `modelo-ifc.jpg` (1020x1013), `axidesk-logo.jpg` (1408x640, serve de cabecalho e capa nas publicacoes) e `axidesk-avatar.png` (512x512, avatar do perfil).
-- Os originais ficam na pasta institucional (3817x2092 a 3837x2105, 3,34 MB no total); as copias do README sao reduzidas a 1920 px de largura com PIL (`quality=86, optimize, subsampling=1`). A `tool_preparar_captura` faz o mesmo e GRAVA - passar a caixa explicita `0,0,<largura>,<altura>` quando se quer a imagem inteira, porque sem caixa ela mede o conteudo e pode aparar.
-- PROVA barata e definitiva: ler o README publicado em `raw.githubusercontent.com/.../main/README.md` e pedir CADA caminho de imagem (a `tool_conferir_publicacao` faz isso e diz as dimensoes reais de cada uma - foi ela que provou que o publicado era 1920x600). No disco, o mesmo teste apanha caminho quebrado e ficheiro orfao em `docs/interface/`. E o mesmo teste serve para a PROSA: procurar no raw as frases que se acabaram de escrever e a AUSENCIA das seccoes que se removeram. ATENCAO AO INSTRUMENTO: `urllib`/`requests` a lerem `HTTP_PROXY` do sistema dao tempos e resultados falsos - usar `session.trust_env = False`. E ao procurar uma frase com `**negrito**` no meio, a comparacao falha: tirar o markdown antes de comparar.
-- As imagens da pasta institucional NAO se chamam o que mostram: e preciso olhar para cada uma (`tool_ver_imagem`, que aceita caminho absoluto fora do projeto) antes de a usar. Um DESVIO-PADRAO dos pixeis (PIL, `Image.resize(60,40)+pstdev`) diz num segundo se uma ZONA e lisa/vazia - serve para descartar zona morta, nunca para decidir onde cortar. Um video, quando so aparece em movimento, rende um fotograma com `cv2`/`ffmpeg`.
+A descricao e a frase que aparece na busca, no cartao do repositorio e nas listas. Tem duas linhas de forca e um limite de 350 caracteres. Uma frase, sem repetir o nome do projeto, sem adjetivo.
 
-## ARMADILHAS DESTA RODADA (medidas)
-1. `git rm -r --cached` e RECUSADO pela allowlist ("comando irreversivel: rm -r/-f"). O caminho que passa e `git rm --cached --quiet <ficheiro> <ficheiro> ...` com a lista EXPLICITA, sem `-r` - tira do indice e deixa tudo no disco.
-2. `tool_salvar_arquivo` recusa escrever fora da pasta do projeto ("escrita fora da pasta do projeto e bloqueada"). Pedido de ficheiro noutra pasta -> escrever dentro (`docs/`) e dizer ao utilizador para o mover.
-3. Mensagem de commit com acentos: escrever o texto num ficheiro UTF-8 (em `%TEMP%`) e usar `git commit -F <ficheiro>` e `git tag -a <tag> -F <ficheiro>`. Os acentos passam intactos; pela linha de comando do cmd ha risco de mojibake. ATALHO ACEITAVEL: se a mensagem for escrita so em ASCII, o `-m "..."` direto no cmd passa bem (usado na v3.1.3).
-4. `git ls-remote --tags` prova a tag no REMOTO; `git rev-parse <tag>^{commit}` prova para onde aponta (numa anotada, `rev-parse <tag>` sozinho devolve o objeto da tag, nao o commit).
-5. A `tool_preparar_captura` sem `caixa` mede o conteudo e pode ficar com o que nao se quer: com a caixa explicita `0,0,W,H` grava a imagem inteira (foi assim que o `painel-de-git.jpg` saiu 1920x1049).
-6. O print da `tool_operar_janela` NAO fica gravado (chega so ao modelo); o da `tool_capturar_print` FICA em `.axio/prints/print_<data>.png` e a resposta diz o caminho - por isso o ecra pode gerar imagem publicavel, a janela nao.
+**Nao existe interface de linha de comando para o about no GitHub** — e `PATCH /repos/{owner}/{repo}` na API. A chave vive no cartao `github` do cofre; leia-a do JSON e use-a sem a imprimir:
 
-## ANTES DE COMMITAR
-`tool_auditar_rotas` e a prova barata de que o estado que se congela arranca do disco (25 OK / 0 problemas nas tres rondas). Confirmar tambem que nenhum ficheiro de credencial ficou em stage e ver o que entra com `git diff --cached --name-status` (a lista inteira, nao um `git status` resumido). Numa rodada so de documentacao isto e dispensavel - nao ha codigo novo a arrancar.
-`teste.py` esta na raiz, FORA do git (o utilizador ainda nao decidiu se fica como utilitario de teste) - o `git status` mostra-o como `??` e nenhum `git add -A` deve apanha-lo antes da decisao.
-A publicacao normal passou a ser a `tool_publicar_git` com a lista de `ficheiros` (ver a nota propria): numa rodada que junta assuntos diferentes no disco, e ela que separa o que entra em cada commit.
+```python
+import json, urllib.request
+d = json.load(open("data/cofre.json", encoding="utf-8"))
+token = next(e["campos"]["chave"] for e in d["entradas"] if e.get("id") == "github")
+req = urllib.request.Request(
+    "https://api.github.com/repos/<owner>/<repo>",
+    data=json.dumps({"description": "..."}, ensure_ascii=False).encode("utf-8"),
+    method="PATCH",
+    headers={"Authorization": f"Bearer {token}",
+             "Accept": "application/vnd.github+json",
+             "X-GitHub-Api-Version": "2022-11-28",
+             "User-Agent": "Axio-Coder",
+             "Content-Type": "application/json; charset=utf-8",
+             "Connection": "close"})
+```
+
+**Acentos**: `ensure_ascii=False` + `charset=utf-8`. Sem isso a descricao fica com `\u00f3` literal. Confirme no fim que a resposta bate com a string enviada.
+
+**Armadilha do about pela janela**: os topics sao um combobox React. Escrever e premir Enter com 150 ms de espera NAO commita o token e o texto acumula (`ai-agentcoding-agent`); com 500 ms entra sempre. Os chips nao tem botao de remover — o que funciona e focar o chip e enviar um `keydown Backspace` sintetico.
+
+**O social preview nao tem API** (verificado em duas discussoes, uma respondida por maintainer): subir `docs/social-preview.jpg` e passo manual em Settings → Social preview.
+
+# PARTE 3 - A VISIBILIDADE (o falso positivo que custou uma rodada)
+
+A `tool_estado_git` dizia "PRIVADO" sempre que havia chave no cofre. **Falso**: ter chave nao diz nada sobre a visibilidade — quem tem acesso le os dois casos.
+
+O que vale e o campo `"private"` da resposta da API:
+
+```python
+if dados.get("private"):
+    partes.append("  PRIVADO: quem nao tem acesso ve 404.")
+else:
+    partes.append(f"  PUBLICO: abre em https://github.com/{caminho} sem login.")
+```
+
+Corrigido em `src/backend/tools/git.py:_linhas_da_vitrine` a 2026-12-02, com o repositorio do Axio (que e publico) a servir de prova.
+
+# PARTE 4 - VERSAO, ETIQUETA E RELEASE
+
+- **A versao vive em dois ficheiros**: `package.json` (`"version"`) e `package-lock.json` **duas vezes** (a raiz e `packages[""]`). NUNCA `tool_substituir_tudo` com o numero antigo — ha dependencias com a mesma versao no lock. Use ancoras: `"version": "X",\n  "productName"` no package.json, `"name": "axio-coder",\n  "version": "X",\n  "lockfileVersion"` e `"": {\n      "name": "axio-coder",\n      "version": "X",` no lock.
+- **O nome da etiqueta pode ja estar tomado.** Antes de escolher, `git ls-remote --tags origin` — o `git tag --list` local nao chega. Um nome publicado nunca se move.
+- **Etiqueta e Release sao coisas diferentes.** A etiqueta leva o codigo; o Release e que notifica quem segue o repositorio e aparece em `/releases`. Sem ele, o lancamento e invisivel para quem nao usa a linha de comandos.
+- `tool_publicar_git` aceita `tag` e `empurrar`; `tool_publicar_release` aceita as notas e **correr duas vezes na mesma etiqueta atualiza** em vez de falhar.
+
+# PARTE 5 - A PROVA (antes de dizer que esta publicado)
+
+1. `tool_conferir_publicacao(ficheiro="README.md")` — le o raw publicado, pede **cada imagem** e compara as dimensoes reais e o texto disco-a-disco. Foi ela que provou que uma imagem "desatualizada" era cache da URL.
+2. Imagem referida em `<img src>` (e nao em `![]()`) nao entra na lista dessa ferramenta — confirme-a a mao com `urllib` e `ProxyHandler({})`, senao um logo partido no topo do README passa despercebido.
+3. **Cache de URL**: quando o utilizador disser que uma imagem "continua a antiga", o suspeito e a cache do CDN e o conserto e MUDAR O NOME do ficheiro. Re-exportar para o mesmo caminho nao resolve.
+
+# PARTE 6 - O QUE NUNCA ENTRA NO COMMIT
+
+`data/settings.json`, `data/cofre.json`, `data/vertex_credentials.json`, `.env`, `entities.json`, `mempalace.yaml`, `gerados/` inteiro, `data/cache_modelos/`, o build do viewer.
+
+`git status --short` **colapsa pasta nova** numa entrada so (`?? data/`), e uma guarda de segredos que so olhe para o status nunca ve `data/cofre.json`. A `tool_publicar_git` ja refaz a guarda depois do `git add`, lendo `git diff --cached --name-only`.
+
+`git rm -r --cached` e RECUSADO pela allowlist. O caminho que passa e `git rm --cached --quiet <ficheiro> <ficheiro>...` com a lista explicita, sem `-r`.
+
+# PARTE 7 - O QUE SE CONFIRMA NO FIM
+- `main...origin/main` sem `ahead`.
+- O `package.json` do commit etiquetado diz a versao da etiqueta.
+- O Release existe com o mesmo nome da etiqueta.
+- O README publicado bate com o disco e todas as imagens respondem 200.
