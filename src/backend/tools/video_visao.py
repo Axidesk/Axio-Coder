@@ -21,6 +21,8 @@ MAXIMO_FOLHAS = 36
 TEMPO_DO_FFMPEG = 900
 LARGURA_PROXY = 64
 ALTURA_PROXY = 36
+MODELO_AUDIO = "small"
+TEMPO_DA_TRANSCRICAO = 1800
 
 
 def _cv2():
@@ -80,6 +82,53 @@ def _medidas(caminho):
         captura.release()
     duracao = quadros / fps if fps else 0.0
     return {"fps": fps, "quadros": quadros, "largura": largura, "altura": altura, "duracao": duracao}
+
+
+def _tem_audio(caminho):
+    ffprobe = shutil.which("ffprobe")
+    if not ffprobe:
+        return True
+    try:
+        saida = subprocess.run(
+            [ffprobe, "-v", "error", "-select_streams", "a",
+             "-show_entries", "stream=codec_type", "-of", "csv=p=0", caminho],
+            capture_output=True, text=True, timeout=60,
+        ).stdout
+        return "audio" in saida.lower()
+    except Exception:
+        return True
+
+
+def _transcrever(ffmpeg, caminho, modelo=MODELO_AUDIO):
+    bruto = os.path.join(tempfile.gettempdir(), f"axio_voz_{os.getpid()}_{int(time.time() * 1000)}.f32")
+    try:
+        subprocess.run(
+            [ffmpeg, "-v", "error", "-i", caminho, "-vn", "-ac", "1", "-ar", "16000",
+             "-f", "f32le", "-y", bruto],
+            capture_output=True, timeout=TEMPO_DA_TRANSCRICAO,
+        )
+        if not os.path.exists(bruto):
+            return None, "ffmpeg nao extraiu o audio"
+        audio = np.fromfile(bruto, dtype=np.float32)
+        if audio.size == 0:
+            return None, "audio vazio"
+        from faster_whisper import WhisperModel
+        try:
+            motor = WhisperModel(modelo, device="cuda", compute_type="float16")
+        except Exception:
+            motor = WhisperModel(modelo, device="cpu", compute_type="int8")
+        segmentos, info = motor.transcribe(
+            audio, vad_filter=False, condition_on_previous_text=False, no_speech_threshold=0.6,
+        )
+        trechos = [(float(s.start), float(s.end), s.text.strip()) for s in segmentos if s.text.strip()]
+        return trechos, info.language
+    except Exception as falha:
+        return None, f"{type(falha).__name__}: {falha}"
+    finally:
+        try:
+            os.remove(bruto)
+        except Exception:
+            pass
 
 
 def _curva_de_movimento(ffmpeg, caminho):
@@ -257,10 +306,10 @@ def _entregar(folhas, caminho_relativo, texto):
 
 @register(
     "tool_ver_video",
-    "Olha para um video: extrai fotogramas e entrega-os em folhas de contacto numeradas (12 por "
-    "imagem, cada uma com o seu tempo), em vez de uma imagem por ficheiro. 'mapa' segue os cortes de "
-    "cena e os picos de movimento; 'denso' ve uma faixa segundo a segundo; 'quadro' abre um instante "
-    "em tamanho real. LEIA O MANUAL: tool_manual('tool_ver_video').",
+    "Olha para um video: extrai fotogramas em folhas de contacto numeradas (12 por imagem, com o "
+    "tempo) e transcreve a fala do audio (whisper local, GPU) com tempos. 'mapa' segue cortes de cena "
+    "e picos de movimento; 'denso' ve uma faixa segundo a segundo; 'quadro' abre um instante em "
+    "tamanho real. LEIA O MANUAL: tool_manual('tool_ver_video').",
     {
         "caminho_relativo": {
             "tipo": "STRING", "obrig": True, "padrao": "",
@@ -290,9 +339,13 @@ def _entregar(folhas, caminho_relativo, texto):
             "tipo": "INTEGER", "obrig": False, "padrao": 4,
             "desc": "Colunas por folha (3 a 6). Menos colunas = cada celula maior.",
         },
+        "modelo_audio": {
+            "tipo": "STRING", "obrig": False, "padrao": "small",
+            "desc": "Modelo whisper da transcricao: tiny, base, small (padrao) ou medium. small = melhor equilibrio entre precisao e tempo.",
+        },
     },
 )
-def tool_ver_video(caminho_relativo, modo="mapa", inicio="", fim="", alvo="", maximo=12, colunas=4):
+def tool_ver_video(caminho_relativo, modo="mapa", inicio="", fim="", alvo="", maximo=12, colunas=4, modelo_audio=MODELO_AUDIO):
     emit_event("executing", function=f"Olhando o video: {caminho_relativo}")
     caminho, erro = resolver_caminho(caminho_relativo, permitir_extra=True)
     if erro:
@@ -329,6 +382,20 @@ def tool_ver_video(caminho_relativo, modo="mapa", inicio="", fim="", alvo="", ma
                 f"FOTOGRAMA em {_rotulo(quando)}, entregue em tamanho real."
             )
             return _entregar([imagem], caminho_relativo, texto)
+
+        fala = None
+        if _tem_audio(caminho):
+            emit_event("executing", function="Transcrevendo a fala do video")
+            trechos, lingua = _transcrever(ffmpeg, caminho, modelo_audio)
+            if trechos is None:
+                fala = f"FALA: nao consegui transcrever o audio ({lingua})."
+            elif not trechos:
+                fala = "FALA: ha audio, mas nenhuma voz detectada."
+            else:
+                fala = (
+                    f"FALA (transcricao automatica, whisper {modelo_audio}, lingua {lingua}):\n"
+                    + "\n".join(f"  [{_rotulo(s)}] {t}" for s, _e, t in trechos)
+                )
 
         diferencas, passo = _curva_de_movimento(ffmpeg, caminho)
         cortes = _cortes(diferencas, passo)
@@ -370,6 +437,8 @@ def tool_ver_video(caminho_relativo, modo="mapa", inicio="", fim="", alvo="", ma
             "CORTES DE CENA: "
             + (", ".join(_rotulo(t) for t in cortes[:12]) if cortes else "nenhum corte nitido (plano continuo)"),
         ]
+        if fala:
+            linhas.append(fala)
         media = float(diferencas.mean()) if diferencas.size else 0.0
         if picos and media > 0:
             linhas.append(

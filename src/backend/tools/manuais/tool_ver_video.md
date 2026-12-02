@@ -22,6 +22,27 @@ que se ganha era o que a API descartaria de qualquer forma na reducao.
 `denso` comprime sozinho quando a faixa nao cabe em `maximo`: uma faixa de 30 s com
 `maximo=12` passa a um quadro a cada 2,5 s, e a resposta diz o espacamento usado.
 
+## O audio: ouvir a fala
+
+Nos modos `mapa` e `denso` a ferramenta **transcreve a fala** do video automaticamente,
+quando existe faixa de audio. A transcricao corre localmente com `faster-whisper`
+(modelo Whisper da OpenAI, execucao CTranslate2 na GPU) - sem API, sem chave, sem custo.
+
+A resposta traz cada trecho com o tempo:
+
+```
+FALA (transcricao automatica, whisper small, lingua pt):
+  [0:00.0] Agora o Axio consegue ouvir a fala dos videos e transcrever tudo com os tempos certos.
+  [0:12.3] ...
+```
+
+- Sem fala detectada: a resposta diz `FALA: ha audio, mas nenhuma voz detectada` - nao e falha.
+- Modelo por omissao: `small` (melhor equilibrio precisao/velocidade). `tiny` e mais rapido e
+  mais impreciso; `medium` e mais preciso e mais lento. O modelo fica em cache na primeira vez.
+- A GPU e usada quando disponivel; sem GPU cai para CPU/int8 sozinho.
+- O modo `quadro` **nao** transcreve (e um instante visual; transcrever o video todo para um
+  quadro seria desperdicio).
+
 ## Parametros
 
 - `caminho_relativo` - ficheiro dentro do projeto (ou caminho absoluto permitido).
@@ -30,6 +51,7 @@ que se ganha era o que a API descartaria de qualquer forma na reducao.
 - `alvo` - instante exacto do modo `quadro`.
 - `maximo` - quantos quadros no total (1 a 36). Acima de 12 saem **varias folhas**, uma imagem cada.
 - `colunas` - 3 a 6 (padrao 4). Menos colunas = celula maior.
+- `modelo_audio` - `tiny`, `base`, `small` (padrao) ou `medium`. So afeta a transcricao.
 
 ## O que a resposta traz, alem das imagens
 
@@ -57,5 +79,6 @@ que se ganha era o que a API descartaria de qualquer forma na reducao.
 
 ## Custo
 
-Zero. Nao usa API nenhuma: ffmpeg (proxy e extraccao de quadros) e OpenCV (medidas),
-ambos ja instalados. O unico custo e o das imagens entregues - uma por folha.
+Zero. Nao usa API nenhuma: ffmpeg (proxy, quadros e audio), OpenCV (medidas) e
+faster-whisper (transcricao, GPU local), todos ja instalados. O unico custo e o das
+imagens entregues - uma por folha.

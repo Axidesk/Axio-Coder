@@ -223,3 +223,10 @@ greenlet==3.5.6
 lupa==2.8
 opentelemetry-exporter-otlp-common==0.66b2
 pyee==16.1.0
+
+# transcricao de audio de video (tool_ver_video). Instalar com --no-deps: a dependencia
+# 'onnxruntime' do faster-whisper so serve ao VAD, que usamos desligado (vad_filter=False);
+# instalar o 'onnxruntime' CPU ocupa o mesmo namespace e quebra o onnxruntime-gpu.
+av==19.0.2
+ctranslate2==4.9.1
+faster-whisper==1.2.1
