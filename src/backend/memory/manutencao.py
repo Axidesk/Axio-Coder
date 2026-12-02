@@ -166,7 +166,6 @@ def curar_notas_redundantes(notas=None):
     apagadas = _apagar_notas(nomes)
     if apagadas:
         _pendencias_cache["t"] = 0.0
-        print(f"[memoria] notas redundantes removidas automaticamente: {', '.join(apagadas)}")
     return apagadas
 
 
@@ -266,7 +265,6 @@ def curar_notas_antigas(notas=None, idade_minima_dias=IDADE_PARA_DESCARTE):
     apagadas = _apagar_notas(alvos) if alvos else []
     if apagadas:
         _pendencias_cache["t"] = 0.0
-        print(f"[memoria] curadoria apagou {len(apagadas)} nota(s): {', '.join(apagadas)}")
     return {
         "redundantes": [n for n in redundantes if n in apagadas],
         "antigas": [n for n in velhas if n in apagadas],
@@ -440,13 +438,7 @@ def agendar_manutencao(intervalo=INTERVALO_MANUTENCAO):
 def _ciclo_manutencao():
     try:
         _basenames_projeto()
-        relatorio = verificar_glossario()
-        corrigidos = len(relatorio.get("corrigidos") or [])
-        ausentes = len(relatorio.get("ausentes") or [])
-        realocados = len(relatorio.get("realocados") or [])
-        if corrigidos or ausentes or realocados:
-            print(f"[memoria] glossario auto-curado: {corrigidos} linha(s) remedidas, "
-                  f"{realocados} alvo(s) reapontado(s), {ausentes} alvo(s) ausente(s)")
+        verificar_glossario()
     except Exception as e:
         print(f"[memoria] auto-curacao do glossario falhou: {e}")
     try:
@@ -808,7 +800,6 @@ def _notas_anteriores_a_restauro(notas, acusadas=None):
     vivas = {i["chave"] for i in itens}
     guardadas = {c: v for c, v in conferidas.items() if c in vivas}
     memoria = {}
-    novas = 0
     por_marca = []
     for marca in marcas:
         ts = float(marca.get("ts") or 0)
@@ -824,15 +815,12 @@ def _notas_anteriores_a_restauro(notas, acusadas=None):
                 continue
             if _conferir_nota_no_disco(nota, memoria):
                 guardadas[item["chave"]] = ts
-                novas += 1
                 continue
             afetadas.append(nota.get("nome", ""))
         if afetadas:
             por_marca.append((ts, afetadas))
     if guardadas != conferidas:
         gravar_verificacoes_de_restauro(guardadas)
-    if novas:
-        print(f"[memoria] {novas} nota(s) suspeita(s) de restauro conferida(s) contra o disco")
     avisos = []
     for ts, afetadas in por_marca[-2:]:
         quando = time.strftime("%d/%m/%Y %H:%M", time.localtime(ts))

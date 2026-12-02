@@ -1,4 +1,12 @@
 process.env.ELECTRON_NO_ATTACH_CONSOLE = 'true';
+
+const _avisoDoElectron = process.emitWarning.bind(process);
+process.emitWarning = function (aviso, ...resto) {
+  const texto = typeof aviso === 'string' ? aviso : (aviso && aviso.message) || '';
+  if (/Failed to load URL/.test(texto)) return;
+  return _avisoDoElectron(aviso, ...resto);
+};
+
 const { app, BrowserWindow, WebContentsView, ipcMain, dialog, shell, Menu } = require('electron');
 const path = require('path');
 const fs = require('fs');

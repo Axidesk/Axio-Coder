@@ -110,7 +110,6 @@ def _anotar_cache_do_prompt(response):
         return None
     percentagem = 100.0 * acertos / total
     estado["cache_do_prompt"] = {"acertos": acertos, "falhas": falhas, "percentagem": round(percentagem, 1)}
-    print(f"[cache] prompt: {acertos} da cache + {falhas} novos = {percentagem:.0f}% reaproveitado")
     return estado["cache_do_prompt"]
 
 
