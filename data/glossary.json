@@ -2376,8 +2376,8 @@
         "arquivo": "src/backend/tools/vision.py",
         "linha": 248,
         "conferido": [
-          1795927113.835,
-          33719
+          1796252539.965,
+          34664
         ]
       }
     },
@@ -2419,10 +2419,10 @@
       "descricao": "Ferramenta que abre uma imagem que esta no projeto (png, jpg, gif, webp, bmp, ico) e a entrega ao agente como imagem, para ele olhar para um icone, um esquema ou um diagrama. Formato que a API nao aceita e convertido automaticamente para PNG (so a fonte que ja e JPEG continua JPEG). NAO confundir com 'print' (tool_capturar_print), que captura o ecra.",
       "localizacao": {
         "arquivo": "src/backend/tools/vision.py",
-        "linha": 400,
+        "linha": 422,
         "conferido": [
-          1795927113.835,
-          33719
+          1796252539.965,
+          34664
         ]
       }
     },
@@ -3010,10 +3010,10 @@
       "descricao": "Parametro da tool_ver_imagem: entrega cada vista do modelo LADO A LADO com a imagem de referencia, na mesma imagem e na mesma altura (a referencia a esquerda). A composicao e a `lado_a_lado` de services/imagem.py. Usar sempre que se modela a partir de uma referencia visual - julgar semelhanca alternando entre duas imagens nao funciona.",
       "localizacao": {
         "arquivo": "src/backend/tools/vision.py",
-        "linha": 437,
+        "linha": 459,
         "conferido": [
-          1795927113.835,
-          33719
+          1796252539.965,
+          34664
         ]
       }
     },
@@ -3887,10 +3887,10 @@
       "descricao": "Prepara uma captura de ecra para publicar: sem 'destino' devolve o mapa de atividade (grelha que mostra onde esta o conteudo aceso e onde a imagem e lisa), e com 'destino' recorta por 'caixa' (x,y,largura,altura da origem), reduz a 'largura' maxima e grava dentro do projeto. A origem pode estar fora dele (a pasta institucional); a escrita, nao. Servico em src/backend/services/capturas.py.",
       "localizacao": {
         "arquivo": "src/backend/tools/vision.py",
-        "linha": 591,
+        "linha": 613,
         "conferido": [
-          1795927113.835,
-          33719
+          1796252539.965,
+          34664
         ]
       }
     },
@@ -4590,10 +4590,10 @@
       "descricao": "Recorta 'x,y,largura,altura' em pixels e amplia ate 8x: a imagem inteira chega ao modelo num teto de ~800x800 px equivalentes e a letra de 8-10 px desaparece la dentro; recortada e ampliada, fica legivel.",
       "localizacao": {
         "arquivo": "src/backend/tools/vision.py",
-        "linha": 701,
+        "linha": 723,
         "conferido": [
-          1795927113.835,
-          33719
+          1796252539.965,
+          34664
         ]
       }
     },

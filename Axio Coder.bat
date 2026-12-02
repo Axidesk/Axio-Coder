@@ -12,7 +12,8 @@ echo.
 where node >nul 2>nul
 if errorlevel 1 (
   echo   Node.js nao encontrado.
-  echo   Instale com:  winget install --id OpenJS.NodeJS.LTS -e --source winget
+  echo   Com winget:  winget install --id OpenJS.NodeJS.LTS -e --source winget
+  echo   Sem winget:  siga o bloco "Sem winget" do README ^(Sandbox/Server/LTSC^)
   echo   Depois feche e reabra esta janela.
   echo.
   pause
@@ -24,7 +25,8 @@ if not exist "%PY%" (
   where python >nul 2>nul
   if errorlevel 1 (
     echo   Python nao encontrado.
-    echo   Instale com:  winget install --id Python.Python.3.12 -e --source winget
+    echo   Com winget:  winget install --id Python.Python.3.12 -e --source winget
+    echo   Sem winget:  siga o bloco "Sem winget" do README ^(Sandbox/Server/LTSC^)
     echo   Depois feche e reabra esta janela.
     echo.
     pause

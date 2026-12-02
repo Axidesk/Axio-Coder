@@ -25,13 +25,44 @@ Windows 10/11. Abra o **Prompt de Comando** (`Win+R` → `cmd`).
 
 **1. Pré-requisitos** — se já tem Git, Python 3.12+ e Node.js, vá para o passo 2.
 
+Com o `winget` (Windows 10/11 com o App Installer):
+
 ```bat
 winget install --id Git.Git -e --source winget
 winget install --id Python.Python.3.12 -e --source winget
 winget install --id OpenJS.NodeJS.LTS -e --source winget
 ```
 
-Feche e reabra o Prompt depois de instalar: o `PATH` só é lido numa janela nova.
+**Sem `winget`** — o Windows Sandbox, o Windows Server e as instalações LTSC não trazem o App
+Installer, e aí o comando acima responde `'winget' is not recognized`. Baixe os instaladores
+oficiais com o `curl`, que já faz parte do Windows:
+
+```bat
+curl -L -o "%TEMP%\git.exe" https://github.com/git-for-windows/git/releases/download/v2.56.1.windows.2/Git-2.56.1.2-64-bit.exe
+"%TEMP%\git.exe" /VERYSILENT /NORESTART
+
+curl -L -o "%TEMP%\python.exe" https://www.python.org/ftp/python/3.12.10/python-3.12.10-amd64.exe
+"%TEMP%\python.exe" /quiet InstallAllUsers=1 PrependPath=1
+
+curl -L -o "%TEMP%\node.msi" https://nodejs.org/dist/v26.14.0/node-v26.14.0-x64.msi
+msiexec /i "%TEMP%\node.msi" /qn /norestart
+```
+
+Estas são as versões de 02/12/2026. Para as atuais, os endereços oficiais são
+[git-for-windows/git/releases/latest](https://github.com/git-for-windows/git/releases/latest),
+[python.org/downloads/windows](https://www.python.org/downloads/windows/) e
+[nodejs.org/en/download](https://nodejs.org/en/download).
+
+Se o Python ou o Node falharem por permissão, abra o Prompt como **administrador**:
+`InstallAllUsers` e o `msiexec` precisam disso.
+
+Feche e reabra o Prompt depois de instalar: o `PATH` só é lido numa janela nova. Confira:
+
+```bat
+git --version
+python --version
+node --version
+```
 
 **2. Clonar e arrancar**
 
