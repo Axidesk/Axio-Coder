@@ -17,7 +17,7 @@ from src.backend.services import cofre, settings
 
 POLLINATIONS = "https://image.pollinations.ai/prompt/{prompt}"
 GOOGLE = "https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent"
-MODELO_GOOGLE = "gemini-2.5-flash-image"
+MODELO_GOOGLE = "gemini-nano-banana-2.1"
 CLOUDFLARE = "https://api.cloudflare.com/client/v4/accounts/{conta}/ai/run/{modelo}"
 MODELO_CLOUDFLARE = "@cf/black-forest-labs/flux-1-schnell"
 HUGGINGFACE = (

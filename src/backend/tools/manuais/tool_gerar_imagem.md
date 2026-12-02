@@ -9,7 +9,7 @@ Pede a um gerador externo a imagem descrita no prompt, grava-a e entrega-a a voc
 | `pollinations` | **nada** | 1 pedido / 15 s no anonimo | marca d'agua no canto, modelo menor |
 | `cloudflare` | cartao `cloudflare` no cofre com `conta` e `chave` | 10k neurons/dia | sem marca |
 | `huggingface` | cartao `huggingface` no cofre com `chave` | cota gratis da conta | sem marca |
-| `google` | Configuracoes -> APIs, chave do AI Studio + **Imagens premium ligado** | ~US$ 0,039 / imagem | sem marca, melhor composicao |
+| `google` | Configuracoes -> APIs, chave do AI Studio + **botao Imagem ligado** | ~US$ 0,0336 / imagem | sem marca, melhor composicao |
 
 Sem cartao nenhum no cofre a cadeia funciona na mesma, so com o Pollinations. O
 cartao cria-se em Configuracoes -> Cofre, categoria `site`.
