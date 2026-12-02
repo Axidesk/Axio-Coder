@@ -95,6 +95,19 @@ Corrigido em `src/backend/tools/git.py:_linhas_da_vitrine` a 2026-12-02, com o r
 - **Etiqueta e Release sao coisas diferentes.** A etiqueta leva o codigo; o Release e que notifica quem segue o repositorio e aparece em `/releases`. Sem ele, o lancamento e invisivel para quem nao usa a linha de comandos.
 - `tool_publicar_git` aceita `tag` e `empurrar`; `tool_publicar_release` aceita as notas e **correr duas vezes na mesma etiqueta atualiza** em vez de falhar.
 
+## As notas do Release (o que o visitante le em /releases)
+
+Levantado de tres fontes a 2026-12-02 (ReleaseRocket, Appcues com 13 exemplos reais, e o template do LLNL). O que se repete nelas:
+
+1. **Titulo com nome e tema**, nunca so o numero: `Axio Coder 4.2 — equipes de agentes, MCP e 3D`.
+2. **Um paragrafo de abertura** a dizer o que muda para quem usa. Duas frases, no maximo.
+3. **Topicos por categoria**: `## Novo`, `## Melhorado`, `## Corrigido`. Cada item comeca com o nome em **negrito** e depois o efeito.
+4. **Beneficio, nao commit.** `fix: null check in parser (#412)` nao diz nada; "A janela nao rouba mais o cursor enquanto voce escreve" diz. O teste da Appcues: completar "aqui esta o que voce pode fazer agora que nao podia antes".
+5. **Instalacao no fim**, mais o link do `compare` entre as duas etiquetas.
+6. Nada de lista exaustiva. Numa versao de 860 commits escolhe-se o que muda a vida de quem usa - o resto vive no compare.
+
+O erro medido neste projeto (2026-12-02): as notas da 4.1.0 sairam do `git log` cru, com o nome interno da alteracao ("vitrine nova e verificacao de video por fotogramas"). O utilizador leu e disse que continuava leiga. As notas boas escrevem-se depois de ler os commits, nunca a colar deles.
+
 # PARTE 5 - A PROVA (antes de dizer que esta publicado)
 
 1. `tool_conferir_publicacao(ficheiro="README.md")` — le o raw publicado, pede **cada imagem** e compara as dimensoes reais e o texto disco-a-disco. Foi ela que provou que uma imagem "desatualizada" era cache da URL.
