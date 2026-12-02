@@ -1076,6 +1076,9 @@ body.inspect-mode * {
     max-width: 560px;
     opacity: 1;
 }
+.settings-swap-field:not(.active) {
+    margin-right: -8px;
+}
 
 .settings-toggle {
     flex-shrink: 0;
@@ -1154,34 +1157,34 @@ body.inspect-mode * {
 .settings-servico:focus-visible {
     background: var(--bg-selecao);
 }
-.settings-servico-mini {
-    position: relative;
-    flex-shrink: 0;
-    width: 28px;
-    height: 15px;
-    border-radius: 9999px;
-    background: var(--bg-input);
-    transition: background var(--dur-3) var(--ease-fluid);
+.settings-servico.selecionado {
+    background: var(--bg-selecao);
+    color: var(--text-branco);
 }
-.settings-servico-mini-knob {
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 11px;
-    height: 11px;
+.settings-servico-energia {
+    flex: 0 0 auto;
+    width: 22px;
+    height: 22px;
+    display: grid;
+    place-items: center;
     border-radius: 9999px;
-    background: var(--text-suave);
-    transition: transform var(--dur-3) var(--ease-fluid), background var(--dur-3) var(--ease-fluid);
+    color: var(--text-mutado, var(--text-suave));
+    outline: none;
+    transition: background var(--dur-3) var(--ease-fluid), color var(--dur-3) var(--ease-fluid);
 }
-.settings-servico-mini:hover {
+.settings-servico-energia svg {
+    width: 13px;
+    height: 13px;
+}
+.settings-servico-energia:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text);
+}
+.settings-servico-energia:focus-visible {
     background: var(--bg-selecao);
 }
-.settings-servico.on .settings-servico-mini {
-    background: var(--oliva);
-}
-.settings-servico.on .settings-servico-mini-knob {
-    background: var(--text-branco);
-    transform: translateX(13px);
+.settings-servico.on .settings-servico-energia {
+    color: var(--oliva);
 }
 .settings-toggle-mini.on .settings-toggle-knob {
     background: var(--text-branco);

@@ -813,17 +813,23 @@
                             </button>
                         </div>
                         <div class="settings-servicos" role="group" aria-label="Servi&ccedil;os opcionais">
-                            <button type="button" id="btn-servico-busca" class="settings-servico" data-campo="tavily" role="switch" aria-checked="false" title="Buscador Tavily (opcional). Devolve p&aacute;ginas inteiras com custo de US$ 0,75 por mil buscas.">
+                            <button type="button" id="btn-servico-busca" class="settings-servico" data-campo="tavily" aria-pressed="false" title="Buscador Tavily (opcional). Devolve p&aacute;ginas inteiras com custo de US$ 0,75 por mil buscas.">
                                 <span class="settings-servico-nome">Buscador</span>
-                                <span class="settings-servico-mini"><span class="settings-servico-mini-knob"></span></span>
+                                <span class="settings-servico-energia" role="switch" aria-checked="false" tabindex="0" aria-label="Ligar ou desligar o buscador">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v9"/><path d="M18.36 7.64a9 9 0 1 1-12.73 0"/></svg>
+                                </span>
                             </button>
-                            <button type="button" id="btn-servico-imagem" class="settings-servico" data-campo="nano" role="switch" aria-checked="false" title="Gerador de imagens Nano Banana. Custo de US$ 0,039 por imagem.">
+                            <button type="button" id="btn-servico-imagem" class="settings-servico" data-campo="nano" aria-pressed="false" title="Gerador de imagens Nano Banana. Custo de US$ 0,039 por imagem.">
                                 <span class="settings-servico-nome">Imagem</span>
-                                <span class="settings-servico-mini"><span class="settings-servico-mini-knob"></span></span>
+                                <span class="settings-servico-energia" role="switch" aria-checked="false" tabindex="0" aria-label="Ligar ou desligar o gerador de imagens">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v9"/><path d="M18.36 7.64a9 9 0 1 1-12.73 0"/></svg>
+                                </span>
                             </button>
-                            <button type="button" id="btn-servico-video" class="settings-servico" data-campo="video" role="switch" aria-checked="false" title="Gerador de v&iacute;deo (fal.ai). A partir de US$ 0,015 por segundo gerado.">
+                            <button type="button" id="btn-servico-video" class="settings-servico" data-campo="video" aria-pressed="false" title="Gerador de v&iacute;deo (fal.ai). A partir de US$ 0,015 por segundo gerado.">
                                 <span class="settings-servico-nome">V&iacute;deo</span>
-                                <span class="settings-servico-mini"><span class="settings-servico-mini-knob"></span></span>
+                                <span class="settings-servico-energia" role="switch" aria-checked="false" tabindex="0" aria-label="Ligar ou desligar o gerador de v&iacute;deo">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v9"/><path d="M18.36 7.64a9 9 0 1 1-12.73 0"/></svg>
+                                </span>
                             </button>
                         </div>
                         <div id="servico-erro" class="settings-input-error hidden"></div>

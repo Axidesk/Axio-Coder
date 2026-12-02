@@ -137,6 +137,11 @@ const inputVideoKey = document.getElementById('input-video-key');
             const campo = document.getElementById(nome + '-field');
             if (campo) campo.classList.toggle('active', nome === ativo);
         });
+        document.querySelectorAll('.settings-servico').forEach((botao) => {
+            const aceso = botao.dataset.campo === ativo;
+            botao.classList.toggle('selecionado', aceso);
+            botao.setAttribute('aria-pressed', aceso ? 'true' : 'false');
+        });
         if (dom.labelDeepseek) {
             dom.labelDeepseek.textContent = NOMES_DA_CHAVE[ativo];
             dom.labelDeepseek.setAttribute('for', 'input-' + ativo + '-key');
@@ -157,7 +162,8 @@ const inputVideoKey = document.getElementById('input-video-key');
         const botao = document.getElementById('btn-servico-' + nome);
         if (!botao) return;
         botao.classList.toggle('on', !!ativo);
-        botao.setAttribute('aria-checked', ativo ? 'true' : 'false');
+        const energia = botao.querySelector('.settings-servico-energia');
+        if (energia) energia.setAttribute('aria-checked', ativo ? 'true' : 'false');
     }
 
     export function aplicarProvedorDeBusca(valor) {
@@ -801,17 +807,23 @@ const SERVICOS = {
     }
 };
 
+function campoDeChaveAberto() {
+    const aberto = document.querySelector('#deepseek-field.active, #tavily-field.active, #nano-field.active, #video-field.active');
+    return aberto ? aberto.id.replace('-field', '') : 'deepseek';
+}
+
 Object.entries(SERVICOS).forEach(([nome, servico]) => {
     const botao = document.getElementById('btn-servico-' + nome);
     if (!botao) return;
-    const mini = botao.querySelector('.settings-servico-mini');
+    const energia = botao.querySelector('.settings-servico-energia');
     botao.addEventListener('click', (evento) => {
-        if (mini && mini.contains(evento.target)) return;
+        if (energia && energia.contains(evento.target)) return;
         limparErroServico();
-        mostrarCampoDaChave(servico.campo);
+        const voltar = campoDeChaveAberto() === servico.campo;
+        mostrarCampoDaChave(voltar ? 'deepseek' : servico.campo);
     });
-    if (!mini) return;
-    mini.addEventListener('click', async (evento) => {
+    if (!energia) return;
+    const alternar = async (evento) => {
         evento.stopPropagation();
         const antes = servico.estah();
         if (!antes) {
@@ -826,6 +838,12 @@ Object.entries(SERVICOS).forEach(([nome, servico]) => {
         const agora = !antes;
         servico.por(agora);
         await gravarPreferencia(servico.corpo(agora), () => servico.por(antes));
+    };
+    energia.addEventListener('click', alternar);
+    energia.addEventListener('keydown', (evento) => {
+        if (evento.key !== 'Enter' && evento.key !== ' ') return;
+        evento.preventDefault();
+        alternar(evento);
     });
 });
 
