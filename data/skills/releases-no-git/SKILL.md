@@ -137,6 +137,8 @@ O erro medido neste projeto (2026-12-02): as notas da 4.1.0 sairam do `git log` 
 1. `tool_conferir_publicacao(ficheiro="README.md")` — le o raw publicado, pede **cada imagem** e compara as dimensoes reais e o texto disco-a-disco. Foi ela que provou que uma imagem "desatualizada" era cache da URL.
 2. Imagem referida em `<img src>` (e nao em `![]()`) nao entra na lista dessa ferramenta — confirme-a a mao com `urllib` e `ProxyHandler({})`, senao um logo partido no topo do README passa despercebido.
 3. **Cache de URL**: quando o utilizador disser que uma imagem "continua a antiga", o suspeito e a cache do CDN e o conserto e MUDAR O NOME do ficheiro. Re-exportar para o mesmo caminho nao resolve.
+4. **`raw.githubusercontent.com` TAMBEM fica em cache** (medido a 2026-12-02: o raw ainda servia o README e a imagem antigos 40 s depois do push). Nao se conclui que o push falhou por o raw estar atrasado. A fonte de verdade e a API: `GET /repos/{o}/{r}/commits/main` (o sha), `GET /repos/{o}/{r}/contents/<ficheiro>?ref=main` (o `sha` do blob e o tamanho) - se o sha do blob bate com o `git hash-object` do disco, o remoto esta certo. A pagina HTML do repositorio tambem leva o seu tempo: so um `carregar` com `?cb=N` ao fim de ~30 s mostra o texto novo.
+5. **A dimensao renderizada e o que o utilizador julga.** Uma faixa de 1280x367 aparece a 478x137 no README e o texto fica ilegivel: para capturas com detalhe (uma lista, um painel), recortar o painel e ficar perto de 740x660. `tool_preparar_captura` diz a dimensao de origem, nao a que o GitHub vai mostrar - medir com `getBoundingClientRect` na pagina publicada e o que prova.
 
 # PARTE 6 - O QUE NUNCA ENTRA NO COMMIT
 
