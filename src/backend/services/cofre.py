@@ -41,6 +41,13 @@ CATEGORIAS = {
         "dica": "Quem voce e. E daqui que eu tiro nome, email e telefone para preencher formularios de cadastro sem perguntar.",
         "campos": ("nome", "email", "telefone", "documento", "nascimento", "morada"),
     },
+    "bancaria": {
+        "rotulo": "Contas bancárias",
+        "dica": "Os dados de uma conta: banco, IBAN, BIC e número. É daqui que eu preencho um formulário de débito direto ou uma fatura sem perguntar. O IBAN fica mascarado como qualquer segredo.",
+        "campos": ("banco", "titular", "iban", "bic", "conta", "agencia", "notas"),
+        "rotulos": {"conta": "Número de conta", "bic": "BIC / SWIFT", "iban": "IBAN"},
+        "opcionais": ("agencia", "notas"),
+    },
     "pagamento": {
         "rotulo": "Cartões",
         "dica": "Os dados de um cartão, para pagar contas e assinaturas. O número e o CVV ficam mascarados como qualquer segredo, e eu uso-os sem os ver quando preencho um formulário de pagamento.",
@@ -53,11 +60,18 @@ CATEGORIAS = {
         "campos": ("endereco", "senha", "servidor_imap", "email_de_busca", "senha_imap", "notas"),
         "opcionais": ("senha_imap",),
     },
+    "api": {
+        "rotulo": "APIs",
+        "dica": "Serviços que eu chamo por código: é daqui que o buscador, o gerador de imagens e o de vídeo tiram a chave. Com a chave preenchida não preciso de entrar no site; em branco, entro pela conta e vou buscá-la ou gerá-la no painel do serviço.",
+        "campos": ("url", "usuario", "senha", "chave", "conta", "notas"),
+        "rotulos": {"usuario": "E-mail / usuário", "conta": "ID da conta (Account ID)", "url": "Painel / documentação"},
+        "opcionais": ("url", "usuario", "senha", "conta", "notas"),
+    },
     "site": {
         "rotulo": "Contas de sites",
-        "dica": "Login num site ou servico e, no mesmo cartao, a chave de API dele. O campo 'E-mail / usuario' aceita os dois - e o mesmo que o site pede na caixa de entrada. Com a chave preenchida eu uso-a direto; em branco, entro pela conta (ou crio-a) e vou busca-la ou gera-la no painel do servico.",
+        "dica": "Login num site que NÃO tem API: fórum, painel de hospedagem, loja. O campo 'E-mail / usuário' aceita os dois - é o mesmo que o site pede na caixa de entrada. Serviço com chave de API vive na seção de cima.",
         "campos": ("url", "usuario", "senha", "chave", "conta", "notas"),
-        "rotulos": {"usuario": "E-mail / usuario", "conta": "ID da conta (Account ID)"},
+        "rotulos": {"usuario": "E-mail / usuário", "conta": "ID da conta (Account ID)"},
         "opcionais": ("chave", "conta"),
     },
     "servidor": {
@@ -67,7 +81,7 @@ CATEGORIAS = {
     },
 }
 
-CAMPOS_SENSIVEIS = ("senha", "password", "valor", "token", "secret", "chave", "api_key", "numero", "cvv")
+CAMPOS_SENSIVEIS = ("senha", "password", "valor", "token", "secret", "chave", "api_key", "numero", "cvv", "iban")
 
 ROTULOS_DE_CAMPO = {
     "nome": "Nome",
@@ -94,6 +108,10 @@ ROTULOS_DE_CAMPO = {
     "host": "Host",
     "porta": "Porta",
     "notas": "Notas",
+    "banco": "Banco",
+    "iban": "IBAN",
+    "bic": "BIC / SWIFT",
+    "agencia": "Agência",
 }
 
 _ALIAS_DE_CAMPO = {"email": "usuario"}
@@ -171,6 +189,9 @@ def _fundir_chaves_nas_contas(entradas):
             saida.append(entrada)
             continue
         campos = dict(entrada.get("campos") or {})
+        if "valor" not in campos:
+            saida.append(entrada)
+            continue
         chave = campos.pop("valor", "")
         campos.pop("conta", None)
         conta = contas.get(entrada.get("id"))

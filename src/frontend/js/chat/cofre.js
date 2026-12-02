@@ -2,7 +2,7 @@ import * as dom from './dom.js';
 import { showAlert } from './ui.js';
 import { SVG_OLHO, SVG_OLHO_RISCADO, svgDoLapis, svgDaLixeira, svgDoSalvar, svgDoMais } from './icones.js';
 
-const ORDEM = ['identidade', 'pagamento', 'email', 'site', 'servidor'];
+const ORDEM = ['identidade', 'bancaria', 'pagamento', 'email', 'api', 'site', 'servidor'];
 const ESPERA_DO_ARMADO = 4000;
 const ID_DA_DICA = 'cofre-info-';
 

@@ -14,7 +14,7 @@ import time
 import urllib.error
 import urllib.request
 
-from src.backend.services import settings
+from src.backend.services import cofre, settings
 
 FAL_FILA = "https://queue.fal.run/{modelo}"
 MODELO_PADRAO = "blackforestlabs/flux-3-max/text-to-video"
@@ -30,7 +30,10 @@ class FalhaDeVideo(Exception):
 
 def _credencial():
     videos = settings.load_settings().get("videos") or {}
-    return str(videos.get("api_key") or "").strip()
+    chave = str(videos.get("api_key") or "").strip()
+    if chave:
+        return chave
+    return str(cofre.obter("fal_ai", revelar=True, campo="chave") or "").strip()
 
 
 def modelo():

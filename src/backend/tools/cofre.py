@@ -33,8 +33,8 @@ from src.backend.tools.registry import register
         },
         "categoria": {
             "tipo": "STRING",
-            "desc": "identidade | pagamento | email | site | servidor",
-            "enum": ["identidade", "pagamento", "email", "site", "servidor"],
+            "desc": "identidade | bancaria | pagamento | email | api | site | servidor",
+            "enum": ["identidade", "bancaria", "pagamento", "email", "api", "site", "servidor"],
             "padrao": "",
         },
         "campos": {

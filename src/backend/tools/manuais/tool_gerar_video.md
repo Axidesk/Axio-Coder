@@ -6,6 +6,12 @@ Pede o video a um gerador externo (fal.ai) e grava o ficheiro no disco.
 
 1. **O icone do video tem de estar ligado** e com a chave no campo dele, nas
    Configuracoes > APIs. Sem chave a ferramenta devolve erro e nao inventa nada.
+   A chave e lida do `settings.json` (`videos.api_key`) e, se ali estiver vazia,
+   do cartao `fal_ai` do cofre (campo `chave`) - os dois caminhos valem.
+2. **A conta precisa de SALDO.** A fal responde
+   `403 User is locked. Reason: Exhausted balance` quando a chave e valida mas
+   nao ha creditos - medido a 2026-12-02 com uma conta nova (US$ 0,00). Nao e
+   erro de chave nem de modelo: e recarga em fal.ai/dashboard/billing.
 2. **Video custa por segundo.** Cinco segundos e o normal para um fundo de site;
    trinta segundos raramente vale a pena e multiplica o preco por seis.
 3. **Demora minutos.** A geracao corre numa fila: o modelo aceita o pedido,
@@ -18,6 +24,10 @@ Vazio usa o das Configuracoes (`videos.modelo`); se tambem estiver vazio, cai no
 `blackforestlabs/flux-3-max/text-to-video`. Qualquer id publicado em
 fal.ai/models serve - o preco varia de US$ 0,015 a US$ 0,07 por segundo, segundo
 a pagina de precos oficial do fal.
+
+IDs de text-to-video CONFIRMADOS na lista de modelos a 2026-12-02:
+`blackforestlabs/flux-3-max/text-to-video` e `minimax/h3-max/text-to-video`.
+Nao inventar o id: o campo `/models/<id>` da pagina do modelo e o proprio id.
 
 ## O que fazer com o ficheiro
 
