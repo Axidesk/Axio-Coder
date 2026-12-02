@@ -99,11 +99,14 @@ de arquivos e do log da sessão.
 
 ## Cada tarefa é um ponto de restauro
 
-O histórico não é uma lista de conversas. Cada rodada que mexe em arquivos fecha com um commit de uma
-linha, e o cartão da tarefa fica ao lado dele — dá para ver o que estava feito, o que ficou por
-enviar e voltar atrás sem procurar nada.
+O histórico não é uma lista de conversas: é uma pilha de tarefas. Cada rodada vira um cartão com o
+que ela tocou — quantos arquivos, quantas ferramentas, quanto tempo — e fecha com um commit de uma
+linha, que aparece ao lado no painel de git. Dá para ver o que estava feito, o que ficou por enviar e
+voltar atrás sem procurar nada.
 
-![Histórico de tarefas, cada uma com o seu commit](data/repositorio/git-historico.jpg)
+<p align="center">
+  <img src="data/repositorio/git-historico.jpg" alt="Histórico de tarefas, cada uma com o ponto de restauro" width="620">
+</p>
 
 ## Chaves e cofre
 
