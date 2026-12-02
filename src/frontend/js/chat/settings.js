@@ -124,6 +124,12 @@ const inputVideoKey = document.getElementById('input-video-key');
         atualizarBloqueioGemini();
     }
     const CAMPOS_DA_CHAVE = ['deepseek', 'tavily', 'nano', 'video'];
+    const NOMES_DA_CHAVE = {
+        deepseek: 'DeepSeek',
+        tavily: 'Buscador Tavily',
+        nano: 'Nano Banana',
+        video: 'fal.ai'
+    };
 
     function mostrarCampoDaChave(qual) {
         const ativo = CAMPOS_DA_CHAVE.includes(qual) ? qual : 'deepseek';
@@ -132,10 +138,11 @@ const inputVideoKey = document.getElementById('input-video-key');
             if (campo) campo.classList.toggle('active', nome === ativo);
         });
         if (dom.labelDeepseek) {
-            dom.labelDeepseek.textContent = 'DeepSeek';
-            dom.labelDeepseek.setAttribute('for', 'input-deepseek-key');
+            dom.labelDeepseek.textContent = NOMES_DA_CHAVE[ativo];
+            dom.labelDeepseek.setAttribute('for', 'input-' + ativo + '-key');
         }
         if (ativo === 'deepseek') limparErroDeepseek();
+        limparErroServico();
     }
     export function aplicarEstadoToggleDeepseek(ativo) {
         state.settingsDeepseekEnabled = !!ativo;
@@ -731,6 +738,28 @@ async function gravarPreferencia(corpo, desfazer) {
     }
 }
 
+function mostrarErroServico(nomeCampo, texto) {
+    const input = document.querySelector('#' + nomeCampo + '-field input');
+    if (input) input.classList.add('error');
+    const alvo = document.getElementById('servico-erro');
+    if (!alvo) {
+        showAlert(texto);
+        return;
+    }
+    alvo.textContent = texto;
+    alvo.classList.remove('hidden');
+}
+
+function limparErroServico() {
+    document.querySelectorAll('.settings-swap-field input.error').forEach((campo) => {
+        campo.classList.remove('error');
+    });
+    const alvo = document.getElementById('servico-erro');
+    if (!alvo) return;
+    alvo.textContent = '';
+    alvo.classList.add('hidden');
+}
+
 const SERVICOS = {
     busca: {
         campo: 'tavily',
@@ -739,13 +768,23 @@ const SERVICOS = {
             state.settingsBuscaProvedor = ligado ? 'auto' : 'deepseek';
             aplicarServico('busca', ligado);
         },
-        corpo: (ligado) => ({ busca: { provedor: ligado ? 'auto' : 'deepseek' } })
+        corpo: (ligado) => ({ busca: { provedor: ligado ? 'auto' : 'deepseek' } }),
+        falta: () => {
+            const chave = dom.inputTavilyKey ? dom.inputTavilyKey.value.trim() : '';
+            return chave ? '' : 'Cole a chave do Tavily no campo acima antes de ligar o buscador.';
+        }
     },
     imagem: {
         campo: 'nano',
         estah: () => state.settingsImagensPremium,
         por: (ligado) => aplicarImagensPremium(ligado),
-        corpo: (ligado) => ({ imagens: { premium: ligado } })
+        corpo: (ligado) => ({ imagens: { premium: ligado } }),
+        falta: () => {
+            const nano = inputNanoKey ? inputNanoKey.value.trim() : '';
+            const studio = dom.inputGeminiKey ? dom.inputGeminiKey.value.trim() : '';
+            if (nano || studio || state.settingsVertexJsonData) return '';
+            return 'Cole a chave do Nano Banana no campo acima antes de ligar o gerador de imagens.';
+        }
     },
     video: {
         campo: 'video',
@@ -754,18 +793,38 @@ const SERVICOS = {
             state.settingsVideosAtivo = ligado;
             aplicarServico('video', ligado);
         },
-        corpo: (ligado) => ({ videos: { ativo: ligado } })
+        corpo: (ligado) => ({ videos: { ativo: ligado } }),
+        falta: () => {
+            const chave = inputVideoKey ? inputVideoKey.value.trim() : '';
+            return chave ? '' : 'Cole a chave do fal.ai no campo acima antes de ligar o gerador de vídeo.';
+        }
     }
 };
 
 Object.entries(SERVICOS).forEach(([nome, servico]) => {
     const botao = document.getElementById('btn-servico-' + nome);
     if (!botao) return;
-    botao.addEventListener('click', async () => {
+    const mini = botao.querySelector('.settings-servico-mini');
+    botao.addEventListener('click', (evento) => {
+        if (mini && mini.contains(evento.target)) return;
+        limparErroServico();
+        mostrarCampoDaChave(servico.campo);
+    });
+    if (!mini) return;
+    mini.addEventListener('click', async (evento) => {
+        evento.stopPropagation();
         const antes = servico.estah();
+        if (!antes) {
+            const falta = servico.falta();
+            if (falta) {
+                mostrarCampoDaChave(servico.campo);
+                mostrarErroServico(servico.campo, falta);
+                return;
+            }
+        }
+        limparErroServico();
         const agora = !antes;
         servico.por(agora);
-        if (agora) mostrarCampoDaChave(servico.campo);
         await gravarPreferencia(servico.corpo(agora), () => servico.por(antes));
     });
 });
@@ -787,6 +846,11 @@ espelharChave(inputNanoKey, dom.inputGeminiKey);
     campo.addEventListener('change', async () => {
         await salvarConfiguracoes({ alertar: false });
     });
+});
+
+[dom.inputTavilyKey, inputNanoKey, inputVideoKey].forEach((campo) => {
+    if (!campo) return;
+    campo.addEventListener('input', limparErroServico);
 });
 
 ligarEventosCofre();
