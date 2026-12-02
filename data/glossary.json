@@ -4055,10 +4055,10 @@
       "descricao": "Material de marca do repositorio: onde estao as logos e a paleta institucional. Vive em data/repositorio/, ao lado das capturas que o README mostra.",
       "localizacao": {
         "arquivo": "data/repositorio/material-institucional.md",
-        "linha": 57,
+        "linha": 19,
         "conferido": [
-          1796250101.66,
-          7118
+          1796251694.052,
+          4386
         ]
       }
     },
