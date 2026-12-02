@@ -308,6 +308,224 @@
     color: var(--text-mutado-escuro);
 }
 
+.ph-pagina {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-panel);
+    z-index: 6;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 150ms ease, visibility 150ms ease;
+}
+
+.ph-pagina.aberto {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+.ph-topo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    background: rgba(255, 255, 255, 0.025);
+}
+
+.ph-titulo {
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: var(--text-branco);
+    margin-right: 4px;
+}
+
+.ph-busca-caixa {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 30px;
+    padding: 0 14px;
+    border-radius: 9999px;
+    background: var(--bg-input);
+}
+
+.ph-busca-caixa svg {
+    width: 14px;
+    height: 14px;
+    flex: none;
+    color: var(--text-mutado);
+}
+
+.ph-busca {
+    flex: 1 1 auto;
+    min-width: 0;
+    background: transparent;
+    border: 0;
+    outline: none;
+    color: var(--text);
+    font-size: 0.8rem;
+}
+
+.ph-busca::placeholder {
+    color: var(--text-mutado);
+}
+
+.ph-acao {
+    flex: none;
+    height: 30px;
+    padding: 0 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    background: transparent;
+    color: var(--text-suave);
+    font-size: 0.75rem;
+    transition: background 160ms ease, color 160ms ease;
+}
+
+.ph-acao:hover {
+    background: var(--bg-hover-suave);
+    color: var(--text-branco);
+}
+
+.ph-fechar {
+    width: 30px;
+    padding: 0;
+}
+
+.ph-fechar svg {
+    width: 14px;
+    height: 14px;
+}
+
+.ph-lista {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    padding: 6px 8px 28px 16px;
+}
+
+.ph-lista::-webkit-scrollbar {
+    width: 8px;
+}
+
+.ph-lista::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.ph-lista::-webkit-scrollbar-thumb {
+    background: #333;
+    border-radius: 9999px;
+}
+
+.ph-lista::-webkit-scrollbar-thumb:hover {
+    background: #555;
+}
+
+.ph-grupo {
+    margin-top: 18px;
+}
+
+.ph-grupo:first-child {
+    margin-top: 8px;
+}
+
+.ph-grupo-titulo {
+    padding: 0 10px;
+    margin-bottom: 4px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--text-mutado);
+}
+
+.ph-linha {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 7px 10px;
+    border-radius: 10px;
+    background: transparent;
+    text-align: left;
+    transition: background 160ms ease;
+}
+
+.ph-linha:hover {
+    background: var(--bg-hover-suave);
+}
+
+.ph-hora {
+    flex: none;
+    width: 42px;
+    font-size: 0.75rem;
+    color: var(--text-mutado);
+    font-variant-numeric: tabular-nums;
+}
+
+.ph-icone {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    object-fit: contain;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.62rem;
+    font-weight: 600;
+    color: var(--text-branco);
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+}
+
+.ph-icone svg {
+    width: 14px;
+    height: 14px;
+    color: var(--text-suave);
+}
+
+.ph-texto {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.ph-nome {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 0.8rem;
+    color: var(--text-branco);
+}
+
+.ph-dominio {
+    flex: none;
+    max-width: 40%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 0.72rem;
+    color: var(--text-mutado);
+}
+
+.ph-vazio {
+    padding: 40px 20px;
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--text-mutado);
+}
+
 .preview-aviso-erro .preview-aviso-titulo {
     font-size: 1.4rem;
     letter-spacing: 2px;

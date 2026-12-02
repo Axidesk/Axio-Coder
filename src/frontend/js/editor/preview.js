@@ -1,7 +1,7 @@
 import { state } from './state.js';
 import { setView } from './explorer.js';
 import { abreNoViewer, enderecoDoViewer } from './familia_ficheiro.js';
-import { abaAtiva, abrirAbaDeFicheiro, abrirAbaWeb, alternarHistorico, ativarAlvoJaCarregado, definirAoTrocarDeAba, marcarPreviewSujo, observarPastaDoProjeto, previewPrecisaRecarregar, sincronizarEndereco } from './preview_abas.js';
+import { abaAtiva, abrirAbaDeFicheiro, abrirAbaWeb, alternarHistorico, ativarAlvoJaCarregado, definirAoTrocarDeAba, esconderHistorico, marcarPreviewSujo, observarPastaDoProjeto, previewPrecisaRecarregar, sincronizarEndereco } from './preview_abas.js';
 import { caminhoRelativoAoProjeto } from './editor.js';
 
 const ESQUEMA_URL = /^[a-z][a-z0-9+.-]*:\/\//i;
@@ -189,7 +189,7 @@ function sincronizar() {
     if (!state.previewHost) return;
     const ativa = state.currentView === 'preview';
     const limites = ativa ? limitesDoHost() : null;
-    const quer = !!limites && state.previewTemPagina && !state.previewLargado && !estaTapado(limites);
+    const quer = !!limites && state.previewTemPagina && !state.previewLargado && !state.previewHistoricoAberto && !estaTapado(limites);
     const estreia = quer && state.previewVisivelEnviado !== true;
     if (estreia) {
         if (!entradaEm) {
@@ -233,7 +233,7 @@ function agendar(duracao) {
 function pintarAviso(erro) {
     if (state.previewErro) state.previewErro.classList.toggle('hidden', !erro);
     const mostraPagina = state.previewTemPagina && !state.previewLargado;
-    if (state.previewVazio) state.previewVazio.classList.toggle('hidden', !!erro || mostraPagina);
+    if (state.previewVazio) state.previewVazio.classList.toggle('hidden', !!erro || mostraPagina || state.previewHistoricoAberto);
     if (erro && state.previewErroTexto) state.previewErroTexto.textContent = erro;
 }
 
@@ -272,7 +272,7 @@ function pintarEstado(estado) {
         state.previewTemPagina = true;
         pintarAviso(null);
     }
-    if (estado.url) sincronizarEndereco(estado.url);
+    if (estado.url) sincronizarEndereco(estado.url, estado.titulo);
     if (state.previewBack) state.previewBack.disabled = !estado.podeVoltar;
     if (state.previewForward) state.previewForward.disabled = !estado.podeAvancar;
     if (state.previewBar) state.previewBar.classList.toggle('preview-carregando', !!estado.carregando);
@@ -384,6 +384,7 @@ function atualizarOpcoesDoFicheiro(aba) {
 }
 
 async function abrirAba(aba) {
+    esconderHistorico();
     atualizarOpcoesDoFicheiro(aba);
     if (!aba) {
         state.previewTemPagina = false;
@@ -479,16 +480,10 @@ function ligarBarra() {
             alternarHistorico();
         });
     }
-    document.addEventListener('click', (evento) => {
-        const menu = document.getElementById('preview-historico-menu');
-        if (!menu || !menu.classList.contains('menu-open')) return;
-        if (evento.target.closest('#preview-historico') || evento.target.closest('#preview-historico-menu')) return;
-        menu.classList.remove('menu-open');
-    });
+    window.addEventListener('axio-preview-historico', () => agendar(SEGUIR_LAYOUT_MS));
     document.addEventListener('keydown', (evento) => {
         if (evento.key !== 'Escape') return;
-        const menu = document.getElementById('preview-historico-menu');
-        if (menu) menu.classList.remove('menu-open');
+        esconderHistorico();
     });
     if (state.previewFile) {
         state.previewFile.addEventListener('click', async () => {

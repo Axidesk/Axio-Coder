@@ -72,24 +72,15 @@ function alvoLimpo(alvo) {
     return String(alvo || '').replace(/[?&]zx=\d+/g, '').replace(/[?&]$/, '');
 }
 
-function registarNoHistorico(aba) {
-    const pasta = pastaDoProjetoAtual();
-    if (!pasta || !aba || !aba.alvo) return;
-    const alvo = alvoLimpo(aba.alvo);
-    const marca = aba.tipo + '|' + alvo;
-    if (marca === ultimoNoHistorico) return;
-    ultimoNoHistorico = marca;
-    let tudo;
+function lerHistorico() {
     try {
-        tudo = JSON.parse(localStorage.getItem(HISTORICO_POR_PROJETO) || '{}') || {};
+        return JSON.parse(localStorage.getItem(HISTORICO_POR_PROJETO) || '{}') || {};
     } catch (erro) {
-        tudo = {};
+        return {};
     }
-    const chave = pasta.toLowerCase();
-    const lista = Array.isArray(tudo[chave]) ? tudo[chave] : [];
-    const semRepetido = lista.filter((item) => !(item.alvo === aba.alvo && item.tipo === aba.tipo));
-    semRepetido.unshift({ tipo: aba.tipo, alvo: aba.alvo, nome: aba.nome || aba.alvo, quando: Date.now() });
-    tudo[chave] = semRepetido.slice(0, MAX_HISTORICO);
+}
+
+function gravarHistorico(tudo) {
     try {
         localStorage.setItem(HISTORICO_POR_PROJETO, JSON.stringify(tudo));
     } catch (erro) {
@@ -97,57 +88,175 @@ function registarNoHistorico(aba) {
     }
 }
 
+function registarNoHistorico(aba) {
+    const pasta = pastaDoProjetoAtual();
+    if (!pasta || !aba || !aba.alvo) return;
+    const alvo = alvoLimpo(aba.alvo);
+    const marca = aba.tipo + '|' + alvo;
+    if (marca === ultimoNoHistorico) return;
+    ultimoNoHistorico = marca;
+    const tudo = lerHistorico();
+    const chave = pasta.toLowerCase();
+    const lista = Array.isArray(tudo[chave]) ? tudo[chave] : [];
+    const semRepetido = lista.filter((item) => !(alvoLimpo(item.alvo) === alvo && item.tipo === aba.tipo));
+    semRepetido.unshift({
+        tipo: aba.tipo,
+        alvo,
+        nome: aba.nome || alvo,
+        titulo: aba.titulo || '',
+        quando: Date.now()
+    });
+    tudo[chave] = semRepetido.slice(0, MAX_HISTORICO);
+    gravarHistorico(tudo);
+}
+
+function atualizarTituloNoHistorico(alvo, tipo, titulo) {
+    const pasta = pastaDoProjetoAtual();
+    if (!pasta || !titulo) return;
+    const tudo = lerHistorico();
+    const chave = pasta.toLowerCase();
+    const lista = Array.isArray(tudo[chave]) ? tudo[chave] : [];
+    const limpo = alvoLimpo(alvo);
+    for (const item of lista) {
+        if (item.tipo !== tipo || alvoLimpo(item.alvo) !== limpo) continue;
+        if (item.titulo === titulo) return;
+        item.titulo = titulo;
+        gravarHistorico(tudo);
+        return;
+    }
+}
+
 function listaDoHistorico() {
     const pasta = pastaDoProjetoAtual();
     if (!pasta) return [];
-    let tudo;
-    try {
-        tudo = JSON.parse(localStorage.getItem(HISTORICO_POR_PROJETO) || '{}') || {};
-    } catch (erro) {
-        return [];
-    }
-    const lista = tudo[pasta.toLowerCase()];
+    const lista = lerHistorico()[pasta.toLowerCase()];
     return Array.isArray(lista) ? lista : [];
 }
 
-export function alternarHistorico() {
-    const menu = document.getElementById('preview-historico-menu');
-    const botao = document.getElementById('preview-historico');
-    if (!menu || !botao) return;
-    if (menu.classList.contains('menu-open')) {
-        menu.classList.remove('menu-open');
+function tituloDoItem(item) {
+    const texto = String((item && (item.titulo || item.nome)) || '').trim();
+    return texto || String((item && item.alvo) || '');
+}
+
+function chaveDoDia(quando) {
+    const data = new Date(quando);
+    if (isNaN(data.getTime())) return '0000-00-00';
+    return data.getFullYear() + '-' + String(data.getMonth() + 1).padStart(2, '0') + '-' + String(data.getDate()).padStart(2, '0');
+}
+
+function rotuloDoDia(chave) {
+    if (chave === '0000-00-00') return 'Sem data';
+    const [ano, mes, dia] = chave.split('-').map(Number);
+    const data = new Date(ano, mes - 1, dia);
+    const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
+    const dias = Math.round((hoje - data) / 86400000);
+    const longo = data.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    if (dias === 0) return 'Hoje — ' + longo;
+    if (dias === 1) return 'Ontem — ' + longo;
+    return longo.charAt(0).toUpperCase() + longo.slice(1);
+}
+
+const SVG_ARQUIVO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v5h5"/><path d="M19 8v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7z"/></svg>';
+
+function iconeDoItem(item) {
+    const caixa = document.createElement('span');
+    caixa.className = 'ph-icone';
+    const host = item.tipo === 'web' ? nomeDaAbaWeb(item.alvo) : '';
+    if (!host) {
+        caixa.innerHTML = SVG_ARQUIVO;
+        return caixa;
+    }
+    const imagem = document.createElement('img');
+    imagem.width = 18;
+    imagem.height = 18;
+    imagem.alt = '';
+    imagem.src = 'https://www.google.com/s2/favicons?domain=' + encodeURIComponent(host) + '&sz=32';
+    imagem.addEventListener('error', () => caixa.replaceChildren(document.createTextNode(host.charAt(0).toUpperCase())));
+    caixa.appendChild(imagem);
+    return caixa;
+}
+
+function linhaDoHistorico(item) {
+    const linha = document.createElement('button');
+    linha.type = 'button';
+    linha.className = 'ph-linha';
+    linha.title = item.alvo;
+    const hora = document.createElement('span');
+    hora.className = 'ph-hora';
+    const quando = new Date(item.quando);
+    hora.textContent = isNaN(quando.getTime()) ? '' : quando.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    const texto = document.createElement('span');
+    texto.className = 'ph-texto';
+    const nome = document.createElement('span');
+    nome.className = 'ph-nome';
+    nome.textContent = tituloDoItem(item);
+    const dominio = document.createElement('span');
+    dominio.className = 'ph-dominio';
+    dominio.textContent = item.tipo === 'web' ? nomeDaAbaWeb(item.alvo) : 'arquivo do projeto';
+    texto.append(nome, dominio);
+    linha.append(hora, iconeDoItem(item), texto);
+    linha.addEventListener('click', () => {
+        esconderHistorico();
+        if (item.tipo === 'web') abrirAbaWeb(item.alvo);
+        else abrirAbaDeFicheiro(item.alvo);
+    });
+    return linha;
+}
+
+export function pintarHistorico(filtro) {
+    const lista = state.previewHistoricoLista;
+    if (!lista) return;
+    const busca = String(filtro || '').trim().toLowerCase();
+    const itens = listaDoHistorico().filter((item) => {
+        if (!busca) return true;
+        return [tituloDoItem(item), item.alvo, nomeDaAbaWeb(item.alvo)].join(' ').toLowerCase().includes(busca);
+    });
+    lista.replaceChildren();
+    if (!itens.length) {
+        const vazio = document.createElement('div');
+        vazio.className = 'ph-vazio';
+        vazio.textContent = busca ? 'Nenhuma página encontrada.' : 'Nada visitado neste projeto ainda.';
+        lista.appendChild(vazio);
         return;
     }
-    const lista = listaDoHistorico();
-    menu.replaceChildren();
-    if (!lista.length) {
-        const vazio = document.createElement('div');
-        vazio.className = 'menu-item text-[var(--text-mutado)]';
-        vazio.textContent = 'Nada visitado neste projeto ainda.';
-        menu.appendChild(vazio);
+    const grupos = new Map();
+    for (const item of itens) {
+        const chave = chaveDoDia(item.quando);
+        if (!grupos.has(chave)) grupos.set(chave, []);
+        grupos.get(chave).push(item);
     }
-    for (const item of lista) {
-        const linha = document.createElement('button');
-        linha.type = 'button';
-        linha.className = 'menu-item';
-        linha.title = item.alvo;
-        const nome = document.createElement('span');
-        nome.textContent = item.nome || item.alvo;
-        const detalhe = document.createElement('span');
-        detalhe.className = 'ml-auto text-[var(--text-mutado)] text-[0.7rem]';
-        detalhe.textContent = item.tipo === 'web' ? 'web' : 'ficheiro';
-        linha.append(nome, detalhe);
-        linha.addEventListener('click', () => {
-            menu.classList.remove('menu-open');
-            if (item.tipo === 'web') abrirAbaWeb(item.alvo);
-            else abrirAbaDeFicheiro(item.alvo);
-        });
-        menu.appendChild(linha);
+    for (const [chave, doDia] of grupos) {
+        const grupo = document.createElement('div');
+        grupo.className = 'ph-grupo';
+        const titulo = document.createElement('div');
+        titulo.className = 'ph-grupo-titulo';
+        titulo.textContent = rotuloDoDia(chave);
+        grupo.appendChild(titulo);
+        for (const item of doDia) grupo.appendChild(linhaDoHistorico(item));
+        lista.appendChild(grupo);
     }
-    const caixa = botao.getBoundingClientRect();
-    menu.style.left = Math.max(8, Math.min(window.innerWidth - 300, caixa.left - 220)) + 'px';
-    menu.style.top = (caixa.bottom + 6) + 'px';
-    menu.classList.add('menu-open');
+}
+
+export function esconderHistorico() {
+    if (!state.previewHistoricoAberto) return;
+    state.previewHistoricoAberto = false;
+    if (state.previewHistoricoPagina) state.previewHistoricoPagina.classList.remove('aberto');
+    window.dispatchEvent(new Event('axio-preview-historico'));
+}
+
+export function alternarHistorico() {
+    if (state.previewHistoricoAberto) {
+        esconderHistorico();
+        return;
+    }
+    state.previewHistoricoAberto = true;
+    if (state.previewHistoricoBusca) state.previewHistoricoBusca.value = '';
+    pintarHistorico('');
+    if (state.previewVazio) state.previewVazio.classList.add('hidden');
+    if (state.previewHistoricoPagina) state.previewHistoricoPagina.classList.add('aberto');
+    window.dispatchEvent(new Event('axio-preview-historico'));
+    if (state.previewHistoricoBusca) state.previewHistoricoBusca.focus();
 }
 
 function abasFixadas() {
@@ -518,15 +627,43 @@ function alternarFixada(aba) {
     pintar();
 }
 
-export function sincronizarEndereco(url) {
+export function sincronizarEndereco(url, titulo) {
     const aba = abaAtiva();
     if (!aba || aba.tipo !== 'web') return;
+    const novo = String(titulo || '').trim();
+    if (novo && novo !== aba.titulo) {
+        aba.titulo = novo;
+        atualizarTituloNoHistorico(aba.alvo, 'web', novo);
+    }
     const alvo = String(url || '');
     if (!alvo || alvo === aba.alvo) return;
     aba.alvo = alvo;
     aba.nome = nomeDaAbaWeb(alvo);
     if (aba.fixada) agendarGravacao();
     pintar();
+}
+
+if (state.previewHistoricoBusca) {
+    state.previewHistoricoBusca.addEventListener('input', () => {
+        if (state.previewHistoricoAberto) pintarHistorico(state.previewHistoricoBusca.value);
+    });
+}
+
+if (state.previewHistoricoPagina) {
+    const fechar = document.getElementById('preview-historico-fechar');
+    if (fechar) fechar.addEventListener('click', () => esconderHistorico());
+    const limpar = document.getElementById('preview-historico-limpar');
+    if (limpar) {
+        limpar.addEventListener('click', () => {
+            const pasta = pastaDoProjetoAtual();
+            if (!pasta) return;
+            const tudo = lerHistorico();
+            delete tudo[pasta.toLowerCase()];
+            gravarHistorico(tudo);
+            ultimoNoHistorico = '';
+            pintarHistorico('');
+        });
+    }
 }
 
 if (state.previewNova) {
