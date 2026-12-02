@@ -346,7 +346,29 @@ def _print_de_janela(janela, regiao):
     if alvo is None:
         return "ERRO: " + (erro or "nao encontrei essa janela.")
     emit_event("executing", function="Capturando a janela")
-    return janelas._acao_print(alvo, regiao)
+    return _guardar_print_de_janela(janelas._acao_print(alvo, regiao))
+
+
+def _guardar_print_de_janela(resultado):
+    """Grava em disco o print de uma janela, como ja acontecia com o print do ecra.
+
+    O modulo das janelas devolve a imagem codificada e nunca a escreve, por isso uma
+    captura de janela nao deixava ficheiro nenhum - e quem precisasse da imagem em
+    disco (compor uma captura para o README, comparar duas versoes) ficava sem ela.
+    """
+    if not isinstance(resultado, dict):
+        return resultado
+    codificado = (resultado.get("imagem") or {}).get("base64") or ""
+    if not codificado:
+        return resultado
+    try:
+        pasta = _pasta_destino()
+        caminho = _guardar(base64.b64decode(codificado), pasta)
+        _limpar_prints_antigos(pasta)
+    except (OSError, ValueError):
+        return resultado
+    resultado["texto"] = (resultado.get("texto") or "") + f" Guardado em {_caminho_legivel(caminho)}."
+    return resultado
 
 
 @register(
