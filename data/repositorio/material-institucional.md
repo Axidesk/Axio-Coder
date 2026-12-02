@@ -28,7 +28,7 @@ O conjunto de setembro/2026 substituiu as capturas antigas: as que mostravam a i
 | `historico.jpg` | O histórico das sessões com o diff lado a lado e o log em baixo | `historico.jpg` (capa) |
 | `backup git.jpg` | O painel de git: os pontos por subir do dia, a mensagem do ponto da tarefa aberta e o histórico do repositório, com o histórico das sessões ao lado | `painel-de-git.jpg` |
 | `plano.jpg` | O plano da tarefa em curso, com as etapas a serem riscadas | `plano-visual.jpg` |
-| `interface.jpg` | A janela de trabalho inteira e vazia, com o chat à direita e a saudação do agente — a apresentação da interface | `interface.jpg` |
+| `hero.jpg` | Faixa de abertura do README: a marca em neon sobre fundo escuro, o nome e a frase de apresentação | `hero.jpg` |
 | `config.jpg` | A janela de Configurações aberta na aba **Cofre**: identidade, emails e a lista das contas de sites, cada uma com a sua chave | `config.jpg` |
 | `navegador no preview e inspect.jpg` | O preview a navegar na web (abas e barra de endereço) com o **modo inspecionar** ligado: o cartão do elemento ao lado, com nome, descrição do glossário, fonte, cor, classes e localização no código | `navegador-no-preview-inspecionar.jpg` |
 | `notas.jpg` | As abas do caderno de notas — cada assunto na sua nota — com a varinha ao lado do título, e o painel das informações do projeto ao lado | `notas.jpg` |

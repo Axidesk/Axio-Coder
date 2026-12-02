@@ -384,6 +384,15 @@ function encerrarArvore(pid) {
   console.log('[main] quit: arvore finalizada.');
 }
 
+function pythonDoProjeto() {
+  const raiz = path.resolve(__dirname, '..');
+  const candidatos = [
+    path.join(raiz, '.venv', 'Scripts', 'python.exe'),
+    path.join(raiz, '..', '.venv', 'Scripts', 'python.exe')
+  ];
+  return candidatos.find(caminho => fs.existsSync(caminho)) || 'python';
+}
+
 function startFlask() {
   const flaskEnv = Object.assign({}, process.env, {
     KMP_DUPLICATE_LIB_OK: 'TRUE',
@@ -395,7 +404,7 @@ function startFlask() {
     flaskEnv.AXIO_PONTE_PORTA = String(pontePorta);
     flaskEnv.AXIO_PONTE_TOKEN = ponteToken;
   }
-  flaskProcess = spawn('python', ['app.py'], { windowsHide: true, env: flaskEnv });
+  flaskProcess = spawn(pythonDoProjeto(), ['app.py'], { windowsHide: true, env: flaskEnv });
   console.log(`[main] Flask iniciado. PID=${flaskProcess.pid}`);
 
   flaskProcess.stdout.on('data', (data) => {

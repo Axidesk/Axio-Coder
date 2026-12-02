@@ -1,13 +1,5 @@
 <p align="center">
-  <img src="data/repositorio/axidesk-logo.jpg" alt="Axio Coder" width="88">
-</p>
-
-<h3 align="center">Axio Coder</h3>
-
-<p align="center">
-  <b>Agente de programação que vive dentro do próprio IDE.</b><br>
-  Lê e edita código, corre processos, opera um navegador embutido,<br>
-  controla programas nativos do Windows e gera modelos de engenharia.
+  <img src="data/repositorio/hero.jpg" alt="Axio Coder">
 </p>
 
 <p align="center">
@@ -18,136 +10,124 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-663399" alt="AGPL-3.0"></a>
 </p>
 
-<br>
+**Agente de IA que vive dentro do IDE.** Lê o código, edita por âncoras de texto, corre processos,
+opera um navegador de verdade e confere o que fez antes de dizer que está pronto.
+Roda com DeepSeek, Google Gemini ou o modelo que você ligar.
 
-![A janela de trabalho do Axio Coder](data/repositorio/interface.jpg)
+![Site cinematográfico criado, aberto e testado no preview do próprio Axio](data/repositorio/site.jpg)
 
-## Começar agora
+## Instalar
 
-Windows, com **Python 3.12+** e **Node.js** já instalados. Abra o Prompt de Comando (`Win+R` → `cmd`) e cole:
+Windows 10/11. Abra o **Prompt de Comando** (`Win+R` → `cmd`).
+
+**1. Pré-requisitos** — se já tem Git, Python 3.12+ e Node.js, vá para o passo 2.
 
 ```bat
-git clone https://github.com/Axidesk/Axio-Coder.git && cd Axio-Coder && python -m venv .venv && .venv\Scripts\activate && pip install -r requirements.txt && npm install && npm run build:viewer && npm start
+winget install --id Git.Git -e --source winget
+winget install --id Python.Python.3.12 -e --source winget
+winget install --id OpenJS.NodeJS.LTS -e --source winget
 ```
 
-O Electron arranca o backend sozinho — não precisa abrir o Flask à parte.
+Feche e reabra o Prompt depois de instalar: o `PATH` só é lido numa janela nova.
 
-Na primeira vez, abra **Configurações** e ligue uma chave (Google Gemini ou DeepSeek). Sem ela o agente não raciocina. As chaves ficam em `data/settings.json`, fora do git.
-
-> Instalação passo a passo, requisitos e resolução de problemas: [Instalação](#instalação).
-
-## O que ele faz
-
-- **Edita código por âncoras de texto**, nunca por número de linha, com desfazer, refazer e validação de sintaxe em cada gravação.
-- **Mostra cada edição antes e depois** — diff lado a lado, a linha exata onde a mudança aconteceu, a um clique pelo log da sessão ou pelo histórico.
-- **Devolve um ponto de restauro por tarefa.** Cada rodada que mexe em ficheiros fecha com um commit de uma linha escrita pelo agente, e o cartão da tarefa no histórico passa a ser o caminho de volta.
-- **Corre processos longos** em cartões, com a saída a vivo e botão de parar, mais um terminal PTY interativo.
-- **Opera um Chromium embutido de verdade**: carrega, clica, escreve, lê a consola, lê os pedidos falhados e extrai a geometria e as cores de cada elemento.
-- **Controla qualquer programa nativo do Windows** pela camada de acessibilidade — encontra o botão pelo nome, não pelo píxel.
-- **Lê e gera formatos de engenharia**: IFC, DXF, STEP, malhas 3D, PDF, DOCX, XLSX e PPTX, com leitor próprio para cada um.
-- **Guarda memória do projeto**: notas, glossário de termos do utilizador e o histórico das sessões, recuperados por similaridade a cada rodada.
-- **Cria sites** com scroll cinematográfico, imagens geradas e cena WebGL — a página do exemplo abaixo saiu deste mesmo agente.
-
-## Vê o que constrói
-
-O preview é um Chromium real. O agente carrega a página, clica, escreve nos campos, lê a consola e mede o que está pintado — e devolve o erro em vez de o adivinhar. O **modo inspecionar** serve os dois lados: com ele ligado, passar o rato por qualquer elemento mostra o seletor, a fonte, a cor e a localização no código (`src/frontend/index.html:487`, com ligação que abre o ficheiro naquela linha).
-
-![O preview a navegar na web, com o modo inspecionar a ler um elemento](data/repositorio/navegador-no-preview-inspecionar.jpg)
-
-## Cria sites com scroll cinematográfico
-
-Uma página de apresentação a sério: camadas de imagem a profundidades diferentes, câmara a avançar com o scroll, texto a entrar em fase. A cena que abre este README nasceu assim — cinco fotogramas gerados pelo próprio agente, empilhados em WebGL, a 60 quadros por segundo.
-
-![Site cinematográfico criado e testado no preview do Axio](data/repositorio/site.jpg)
-
-Vídeo, imagens, áudio e modelos 3D entram no mesmo fluxo: o agente gera, abre no preview e **olha para o resultado** antes de dizer que está pronto.
-
-## Opera programas nativos
-
-Pela acessibilidade do Windows, o agente abre qualquer programa, encontra os controlos por nome, clica, escreve e arrasta. Foi assim que fez um foguete no Paint, traço a traço, e que compôs a cena abaixo — modelada no Blender, com o agente a ler a vista de volta para conferir antes de continuar.
-
-![Agente a modelar no Blender](data/repositorio/blender.jpg)
-
-Com o Blender e o Unreal ligados por MCP, o mesmo mecanismo cria geometria por script em vez de a desenhar à mão.
-
-## Lê e gera formatos de engenharia
-
-IFC, DXF, STEP, STL, malhas 3D, PDF, DOCX, XLSX e PPTX, cada um no seu leitor, com abas e ferramentas próprias. E gera: modelos paramétricos para IFC/STEP/STL, desenhos em DXF, documentos e planilhas.
-
-## Vê o raciocínio enquanto acontece
-
-O agente pensa em voz alta — o que está a considerar, o que testou, onde se enganou — e as ferramentas usadas vão sendo listadas ao lado, com os argumentos.
-
-![Raciocínio e ferramentas usadas](data/repositorio/raciocinio.jpg)
-
-## Instalação
-
-**Requisitos**
-
-| | |
-|---|---|
-| Sistema | Windows 10/11 — o terminal usa ConPTY e a operação de janelas usa UI Automation, ambos específicos do Windows |
-| Python | 3.12 ou superior |
-| Node.js | LTS recente |
-
-**Passo a passo**
+**2. Clonar e arrancar**
 
 ```bat
 git clone https://github.com/Axidesk/Axio-Coder.git
 cd Axio-Coder
-
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-
-npm install
-npm run build:viewer
-npm start
+"Axio Coder.bat"
 ```
 
-`npm run build:viewer` é obrigatório no primeiro arranque: o visualizador de formatos é gerado por esse passo e o resultado não vai no repositório. Só precisa repetir se mexer em `scripts/build_viewer.mjs` ou atualizar as bibliotecas de visualização.
+O `Axio Coder.bat` faz o resto: cria o ambiente Python, instala as dependências, compila o
+visualizador de formatos e abre o programa. Demora alguns minutos na primeira vez; depois abre
+em segundos.
 
-**Chaves de API**
+**3. Atalho na área de trabalho** — botão direito no `Axio Coder.bat` →
+**Enviar para → Área de trabalho (criar atalho)**. Daí em diante são dois cliques.
 
-Abra **Configurações → APIs** e ligue o interruptor da chave que for usar:
+> Sem Git instalado? **Code → Download ZIP**, extraia e corra o mesmo `Axio Coder.bat`.
 
-- **Google Gemini** — a chave do AI Studio, ou o JSON da conta de serviço do Vertex AI
-- **DeepSeek** — a chave da plataforma
-- **Tavily** *(opcional)* — liga a busca na web
+**4. Ligar um modelo** — na primeira abertura, vá a **Configurações → APIs** e ative a chave que
+for usar. Sem chave o agente não raciocina. As chaves ficam em `data/settings.json`, fora do git.
 
-O mesmo sítio guarda o **cofre**: identidade, email e as contas dos sites usados, cada uma com a chave de API dela no mesmo cartão. Fica em `data/cofre.json`, fora do repositório, e o agente recebe sempre a versão tapada — para escrever uma senha num campo ele refere-a por nome e o valor é trocado no instante do gesto, sem passar pelo contexto da conversa.
+## O que ele faz
 
-**Problemas comuns**
+- **Edita por âncoras de texto** — nunca por número de linha — com diff lado a lado, desfazer e
+  validação de sintaxe em cada gravação.
+- **Corre processos longos** em cartões com a saída a vivo e botão de parar, mais um terminal PTY
+  interativo.
+- **Opera um Chromium embutido**: carrega a página, clica, escreve, lê a consola, lê os pedidos
+  falhados e mede a geometria e as cores do que está pintado.
+- **Controla programas nativos do Windows** pela camada de acessibilidade — encontra o botão pelo
+  nome, não pelo pixel.
+- **Lê e gera formatos de engenharia**: IFC, DXF, STEP, STL, PDF, DOCX, XLSX e PPTX.
+- **Gera imagem, vídeo, voz e sites** — e abre no preview para olhar o resultado antes de entregar.
+- **Guarda memória do projeto**: notas, glossário e histórico das sessões, recuperados por
+  similaridade a cada rodada.
+- **Devolve um ponto de restauro por tarefa**: cada rodada que mexe em arquivos fecha com um commit
+  de uma linha, e o cartão da tarefa no histórico é o caminho de volta.
 
-- `npm start` abre a janela e o backend não responde → confira se a porta 5000 está livre.
-- O visualizador de formatos dá erro ao abrir um ficheiro → falta correr `npm run build:viewer`.
-- Nada acontece ao pedir uma tarefa → nenhuma chave está ligada em Configurações.
+## Cria sites cinematográficos
+
+Camadas de imagem a profundidades diferentes, câmera a avançar com o scroll, texto a entrar em fase.
+A cena que abre este README saiu daqui: cinco fotogramas gerados pelo próprio agente, empilhados
+em WebGL, a 60 quadros por segundo.
+
+## Opera programas nativos
+
+Pela acessibilidade do Windows, o agente abre qualquer programa, encontra os controles por nome,
+clica, escreve e arrasta. Foi assim que modelou a cena abaixo no Blender — e leu a vista de volta
+para conferir antes de continuar.
+
+![Agente a modelar no Blender](data/repositorio/blender.jpg)
+
+## Vê o raciocínio enquanto acontece
+
+O agente pensa em voz alta e as ferramentas vão sendo listadas com os argumentos, ao lado da árvore
+de arquivos e do log da sessão.
+
+![Raciocínio e ferramentas usadas](data/repositorio/raciocinio.jpg)
+
+## Chaves e cofre
+
+**Google Gemini** (chave do AI Studio ou JSON da conta de serviço do Vertex), **DeepSeek** e
+**Tavily** (busca na web). O mesmo painel guarda o cofre de credenciais: identidade, e-mail e as
+contas dos sites, cada uma com a chave dela no mesmo cartão. O agente recebe sempre a versão
+tapada — para escrever uma senha num campo, ele refere-a por nome e o valor é trocado no instante
+do gesto, sem passar pelo contexto da conversa.
+
+## Problemas comuns
+
+| Sintoma | Causa |
+|---|---|
+| `git`/`python`/`npm` não é reconhecido | Falta o pré-requisito, ou o Prompt não foi reaberto depois de instalar |
+| A janela abre e o backend não responde | Porta 5000 ocupada |
+| O visualizador de formatos dá erro | Falta correr `npm run build:viewer` |
+| Nada acontece ao pedir uma tarefa | Nenhuma chave ativa em Configurações |
 
 ## Stack
 
 | Camada | O que usa |
 |---|---|
-| Runtime | Python 3.14, Node.js |
+| Runtime | Python 3.12+, Node.js |
 | Interface | Electron 44, HTML5, CSS, ES Modules |
 | Backend | Flask + Flask-SocketIO (local, porta 5000) |
-| Editor | Monaco 0.56 |
-| Terminal | xterm 6 + ConPTY (pywinpty) |
-| 3D e CAD | three 0.186, web-ifc, @thatopen/components |
-| Formatos (front) | pdfjs-dist, docx-preview, xlsx, dxf-viewer, pptx-renderer |
-| Geometria (back) | ifcopenshell, cadquery, trimesh, shapely |
+| Editor | Monaco |
+| Terminal | xterm + ConPTY (pywinpty) |
+| 3D e CAD | three, web-ifc, @thatopen/components |
+| Formatos | ifcopenshell, cadquery, trimesh, shapely, pdfjs, docx-preview, xlsx |
 | Memória | ChromaDB + mempalace, embeddings locais |
-| IA | Google Gemini, DeepSeek, Tavily |
+| IA | DeepSeek, Google Gemini, Tavily |
 
 ## Contribuir
 
-O projeto é escrito por um agente, mas as regras são de gente: uma alteração por assunto, mensagem de commit que diz o que mudou, e nenhum aviso de compilador silenciado — aviso novo corrige-se na fonte.
-
-Abra uma issue descrevendo o que falhou, com o passo que reproduz. Pull requests são bem-vindos pelo mesmo caminho.
+Uma alteração por assunto, mensagem de commit que diz o que mudou, e nenhum aviso de compilador
+silenciado — aviso novo corrige-se na fonte. Abra uma issue com o passo que reproduz o problema;
+pull requests são bem-vindos pelo mesmo caminho.
 
 ## Licença
 
-[AGPL-3.0](LICENSE). Uso, modificação e distribuição são livres; se correres uma versão modificada como serviço, o código tem de ficar aberto.
+[AGPL-3.0](LICENSE). Uso, modificação e distribuição são livres; se correr uma versão modificada
+como serviço, o código tem de ficar aberto.
 
----
-
-<p align="center"><sub>Feito em Lisboa. Corre com DeepSeek — custa uma fração dos outros modelos.</sub></p>
+<p align="center"><sub>Feito em Lisboa. Roda com DeepSeek — custa uma fração dos outros modelos.</sub></p>
