@@ -10,9 +10,12 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-663399" alt="AGPL-3.0"></a>
 </p>
 
-**Agente de IA que vive dentro do IDE.** Lê o código, edita por âncoras de texto, corre processos,
-opera um navegador de verdade e confere o que fez antes de dizer que está pronto.
-Roda com DeepSeek, Google Gemini ou o modelo que você ligar.
+**Agente de IA que vive dentro do IDE — e trabalha em equipe.** Lê o código, edita por âncoras de
+texto, corre processos, opera um navegador de verdade e confere o que fez antes de dizer que está
+pronto. Comanda subagentes em paralelo, instala servidores MCP e guarda receitas em skills.
+
+Feito para rodar com **DeepSeek**: custa uma fração dos modelos fechados, e é isso que torna viável
+ter vários agentes a trabalhar ao mesmo tempo.
 
 ![Site cinematográfico criado, aberto e testado no preview do próprio Axio](data/repositorio/site.jpg)
 
@@ -62,10 +65,16 @@ for usar. Sem chave o agente não raciocina. As chaves ficam em `data/settings.j
   nome, não pelo pixel.
 - **Lê e gera formatos de engenharia**: IFC, DXF, STEP, STL, PDF, DOCX, XLSX e PPTX.
 - **Gera imagem, vídeo, voz e sites** — e abre no preview para olhar o resultado antes de entregar.
+- **Comanda equipes de agentes** em paralelo, cada um com o seu território de arquivos e as suas
+  ferramentas.
+- **Estende-se por MCP** — Blender, Unreal, sistema de arquivos, banco de dados e o que o catálogo
+  oficial tiver, com login e cadeado de permissões.
+- **Guarda receitas em skills** que viajam com o repositório e entram no contexto quando o assunto
+  aparece.
 - **Guarda memória do projeto**: notas, glossário e histórico das sessões, recuperados por
   similaridade a cada rodada.
 - **Devolve um ponto de restauro por tarefa**: cada rodada que mexe em arquivos fecha com um commit
-  de uma linha, e o cartão da tarefa no histórico é o caminho de volta.
+  de uma linha, e o cartão da tarefa é o caminho de volta.
 
 ## Cria sites cinematográficos
 
@@ -87,6 +96,14 @@ O agente pensa em voz alta e as ferramentas vão sendo listadas com os argumento
 de arquivos e do log da sessão.
 
 ![Raciocínio e ferramentas usadas](data/repositorio/raciocinio.jpg)
+
+## Cada tarefa é um ponto de restauro
+
+O histórico não é uma lista de conversas. Cada rodada que mexe em arquivos fecha com um commit de uma
+linha, e o cartão da tarefa fica ao lado dele — dá para ver o que estava feito, o que ficou por
+enviar e voltar atrás sem procurar nada.
+
+![Histórico de tarefas, cada uma com o seu commit](data/repositorio/git-historico.jpg)
 
 ## Chaves e cofre
 

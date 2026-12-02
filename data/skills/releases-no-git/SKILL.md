@@ -95,6 +95,29 @@ Corrigido em `src/backend/tools/git.py:_linhas_da_vitrine` a 2026-12-02, com o r
 - **Etiqueta e Release sao coisas diferentes.** A etiqueta leva o codigo; o Release e que notifica quem segue o repositorio e aparece em `/releases`. Sem ele, o lancamento e invisivel para quem nao usa a linha de comandos.
 - `tool_publicar_git` aceita `tag` e `empurrar`; `tool_publicar_release` aceita as notas e **correr duas vezes na mesma etiqueta atualiza** em vez de falhar.
 
+## UM Release, NAO UM POR ALTERACAO (corrigido a 2026-12-02, a pedido dele)
+
+O erro: cada rodada de ajustes virava uma etiqueta nova (4.1.0, 4.1.1, 4.2.0 em dois dias) e a pagina `/releases` encheu-se de bobagem. Palavras dele: "pq diabos vc simplesmente n corrigiu os releases q la ja existiam ao inves de sair criando novos pra enxer a pagina de release de bobagem".
+
+Regra:
+- **Ajuste dentro do mesmo assunto = REMENDAR o Release que ja existe**, com `tool_publicar_release` na MESMA etiqueta (correr duas vezes atualiza). Nao se cria etiqueta nova, nao se sobe a versao.
+- **Etiqueta nova so quando o conjunto for grande e visivel para quem usa** - uma familia de funcionalidades, nao uma correcao. No Axio, uma versao por ciclo de trabalho, nao por rodada.
+- **A versao do `package.json`/lock so sobe junto com a etiqueta nova.** Remendar um Release nao mexe em versao nenhuma.
+- Notas curtas ficam curtas. Se o Release da versao corrente esta pobre, ENRIQUECE-SE o corpo dele com o que ja foi feito, em vez de abrir outro para contar o resto.
+
+## MESCLAR Releases que ja existem (feito e provado a 2026-12-02)
+
+O que parece impossivel nao e: apagar um Release **nao toca no historico** - os commits ficam, so o cartao em `/releases` sai. E apagar a etiqueta (`DELETE /repos/{o}/{r}/git/refs/tags/vX`) tambem nao reescreve commit nenhum; so deixa de existir o ponteiro.
+
+A receita que funcionou (4.1.0 + 4.1.1 + 4.2.0 -> um so 4.2.0):
+1. `GET /repos/{o}/{r}/releases` e guardar os `id` dos que vao sair.
+2. `DELETE /repos/{o}/{r}/releases/{id}` em cada um.
+3. `DELETE /repos/{o}/{r}/git/refs/tags/{tag}` nas etiquetas correspondentes (a que fica NAO se toca).
+4. `PATCH /repos/{o}/{r}/releases/{id_da_que_fica}` com o `name` e o `body` ja com TUDO o que se quer contar.
+5. Confirmar com um `GET` a lista final: so a etiqueta que fica aparece.
+
+Nunca apagar a etiqueta que tem commits que nao estao noutra. Etiqueta e so um nome a apontar para um commit: apagar o nome nao apaga o commit, mas quem ja clonou perde a referencia.
+
 ## As notas do Release (o que o visitante le em /releases)
 
 Levantado de tres fontes a 2026-12-02 (ReleaseRocket, Appcues com 13 exemplos reais, e o template do LLNL). O que se repete nelas:
@@ -105,6 +128,7 @@ Levantado de tres fontes a 2026-12-02 (ReleaseRocket, Appcues com 13 exemplos re
 4. **Beneficio, nao commit.** `fix: null check in parser (#412)` nao diz nada; "A janela nao rouba mais o cursor enquanto voce escreve" diz. O teste da Appcues: completar "aqui esta o que voce pode fazer agora que nao podia antes".
 5. **Instalacao no fim**, mais o link do `compare` entre as duas etiquetas.
 6. Nada de lista exaustiva. Numa versao de 860 commits escolhe-se o que muda a vida de quem usa - o resto vive no compare.
+7. **Uma linha por area, no formato `**Area** - o que passou a haver`.** E o desenho que ele aprovou a 2026-12-02: `Preview - abas por projeto, historico linha por linha, gestos de arrastar e roda em canvas, modo inspecionar, mapa da pagina e medidor de quadros.` Uma area por linha, os recursos separados por virgula, sem paragrafo a explicar cada um. Se a linha passa de duas linhas de texto, corta-se.
 
 O erro medido neste projeto (2026-12-02): as notas da 4.1.0 sairam do `git log` cru, com o nome interno da alteracao ("vitrine nova e verificacao de video por fotogramas"). O utilizador leu e disse que continuava leiga. As notas boas escrevem-se depois de ler os commits, nunca a colar deles.
 
