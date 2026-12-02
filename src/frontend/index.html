@@ -786,7 +786,10 @@
                             <label id="label-deepseek" for="input-deepseek-key" class="settings-label">DeepSeek</label>
                             <span class="settings-info" data-info-target="info-deepseek" title="Sobre a chave">i</span>
                         </div>
-                        <div class="settings-info-text" id="info-deepseek"><div class="settings-info-text-inner">Para obter a chave API do Deepseek, acesse o <a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener">site</a>, crie uma conta, insira os dados de faturamento e acesse a página <strong>API Keys</strong>, gere uma nova chave, copie a API Key, insira no campo abaixo e <strong>ative o botão</strong>. A busca na web já vem na própria DeepSeek: a mesma chave serve para pesquisar e para conversar.</div></div>
+                        <div class="settings-info-text" id="info-deepseek"><div class="settings-info-text-inner">Para obter a chave API do Deepseek, acesse o <a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener">site</a>, crie uma conta, insira os dados de faturamento e acesse a página <strong>API Keys</strong>, gere uma nova chave, copie a API Key, insira no campo abaixo e <strong>ative o botão</strong>. A busca na web já vem na própria DeepSeek: a mesma chave serve para pesquisar e para conversar.
+<div class="settings-info-sep"></div><strong>Buscador Tavily</strong> Para obter a chave API do Tavily, acesse o <a href="https://app.tavily.com/home" target="_blank" rel="noopener">painel do Tavily</a>, crie uma conta e copie a chave que aparece lá. São 1.000 buscas grátis por mês; quando a cota acaba, a busca continua sozinha pela DeepSeek e volta ao Tavily quando a cota renova.
+<div class="settings-info-sep"></div><strong>Gerador de imagens Nano Banana</strong> Para obter a chave API do Nano Banana, acesse o <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">AI Studio</a>, insira os dados de faturamento e gere a chave. É a mesma chave do campo do Google, acima. Com o gerador desligado, as imagens saem pelo Cloudflare, sem custo.
+<div class="settings-info-sep"></div><strong>Gerador de vídeo (fal.ai)</strong> Para obter a chave API do fal.ai, acesse o <a href="https://fal.ai/dashboard/keys" target="_blank" rel="noopener">painel do fal.ai</a>, crie uma conta, adicione saldo e gere a chave. O vídeo é cobrado por segundo gerado, a partir de US$ 0,015.</div></div>
                         <div class="flex items-center gap-2">
                             <div id="deepseek-field" class="settings-swap-field flex-1 active">
                                 <div class="settings-input-wrap">
@@ -837,7 +840,7 @@
                     </div>
                     <div>
                         <div class="settings-label-row">
-                            <label id="label-gemini" for="input-gemini-key" class="settings-label">Google Gemini</label>
+                            <label id="label-gemini" for="input-gemini-key" class="settings-label">Google</label>
                             <span class="settings-info" data-info-target="info-gemini" title="Sobre as chaves do Gemini">i</span>
                         </div>
                         <div class="settings-info-text" id="info-gemini"><div class="settings-info-text-inner"></div></div>
@@ -861,8 +864,8 @@
                         </div>
                         <div id="gemini-error" class="settings-input-error hidden">Digite uma chave API válida ou selecione o json.</div>
                         <div id="modelo-provedor" class="busca-provedor" role="radiogroup" aria-label="Como usar o Gemini">
-                            <button type="button" class="busca-pill" data-modelo="vertex" role="radio" aria-checked="false" title="Usa o ficheiro JSON da conta de serviço do Google Cloud">Vertex</button>
                             <button type="button" class="busca-pill" data-modelo="studio" role="radio" aria-checked="false" title="Usa a chave do AI Studio">Gemini</button>
+                            <button type="button" class="busca-pill" data-modelo="vertex" role="radio" aria-checked="false" title="Usa o ficheiro JSON da conta de serviço do Google Cloud">Vertex</button>
                         </div>
                         <input type="file" id="vertex-json-input" accept=".json,application/json" class="hidden" />
                     </div>

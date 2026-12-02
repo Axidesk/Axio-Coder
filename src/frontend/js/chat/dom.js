@@ -153,7 +153,6 @@ export const vertexField = document.getElementById('vertex-field');
 export const studioField = document.getElementById('studio-field');
 export const btnVertexClear = document.getElementById('btn-vertex-clear');
 export const infoGemini = document.getElementById('info-gemini');
-export const labelGemini = document.getElementById('label-gemini');
 export const labelDeepseek = document.getElementById('label-deepseek');
 export const fileInput = document.getElementById('file-input');
 export const btnAttach = document.getElementById('btn-attach');

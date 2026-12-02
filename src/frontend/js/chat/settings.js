@@ -103,9 +103,6 @@ const inputVideoKey = document.getElementById('input-video-key');
             if (inner) inner.innerHTML = conteudo;
             else dom.infoGemini.innerHTML = conteudo;
         }
-        if (dom.labelGemini) {
-            dom.labelGemini.textContent = 'Google Gemini';
-        }
     }
     export function aplicarEstadoToggleVertex(ativo) {
         state.settingsVertexMode = !!ativo;
@@ -124,12 +121,6 @@ const inputVideoKey = document.getElementById('input-video-key');
         atualizarBloqueioGemini();
     }
     const CAMPOS_DA_CHAVE = ['deepseek', 'tavily', 'nano', 'video'];
-    const NOMES_DA_CHAVE = {
-        deepseek: 'DeepSeek',
-        tavily: 'Buscador Tavily',
-        nano: 'Nano Banana',
-        video: 'fal.ai'
-    };
 
     function mostrarCampoDaChave(qual) {
         const ativo = CAMPOS_DA_CHAVE.includes(qual) ? qual : 'deepseek';
@@ -143,7 +134,6 @@ const inputVideoKey = document.getElementById('input-video-key');
             botao.setAttribute('aria-pressed', aceso ? 'true' : 'false');
         });
         if (dom.labelDeepseek) {
-            dom.labelDeepseek.textContent = NOMES_DA_CHAVE[ativo];
             dom.labelDeepseek.setAttribute('for', 'input-' + ativo + '-key');
         }
         if (ativo === 'deepseek') limparErroDeepseek();
@@ -254,8 +244,8 @@ const inputVideoKey = document.getElementById('input-video-key');
         }
     }
     
-    const GEMINI_INFO_STUDIO = 'Para obter a chave API do Gemini, acesse o <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">AI Studio</a>, insira os dados de faturamento, gere a chave, insira no campo abaixo e ative o botão.<br><br><em>O Gemini já usa grounding nativo. Não é necessário criar API para navegação web.</em>';
-    const GEMINI_INFO_VERTEX = '<br><br><strong>Vertex</strong><br><br>Para obter a chave API Vertex do Gemini, acesse o <a href="https://console.cloud.google.com" target="_blank" rel="noopener">Google Cloud Console</a>. Crie uma <a href="https://console.cloud.google.com/iam-admin/serviceaccounts" target="_blank" rel="noopener">conta de serviço</a>, ative a API buscando por <a href="https://console.cloud.google.com/apis/library" target="_blank" rel="noopener">Vertex AI API</a>.<br><br>No painel lateral, acesse IAM e administrador → Contas de serviço → Criar conta de serviço → No papel busque por Usuário do Vertex AI → Gere o arquivo JSON → Selecione o arquivio → Ative o botão. Após o pagamento inicial você receberá $300 de crédito gratuitamente.';
+    const GEMINI_INFO_STUDIO = 'Para obter a chave API do Gemini, acesse o <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">AI Studio</a>, insira os dados de faturamento, gere a chave, insira no campo abaixo e ative o botão. <em>O Gemini já usa grounding nativo. Não é necessário criar API para navegação web.</em>';
+    const GEMINI_INFO_VERTEX = '<div class="settings-info-sep"></div><strong>Vertex</strong> Para obter a chave API Vertex do Gemini, acesse o <a href="https://console.cloud.google.com" target="_blank" rel="noopener">Google Cloud Console</a>. Crie uma <a href="https://console.cloud.google.com/iam-admin/serviceaccounts" target="_blank" rel="noopener">conta de serviço</a>, ative a API buscando por <a href="https://console.cloud.google.com/apis/library" target="_blank" rel="noopener">Vertex AI API</a>. No painel lateral, acesse IAM e administrador → Contas de serviço → Criar conta de serviço → No papel busque por Usuário do Vertex AI → Gere o arquivo JSON → Selecione o arquivo → Ative o botão. Após o pagamento inicial você receberá $300 de crédito gratuitamente.';
     
     export function atualizarBloqueioGemini() {
         if (dom.inputGeminiKey) {
