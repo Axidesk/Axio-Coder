@@ -782,8 +782,10 @@ def _linhas_da_vitrine(raiz):
         return [_recusa_da_vitrine(caminho, falha, token)]
 
     partes = [f"VITRINE de {caminho} (o que o GitHub mostra a quem chega):"]
-    if token:
-        partes.append("  PRIVADO: lido com a chave do cofre - quem nao tem acesso ve 404.")
+    if dados.get("private"):
+        partes.append("  PRIVADO: quem nao tem acesso ve 404.")
+    else:
+        partes.append(f"  PUBLICO: abre em https://github.com/{caminho} sem login.")
     em_falta = []
     descricao = (dados.get("description") or "").strip()
     if descricao:

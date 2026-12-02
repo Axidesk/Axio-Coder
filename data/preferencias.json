@@ -402,8 +402,8 @@
     },
     {
       "area": "video",
-      "texto": "VER VIDEO - PROVA ANTES DA OPINIAO (pedido a 2026-12-02): 1) NUNCA tratar a descricao de um modelo (Gemini) como facto sobre um video sem olhar os fotogramas: a folha de contacto vem primeiro e fica ao lado do que o modelo disse. Discordando, a folha ganha. 2) A ordem e FRAMES -> medicao do audio -> e so entao whisper/Gemini, sob demanda. Whisper e Gemini nao se removem: continuam a existir para quando a pergunta pedir fala, som ou interpretacao - o que muda e nao serem o primeiro passo. 3) Video com musica ou mudo NAO se transcreve: medir a banda da fala, as pausas e a dinamica e dizer em numeros por que se saltou. 4) Video longo/grande: local primeiro (o envio ao Gemini tem teto de 18 MB).",
-      "atualizado": "2026-12-02 21:49:57"
+      "texto": "VER VIDEO - PROVA ANTES DA OPINIAO (pedido a 2026-12-02, ampliado no mesmo dia): 1) NUNCA tratar a descricao de um modelo (Gemini) como facto sobre um video sem olhar os fotogramas: a folha de contacto vem primeiro e fica ao lado do que o modelo disse. Discordando, a folha ganha. 2) A ordem e FRAMES -> medicao do audio -> e so entao whisper/Gemini, sob demanda. Whisper e Gemini nao se removem: continuam a existir para quando a pergunta pedir fala, som ou interpretacao - o que muda e nao serem o primeiro passo. 3) Video com musica ou mudo NAO se transcreve: medir a banda da fala, as pausas e a dinamica e dizer em numeros por que se saltou. MAS a TRILHA SONORA e informacao legitima: quando o pedido envolver o clima, o ritmo, a emocao ou a escolha musical de um video, analisar a trilha faz parte da resposta - e a autonomia e minha, sem esperar que ele peca. 4) Video longo/grande: local primeiro (o envio ao Gemini tem teto de 18 MB).",
+      "atualizado": "2026-12-02 22:08:57"
     }
   ]
 }
