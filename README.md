@@ -105,7 +105,7 @@ linha, que aparece ao lado no painel de git. Dá para ver o que estava feito, o 
 voltar atrás sem procurar nada.
 
 <p align="center">
-  <img src="data/repositorio/git-historico.jpg" alt="Histórico de tarefas, cada uma com o ponto de restauro" width="620">
+  <img src="data/repositorio/historico-tarefas.jpg" alt="Histórico de tarefas, cada uma com o ponto de restauro" width="620">
 </p>
 
 ## Chaves e cofre
