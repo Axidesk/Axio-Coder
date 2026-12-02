@@ -3849,8 +3849,8 @@
         "arquivo": "src/backend/tools/git.py",
         "linha": 608,
         "conferido": [
-          1795925840.344,
-          42635
+          1796249233.202,
+          42719
         ]
       }
     },
@@ -3869,8 +3869,8 @@
         "arquivo": "src/backend/tools/git.py",
         "linha": 581,
         "conferido": [
-          1795925840.344,
-          42635
+          1796249233.202,
+          42719
         ]
       }
     },
@@ -3947,10 +3947,10 @@
       "descricao": "Le o ficheiro no endereco de leitura do remoto e confere-o contra o disco: pede CADA imagem referenciada com o status HTTP e as dimensoes reais (e o que denuncia a imagem servida por um endereco em cache) e lista os blocos do disco que ainda nao aparecem inteiros no publicado. Uma imagem que o utilizador jura estar desatualizada no GitHub, quando a medida diz que o publicado e byte a byte o do disco, e cache da URL - e o conserto e mudar o nome do ficheiro.",
       "localizacao": {
         "arquivo": "src/backend/tools/git.py",
-        "linha": 921,
+        "linha": 923,
         "conferido": [
-          1795925840.344,
-          42635
+          1796249233.202,
+          42719
         ]
       }
     },
@@ -3969,8 +3969,8 @@
         "arquivo": "src/backend/tools/git.py",
         "linha": 773,
         "conferido": [
-          1795925840.344,
-          42635
+          1796249233.202,
+          42719
         ]
       }
     },
@@ -3989,8 +3989,8 @@
         "arquivo": "src/backend/tools/git.py",
         "linha": 642,
         "conferido": [
-          1795925840.344,
-          42635
+          1796249233.202,
+          42719
         ]
       }
     },
