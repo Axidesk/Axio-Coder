@@ -22,8 +22,11 @@ Pede o video a um gerador externo (fal.ai) e grava o ficheiro no disco.
 
 Vazio usa o das Configuracoes (`videos.modelo`); se tambem estiver vazio, cai no
 `blackforestlabs/flux-3-max/text-to-video`. Qualquer id publicado em
-fal.ai/models serve - o preco varia de US$ 0,015 a US$ 0,07 por segundo, segundo
-a pagina de precos oficial do fal.
+fal.ai/models serve. O preco NAO e o da tabela de entrada: MEDIDO a 2026-12-02,
+o modelo padrao `blackforestlabs/flux-3-max/text-to-video` custou US$ 0,65 por
+um video de 5 segundos, ou seja cerca de US$ 0,13/s - nao US$ 0,015/s. Foi um
+erro meu ler a linha mais barata da tabela como se fosse a do modelo em uso:
+dizer o custo real ao utilizador antes de gerar.
 
 IDs de text-to-video CONFIRMADOS na lista de modelos a 2026-12-02:
 `blackforestlabs/flux-3-max/text-to-video` e `minimax/h3-max/text-to-video`.

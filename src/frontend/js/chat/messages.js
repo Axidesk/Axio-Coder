@@ -235,8 +235,9 @@ function startSSE() {
         } catch (e) {
             return;
         }
-        const foraDoTurno = !!data.turn_id && data.turn_id !== state.currentTurnId;
+        const foraDoTurno = !!data.turn_id && !!state.currentTurnId && data.turn_id !== state.currentTurnId;
         if (foraDoTurno && data.type !== 'agente') return;
+        if (data.turn_id && !state.currentTurnId) state.currentTurnId = data.turn_id;
         alimentarRaciocinio(data);
         alimentarRaciocinioDoChat(data);
         if (window.WorkspaceView && typeof window.WorkspaceView.onSSE === 'function') {
