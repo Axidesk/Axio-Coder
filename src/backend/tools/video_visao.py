@@ -1,5 +1,6 @@
 """Ver video: entregar ao modelo o que um ficheiro mostra, em folhas de contacto medidas."""
 import io
+import mimetypes
 import os
 import shutil
 import subprocess
@@ -23,6 +24,9 @@ LARGURA_PROXY = 64
 ALTURA_PROXY = 36
 MODELO_AUDIO = "small"
 TEMPO_DA_TRANSCRICAO = 1800
+MODELOS_GEMINI = ("gemini-3.8-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite")
+LIMITE_GEMINI = 18 * 1024 * 1024
+TEMPO_DO_GEMINI = 300
 
 
 def _cv2():
@@ -99,6 +103,20 @@ def _tem_audio(caminho):
         return True
 
 
+_MOTORES_WHISPER = {}
+
+
+def _motor_whisper(modelo):
+    if modelo not in _MOTORES_WHISPER:
+        from faster_whisper import WhisperModel
+
+        try:
+            _MOTORES_WHISPER[modelo] = WhisperModel(modelo, device="cuda", compute_type="float16")
+        except Exception:
+            _MOTORES_WHISPER[modelo] = WhisperModel(modelo, device="cpu", compute_type="int8")
+    return _MOTORES_WHISPER[modelo]
+
+
 def _transcrever(ffmpeg, caminho, modelo=MODELO_AUDIO):
     bruto = os.path.join(tempfile.gettempdir(), f"axio_voz_{os.getpid()}_{int(time.time() * 1000)}.f32")
     try:
@@ -112,11 +130,7 @@ def _transcrever(ffmpeg, caminho, modelo=MODELO_AUDIO):
         audio = np.fromfile(bruto, dtype=np.float32)
         if audio.size == 0:
             return None, "audio vazio"
-        from faster_whisper import WhisperModel
-        try:
-            motor = WhisperModel(modelo, device="cuda", compute_type="float16")
-        except Exception:
-            motor = WhisperModel(modelo, device="cpu", compute_type="int8")
+        motor = _motor_whisper(modelo)
         segmentos, info = motor.transcribe(
             audio, vad_filter=False, condition_on_previous_text=False, no_speech_threshold=0.6,
         )
@@ -304,12 +318,51 @@ def _entregar(folhas, caminho_relativo, texto):
     return resultado
 
 
+def _gemini_video(caminho, pergunta):
+    from google.genai import types
+
+    from src.backend.ai.gemini import get_gemini_client_estudio
+
+    tamanho = os.path.getsize(caminho)
+    if tamanho > LIMITE_GEMINI:
+        return None, (
+            f"o ficheiro tem {tamanho / 1e6:.1f} MB e o envio direto aceita ate "
+            f"{LIMITE_GEMINI / 1e6:.0f} MB - use o modo local (fonte='local') ou corte o video"
+        )
+    try:
+        cliente = get_gemini_client_estudio()
+    except RuntimeError as falha:
+        return None, str(falha)
+    tipo = mimetypes.guess_type(caminho)[0] or "video/mp4"
+    with open(caminho, "rb") as ficheiro:
+        conteudo = ficheiro.read()
+    partes = [
+        types.Part.from_bytes(data=conteudo, mime_type=tipo),
+        types.Part.from_text(text=pergunta),
+    ]
+    ultima = ""
+    for modelo in MODELOS_GEMINI:
+        try:
+            resposta = cliente.models.generate_content(model=modelo, contents=partes)
+        except Exception as falha:
+            ultima = f"{type(falha).__name__}: {falha}"
+            if "UNAVAILABLE" in str(falha) or "overloaded" in str(falha).lower():
+                continue
+            return None, ultima
+        texto = (getattr(resposta, "text", "") or "").strip()
+        if texto:
+            return texto, getattr(resposta, "usage_metadata", None)
+        ultima = f"{modelo} respondeu sem texto"
+    return None, ultima or "nenhum modelo respondeu"
+
+
 @register(
     "tool_ver_video",
     "Olha para um video: extrai fotogramas em folhas de contacto numeradas (12 por imagem, com o "
     "tempo) e transcreve a fala do audio (whisper local, GPU) com tempos. 'mapa' segue cortes de cena "
     "e picos de movimento; 'denso' ve uma faixa segundo a segundo; 'quadro' abre um instante em "
-    "tamanho real. LEIA O MANUAL: tool_manual('tool_ver_video').",
+    "tamanho real. Com fonte='gemini' manda o video inteiro (imagem + som) e responde a 'pergunta'. "
+    "LEIA O MANUAL: tool_manual('tool_ver_video').",
     {
         "caminho_relativo": {
             "tipo": "STRING", "obrig": True, "padrao": "",
@@ -343,15 +396,39 @@ def _entregar(folhas, caminho_relativo, texto):
             "tipo": "STRING", "obrig": False, "padrao": "small",
             "desc": "Modelo whisper da transcricao: tiny, base, small (padrao) ou medium. small = melhor equilibrio entre precisao e tempo.",
         },
+        "fonte": {
+            "tipo": "STRING", "obrig": False, "padrao": "local",
+            "desc": "'local' (padrao, folhas de contacto + whisper, gratis e sem internet) ou 'gemini' (o video inteiro com som, pedido em linguagem natural - use 'pergunta').",
+        },
+        "pergunta": {
+            "tipo": "STRING", "obrig": False, "padrao": "",
+            "desc": "Com fonte='gemini': o que quer saber do video, em linguagem natural (ex: 'o que a pessoa faz e o que ela diz?').",
+        },
     },
 )
-def tool_ver_video(caminho_relativo, modo="mapa", inicio="", fim="", alvo="", maximo=12, colunas=4, modelo_audio=MODELO_AUDIO):
+def tool_ver_video(caminho_relativo, modo="mapa", inicio="", fim="", alvo="", maximo=12, colunas=4, modelo_audio=MODELO_AUDIO, fonte="local", pergunta=""):
     emit_event("executing", function=f"Olhando o video: {caminho_relativo}")
     caminho, erro = resolver_caminho(caminho_relativo, permitir_extra=True)
     if erro:
         return erro
     if not os.path.isfile(caminho):
         return f"ERRO: ficheiro nao encontrado: {caminho_relativo}"
+    if str(fonte or "local").strip().lower() == "gemini":
+        emit_event("executing", function=f"Pedindo ao Gemini para ver o video: {caminho_relativo}")
+        pedido = pergunta.strip() or (
+            "Descreve em portugues o que acontece neste video: o que se ve, o que se move, "
+            "o que muda do inicio ao fim e o que e dito ou ouvido."
+        )
+        texto, extra = _gemini_video(caminho, pedido)
+        if texto is None:
+            return f"ERRO: o Gemini nao conseguiu ver o video ({extra})."
+        contagem = ""
+        if extra is not None:
+            entrada = getattr(extra, "prompt_token_count", None)
+            saida = getattr(extra, "candidates_token_count", None)
+            if entrada:
+                contagem = f"\\n[tokens: {entrada} de entrada, {saida or 0} de saida]"
+        return f"GEMINI sobre '{caminho_relativo}' (video com som):\\n{texto}{contagem}"
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
         return "ERRO: 'ffmpeg' nao esta no PATH (winget install Gyan.FFmpeg)."

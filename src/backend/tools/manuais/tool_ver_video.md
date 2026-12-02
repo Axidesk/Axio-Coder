@@ -52,6 +52,37 @@ FALA (transcricao automatica, whisper small, lingua pt):
 - `maximo` - quantos quadros no total (1 a 36). Acima de 12 saem **varias folhas**, uma imagem cada.
 - `colunas` - 3 a 6 (padrao 4). Menos colunas = celula maior.
 - `modelo_audio` - `tiny`, `base`, `small` (padrao) ou `medium`. So afeta a transcricao.
+- `fonte` - `local` (padrao) ou `gemini`.
+- `pergunta` - com `fonte='gemini'`, o que se quer saber do video, em linguagem natural.
+
+## A segunda opiniao: `fonte='gemini'`
+
+Com `fonte='gemini'` o ficheiro inteiro (imagem **e** som) vai para o Gemini, que o ve
+e ouve de uma vez e responde a `pergunta`. E outra coisa que nao o mapa local:
+
+| | local | gemini |
+|---|---|---|
+| custo | zero | ~470 tokens por 6 MB de video (medido) |
+| tempo | segundos | 30 s a 4 min (medido: 30 s a 239 s conforme a fila) |
+| le o que | composicao, movimento, fala transcrita | tudo isso + relacao entre imagem e som, ironia, o que e dito enquanto se ve |
+| detalhe fino | **melhor** (quadro em tamanho real) | sofre a reducao da API, como qualquer imagem |
+| offline | sim | nao |
+
+Nao substitui o local: **o local mapeia, o Gemini interpreta**. Num video com fala, o
+Gemini junta o que se ve com o que se ouve sem se lhe pedir a transcricao; num video sem
+fala, o local chega e e mais rapido.
+
+A chave vive nas Configuracoes (campo do Gemini) e no cofre, cartao `google_ai_studio`
+campo `chave`. Sem chave a ferramenta diz isso e nao inventa.
+
+Armadilhas medidas (2026-12-02):
+
+- **`gemini-2.5-flash` ja nao serve contas novas** (404 `no longer available to new users`).
+  A cadeia e `gemini-3.8-flash` -> `gemini-3.5-flash` -> `gemini-3.5-flash-lite`; a segunda
+  e a terceira entram sozinhas quando a primeira responde 503 (alta procura).
+- **18 MB e o teto do envio direto.** Acima disso so o modo local, ou cortar o video.
+- **A chamada pode demorar minutos** quando o modelo esta cheio. Nao e erro: a resposta traz
+  o tempo gasto, e vale a pena avisar o utilizador antes de mandar um video longo.
 
 ## O que a resposta traz, alem das imagens
 
@@ -79,6 +110,10 @@ FALA (transcricao automatica, whisper small, lingua pt):
 
 ## Custo
 
-Zero. Nao usa API nenhuma: ffmpeg (proxy, quadros e audio), OpenCV (medidas) e
-faster-whisper (transcricao, GPU local), todos ja instalados. O unico custo e o das
-imagens entregues - uma por folha.
+No modo local, zero: ffmpeg (proxy, quadros e audio), OpenCV (medidas) e faster-whisper
+(transcricao, GPU local), todos ja instalados. O unico custo e o das imagens entregues -
+uma por folha.
+
+No modo `gemini` paga-se por tokens do lado do Google, mas o nivel gratuito da conta nova
+(axio-coder, criada a 2026-12-02) cobre o uso normal: um video de 6 MB custou 470 tokens
+de entrada - o mesmo que uma imagem.
