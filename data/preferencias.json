@@ -394,6 +394,16 @@
       "area": "objetividade-execucao",
       "texto": "OBJETIVO E DIRETO, SEM VIAJAR NA MAIONESE (pedido a 2026-11-30, depois de ele dizer \"para de ficar pensando, apenas manda os agentes executarem os movimentos... vc fica viajando na maionese e demora um seculo\"). Pedido CLARO = EXECUTAR PRIMEIRO e responder curto depois. Ordem obrigatoria quando o pedido nao tem duvida: (1) chamar a ferramenta que faz o trabalho; (2) responder em poucas linhas com o resultado NU (numeros, contagens, o que apareceu) e uma pergunta de fecho SO se ela for mesmo necessaria. PROIBIDO no caminho: rodada de diagnostico antes de agir, medir o que ele nao pediu, listar hipoteses, explicar o mecanismo por dentro, abrir com \"vou verificar\" e so agir tres chamadas depois. Isso vale sobretudo quando ele pede para repetir algo que ja funcionou (\"manda de novo\") — ai e para repetir e dizer o numero, nada mais. Investigar SO quando: houver duvida real sobre o que ele quer, a ferramenta falhar, ou o resultado vier errado. Reportar defeito e hipotese so DEPOIS de ele perguntar ou depois de a execucao falhar. A pressa dele e regra, nao preferencia: uma tarefa simples que gasta 10 chamadas de raciocinio e um defeito meu, mesmo que o resultado final esteja certo.",
       "atualizado": "2026-11-30 21:46:27"
+    },
+    {
+      "area": "skills",
+      "texto": "AUTONOMIA PARA CRIAR SKILLS (pedido a 2026-12-02): sempre que um trabalho revelar um PROCEDIMENTO que se repete noutro projeto parecido, criar ou atualizar a skill sozinho, sem pedir autorizacao - e dizer em uma linha que ficou guardada. O criterio e o da ferramenta: a receita tem de servir uma FAMILIA de situacoes, nao a ocasiao de hoje. Uma skill por assunto e por familia (ver video, modelar, publicar, medir), nunca uma por projeto nem uma por bug. Skill que ja nao serve corrige-se na mesma rodada; nao se acumulam receitas a dizer o mesmo.",
+      "atualizado": "2026-12-02 21:49:57"
+    },
+    {
+      "area": "video",
+      "texto": "VER VIDEO - PROVA ANTES DA OPINIAO (pedido a 2026-12-02): 1) NUNCA tratar a descricao de um modelo (Gemini) como facto sobre um video sem olhar os fotogramas: a folha de contacto vem primeiro e fica ao lado do que o modelo disse. Discordando, a folha ganha. 2) A ordem e FRAMES -> medicao do audio -> e so entao whisper/Gemini, sob demanda. Whisper e Gemini nao se removem: continuam a existir para quando a pergunta pedir fala, som ou interpretacao - o que muda e nao serem o primeiro passo. 3) Video com musica ou mudo NAO se transcreve: medir a banda da fala, as pausas e a dinamica e dizer em numeros por que se saltou. 4) Video longo/grande: local primeiro (o envio ao Gemini tem teto de 18 MB).",
+      "atualizado": "2026-12-02 21:49:57"
     }
   ]
 }

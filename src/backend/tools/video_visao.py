@@ -27,6 +27,11 @@ TEMPO_DA_TRANSCRICAO = 1800
 MODELOS_GEMINI = ("gemini-3.8-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite")
 LIMITE_GEMINI = 18 * 1024 * 1024
 TEMPO_DO_GEMINI = 300
+JANELA_DO_AUDIO = 1024
+SALTO_DO_AUDIO = 512
+SEGUNDOS_DO_RETRATO = 45
+BANDA_DA_VOZ = (200.0, 4000.0)
+BANDA_GRAVE = (20.0, 200.0)
 
 
 def _cv2():
@@ -368,25 +373,76 @@ PEDIDO_PADRAO = (
 
 def _fonte_pedida(fonte, caminho):
     escolhida = str(fonte or "auto").strip().lower()
-    if escolhida != "auto":
-        return escolhida, ""
-    try:
-        from src.backend.ai.gemini import get_gemini_client_estudio
-
-        get_gemini_client_estudio()
-    except Exception:
-        return "local", "sem chave do Gemini"
-    if os.path.getsize(caminho) > LIMITE_GEMINI:
-        return "local", f"o ficheiro passa dos {LIMITE_GEMINI / 1e6:.0f} MB do envio direto"
+    if escolhida != "gemini":
+        return "local", ""
+    tamanho = os.path.getsize(caminho)
+    if tamanho > LIMITE_GEMINI:
+        return "local", (
+            f"tem {tamanho / 1e6:.1f} MB e o envio direto aceita ate {LIMITE_GEMINI / 1e6:.0f} MB"
+        )
     return "gemini", ""
+
+
+def _analise_do_audio(ffmpeg, caminho):
+    bruto = os.path.join(tempfile.gettempdir(), f"axio_retrato_{os.getpid()}_{int(time.time() * 1000)}.f32")
+    try:
+        subprocess.run(
+            [ffmpeg, "-v", "error", "-i", caminho, "-vn", "-ac", "1", "-ar", "16000",
+             "-t", str(SEGUNDOS_DO_RETRATO), "-f", "f32le", "-y", bruto],
+            capture_output=True, timeout=120,
+        )
+        if not os.path.exists(bruto):
+            return {"estado": "indefinido", "resumo": "o ffmpeg nao extraiu o audio"}
+        audio = np.fromfile(bruto, dtype=np.float32)
+    finally:
+        try:
+            os.remove(bruto)
+        except Exception:
+            pass
+    if audio.size < 16000 * 2:
+        return {"estado": "indefinido", "resumo": "menos de 2 s de audio"}
+    pico = float(np.abs(audio).max())
+    if pico < 0.01:
+        return {"estado": "mudo", "resumo": "a faixa de som esta praticamente em silencio"}
+    total = 1 + (audio.size - JANELA_DO_AUDIO) // SALTO_DO_AUDIO
+    indices = np.arange(JANELA_DO_AUDIO)[None, :] + SALTO_DO_AUDIO * np.arange(total)[:, None]
+    janelas = audio[indices]
+    rms = np.sqrt((janelas.astype(np.float32) ** 2).mean(axis=1))
+    silencioso = float((rms < pico * 0.02).mean())
+    baixo, alto = np.percentile(rms, [10, 90])
+    dinamica = float(alto / max(baixo, 1e-6))
+    amostras = janelas[:: max(1, total // 60)].astype(np.float32)
+    espectro = np.abs(np.fft.rfft(amostras * np.hanning(JANELA_DO_AUDIO), axis=1)).mean(axis=0)
+    frequencias = np.fft.rfftfreq(JANELA_DO_AUDIO, d=1.0 / 16000)
+
+    def fatia(intervalo):
+        mascara = (frequencias >= intervalo[0]) & (frequencias < intervalo[1])
+        return float(espectro[mascara].sum())
+
+    grave = fatia(BANDA_GRAVE)
+    voz = fatia(BANDA_DA_VOZ)
+    agudo = fatia((4000.0, 8000.0))
+    soma = grave + voz + agudo + 1e-9
+    fracao_voz = voz / soma
+    fracao_grave = grave / soma
+    resumo = (
+        f"banda da fala {fracao_voz * 100:.0f}% da energia, graves {fracao_grave * 100:.0f}%, "
+        f"pausas {silencioso * 100:.0f}%, dinamica {dinamica:.1f}x"
+    )
+    if fracao_voz >= 0.34 and (silencioso >= 0.18 or dinamica >= 4.0):
+        return {"estado": "fala_provavel", "resumo": resumo}
+    if fracao_grave >= 0.45 or silencioso < 0.08:
+        return {"estado": "musica_provavel", "resumo": resumo}
+    return {"estado": "indefinido", "resumo": resumo}
 
 
 @register(
     "tool_ver_video",
     "Olha para um video: extrai fotogramas em folhas de contacto numeradas (12 por imagem, com o "
-    "tempo) e transcreve a fala do audio (whisper local, GPU) com tempos. 'mapa' segue cortes de cena "
-    "e picos de movimento; 'denso' ve uma faixa segundo a segundo; 'quadro' abre um instante em "
-    "tamanho real. Com fonte='gemini' manda o video inteiro (imagem + som) e responde a 'pergunta'. "
+    "tempo). 'mapa' segue cortes de cena e picos de movimento; 'denso' ve uma faixa segundo a "
+    "segundo; 'quadro' abre um instante em tamanho real. A transcricao do audio (whisper local) so "
+    "corre quando o audio PARECE voz. Com fonte='gemini' manda o video inteiro e responde a "
+    "'pergunta' - mas as folhas vem sempre junto, para conferir. "
     "LEIA O MANUAL: tool_manual('tool_ver_video').",
     {
         "caminho_relativo": {
@@ -423,7 +479,11 @@ def _fonte_pedida(fonte, caminho):
         },
         "fonte": {
             "tipo": "STRING", "obrig": False, "padrao": "auto",
-            "desc": "'auto' (padrao: Gemini se houver chave, senao local), 'local' (folhas de contacto + whisper, gratis e sem internet) ou 'gemini' (o video inteiro com som, pedido em linguagem natural - use 'pergunta').",
+            "desc": "'auto' (padrao: folhas de contacto locais, sem gastar nada), 'gemini' (manda o video inteiro com som e responde a 'pergunta' - as folhas vem SEMPRE junto, para conferir) ou 'local'.",
+        },
+        "transcrever": {
+            "tipo": "STRING", "obrig": False, "padrao": "auto",
+            "desc": "'auto' (padrao: so transcreve se o audio parecer voz), 'sim' (forca) ou 'nao' (video com musica ou sem som util - poupa o whisper).",
         },
         "pergunta": {
             "tipo": "STRING", "obrig": False, "padrao": "",
@@ -431,26 +491,14 @@ def _fonte_pedida(fonte, caminho):
         },
     },
 )
-def tool_ver_video(caminho_relativo, modo="mapa", inicio="", fim="", alvo="", maximo=12, colunas=4, modelo_audio=MODELO_AUDIO, fonte="auto", pergunta=""):
+def tool_ver_video(caminho_relativo, modo="mapa", inicio="", fim="", alvo="", maximo=12, colunas=4, modelo_audio=MODELO_AUDIO, fonte="auto", transcrever="auto", pergunta=""):
     emit_event("executing", function=f"Olhando o video: {caminho_relativo}")
     caminho, erro = resolver_caminho(caminho_relativo, permitir_extra=True)
     if erro:
         return erro
     if not os.path.isfile(caminho):
         return f"ERRO: ficheiro nao encontrado: {caminho_relativo}"
-    escolhida, motivo_do_local = _fonte_pedida(fonte, caminho)
-    if escolhida == "gemini":
-        emit_event("executing", function=f"Pedindo ao Gemini para ver o video: {caminho_relativo}")
-        texto, extra = _gemini_video(caminho, pergunta.strip() or PEDIDO_PADRAO)
-        if texto is not None:
-            contagem = ""
-            if extra is not None:
-                entrada = getattr(extra, "prompt_token_count", None)
-                saida = getattr(extra, "candidates_token_count", None)
-                if entrada:
-                    contagem = f"\n[tokens: {entrada} de entrada, {saida or 0} de saida]"
-            return f"GEMINI sobre '{caminho_relativo}' (video com som):\n{texto}{contagem}"
-        motivo_do_local = f"o Gemini nao respondeu ({extra})"
+    escolhida, motivo_do_gemini = _fonte_pedida(fonte, caminho)
     emit_event("executing", function=f"Lendo o video localmente: {caminho_relativo}")
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
@@ -484,18 +532,31 @@ def tool_ver_video(caminho_relativo, modo="mapa", inicio="", fim="", alvo="", ma
             return _entregar([imagem], caminho_relativo, texto)
 
         fala = None
-        if _tem_audio(caminho):
-            emit_event("executing", function="Transcrevendo a fala do video")
-            trechos, lingua = _transcrever(ffmpeg, caminho, modelo_audio)
-            if trechos is None:
-                fala = f"FALA: nao consegui transcrever o audio ({lingua})."
-            elif not trechos:
-                fala = "FALA: ha audio, mas nenhuma voz detectada."
-            else:
+        if not _tem_audio(caminho):
+            fala = "AUDIO: nenhuma faixa de som."
+        else:
+            retrato = _analise_do_audio(ffmpeg, caminho)
+            pedido_de_fala = str(transcrever or "auto").strip().lower()
+            if pedido_de_fala == "nao" or (
+                pedido_de_fala != "sim" and retrato.get("estado") != "fala_provavel"
+            ):
                 fala = (
-                    f"FALA (transcricao automatica, whisper {modelo_audio}, lingua {lingua}):\n"
-                    + "\n".join(f"  [{_rotulo(s)}] {t}" for s, _e, t in trechos)
+                    f"AUDIO: {retrato.get('resumo', 'nao analisado')} - leitura de audio "
+                    f"{retrato.get('estado', 'indefinida')}, transcricao NAO corrida "
+                    f"(para forcar: transcrever='sim')."
                 )
+            else:
+                emit_event("executing", function="Transcrevendo a fala do video")
+                trechos, lingua = _transcrever(ffmpeg, caminho, modelo_audio)
+                if trechos is None:
+                    fala = f"FALA: nao consegui transcrever o audio ({lingua})."
+                elif not trechos:
+                    fala = f"FALA: ha audio ({retrato.get('resumo', '')}), mas nenhuma voz detectada."
+                else:
+                    fala = (
+                        f"FALA (transcricao automatica, whisper {modelo_audio}, lingua {lingua}):\n"
+                        + "\n".join(f"  [{_rotulo(s)}] {t}" for s, _e, t in trechos)
+                    )
 
         diferencas, passo = _curva_de_movimento(ffmpeg, caminho)
         cortes = _cortes(diferencas, passo)
@@ -537,8 +598,7 @@ def tool_ver_video(caminho_relativo, modo="mapa", inicio="", fim="", alvo="", ma
             "CORTES DE CENA: "
             + (", ".join(_rotulo(t) for t in cortes[:12]) if cortes else "nenhum corte nitido (plano continuo)"),
         ]
-        if motivo_do_local:
-            linhas.append(f"FONTE: local - o Gemini nao foi usado porque {motivo_do_local}.")
+
         if fala:
             linhas.append(fala)
         media = float(diferencas.mean()) if diferencas.size else 0.0
@@ -561,6 +621,23 @@ def tool_ver_video(caminho_relativo, modo="mapa", inicio="", fim="", alvo="", ma
             "Cada celula mostra o numero e o tempo. Para um trecho, use modo='denso' com inicio e fim; "
             "para um instante exato, modo='quadro' com alvo."
         )
+        if escolhida == "gemini":
+            emit_event("executing", function=f"Pedindo ao Gemini para ver o video: {caminho_relativo}")
+            texto, extra = _gemini_video(caminho, pergunta.strip() or PEDIDO_PADRAO)
+            if texto is not None:
+                contagem = ""
+                if extra is not None:
+                    entrada = getattr(extra, "prompt_token_count", None)
+                    saida = getattr(extra, "candidates_token_count", None)
+                    if entrada:
+                        contagem = f" [{entrada} de entrada, {saida or 0} de saida]"
+                linhas.append("")
+                linhas.append(f"O QUE O GEMINI DISSE{contagem} - confira nas folhas acima antes de afirmar:")
+                linhas.append(texto)
+            else:
+                linhas.append(f"GEMINI: nao respondeu ({extra}); vale a leitura local acima.")
+        elif motivo_do_gemini:
+            linhas.append(f"GEMINI: nao usado porque {motivo_do_gemini}.")
         return _entregar(folhas, caminho_relativo, "\n".join(linhas))
     except subprocess.TimeoutExpired:
         return f"ERRO: a leitura de '{caminho_relativo}' passou {TEMPO_DO_FFMPEG}s e foi cortada."
