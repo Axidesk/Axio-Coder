@@ -4,6 +4,7 @@ import { ordenarPorChaves, tornarAbasArrastaveis } from './arrastar_abas.js';
 
 const PAGINA_INICIAL = 'https://www.google.com/';
 const MAX_FECHADAS = 8;
+const ABAS_POR_PROJETO = 'axio-abas-do-preview';
 const LARGURA_DO_MENU = 250;
 const ALTURA_DO_MENU = 130;
 const SVG_PINO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>';
@@ -23,6 +24,130 @@ export function abaAtiva() {
 export function enderecoDaAbaAtiva() {
     const aba = abaAtiva();
     return aba ? aba.alvo : '';
+}
+
+function pastaDoProjetoAtual() {
+    const alvo = document.querySelector('[data-pasta-aplicada]');
+    return alvo ? String(alvo.dataset.pastaAplicada || '') : '';
+}
+
+function lerAbasDeTodos() {
+    try {
+        return JSON.parse(localStorage.getItem(ABAS_POR_PROJETO) || '{}') || {};
+    } catch (erro) {
+        return {};
+    }
+}
+
+export function abasGuardadasDoProjeto() {
+    const pasta = pastaDoProjetoAtual();
+    if (!pasta) return null;
+    const tudo = lerAbasDeTodos();
+    const guardado = tudo[pasta.toLowerCase()];
+    return guardado && Array.isArray(guardado.abas) ? guardado : null;
+}
+
+function gravarAbasDoProjeto() {
+    const pasta = pastaDoProjetoAtual();
+    if (!pasta) return;
+    const tudo = lerAbasDeTodos();
+    tudo[pasta.toLowerCase()] = {
+        abas: state.previewAbas.map((aba) => ({ tipo: aba.tipo, alvo: alvoLimpo(aba.alvo), fixada: !!aba.fixada, nome: aba.nome })),
+        ativaIndex: Math.max(0, state.previewAbas.findIndex((aba) => aba.id === state.previewAbaAtiva)),
+        fechadas: state.previewAbasFechadas.map((item) => ({ tipo: item.tipo, alvo: item.alvo, fixada: !!item.fixada, nome: item.nome })),
+        seq: state.previewAbaSeq || 0,
+    };
+    try {
+        localStorage.setItem(ABAS_POR_PROJETO, JSON.stringify(tudo));
+    } catch (erro) {
+        return;
+    }
+}
+
+const HISTORICO_POR_PROJETO = 'axio-historico-preview';
+const MAX_HISTORICO = 40;
+let ultimoNoHistorico = '';
+
+function alvoLimpo(alvo) {
+    return String(alvo || '').replace(/[?&]zx=\d+/g, '').replace(/[?&]$/, '');
+}
+
+function registarNoHistorico(aba) {
+    const pasta = pastaDoProjetoAtual();
+    if (!pasta || !aba || !aba.alvo) return;
+    const alvo = alvoLimpo(aba.alvo);
+    const marca = aba.tipo + '|' + alvo;
+    if (marca === ultimoNoHistorico) return;
+    ultimoNoHistorico = marca;
+    let tudo;
+    try {
+        tudo = JSON.parse(localStorage.getItem(HISTORICO_POR_PROJETO) || '{}') || {};
+    } catch (erro) {
+        tudo = {};
+    }
+    const chave = pasta.toLowerCase();
+    const lista = Array.isArray(tudo[chave]) ? tudo[chave] : [];
+    const semRepetido = lista.filter((item) => !(item.alvo === aba.alvo && item.tipo === aba.tipo));
+    semRepetido.unshift({ tipo: aba.tipo, alvo: aba.alvo, nome: aba.nome || aba.alvo, quando: Date.now() });
+    tudo[chave] = semRepetido.slice(0, MAX_HISTORICO);
+    try {
+        localStorage.setItem(HISTORICO_POR_PROJETO, JSON.stringify(tudo));
+    } catch (erro) {
+        return;
+    }
+}
+
+function listaDoHistorico() {
+    const pasta = pastaDoProjetoAtual();
+    if (!pasta) return [];
+    let tudo;
+    try {
+        tudo = JSON.parse(localStorage.getItem(HISTORICO_POR_PROJETO) || '{}') || {};
+    } catch (erro) {
+        return [];
+    }
+    const lista = tudo[pasta.toLowerCase()];
+    return Array.isArray(lista) ? lista : [];
+}
+
+export function alternarHistorico() {
+    const menu = document.getElementById('preview-historico-menu');
+    const botao = document.getElementById('preview-historico');
+    if (!menu || !botao) return;
+    if (menu.classList.contains('menu-open')) {
+        menu.classList.remove('menu-open');
+        return;
+    }
+    const lista = listaDoHistorico();
+    menu.replaceChildren();
+    if (!lista.length) {
+        const vazio = document.createElement('div');
+        vazio.className = 'menu-item text-[var(--text-mutado)]';
+        vazio.textContent = 'Nada visitado neste projeto ainda.';
+        menu.appendChild(vazio);
+    }
+    for (const item of lista) {
+        const linha = document.createElement('button');
+        linha.type = 'button';
+        linha.className = 'menu-item';
+        linha.title = item.alvo;
+        const nome = document.createElement('span');
+        nome.textContent = item.nome || item.alvo;
+        const detalhe = document.createElement('span');
+        detalhe.className = 'ml-auto text-[var(--text-mutado)] text-[0.7rem]';
+        detalhe.textContent = item.tipo === 'web' ? 'web' : 'ficheiro';
+        linha.append(nome, detalhe);
+        linha.addEventListener('click', () => {
+            menu.classList.remove('menu-open');
+            if (item.tipo === 'web') abrirAbaWeb(item.alvo);
+            else abrirAbaDeFicheiro(item.alvo);
+        });
+        menu.appendChild(linha);
+    }
+    const caixa = botao.getBoundingClientRect();
+    menu.style.left = Math.max(8, Math.min(window.innerWidth - 300, caixa.left - 220)) + 'px';
+    menu.style.top = (caixa.bottom + 6) + 'px';
+    menu.classList.add('menu-open');
 }
 
 function abasFixadas() {
@@ -179,6 +304,64 @@ function pintar() {
         state.previewTabs.appendChild(botao);
     }
     pintarEndereco();
+    gravarAbasDoProjeto();
+    registarNoHistorico(abaAtiva());
+}
+
+export function observarPastaDoProjeto() {
+    let vigiado = null;
+    let ultima = '';
+    const ligar = (alvo) => {
+        if (!alvo || vigiado === alvo) return;
+        vigiado = alvo;
+        ultima = String(alvo.dataset.pastaAplicada || '');
+        new MutationObserver(() => {
+            const agora = String(alvo.dataset.pastaAplicada || '');
+            if (agora === ultima) return;
+            ultima = agora;
+            restaurarAbasGuardadasDoProjeto();
+        }).observe(alvo, { attributes: true, attributeFilter: ['data-pasta-aplicada'] });
+    };
+    let tentativas = 0;
+    const passo = setInterval(() => {
+        tentativas += 1;
+        const alvo = document.querySelector('[data-pasta-aplicada]');
+        if (alvo) {
+            ligar(alvo);
+            const agora = String(alvo.dataset.pastaAplicada || '');
+            if (agora && restaurarAbasGuardadasDoProjeto()) {
+                clearInterval(passo);
+                return;
+            }
+        }
+        if (tentativas > 60) clearInterval(passo);
+    }, 250);
+}
+
+
+let jaRestaureiDoDisco = false;
+
+export function restaurarAbasGuardadasDoProjeto() {
+    if (jaRestaureiDoDisco) return false;
+    const guardado = abasGuardadasDoProjeto();
+    if (!guardado || !guardado.abas.length) return false;
+    jaRestaureiDoDisco = true;
+    state.previewAbas = guardado.abas.map((item) => ({
+        id: 'paba-' + (++state.previewAbaSeq),
+        tipo: item.tipo,
+        alvo: item.alvo,
+        fixada: !!item.fixada,
+        nome: item.nome || (item.tipo === 'web' ? nomeDaAbaWeb(item.alvo) : (nomeDe(item.alvo) || 'Ficheiro')),
+    }));
+    state.previewAbasFechadas = Array.isArray(guardado.fechadas)
+        ? guardado.fechadas.map((item) => ({ tipo: item.tipo, alvo: item.alvo, fixada: !!item.fixada, nome: item.nome }))
+        : [];
+    const indice = Number.isInteger(guardado.ativaIndex) ? guardado.ativaIndex : 0;
+    const escolhida = state.previewAbas[indice] || state.previewAbas[0];
+    state.previewAbaAtiva = escolhida.id;
+    pintar();
+    previewSujo = true;
+    return true;
 }
 
 let previewSujo = false;

@@ -258,9 +258,10 @@ const inputVideoKey = document.getElementById('input-video-key');
     }
     function atualizarTipoInputs() {
         const revelar = state.settingsRevealKeys;
-        if (inputDeepseekKey) inputDeepseekKey.type = revelar ? 'text' : 'password';
-        if (inputTavilyKey) inputTavilyKey.type = revelar ? 'text' : 'password';
-        if (inputGeminiKey) inputGeminiKey.type = revelar ? 'text' : 'password';
+        const campos = [inputDeepseekKey, inputTavilyKey, inputGeminiKey, inputNanoKey, inputVideoKey];
+        campos.forEach((campo) => {
+            if (campo) campo.type = revelar ? 'text' : 'password';
+        });
     }
     export function aplicarEstadoReveal(ativo) {
         state.settingsRevealKeys = !!ativo;
@@ -270,7 +271,7 @@ const inputVideoKey = document.getElementById('input-video-key');
             btnRevealKeys.title = state.settingsRevealKeys ? 'Ocultar chaves' : 'Mostrar chaves';
             btnRevealKeys.innerHTML = state.settingsRevealKeys ? SVG_OLHO_RISCADO : SVG_OLHO;
         }
-        const inputs = [inputDeepseekKey, inputTavilyKey, inputGeminiKey];
+        const inputs = [inputDeepseekKey, inputTavilyKey, inputGeminiKey, inputNanoKey, inputVideoKey];
         const elegiveis = inputs.filter(Boolean);
         const ghosts = [];
         elegiveis.forEach((inp) => {

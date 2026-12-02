@@ -1,7 +1,7 @@
 import { state } from './state.js';
 import { setView } from './explorer.js';
 import { abreNoViewer, enderecoDoViewer } from './familia_ficheiro.js';
-import { abaAtiva, abrirAbaDeFicheiro, abrirAbaWeb, ativarAlvoJaCarregado, definirAoTrocarDeAba, marcarPreviewSujo, previewPrecisaRecarregar, sincronizarEndereco } from './preview_abas.js';
+import { abaAtiva, abrirAbaDeFicheiro, abrirAbaWeb, alternarHistorico, ativarAlvoJaCarregado, definirAoTrocarDeAba, marcarPreviewSujo, observarPastaDoProjeto, previewPrecisaRecarregar, sincronizarEndereco } from './preview_abas.js';
 import { caminhoRelativoAoProjeto } from './editor.js';
 
 const ESQUEMA_URL = /^[a-z][a-z0-9+.-]*:\/\//i;
@@ -472,6 +472,24 @@ function ligarBarra() {
     if (state.previewOpcoes) {
         state.previewOpcoes.addEventListener('click', () => alternarFerramentasDoFicheiro());
     }
+    const botaoHistorico = document.getElementById('preview-historico');
+    if (botaoHistorico) {
+        botaoHistorico.addEventListener('click', (evento) => {
+            evento.stopPropagation();
+            alternarHistorico();
+        });
+    }
+    document.addEventListener('click', (evento) => {
+        const menu = document.getElementById('preview-historico-menu');
+        if (!menu || !menu.classList.contains('menu-open')) return;
+        if (evento.target.closest('#preview-historico') || evento.target.closest('#preview-historico-menu')) return;
+        menu.classList.remove('menu-open');
+    });
+    document.addEventListener('keydown', (evento) => {
+        if (evento.key !== 'Escape') return;
+        const menu = document.getElementById('preview-historico-menu');
+        if (menu) menu.classList.remove('menu-open');
+    });
     if (state.previewFile) {
         state.previewFile.addEventListener('click', async () => {
             const resposta = await executarAcao('ficheiro', state.rootPath);
@@ -593,4 +611,5 @@ ligarBarra();
 ligarEventos();
 vigiarLayout();
 atualizarOpcoesDoFicheiro(null);
+observarPastaDoProjeto();
 agendar();
