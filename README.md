@@ -104,9 +104,7 @@ que ela tocou — quantos arquivos, quantas ferramentas, quanto tempo — e fech
 linha, que aparece ao lado no painel de git. Dá para ver o que estava feito, o que ficou por enviar e
 voltar atrás sem procurar nada.
 
-<p align="center">
-  <img src="data/repositorio/historico-tarefas.jpg" alt="Histórico de tarefas, cada uma com o ponto de restauro" width="620">
-</p>
+![Histórico de tarefas, cada uma com o ponto de restauro](data/repositorio/pilha-de-tarefas.jpg)
 
 ## Chaves e cofre
 
