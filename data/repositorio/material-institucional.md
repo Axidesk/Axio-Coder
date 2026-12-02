@@ -1,61 +1,67 @@
 # Material institucional do Axio Coder
 
-Capturas e gravações da interface do Axio Coder, guardadas fora do repositório por causa do tamanho. O código do projeto vive em `../../coder`.
+Capturas e gravações da interface. Os originais grandes vivem fora do repositório, em
+`D:/Dropbox/2 - Startup/CODER/outros/INSTITUCIONAL`; aqui ficam só as cópias que a página do
+GitHub publica. O código do projeto vive em `../../coder`.
 
-As descrições de cada vídeo foram confirmadas por um fotograma tirado a 60% da duração — não pelo nome do ficheiro.
+As descrições de cada vídeo foram confirmadas por fotograma — não pelo nome do ficheiro.
 
-## Vídeos
+## O que está publicado hoje (agosto/2026 — versão 4.2)
+
+| Ficheiro | O que mostra | Onde aparece |
+|---|---|---|
+| `hero.jpg` | Faixa de abertura 1280x400: a marca em neon sobre fundo escuro, o nome e a frase | topo do README |
+| `site.jpg` | O AURORA, site cinematográfico de scroll, a correr no preview embutido | secção do site |
+| `blender.jpg` | A cena do Blender aberta, com o agente a conduzir o programa | secção de programas nativos |
+| `historico-tarefas.jpg` | O painel das tarefas do histórico, com os arquivos e ferramentas de cada rodada | secção do histórico |
+| `raciocinio.jpg` | O raciocínio do agente com o log da sessão ao lado | secção do raciocínio |
+| `social-preview.jpg` | Cartão de partilha 1280x640 | upload manual em Settings → Social preview |
+| `axidesk-logo.jpg` | Monograma AD com a palavra AXIDESK, 1408x640 | fonte da faixa e do avatar |
+| `axidesk-avatar.png` | Ícone quadrado 512x512 | avatar do perfil |
+
+**Regra de tamanho.** Uma imagem que vai aparecer no README é composta para a largura em que é
+mostrada, não guardada no tamanho do ecrã. Uma faixa de 1280 px aparece a ~480 px na página: um
+painel de 1920 px inteiro fica com o texto a 4 px e não se lê. Foi o que aconteceu ao primeiro
+`historico-tarefas.jpg`, refeito a 740x660 para o nome das tarefas se ler.
+
+`hero.jpg` e `social-preview.jpg` são compostos com PIL sobre a marca real — nunca gerados por IA,
+que deforma tipografia.
+
+## O que saiu (limpeza de 2026-12-02)
+
+Treze capturas de setembro saíram: a interface que mostravam já não existe, e publicá-las seria
+mostrar um produto que não é este. `config.jpg`, `gimp.jpg`, `historico.jpg`,
+`informacoes-do-projeto.jpg`, `modelo-ifc.jpg`, `navegador-no-preview-inspecionar.jpg`,
+`notas.jpg`, `painel-de-git.jpg`, `paint-foguete.jpg`, `plano-visual.jpg`, `plano.jpg`,
+`terminal-cards.jpg` e `visualizador-ifc.jpg` continuam recuperáveis na lixeira do Axio e os
+originais seguem intactos na pasta institucional.
+
+## Os vídeos
+
+Ficam só fora do repositório, em `outros/INSTITUCIONAL`. O README aceita vídeo por upload (arrastar
+para o editor no site), mas o limite do plano gratuito é 10 MB.
 
 | Ficheiro | Duração | Tamanho | O que mostra |
 |---|---|---|---|
-| `refatorando modulo js com 5k de linhas.mp4` | 2,0 min | 103,3 MB | O Monaco com um módulo grande aberto, o log da sessão e o painel das ferramentas usadas a listar as chamadas da refatoração |
-| `refatorando v2.mp4` | 3,3 min | 166,7 MB | O relatório final da divisão do `renderer.js`: 24 funções para um ficheiro, 26 para outro, com os imports reconferidos |
-| `interagindo com preview.mp4` | 7,0 min | 152,2 MB | O preview embutido a servir uma página local e o agente a operá-la, com o editor ao lado |
-| `visualizadores de ifc etc.mp4` | 0,9 min | 31,0 MB | O visualizador com abas: IFC, DXF, XLSX, DOCX, PPTX e PNG, cada um no seu leitor |
-| `foguete paint.mp4` | 2,3 min | 56,6 MB | O agente a desenhar um foguete no Paint por coordenadas, através da camada de acessibilidade |
-| `mexendo no paint.mp4` | 1,3 min | 26,5 MB | Círculo e traços desenhados no Paint, com o raciocínio a explicar as armadilhas encontradas |
-| `criando desenho gimp.mp4` | 1,9 min | 65,2 MB | A montagem de uma cena no GIMP por script, com o agente a ler a imagem de volta para conferir |
-| `configurando git.mp4` | 10,8 min | 1009,0 MB | O agente a configurar a vitrine do repositório no GitHub — nome, ramo `main`, Releases e o cartão de partilha com a árvore — com a conversa a explicar cada passo |
+| `refatorando modulo js com 5k de linhas.mp4` | 2,0 min | 103,3 MB | O Monaco com um módulo grande aberto, o log da sessão e o painel das ferramentas |
+| `refatorando v2.mp4` | 3,3 min | 166,7 MB | O relatório final da divisão do `renderer.js` |
+| `interagindo com preview.mp4` | 7,0 min | 152,2 MB | O preview a servir uma página local, com o agente a operá-la |
+| `visualizadores de ifc etc.mp4` | 0,9 min | 31,0 MB | O visualizador com abas: IFC, DXF, XLSX, DOCX, PPTX e PNG |
+| `foguete paint.mp4` | 2,3 min | 56,6 MB | O agente a desenhar no Paint por coordenadas |
+| `mexendo no paint.mp4` | 1,3 min | 26,5 MB | Círculo e traços no Paint, com as armadilhas no raciocínio |
+| `criando desenho gimp.mp4` | 1,9 min | 65,2 MB | Uma cena montada no GIMP por script, conferida por leitura da imagem |
+| `configurando git.mp4` | 10,8 min | 1009,0 MB | A configuração da vitrine do repositório no GitHub |
 
-Total: cerca de 1,6 GB (o `configurando git.mp4` sozinho é 1,0 GB).
+## As lições que continuam valendo
 
-## Capturas
+**Nunca aparar uma captura.** O `backup git.jpg` foi aparado a 1200 px de altura porque a metade de
+baixo «parecia vazia»; a metade não era fundo morto, era a janela com os divisores das colunas. Uma
+captura do README não se apara.
 
-O conjunto de setembro/2026 substituiu as capturas antigas: as que mostravam a interface anterior saíram do repositório.
+**Cache de URL.** Quando uma imagem publicada «continua a antiga», o ficheiro publicado pode estar
+certo e ser o endereço que guarda a versão velha. O remédio é mudar o nome do ficheiro — um endereço
+novo não tem versão antiga para devolver.
 
-| Ficheiro | O que mostra | Usada no README do projeto como |
-|---|---|---|
-| `historico.jpg` | O histórico das sessões com o diff lado a lado e o log em baixo | `historico.jpg` (capa) |
-| `backup git.jpg` | O painel de git: os pontos por subir do dia, a mensagem do ponto da tarefa aberta e o histórico do repositório, com o histórico das sessões ao lado | `painel-de-git.jpg` |
-| `plano.jpg` | O plano da tarefa em curso, com as etapas a serem riscadas | `plano-visual.jpg` |
-| `hero.jpg` | Faixa de abertura do README: a marca em neon sobre fundo escuro, o nome e a frase de apresentação | `hero.jpg` |
-| `config.jpg` | A janela de Configurações aberta na aba **Cofre**: identidade, emails e a lista das contas de sites, cada uma com a sua chave | `config.jpg` |
-| `navegador no preview e inspect.jpg` | O preview a navegar na web (abas e barra de endereço) com o **modo inspecionar** ligado: o cartão do elemento ao lado, com nome, descrição do glossário, fonte, cor, classes e localização no código | `navegador-no-preview-inspecionar.jpg` |
-| `notas.jpg` | As abas do caderno de notas — cada assunto na sua nota — com a varinha ao lado do título, e o painel das informações do projeto ao lado | `notas.jpg` |
-| `vista ifc.jpg` | O modelo IFC da árvore, gerado pelo agente, aberto no visualizador | `visualizador-ifc.jpg` |
-| `cards.jpg` | O terminal em modo cards, cada comando no seu cartão | `terminal-cards.jpg` |
-| `paint foguete.jpg` | O Paint com o foguete desenhado e o raciocínio ao lado | — (saiu do README; a cópia `janela-paint.jpg` ficou em `docs/interface/`) |
-| `criando desenho paint.jpg` | O Paint com a casa desenhada e a explicação do que falhou antes de sair certo | — |
-| `informacoes do projeto.jpg` | As informações do projeto: stack, dependências e a árvore com os totais | `informacoes-do-projeto.jpg` |
-| `leitura ficheiros arvore.jpg` | A resposta a um memorial com imagens e tabelas | — |
-| `raciocinio.jpg` | O raciocínio do agente com o log da sessão ao lado | `raciocinio.jpg` |
-| `eureca!.jpg` | O raciocínio do agente a chegar a uma conclusão | — |
-| `Captura de tela 2026-09-01 024505.jpg`, `terminal dinamico.jpg` | Interface antiga, de setembro | substituídas pelas novas |
-
-As capturas usadas no README estão copiadas para `coder/docs/interface/` (nomes em minúsculas, sem acentos) e reduzidas a 1920 px de largura, **sem recorte** — todas a janela inteira. Exceção única: o `navegador no preview`, que chegou a ser recortado para o cartão do inspetor se ler e depois foi reposto inteiro. Ao repor, a imagem pareceu continuar recortada no GitHub mesmo com o ficheiro certo — medido, o que estava publicado era a janela inteira, byte a byte. A explicação é a cache: aquele endereço já tinha sido servido com a versão antiga. O remédio fiável é mudar o nome do ficheiro, porque um endereço novo não tem versão antiga para devolver: foi `preview-navegador.jpg`, depois `preview-navegador-inspecionar.jpg`, agora `navegador-no-preview-inspecionar.jpg`. O texto do cartão do modo inspecionar fica pequeno a essa largura, e é por isso que o original também existe aqui, para quem precisar de o ler. Um recorte apertado chega a cortar listas a meio, e a leitura passa a ser a de um fragmento em vez da de um ecrã.
-
-**NUNCA aparar uma captura (lição de 2026-09-25).** O `backup git.jpg` chegou a ser aparado a 1200 px de altura porque a metade de baixo «parecia vazia»; o resultado, 1920x600, destoa de todas as outras (1920x~1050) e lê-se na página como uma tira esquisita. Aquela metade não era fundo morto: era a JANELA — os painéis do Axio sem conteúdo, com os divisores das colunas a atravessá-la de cima a baixo, o cabeçalho `Logs da Sessão` a meio e o ícone da engrenagem na barra lateral. Medir o texto claro não decide um corte: o que decide é a moldura da janela. Reposto inteiro (3837x2097 -> 1920x1049) e publicado com nome novo, `painel-de-git.jpg`, porque aquele endereço já tinha servido a versão aparada. Vale para as linhas e para as colunas: uma captura do README nunca se apara.
-
-Os originais ficam aqui, com o nome de origem. O `gimp.jpg` do README não vem daqui: é um fotograma do vídeo `criando desenho gimp.mp4`, porque a cena montada por script só aparece em movimento.
-
-## As logos da marca
-
-Vivem **fora** do repositório, em `D:/Dropbox/2 - Startup/CODER/INSTITUCIONAL/REFATORADO/logos`:
-
-| Ficheiro | O que é | A versão que se usa |
-|---|---|---|
-| `axidesk.jpg` | O monograma AD com a palavra AXIDESK, verde com brilho | `docs/interface/axidesk-logo.jpg` — 1408x640, com a marca de água do gerador (canto inferior direito) já cortada; serve de cabeçalho e de capa |
-| `300x300 logo.png` | O ícone quadrado da aplicação | `docs/interface/axidesk-avatar.png` — 512x512, sem a moldura; é o avatar do perfil |
-| `cartaz.png` | O cartaz da **marca** Axidesk: limpeza de desktop, cloud e IA | Não se usa: fala de outro produto e confundiria quem chega ao Axio Coder |
-
-Cada uma só se publica depois de ser olhada (`tool_ver_imagem`) — como todas as imagens que saem daqui.
+**Cada imagem só se publica depois de ser olhada** (`tool_ver_imagem`). O nome do ficheiro mente com
+frequência: um `social-preview.jpg` chegou a conter o modelo 3D de uma árvore de Natal e um
+`interface.jpg` continha a janela vazia.
