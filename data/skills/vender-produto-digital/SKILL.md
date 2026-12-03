@@ -84,6 +84,22 @@ E confirmar, **antes da primeira venda**, que a plataforma consegue mesmo pagar:
 - se houver uma segunda plataforma de pagamento (Stripe, etc.) que nao foi ativada a
   serio, **nao** a apresentar como ativa: um cartao no cofre com um URL nao prova conta.
 
+**O painel mente por omissao, e o email conta.** Um payout pode aparecer "ligado" (o IBAN
+esta la, o formulario foi submetido) e estar **em pausa** do lado do processador. A unica
+prova e o que ele te escreveu.
+
+Caso medido (Gumroad, 03/12/2026): o painel mostrava o IBAN Millennium ligado e o produto
+publicado. Na caixa de entrada, dois emails com 30 minutos de diferenca -
+`[Action Required] Stripe needs updated identity information` ("Insufficient records found
+for the person") e 30 min depois `Action required: Your payouts are paused`. Uma venda
+nesse estado nao chega a conta nenhuma, e ninguem descobre isso pelo painel.
+
+Receita: **antes** da primeira venda, e outra vez depois de publicar, le a caixa de entrada
+com `tool_ler_email(acao='procurar', remetente='<plataforma>', minutos=1440)` e procura as
+palavras `paused`, `action required`, `verify`, `suspended`, `failed`. So depois de o email
+dizer que o payout processa e que divulgar mais faz sentido. Se a verificacao pedir documento
+do dono da conta, isso nao se inventa: para-se e pede-se.
+
 Cenario a evitar: produto publicado, comprador a pagar, e o dinheiro preso porque o payout
 nao estava concluido. Isto vale mais do que qualquer tatica de divulgacao.
 

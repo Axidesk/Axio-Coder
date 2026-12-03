@@ -36,6 +36,7 @@ from src.backend.tools import (
     combate,
     comments,
     computador,
+    correio,
     cpp,
     cpp_auditoria,
     depurador_auditoria,
