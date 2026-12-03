@@ -201,6 +201,30 @@ const inputVideoKey = document.getElementById('input-video-key');
         const sobra = caixa.bottom - lista.getBoundingClientRect().top - rodape;
         const linhas = Math.max(1, Math.floor(sobra / passo));
         lista.style.setProperty('--creditos-linhas', String(linhas));
+        _larguraUnicaDasColunas(lista);
+    }
+
+    function _larguraUnicaDasColunas(lista) {
+        lista.style.removeProperty('--creditos-coluna');
+        void lista.offsetHeight;
+        const disponivel = lista.getBoundingClientRect().width;
+        const partes = ['.creditos-pasta', '.creditos-valor', '.creditos-lixeira'];
+        let maior = 0;
+        for (const linha of lista.children) {
+            if (linha.classList.contains('creditos-vazio')) continue;
+            const nome = linha.querySelector('.creditos-nome');
+            if (!nome) continue;
+            const estilo = getComputedStyle(linha);
+            const espaco = (parseFloat(estilo.columnGap) || 0) * Math.max(0, linha.children.length - 1);
+            const largura = partes.reduce((soma, classe) => {
+                const el = linha.querySelector(classe);
+                return soma + (el ? el.getBoundingClientRect().width : 0);
+            }, espaco + (parseFloat(estilo.paddingLeft) || 0) + (parseFloat(estilo.paddingRight) || 0))
+                + nome.scrollWidth;
+            maior = Math.max(maior, largura);
+        }
+        if (maior <= 0 || disponivel <= 0) return;
+        lista.style.setProperty('--creditos-coluna', `${Math.ceil(Math.min(maior, disponivel)) + 2}px`);
     }
 
     let _resizeDosCreditos = false;

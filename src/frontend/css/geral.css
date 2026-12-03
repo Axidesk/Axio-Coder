@@ -403,7 +403,7 @@ body.inspect-mode * {
 .creditos-lista {
     display: grid;
     grid-auto-flow: column;
-    grid-auto-columns: max-content;
+    grid-auto-columns: var(--creditos-coluna, max-content);
     grid-template-rows: repeat(var(--creditos-linhas, 8), auto);
     column-gap: 18px;
     row-gap: 2px;
