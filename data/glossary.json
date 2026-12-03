@@ -403,10 +403,10 @@
       "descricao": "Cards de texto informativo (icone \"i\") das chaves de API que expandem suavemente no modal de configuracoes. O toggle e setupInfoToggles em src/frontend/js/chat/renderer.js:652. Ficou em css/geral.css depois da divisao do antigo style.css.",
       "localizacao": {
         "arquivo": "src/frontend/css/geral.css",
-        "linha": 340,
+        "linha": 410,
         "conferido": [
-          1796335925.453,
-          30639
+          1796340071.434,
+          32250
         ]
       }
     },
@@ -3720,8 +3720,8 @@
         "arquivo": "src/backend/tools/cofre.py",
         "linha": 55,
         "conferido": [
-          1796335992.926,
-          8882
+          1796340147.456,
+          11010
         ]
       }
     },
@@ -3732,10 +3732,10 @@
       "descricao": "Olho do cofre (aba Configuracoes -> Cofre) que mostra e esconde as senhas guardadas. NAO recolhe os cards: troca os valores nos inputs ja pintados, sem re-renderizar (era isso que fechava os cards). Mesmo efeito e mesmos icones do olho da aba de APIs.",
       "localizacao": {
         "arquivo": "src/frontend/js/chat/cofre.js",
-        "linha": 289,
+        "linha": 449,
         "conferido": [
-          1796335981.244,
-          17592
+          1796340168.364,
+          23744
         ]
       }
     },
@@ -3804,10 +3804,10 @@
       "descricao": "Um campo so para o login da conta de site, porque o site tem uma caixa so: aceita email ou nome de utilizador. Substituiu os dois campos (usuario + email) que existiam antes.",
       "localizacao": {
         "arquivo": "src/backend/services/cofre.py",
-        "linha": 66,
+        "linha": 68,
         "conferido": [
-          1796223112.562,
-          18524
+          1796340040.285,
+          21649
         ]
       }
     },

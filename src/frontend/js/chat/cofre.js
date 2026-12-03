@@ -268,7 +268,15 @@ function _blocoDeDocumentos() {
     seletor.addEventListener('change', async () => {
         const arquivos = [...(seletor.files || [])];
         seletor.value = '';
-        if (arquivos.length) await _enviarDocumentos(arquivos);
+        if (!arquivos.length) return;
+        anexar.disabled = true;
+        anexar.textContent = 'A enviar ' + arquivos.length + '...';
+        try {
+            await _enviarDocumentos(arquivos);
+        } finally {
+            anexar.disabled = false;
+            anexar.textContent = 'Anexar';
+        }
     });
 
     const anexar = document.createElement('button');
@@ -404,6 +412,7 @@ function _aplicarEstado(cartao) {
         botao.innerHTML = editando ? svgDoSalvar() : svgDoLapis();
     }
     cartao.querySelectorAll('input, textarea').forEach((campo) => {
+        if (campo.type === 'file') return;
         campo.disabled = !editando;
     });
 }

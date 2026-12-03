@@ -305,6 +305,10 @@ body.inspect-mode * {
     background: var(--bg-hover-suave);
     color: var(--text);
 }
+.cofre-documento-anexar:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
 .cofre-documentos-lista {
     display: flex;
     flex-direction: column;

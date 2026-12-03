@@ -31,6 +31,7 @@ import json
 import os
 import re
 import time
+import unicodedata
 
 from src.backend.config import caminho_data
 from src.backend.services.persistencia import gravar_json_atomico
@@ -457,10 +458,20 @@ def pasta_documentos():
     return caminho
 
 
+_CARACTERES_PROIBIDOS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
+
+
 def _nome_de_documento(nome):
-    """Nome de ficheiro sem caminho e sem escapar da pasta: o cofre nao e um gestor de ficheiros."""
+    """Nome de ficheiro sem caminho e sem escapar da pasta: o cofre nao e um gestor de ficheiros.
+
+    O nome fica LEGIVEL: acentos e hifens sao do documento e nao se tocam. So saem os
+    caracteres que o Windows nao aceita num nome de ficheiro (e os de controlo), porque
+    esses e que quebram o caminho.
+    """
     base = os.path.basename(str(nome or "").replace("\\", "/")).strip()
-    base = re.sub(r"[^A-Za-z0-9._ -]+", "_", base).strip(" .")
+    base = unicodedata.normalize("NFC", base)
+    base = _CARACTERES_PROIBIDOS.sub("_", base)
+    base = re.sub(r"\s+", " ", base).strip(" .")
     if not base:
         raise ValueError("o documento precisa de um nome de ficheiro")
     extensao = base.rsplit(".", 1)[-1].lower() if "." in base else ""
