@@ -172,7 +172,8 @@ def texto_do_retrato(dados=None):
                 "Defina com acao='definir' e valor=<o limite>.")
     linhas = [
         f"Teto: {dinheiro(dados.get('teto'))}  |  Gasto: {dinheiro(dados.get('gasto'))}  |  "
-        f"Resta: {dinheiro(dados.get('resta'))}"
+        f"Resta: {dinheiro(dados.get('resta'))}",
+        "(teto e registo desta ferramenta, nao o saldo do banco: o cartao nao e consultado)",
     ]
     saldo = saldo_api()
     if saldo.get("ok"):
