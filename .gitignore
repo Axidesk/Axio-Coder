@@ -93,6 +93,10 @@ _rastreio_cursores.jsonl
 # aconteceu quando o programa reinicia): estado local desta maquina
 data/raciocinio/
 
+# Conversa de cada area guardada em disco (o agente acorda a saber o que
+# combinou): texto do utilizador, estado local desta maquina
+data/historico_chat/
+
 # Cache dos modelos convertidos do visualizador (IFC -> Fragments)
 data/cache_modelos/
 

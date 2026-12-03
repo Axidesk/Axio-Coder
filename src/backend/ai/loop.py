@@ -8,7 +8,9 @@ import logging
 
 logging.getLogger("google.genai").setLevel(logging.ERROR)
 
-from src.backend.state import estado, emit_event, set_turn_id, caminho_estado_projeto, consumir_pedido_de_reinicio
+from src.backend.state import (estado, emit_event, set_turn_id, caminho_estado_projeto,
+                               consumir_pedido_de_reinicio, chave_do_workspace)
+from src.backend.services.historico_chat import guardar_da_area as guardar_conversa_da_area
 from src.backend.tools.registry import register
 from src.backend.memory.vector import wing_da_pasta, espelhar_notas_existentes, minerar_em_segundo_plano
 from src.backend.services.session import (carregar_checkpoint, emitir_diffs_dos_scripts,
@@ -648,4 +650,6 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
             emit_event("done")
             break
 
+    guardar_conversa_da_area(chave_do_workspace(), estado.get("pasta_raiz", ""),
+                             estado.get("historico_chat") or [])
     fechar_rodada(texto_da_rodada)

@@ -22,6 +22,7 @@ from datetime import datetime
 
 from src.backend.config import caminho_data
 from src.backend.services.persistencia import gravar_json_atomico
+from src.backend.services.historico_chat import carregar as carregar_conversa_da_area
 from src.backend.state import (chave_do_workspace, desligar_workspace, emit_event, estado,
                                ligar_workspace, nomear_workspace)
 
@@ -539,7 +540,9 @@ def _rodada_na_area(nota, turn_id, use_deepseek, modelo, area="", pasta=""):
         if pasta and not estado.get("pasta_raiz"):
             estado["pasta_raiz"] = pasta
             nomear_workspace(area, os.path.basename(os.path.normpath(pasta)))
-        _correr_loop(nota, "auto", [], use_deepseek, turn_id, modelo)
+        if pasta and not estado.get("historico_chat"):
+            estado["historico_chat"] = carregar_conversa_da_area(area or "principal", pasta)
+        _correr_loop(nota, "auto", [], use_deepseek, turn_id, modelo, area or "principal")
     except Exception as erro:
         _avisar(f"Despertador: a rodada nao arrancou ({erro}).")
     finally:

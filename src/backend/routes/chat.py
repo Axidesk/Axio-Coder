@@ -13,6 +13,8 @@ from src.backend.state import (estado, emit_event, caminho_estado_projeto, regis
 from src.backend.services.process_manager import pty_lock, pty_kill_locked
 from src.backend.tools.process import parar_processo_reg
 from src.backend.services.session import criar_sessao_vazia, migrar_session_logs_antigos
+from src.backend.services.historico_chat import (carregar as carregar_conversa_da_area,
+                                                 apagar as apagar_conversa_da_area)
 from src.backend.services.session_index import preaquecer_indices_de_sessao
 from src.backend.ai.context import medir_contexto, truncar_mensagem_historico
 from src.backend.services.envio_automatico import agendar_envio
@@ -69,8 +71,9 @@ def set_folder():
         estado["session_id_atual"] = str(int(time.time() * 1000))
         criar_sessao_vazia(pasta, estado["session_id_atual"])
         
+        estado["historico_chat"] = carregar_conversa_da_area(chave_do_workspace(), pasta)
         pasta_chats = caminho_estado_projeto("chats")
-        if os.path.exists(pasta_chats):
+        if not estado["historico_chat"] and os.path.exists(pasta_chats):
             arquivos_chat = [f for f in os.listdir(pasta_chats) if f.startswith("sessao_") and f.endswith(".txt")]
             if arquivos_chat:
                 arquivos_chat.sort()
@@ -215,6 +218,7 @@ def cancel():
 @chat_bp.route('/api/clear_context', methods=['POST'])
 def clear_context():
     estado["historico_chat"] = []
+    apagar_conversa_da_area(chave_do_workspace())
     estado["memorias_injetadas"] = {}
     estado["compactacoes_contexto"] = 0
     estado["contexto_absorvido"] = 0
