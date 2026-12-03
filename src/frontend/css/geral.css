@@ -259,6 +259,22 @@ body.inspect-mode * {
     min-width: 0;
     transition: color 0.2s var(--ease-fluid), background 0.2s var(--ease-fluid), border-color 0.2s var(--ease-fluid);
 }
+.cofre-campo .cofre-texto {
+    align-self: start;
+    resize: none;
+    overflow: hidden;
+    line-height: 1.45;
+    padding-top: 7px;
+    padding-bottom: 7px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    field-sizing: content;
+}
+.cofre-campo-nome-alto {
+    align-self: start;
+    padding-top: 8px;
+}
 .cofre-alternar {
     display: flex;
     align-items: center;

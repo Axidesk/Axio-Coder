@@ -556,16 +556,17 @@
     left: 0;
     right: 0;
     bottom: 100%;
-    margin-bottom: 8px;
+    margin-bottom: -28px;
     display: flex;
     justify-content: center;
     pointer-events: none;
+    z-index: 2;
 }
 .despertador-linha[hidden] {
     display: none;
 }
 #chat-mode:has(.despertador-linha:not([hidden])) #chat-container-left {
-    padding-bottom: calc(7rem + 74px);
+    padding-bottom: calc(7rem + 48px);
 }
 .despertador-barra {
     display: inline-flex;
@@ -573,7 +574,7 @@
     gap: 7px;
     padding: 2px 4px 2px 10px;
     border-radius: 9999px;
-    background: var(--bg-selecao);
+    background: var(--bg-panel);
     color: var(--text-suave);
     font-size: 0.72rem;
     font-style: normal;

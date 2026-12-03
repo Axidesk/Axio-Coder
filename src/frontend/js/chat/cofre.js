@@ -47,6 +47,7 @@ function _renderizar(anterior) {
         const meta = categorias[chave];
         if (meta) corpo.appendChild(_secao(chave, meta, anterior));
     }
+    _ajustarAlturas(corpo);
 }
 
 function _secao(chave, meta, anterior) {
@@ -112,6 +113,23 @@ function _textoDaDica(chave, dica) {
     dentro.textContent = dica;
     bloco.appendChild(dentro);
     return bloco;
+}
+
+const CAMPOS_LONGOS = new Set(['notas']);
+
+function _campoLongo(nome) {
+    return CAMPOS_LONGOS.has(nome);
+}
+
+function _ajustarAltura(campo) {
+    if (!campo || campo.tagName !== 'TEXTAREA') return;
+    campo.style.height = 'auto';
+    campo.style.height = Math.max(22, campo.scrollHeight) + 'px';
+}
+
+function _ajustarAlturas(raiz) {
+    if (!raiz) return;
+    raiz.querySelectorAll('textarea[data-campo]').forEach(_ajustarAltura);
 }
 
 function _cartao(entrada, categoria, estado) {
@@ -187,18 +205,21 @@ function _cartao(entrada, categoria, estado) {
     const clip = document.createElement('div');
     clip.className = 'cofre-campos-clip';
     for (const nomeDoCampo of nomes) {
+        const longo = _campoLongo(nomeDoCampo);
         const linha = document.createElement('label');
         linha.className = 'cofre-campo';
         const rotulo = document.createElement('span');
-        rotulo.className = 'cofre-campo-nome';
+        rotulo.className = longo ? 'cofre-campo-nome cofre-campo-nome-alto' : 'cofre-campo-nome';
         rotulo.textContent = (meta.rotulos || {})[nomeDoCampo] || nomeDoCampo;
-        const campo = document.createElement('input');
-        campo.className = 'settings-input';
+        const campo = document.createElement(longo ? 'textarea' : 'input');
+        campo.className = longo ? 'settings-input cofre-texto' : 'settings-input';
+        if (longo) campo.rows = 1;
         const sensivel = (meta.sensiveis || []).includes(nomeDoCampo);
-        campo.type = sensivel && !revelar ? 'password' : 'text';
+        if (!longo) campo.type = sensivel && !revelar ? 'password' : 'text';
         campo.autocomplete = 'off';
         campo.dataset.campo = nomeDoCampo;
         if (sensivel) campo.dataset.sensivel = '1';
+        if (longo) campo.addEventListener('input', () => _ajustarAltura(campo));
         const digitado = estado.valores[nomeDoCampo];
         const guardado = campos[nomeDoCampo];
         campo.value = estado.editando && digitado != null
@@ -222,7 +243,7 @@ function _aplicarEstado(cartao) {
         botao.setAttribute('aria-label', botao.title);
         botao.innerHTML = editando ? svgDoSalvar() : svgDoLapis();
     }
-    cartao.querySelectorAll('input').forEach((campo) => {
+    cartao.querySelectorAll('input, textarea').forEach((campo) => {
         campo.disabled = !editando;
     });
 }
@@ -235,7 +256,7 @@ function _estadoDoDom() {
         const id = cartao.dataset.id;
         if (!id) return;
         const valores = {};
-        cartao.querySelectorAll('input[data-campo]').forEach((campo) => {
+        cartao.querySelectorAll('[data-campo]').forEach((campo) => {
             valores[campo.dataset.campo] = campo.value;
         });
         const campoTitulo = cartao.querySelector('.cofre-titulo');
@@ -275,6 +296,7 @@ async function _alternarValores() {
         corpo.querySelectorAll('input[data-sensivel="1"]').forEach((campo) => {
             campo.type = revelar ? 'text' : 'password';
         });
+        _ajustarAlturas(corpo);
     }
 }
 
@@ -289,10 +311,11 @@ function _pintarValores() {
 }
 
 function _pintarValoresDoCartao(cartao, campos) {
-    cartao.querySelectorAll('input[data-campo]').forEach((campo) => {
+    cartao.querySelectorAll('[data-campo]').forEach((campo) => {
         const nome = campo.dataset.campo;
-        if (campo.dataset.sensivel === '1') campo.type = revelar ? 'text' : 'password';
+        if (campo.dataset.sensivel === '1' && campo.tagName === 'INPUT') campo.type = revelar ? 'text' : 'password';
         if (nome in campos) campo.value = campos[nome] == null ? '' : String(campos[nome]);
+        _ajustarAltura(campo);
     });
 }
 
@@ -333,6 +356,7 @@ function _aoClicar(evento) {
         const abrir = cartao.dataset.aberto !== '1';
         if (abrir) _recolherOutros(cartao);
         cartao.dataset.aberto = abrir ? '1' : '0';
+        if (abrir) _ajustarAlturas(cartao);
         return;
     }
     if (acao === 'nova') {
@@ -344,6 +368,7 @@ function _aoClicar(evento) {
         cartao.dataset.editando = '1';
         cartao.dataset.aberto = '1';
         _aplicarEstado(cartao);
+        _ajustarAlturas(cartao);
         const titulo = cartao.querySelector('.cofre-titulo');
         if (titulo) titulo.focus();
         return;
@@ -396,13 +421,14 @@ function criarEntrada(categoria) {
     secao.appendChild(cartao);
     _recolherOutros(cartao);
     _atualizarNovaDaSecao(secao);
+    _ajustarAlturas(cartao);
     const titulo = cartao.querySelector('.cofre-titulo');
     if (titulo) titulo.focus();
 }
 
 async function guardarEntrada(cartao) {
     const campos = {};
-    cartao.querySelectorAll('input[data-campo]').forEach((campo) => {
+    cartao.querySelectorAll('[data-campo]').forEach((campo) => {
         campos[campo.dataset.campo] = campo.value;
     });
     const titulo = cartao.querySelector('.cofre-titulo');

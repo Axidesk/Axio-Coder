@@ -7,6 +7,9 @@ o backend abrir o cofre na hora de escrever no ecra, e o segredo nunca entra no
 contexto do modelo.
 """
 
+import json
+import re
+
 from src.backend.services import cofre
 from src.backend.tools.registry import register
 
@@ -39,7 +42,7 @@ from src.backend.tools.registry import register
         },
         "campos": {
             "tipo": "STRING",
-            "desc": "Campos no formato 'nome=valor', um por linha. Ex: 'endereco=eu@gmail.com\\nsenha=segredo\\nservidor_imap=imap.gmail.com'",
+            "desc": "Campos no formato 'nome=valor' (ou 'nome: valor'), um por linha, ou um objeto JSON. Ex: 'endereco=eu@gmail.com\\nsenha=segredo\\nservidor_imap=imap.gmail.com'. Use os nomes de campo da categoria.",
             "padrao": "",
         },
         "campo": {
@@ -62,20 +65,51 @@ def tool_gerenciar_cofre(acao, id="", titulo="", categoria="", campos="", campo=
     return f"ERRO: acao desconhecida '{acao}'. Use listar, escrever, revelar ou remover."
 
 
+_NOME_DE_CAMPO = re.compile(r"^([A-Za-z][A-Za-z0-9_]*)\s*[:=]\s*(.*)$", re.S)
+
+
 def _campos_do_texto(texto):
-    """Le 'nome=valor' por linha, separando no PRIMEIRO '=' para o valor poder conter '='."""
-    if not texto:
+    """Le 'nome=valor', 'nome: valor' por linha, ou um objeto JSON.
+
+    As tres formas existem porque a que falhava calada era a que destruia: um
+    'campos' em JSON era descartado inteiro e as credenciais nunca chegavam ao
+    cofre, sem um unico aviso. Linha sem 'nome='/'nome:' e continuacao do valor
+    anterior, para as notas longas nao se perderem a meio.
+    """
+    limpo = (texto or "").strip()
+    if not limpo:
         return {}
-    linhas = texto.split("\n") if "\n" in texto else texto.split(";")
+    if limpo.startswith("{"):
+        try:
+            dados = json.loads(limpo)
+        except ValueError:
+            return {}
+        if not isinstance(dados, dict):
+            return {}
+        return {
+            str(nome).strip().lower(): ("" if valor is None else str(valor)).strip()
+            for nome, valor in dados.items()
+            if str(nome).strip()
+        }
+    pedacos = limpo.split("\n") if "\n" in limpo else re.split(r";\s*(?=[A-Za-z][A-Za-z0-9_]*\s*[:=])", limpo)
     campos = {}
-    for linha in linhas:
-        if "=" not in linha:
+    atual = ""
+    for pedaco in pedacos:
+        linha = pedaco.strip()
+        if not linha:
             continue
-        nome, valor = linha.split("=", 1)
-        nome = nome.strip().lower()
-        if nome:
-            campos[nome] = valor.strip()
+        achado = _NOME_DE_CAMPO.match(linha)
+        if achado:
+            atual = achado.group(1).strip().lower()
+            campos[atual] = achado.group(2).strip()
+        elif atual:
+            campos[atual] = (campos[atual] + "\n" + linha).strip()
     return campos
+
+
+def _campos_estranhos(entrada):
+    esperados = (cofre.CATEGORIAS.get(entrada.get("categoria")) or {}).get("campos") or ()
+    return [nome for nome in (entrada.get("campos") or {}) if nome not in esperados]
 
 
 def _linhas_da_entrada(entrada):
@@ -119,20 +153,36 @@ def _escrever_no_cofre(id, titulo, categoria, campos):
         return "ERRO: escrever exige 'titulo' (ex: 'Gmail') ou o 'id' de uma entrada que ja exista."
     titulo = (titulo or "").strip() or (existente or {}).get("titulo") or id
     categoria = (categoria or "").strip().lower() or (existente or {}).get("categoria") or "site"
+    valores = _campos_do_texto(campos)
+    if (campos or "").strip() and not valores:
+        return (
+            "ERRO: nao consegui ler nenhum campo de 'campos' e NADA foi gravado. "
+            "Escreva um por linha no formato 'nome=valor' (ex: usuario=eu@gmail.com) ou um objeto JSON."
+        )
     try:
         entrada = cofre.definir({
             "id": id or None,
             "titulo": titulo,
             "categoria": categoria,
-            "campos": _campos_do_texto(campos),
+            "campos": valores,
         })
     except ValueError as e:
         return f"ERRO: {e}"
-    return (
+    texto = (
         f"Guardado no cofre: [{entrada['id']}] {entrada['titulo']} ({entrada['categoria']}).\n"
         f"{_linhas_da_entrada(entrada)}\n"
         f"Para usar um destes valores sem o escrever aqui, referencie '{{{{cofre:{entrada['id']}.<campo>}}}}' no texto do gesto."
     )
+    estranhos = _campos_estranhos(entrada)
+    if estranhos:
+        esperados = (cofre.CATEGORIAS.get(entrada["categoria"]) or {}).get("campos") or ()
+        texto += (
+            "\nATENCAO: estes nomes de campo nao pertencem a categoria e ficaram gravados como estao: "
+            + ", ".join(estranhos)
+            + ". Os nomes esperados sao: " + ", ".join(esperados)
+            + " - com outro nome o valor fica no cofre mas a janela nao o mostra."
+        )
+    return texto
 
 
 def _revelar_do_cofre(id, campo):
