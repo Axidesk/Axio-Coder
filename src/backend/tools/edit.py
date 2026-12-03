@@ -593,6 +593,12 @@ def tool_substituir_regex(caminho_relativo: str, padrao: str, substituicao: str,
     return "\n".join(linhas)
 
 
+_EXT_CODIGO = (".py", ".js", ".ts", ".jsx", ".tsx", ".mjs", ".cjs", ".vue", ".svelte",
+               ".html", ".css", ".scss", ".json", ".toml", ".yaml", ".yml", ".rs", ".go",
+               ".java", ".c", ".cpp", ".cc", ".h", ".hpp", ".cs", ".php", ".rb", ".swift",
+               ".kt", ".lua", ".sql", ".sh", ".ps1", ".bat", ".cmake", ".qml")
+
+
 def _eh_projeto_novo():
     raiz = estado.get("pasta_raiz", "")
     if not raiz or not os.path.isdir(raiz):
@@ -603,7 +609,6 @@ def _eh_projeto_novo():
             return False
     ignorados = {".axio", ".git", "__pycache__", "node_modules", ".venv", "venv"}
     dirs_codigo = {"src", "app", "backend", "frontend", "lib", "packages"}
-    ext_codigo = (".py", ".js", ".ts", ".jsx", ".tsx", ".html", ".css", ".json", ".vue", ".toml", ".yaml", ".yml")
     try:
         itens = os.listdir(raiz)
     except OSError:
@@ -614,9 +619,13 @@ def _eh_projeto_novo():
         caminho = os.path.join(raiz, item)
         if os.path.isdir(caminho) and item.lower() in dirs_codigo:
             return False
-        if os.path.isfile(caminho) and item.lower().endswith(ext_codigo):
+        if os.path.isfile(caminho) and item.lower().endswith(_EXT_CODIGO):
             return False
     return True
+
+
+def _precisa_planejar(caminho_relativo):
+    return str(caminho_relativo or "").lower().endswith(_EXT_CODIGO)
 
 
 @register(
@@ -634,11 +643,13 @@ def tool_salvar_arquivo(caminho_relativo: str, conteudo: str):
     
     caminho_absoluto, erro_caminho = resolver_caminho(caminho_relativo, permitir_extra=False, permitir_escrita=True)
     if not erro_caminho and not os.path.exists(caminho_absoluto):
-        if not estado.get("projeto_planejado") and _eh_projeto_novo():
+        if not estado.get("projeto_planejado") and _eh_projeto_novo() and _precisa_planejar(caminho_relativo):
             return (
                 "⚠️ TRAVA DE SEGURANÇA DO SISTEMA: Acesso negado.\n"
-                "Você tentou criar um arquivo de um projeto NOVO sem concluir as etapas obrigatórias de preparação. "
+                "Você tentou criar um arquivo de CÓDIGO num projeto NOVO sem concluir as etapas obrigatórias de preparação. "
                 "Esta ação foi BLOQUEADA pelo backend.\n\n"
+                "Documentos (.md, .txt, .csv, .log, .rst) NÃO passam por esta trava - se o que vais criar é "
+                "documentação, notas ou dados, salva com outro nome/extensão e segue o trabalho.\n\n"
                 "Para destravar, siga EXATAMENTE nesta ordem:\n"
                 "1. PESQUISE NA WEB (tool_buscar_web) a stack, a documentação atualizada e as melhores práticas/modernas.\n"
                 "2. Monte a LISTA DE ETAPAS DE PLANEJAMENTO (criação de pastas, criação de módulos, validação, finalização...).\n"
