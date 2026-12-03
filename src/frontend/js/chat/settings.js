@@ -89,6 +89,7 @@ const inputVideoKey = document.getElementById('input-video-key');
             aplicarVideosAtivo(!!vd.ativo);
             atualizarBotaoLimparVertex();
             state.settingsCarregado = true;
+            _pintarSaldoDeepseek();
             return true;
         } catch (e) {
             state.settingsCarregado = false;
@@ -96,6 +97,25 @@ const inputVideoKey = document.getElementById('input-video-key');
             return false;
         }
     }
+    async function _pintarSaldoDeepseek() {
+        const alvo = document.getElementById('deepseek-saldo');
+        if (!alvo) return;
+        try {
+            const resp = await fetch('/api/orcamento/saldo');
+            const dados = await resp.json();
+            if (!dados || !dados.ok) return;
+            const valor = Number(dados.saldo) || 0;
+            const moeda = String(dados.moeda || 'USD');
+            const simbolo = moeda === 'USD' ? '$' : (moeda === 'EUR' ? '€' : '');
+            alvo.textContent = simbolo ? `${simbolo}${valor.toFixed(2)}` : `${valor.toFixed(2)} ${moeda}`;
+            alvo.title = `Credito de API que resta nesta chave · lido ${dados.lido_em || ''}`;
+            alvo.classList.toggle('baixo', valor < 1);
+            alvo.classList.add('visivel');
+        } catch (e) {
+            console.log('settings: saldo da API indisponivel', e);
+        }
+    }
+
     export function atualizarCardGemini() {
         if (dom.infoGemini) {
             const inner = dom.infoGemini.querySelector('.settings-info-text-inner');

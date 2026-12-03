@@ -11,9 +11,18 @@ from src.backend.memory.skills import (
     pasta_skills,
     remover_skill,
 )
+from src.backend.services import orcamento
 from src.backend.services.settings import atualizar_settings, load_settings, save_settings
 
 settings_bp = Blueprint("settings", __name__)
+
+
+@settings_bp.route('/api/orcamento/saldo', methods=['GET'])
+def ler_saldo_da_api():
+    try:
+        return jsonify(orcamento.saldo_api())
+    except Exception as e:
+        return jsonify({"ok": False, "erro": str(e)}), 500
 
 
 @settings_bp.route('/api/skills', methods=['GET'])

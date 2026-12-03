@@ -354,6 +354,20 @@ body.inspect-mode * {
     font-variant-numeric: tabular-nums;
 }
 
+.settings-saldo {
+    font-size: 0.72rem;
+    color: var(--text-mutado);
+    font-variant-numeric: tabular-nums;
+    opacity: 0;
+    transition: opacity var(--dur-3) var(--ease-fluid), color var(--dur-3) var(--ease-fluid);
+}
+.settings-saldo.visivel {
+    opacity: 1;
+}
+.settings-saldo.baixo {
+    color: var(--alerta);
+}
+
 .skills-duas-colunas {
     flex: 1;
     min-height: 0;

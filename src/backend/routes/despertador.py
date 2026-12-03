@@ -19,6 +19,9 @@ def armar_despertador():
         quando_processo=dados.get("quando_processo", ""),
         quando_ficheiro=dados.get("quando_ficheiro", ""),
         nota=dados.get("nota", ""),
+        sinal=dados.get("sinal", ""),
+        prazo=dados.get("prazo", ""),
+        motivo=dados.get("motivo", ""),
     )
     if resultado.get("erro"):
         return jsonify({"ok": False, "error": resultado["erro"]}), 400

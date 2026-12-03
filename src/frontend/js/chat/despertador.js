@@ -8,6 +8,7 @@ let _rascunho = null;
 let _modo = 'fixo';
 let _rotulo = '';
 let _tipo = '';
+let _motivo = '';
 
 function _elementos() {
     return {
@@ -33,6 +34,7 @@ function _textoDaContagem(restante) {
     if (_modo === 'decorrido') {
         return `${_rotulo} · ha ${_humano(Date.now() / 1000 - _alvo)}`;
     }
+    if (_motivo) return `${_motivo} · volto em ${_humano(restante)}`;
     return _tipo === 'tempo'
         ? `agendado para ${_humano(restante)}`
         : `${_rotulo} · faltam ${_humano(restante)}`;
@@ -64,6 +66,7 @@ function _mostrar(dados) {
     const decorrido = Number(dados && dados.decorrido) || 0;
     _rotulo = _semPrazo(dados && dados.descricao) || 'agendado';
     _tipo = String((dados && dados.tipo) || '');
+    _motivo = _semPrazo(dados && dados.motivo) || '';
     _pararRelogio();
     if (falta > 0) {
         _modo = 'restante';

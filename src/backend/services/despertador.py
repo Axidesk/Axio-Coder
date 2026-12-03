@@ -377,9 +377,10 @@ def retrato():
 
 
 def agendar(quando="", depois_de="", quando_processo="", quando_ficheiro="", nota="",
-            sinal="", prazo=""):
+            sinal="", prazo="", motivo=""):
     """Arma o despertador e devolve o retrato do que ficou marcado."""
     agora = _agora()
+    motivo = (motivo or "").strip()
     quando = (quando or "").strip()
     depois_de = (depois_de or "").strip()
     quando_processo = str(quando_processo or "").strip()
@@ -448,6 +449,7 @@ def agendar(quando="", depois_de="", quando_processo="", quando_ficheiro="", not
         "criado_ts": agora,
         "estado": "armado",
         "nota": nota,
+        "motivo": motivo,
         "gatilho": gatilho,
         "area": chave_do_workspace(),
         "pasta": estado.get("pasta_raiz") or "",
@@ -462,7 +464,7 @@ def agendar(quando="", depois_de="", quando_processo="", quando_ficheiro="", not
             "detetado, mas o 'sinal' nao tem saida para vigiar."
         )
     emit_event("despertador", estado="armado", descricao=pronto.get("descricao", ""),
-               nota=nota, falta=pronto.get("falta", 0),
+               nota=nota, falta=pronto.get("falta", 0), motivo=motivo,
                decorrido=pronto.get("decorrido", 0), tipo=pronto.get("tipo", ""))
     return pronto
 
