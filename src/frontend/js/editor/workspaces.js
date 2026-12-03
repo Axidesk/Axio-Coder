@@ -974,6 +974,8 @@ function iniciar() {
     window.__axioFiltrarSSE = filtrarSSE;
     window.__axioAreaAtiva = () => ativa;
     window.__axioMarcarTurnoDaArea = marcarTurnoDaArea;
+    const areaDoRaciocinio = ponteElectron();
+    if (areaDoRaciocinio) areaDoRaciocinio.send('raciocinio:area', ativa);
     let tentativas = 0;
     const relogio = setInterval(() => {
         tentativas += 1;

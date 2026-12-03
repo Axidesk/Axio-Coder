@@ -71,6 +71,13 @@ let raciocinioRevelado = false;
 let raciocinioArea = 'principal';
 const raciocinioAreas = new Map();
 const PASTA_DO_RACIOCINIO = path.join(__dirname, '..', 'data', 'raciocinio');
+const ARRANQUE_DO_PROCESSO = Date.now() - Math.round(process.uptime() * 1000);
+const FICHEIROS_DO_PROCESSO = [
+  __filename,
+  path.join(__dirname, 'preview-cdp.js'),
+  path.join(__dirname, 'overlay.js'),
+  path.join(__dirname, 'frontend', 'js', 'raciocinio_preload.js')
+];
 let raciocinioGravarEm = null;
 const ALTURA_DA_BARRA_DE_TITULO = 32;
 const FADE_DA_TELA_DE_ESPERA = 320;
@@ -490,6 +497,22 @@ async function restartFlask() {
       mainWindow.webContents.reloadIgnoringCache();
     }
   }, PRAZO_DO_REINICIO);
+}
+
+function oPrincipalMudouDepoisDoArranque() {
+  return FICHEIROS_DO_PROCESSO.some((ficheiro) => {
+    try {
+      return fs.statSync(ficheiro).mtimeMs > ARRANQUE_DO_PROCESSO + 1000;
+    } catch (e) {
+      return false;
+    }
+  });
+}
+
+function reiniciarAplicacao() {
+  console.log('[main] reinicio: o codigo do processo principal e mais novo que este arranque - a reabrir a aplicacao.');
+  app.relaunch();
+  app.quit();
 }
 
 function avisarPreview(canal, dados) {
@@ -1635,7 +1658,12 @@ app.on('ready', () => {
   });
 
   ipcMain.on('interface:reiniciar', (e) => {
-    if (veioDaJanelaPrincipal(e)) restartFlask().catch(() => {});
+    if (!veioDaJanelaPrincipal(e)) return;
+    if (oPrincipalMudouDepoisDoArranque()) {
+      reiniciarAplicacao();
+      return;
+    }
+    restartFlask().catch(() => {});
   });
 
   ipcMain.handle('menu:zoom-atual', (e) => (

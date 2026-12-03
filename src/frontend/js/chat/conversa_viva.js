@@ -1,5 +1,6 @@
 // sessionStorage: sobrevive a recarregar a janela e morre quando ela fecha - e isso que faz a conversa voltar so no reinicio pedido, e nunca numa abertura limpa.
 const CHAVE = 'axio-conversa-viva';
+const CHAVE_PENDENTE = 'axio-conversa-viva-pendente';
 const TAMANHOS_DE_EMERGENCIA = [Infinity, 120, 40, 14];
 const CLASSES_TRANSIENTES = ['conversa-saindo', 'conversa-busca-fora', 'conversa-busca-casa'];
 const ATRIBUTO_DE_ESCUTA = 'data-listener-attached';
@@ -108,7 +109,17 @@ export function guardarConversa() {
     return false;
 }
 
+function adotarPendente() {
+    try {
+        const pendente = localStorage.getItem(CHAVE_PENDENTE);
+        if (!pendente) return;
+        localStorage.removeItem(CHAVE_PENDENTE);
+        if (!sessionStorage.getItem(CHAVE)) sessionStorage.setItem(CHAVE, pendente);
+    } catch (e) {}
+}
+
 export function restaurarConversa() {
+    adotarPendente();
     const dados = lerMapa()[chaveDaArea()] || null;
     const paineisGuardados = Array.isArray(dados) ? dados : ((dados && dados.paineis) || []);
     const blocosGuardados = (dados && !Array.isArray(dados) && dados.blocos) || {};
@@ -155,8 +166,20 @@ export function esquecerConversa() {
     gravarMapa(mapa);
 }
 
+export function guardarConversaParaReabrir() {
+    if (!guardarConversa()) return false;
+    try {
+        const bruto = sessionStorage.getItem(CHAVE);
+        if (!bruto) return false;
+        localStorage.setItem(CHAVE_PENDENTE, bruto);
+        return true;
+    } catch (e) {
+        return false;
+    }
+}
+
 export function reiniciarAInterface() {
-    guardarConversa();
+    guardarConversaParaReabrir();
     let ipcRenderer = null;
     try {
         ipcRenderer = window.require('electron').ipcRenderer;

@@ -361,11 +361,11 @@ def tool_diagnosticar_execucao():
 
 @register(
     "tool_reiniciar_interface",
-    "Pede o reinicio da janela do Axio e do servidor Python no FIM desta rodada, para o codigo que acabaste "
-    "de escrever entrar em vigor sem o utilizador ter de carregar em nada. A conversa continua a vista no ecra "
-    "depois de reiniciar (nao se perde o que esta escrito nem o historico das perguntas) e, se a janela for "
-    "fechada a mao, abre limpa como sempre. Use no fim de uma rodada que melhorou ou criou alguma ferramenta "
-    "tua; NAO use a meio do trabalho nem quando nao mexeste no codigo do proprio Axio.",
+    "Pede o reinicio no FIM desta rodada, para o codigo que acabaste de escrever entrar em vigor. Se mexeste "
+    "so no frontend/backend, a janela recarrega e o Flask arranca de novo; se mexeste no processo principal "
+    "(src/main.js, preview-cdp.js, overlay.js, raciocinio_preload.js), fecha e REABRE a aplicacao inteira, "
+    "porque o Ctrl+Shift+B nao rele esses ficheiros. A conversa volta nos dois casos. Use no fim de uma rodada "
+    "que melhorou alguma ferramenta tua; NAO use a meio do trabalho.",
     {},
     disponivel="edicao",
 )
@@ -373,7 +373,8 @@ def tool_reiniciar_interface():
     emit_event("executing", function="Marcando o reinicio da interface para o fim da rodada")
     pedir_reinicio_da_interface()
     return (
-        "REINICIO MARCADO: quando esta rodada terminar, a janela recarrega sozinha e o servidor Python "
-        "arranca de novo com o codigo novo. A resposta e a conversa continuam a vista depois de reiniciar. "
-        "Nao precisas de pedir nada ao utilizador nem de o avisar para carregar em Ctrl+Shift+B."
+        "REINICIO MARCADO: quando esta rodada terminar, a janela recarrega e o servidor Python arranca de "
+        "novo com o codigo novo; se o processo principal (main.js) tiver mudado no disco, a aplicacao "
+        "fecha e reabre sozinha. A conversa volta depois de reiniciar. Nao precisas de pedir nada ao "
+        "utilizador nem de o avisar para carregar em Ctrl+Shift+B."
     )
