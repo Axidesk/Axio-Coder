@@ -403,10 +403,10 @@
       "descricao": "Cards de texto informativo (icone \"i\") das chaves de API que expandem suavemente no modal de configuracoes. O toggle e setupInfoToggles em src/frontend/js/chat/renderer.js:652. Ficou em css/geral.css depois da divisao do antigo style.css.",
       "localizacao": {
         "arquivo": "src/frontend/css/geral.css",
-        "linha": 324,
+        "linha": 340,
         "conferido": [
-          1796264348.421,
-          30277
+          1796335925.453,
+          30639
         ]
       }
     },
@@ -1730,10 +1730,10 @@
       "descricao": "Scrollbar das DUAS vistas de codigo do code view E das COLUNAS do diff (.diff-col, as duas metades do Codigo Substituido - cada uma tem a sua rolagem horizontal e por isso tinha a barra do desenho global). Em css/dock.css, com um seletor :is(#code-view-container, #code-view-container-history) que cobre o contentor e as colunas de uma so vez (as regras das colunas sao as mesmas, com ' .diff-col' no meio). Desenhada igual a que o Monaco pinta no #editor-host: vertical 14px e horizontal 12px, slider a ocupar a barra TODA (sem inset) e QUADRADO (border-radius 0), track transparente e slider que so aparece com o rato por cima. CORES das predefinicoes do tema dark do proprio Monaco (miscColors.js): slider #797979 a 40% (#79797966), hover #646464 a 70% (#646464b3); o track do Monaco e null, logo transparente - era aqui que estava o fundo preto. E O RECUO: o padding esquerdo do contentor e uma BORDER (padding-left 0 + border-left 16 transparente) para a barra horizontal comecar a 16 e nao a 0 - a barra e pintada dentro da padding-box, logo a border empurra-a e o padding nao. MEDIDO no contentor real com o CSS do projeto: barra horizontal x 16..385, vertical 14px em x 386..399, texto a x=16 (400 exatos). LIMITE: a barra horizontal de cada .diff-col vive na base da COLUNA (fim do conteudo), nao no fundo da janela. As restantes barras da interface continuam com o desenho global (style.css: 8px, thumb arredondado a 4px).",
       "localizacao": {
         "arquivo": "src/frontend/css/dock.css",
-        "linha": 652,
+        "linha": 653,
         "conferido": [
-          1796335596.389,
-          18787
+          1796335925.404,
+          18804
         ]
       }
     },
@@ -3718,10 +3718,10 @@
       "descricao": "Aba de Configuracoes onde o utilizador guarda o que eu reuso entre sessoes: identidade, email (com servidor_imap), contas de sites, chaves de API e acessos a servidores. E UM ficheiro so (data/cofre.json no DATA_DIR do Axio), logo partilhado por TODOS os projetos. Cada entrada e um cartao que RECOLHE (so a linha do titulo, clicar expande) e TRAVA depois de guardar (botao vira 'Editar'); o selo 'falta: <campo>' so acende a falta de um campo sensivel. O segredo usa-se sem ser visto: '{{cofre:<id>.<campo>}}' no texto de tool_operar_preview/janela(escrever). Servico em src/backend/services/cofre.py, UI em src/frontend/js/chat/cofre.js.",
       "localizacao": {
         "arquivo": "src/backend/tools/cofre.py",
-        "linha": 52,
+        "linha": 55,
         "conferido": [
-          1796223115.539,
-          6777
+          1796335992.926,
+          8882
         ]
       }
     },
@@ -3732,10 +3732,10 @@
       "descricao": "Olho do cofre (aba Configuracoes -> Cofre) que mostra e esconde as senhas guardadas. NAO recolhe os cards: troca os valores nos inputs ja pintados, sem re-renderizar (era isso que fechava os cards). Mesmo efeito e mesmos icones do olho da aba de APIs.",
       "localizacao": {
         "arquivo": "src/frontend/js/chat/cofre.js",
-        "linha": 268,
+        "linha": 289,
         "conferido": [
-          1796223112.671,
-          16622
+          1796335981.244,
+          17592
         ]
       }
     },
@@ -4459,8 +4459,8 @@
         "arquivo": "src/frontend/css/dock.css",
         "linha": 152,
         "conferido": [
-          1796335596.389,
-          18787
+          1796335925.404,
+          18804
         ]
       }
     },
