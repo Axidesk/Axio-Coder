@@ -374,6 +374,9 @@ body.inspect-mode * {
     text-transform: uppercase;
     color: var(--text-mutado);
 }
+.creditos-total {
+    margin: 2px 0 4px;
+}
 .settings-saldo {
     display: inline-block;
     color: var(--text-mutado);
