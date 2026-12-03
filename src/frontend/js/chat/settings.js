@@ -184,6 +184,34 @@ const inputVideoKey = document.getElementById('input-video-key');
             item.append(pasta, nome, valor, apagar);
             alvo.appendChild(item);
         });
+        requestAnimationFrame(_ajustarColunasDosCreditos);
+        _ligarResizeDosCreditos();
+    }
+
+    function _ajustarColunasDosCreditos() {
+        const lista = document.getElementById('creditos-lista');
+        if (!lista) return;
+        const item = lista.firstElementChild;
+        const painel = lista.closest('.settings-painel');
+        if (!item || !painel) return;
+        const caixa = painel.getBoundingClientRect();
+        const passo = item.getBoundingClientRect().height + 2;
+        if (caixa.height < 40 || passo <= 0) return;
+        const rodape = parseFloat(getComputedStyle(painel).paddingBottom) || 0;
+        const sobra = caixa.bottom - lista.getBoundingClientRect().top - rodape;
+        const linhas = Math.max(1, Math.floor(sobra / passo));
+        lista.style.setProperty('--creditos-linhas', String(linhas));
+    }
+
+    let _resizeDosCreditos = false;
+    function _ligarResizeDosCreditos() {
+        if (_resizeDosCreditos) return;
+        _resizeDosCreditos = true;
+        let relogio = 0;
+        window.addEventListener('resize', () => {
+            clearTimeout(relogio);
+            relogio = setTimeout(_ajustarColunasDosCreditos, 120);
+        });
     }
 
     function _pedirApagarLinha(linha) {
@@ -461,6 +489,10 @@ export function mostrarAbaSettings(nome) {
     if (nome === 'cofre') carregarCofre();
     if (nome === 'skills') carregarSkills();
     if (nome === 'mcp') carregarMcp();
+    if (nome === 'apis') {
+        requestAnimationFrame(_ajustarColunasDosCreditos);
+        setTimeout(_ajustarColunasDosCreditos, 260);
+    }
 }
 
 function linhaDeSkill(skill, escolhida) {

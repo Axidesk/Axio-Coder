@@ -2,6 +2,7 @@ import { state } from './state.js';
 import { state as chatState } from '../chat/state.js';
 import { definirPastaDaArea } from '../chat/files.js';
 import { fotoDasAbasDoPreview, restaurarAbasDoPreview } from './preview_abas.js';
+import { renderImagePreviews } from '../chat/attach.js';
 
 const CABECALHO = 'X-Axio-Workspace';
 const ELEMENTOS_DA_CENA = ['chat-inner-left', 'chat-inner-right', 'current-logs-wrapper', 'history-logs-wrapper', 'files-list-container', 'code-view-container', 'files-list-container-history', 'code-view-container-history', 'term-cards'];
@@ -360,6 +361,7 @@ function restaurarCena(chave) {
         el.replaceChildren(...((cena && cena.nos && cena.nos[id]) || []));
     });
     aplicarEstado(cena ? cena.estado : null);
+    renderImagePreviews();
     aplicarEstadoDoTurno(cena ? cena.turno : null);
     aplicarElementos(cena ? cena.elementos : null);
     const statusEl = document.getElementById('lbl-status');
@@ -574,12 +576,6 @@ function ligarMenuDaPasta() {
         e.preventDefault();
         e.stopPropagation();
         abrirMenuDaPastaNoBotao();
-    });
-    botao.addEventListener('contextmenu', (e) => {
-        e.preventDefault();
-        const area = areaDe(ativa);
-        if (desanexar) desanexar.disabled = !(area && area.pasta);
-        posicionarMenuDaPasta(menu, e.clientX, e.clientY);
     });
     document.addEventListener('click', (e) => {
         if (e.target.closest('#folder-context-menu')) return;
