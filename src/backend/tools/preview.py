@@ -291,7 +291,7 @@ CAMPOS_LIDOS_POR_ACAO = {
     "mostrar": (),
     "recarregar": (),
     "clicar": ("seletor", "ponto"),
-    "arrastar": ("ponto",),
+    "arrastar": ("ponto", "humano"),
     "roda": ("ponto", "seletor", "texto"),
     "escrever": ("seletor", "texto", "limpar"),
     "teclar": ("tecla", "seletor"),
@@ -1396,6 +1396,11 @@ def _quadro_do_canvas(dados):
             "tipo": "STRING", "obrig": False, "padrao": "",
             "desc": "Em 'clicar'/'roda': 'x,y' em pixeis da janela. Em 'arrastar': 'x1,y1 x2,y2 ...'.",
         },
+        "humano": {
+            "tipo": "BOOLEAN", "obrig": False, "padrao": False,
+            "desc": "Em 'arrastar' com dois pontos: gera um traco de mao (aceleracao, tremor e pausas variaveis, "
+                    "com um pequeno excesso no fim) em vez da reta instantanea. E o que um slider de captcha exige.",
+        },
         "alvo": {
             "tipo": "STRING", "obrig": False, "padrao": "",
             "desc": "Em 'carregar': endereco ou caminho. Em 'ficheiro': o caminho do ficheiro.",
@@ -1443,7 +1448,7 @@ def _quadro_do_canvas(dados):
         },
     },
 )
-def tool_operar_preview(acao="", seletor="", ponto="", alvo="", texto="", limpar=False, tecla="", passos="", tela="preview", largura=0, altura=0, mobile=False, repetir=False, manter=False):
+def tool_operar_preview(acao="", seletor="", ponto="", alvo="", texto="", limpar=False, tecla="", passos="", tela="preview", largura=0, altura=0, mobile=False, repetir=False, manter=False, humano=False):
     ponte_preview = _Ponte(tela)
     pedido = str(acao or "").strip().lower()
     if pedido not in ACOES_DE_OPERACAO:
@@ -1453,7 +1458,7 @@ def tool_operar_preview(acao="", seletor="", ponto="", alvo="", texto="", limpar
 
     ignorado = _argumento_ignorado(pedido, {
         "seletor": seletor, "ponto": ponto, "alvo": alvo,
-        "texto": texto, "limpar": limpar, "tecla": tecla, "passos": passos,
+        "texto": texto, "limpar": limpar, "tecla": tecla, "passos": passos, "humano": humano,
     })
     if ignorado:
         return ignorado
@@ -1551,15 +1556,18 @@ def tool_operar_preview(acao="", seletor="", ponto="", alvo="", texto="", limpar
         lista, falha = _pontos_do_texto(ponto)
         if falha:
             return f"ERRO: {falha}."
-        dados, erro = ponte_preview.pedir("arrastar", pontos=[list(par) for par in lista], **medida)
+        dados, erro = ponte_preview.pedir(
+            "arrastar", pontos=[list(par) for par in lista], humano=bool(humano), **medida
+        )
         if erro:
             return f"ERRO: {erro}."
         if not dados.get("ok"):
             return f"ERRO: {dados.get('erro') or 'o arrasto falhou'}."
         primeiro = lista[0]
+        mao = " (traco de mao, com pausas e tremor)" if dados.get("humano") else ""
         return _com_efeito(
             f"Arrasto de {primeiro[0]},{primeiro[1]} ate (x={dados.get('x')}, y={dados.get('y')})"
-            f" em {len(lista)} ponto(s) e {dados.get('movimentos')} movimento(s) - botao premido"
+            f" em {len(lista)} ponto(s) e {dados.get('movimentos')} movimento(s){mao} - botao premido"
             " todo o caminho.",
             dados
         )

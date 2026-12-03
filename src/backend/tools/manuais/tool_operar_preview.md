@@ -9,6 +9,8 @@ Age numa pagina do Axio com eventos a serio, nao simulados por JavaScript - no p
 
 'ponto' - Em 'clicar' e 'roda': 'x,y' em pixeis da janela do preview, como devolvido por tool_observar_preview. Em 'arrastar': o caminho do traco, com dois ou mais pontos separados por espaco ('x1,y1 x2,y2 ...'), o mesmo formato da ferramenta das janelas nativas.
 
+'humano' - Em 'arrastar' com DOIS pontos: em vez da reta instantanea, o traco e gerado do lado da janela com aceleracao (ease-out), tremor vertical de ~2 px, um excesso de 1,4 px no fim com a correcao de volta e pausas aleatorias de 6 a 26 ms entre eventos - 42 a 45 movimentos. Medido: o ultimo ponto cai exatamente no alvo. E o que um slider de captcha exige, porque uma reta com todos os eventos no mesmo instante e recusada pela analise de comportamento. Com mais de dois pontos, o caminho dado e respeitado tal e qual e 'humano' so acrescenta as pausas.
+
 'alvo' - Em 'carregar': o endereco (localhost:5000, http://..., uma letra de unidade ou um caminho a partir da raiz do projeto). Em 'ficheiro': o caminho do ficheiro a colocar no campo de ficheiro da pagina (relativo a raiz do projeto, ou absoluto).
 
 'texto' - Em 'escrever': o texto a inserir no campo. Em 'roda': quantos pixeis rolar (negativo aproxima, positivo afasta; por omissao -240).

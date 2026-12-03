@@ -2090,11 +2090,35 @@ function pontosDoArrasto(params) {
   return pontos.length >= 2 ? pontos : null;
 }
 
-async function dispararArrasto(depurador, pontos, botao, aoAndar) {
+const PASSOS_DO_HUMANO = 34;
+const PAUSA_DO_HUMANO_MIN = 6;
+const PAUSA_DO_HUMANO_MAX = 26;
+
+function caminhoHumano(a, b) {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const n = PASSOS_DO_HUMANO + Math.floor(Math.random() * 12);
+  const sinal = dx >= 0 ? 1 : -1;
+  const pontos = [[a[0], a[1]]];
+  for (let i = 1; i <= n; i++) {
+    const t = i / n;
+    const e = 1 - Math.pow(1 - t, 3);
+    pontos.push([
+      Math.round(a[0] + dx * e + (Math.random() - 0.5)),
+      Math.round(a[1] + dy * e + (Math.random() - 0.5) * 2.2)
+    ]);
+  }
+  pontos.push([Math.round(b[0] + sinal * 1.4), Math.round(b[1] + (Math.random() - 0.5) * 1.6)]);
+  pontos.push([b[0], b[1]]);
+  return pontos;
+}
+
+async function dispararArrasto(depurador, pontos, botao, aoAndar, humano) {
   const primeiro = pontos[0];
   await enviarComando(depurador, 'Input.dispatchMouseEvent', {
     type: 'mouseMoved', x: primeiro[0], y: primeiro[1], button: 'none', buttons: 0
   });
+  if (humano) await aguardar(PAUSA_DO_HUMANO_MIN + Math.random() * 80);
   await enviarComando(depurador, 'Input.dispatchMouseEvent', {
     type: 'mousePressed', x: primeiro[0], y: primeiro[1], button: botao, buttons: 1, clickCount: 1
   });
@@ -2103,6 +2127,17 @@ async function dispararArrasto(depurador, pontos, botao, aoAndar) {
   let andados = 0;
   for (let i = 1; i < pontos.length && andados < PASSOS_MAXIMOS_DO_ARRASTO; i++) {
     const alvo = pontos[i];
+    if (humano) {
+      await enviarComando(depurador, 'Input.dispatchMouseEvent', {
+        type: 'mouseMoved', x: alvo[0], y: alvo[1], button: 'none', buttons: 1
+      });
+      ultimo = alvo;
+      atual = alvo;
+      andados++;
+      if (aoAndar) await aoAndar(ultimo);
+      await aguardar(PAUSA_DO_HUMANO_MIN + Math.random() * (PAUSA_DO_HUMANO_MAX - PAUSA_DO_HUMANO_MIN));
+      continue;
+    }
     const dx = alvo[0] - atual[0];
     const dy = alvo[1] - atual[1];
     const fatias = Math.max(1, Math.min(FATIAS_MAXIMAS_DO_ARRASTO, Math.ceil(Math.hypot(dx, dy) / PASSO_DO_ARRASTO_PX)));
@@ -2118,6 +2153,7 @@ async function dispararArrasto(depurador, pontos, botao, aoAndar) {
     atual = alvo;
     if (aoAndar && andados) await aoAndar(ultimo);
   }
+  if (humano) await aguardar(PAUSA_DO_HUMANO_MIN + Math.random() * (PAUSA_DO_HUMANO_MAX - PAUSA_DO_HUMANO_MIN));
   await enviarComando(depurador, 'Input.dispatchMouseEvent', {
     type: 'mouseReleased', x: ultimo[0], y: ultimo[1], button: botao, buttons: 0, clickCount: 1
   });
@@ -2228,19 +2264,22 @@ async function acaoArrastar(view, params) {
     await desenharCursor(depurador, pontos[0][0], pontos[0][1], 1, 1);
     await aguardar(PAUSA_CURSOR_MS);
   }
+  const humano = params.humano === true || params.humano === 'true';
+  const caminho = humano && pontos.length === 2 ? caminhoHumano(pontos[0], pontos[1]) : pontos;
   const fim = await dispararArrasto(
     depurador,
-    pontos,
+    caminho,
     botao,
-    aVista ? (ponto) => desenharCursor(depurador, ponto[0], ponto[1], 1, 1) : null
+    aVista ? (ponto) => desenharCursor(depurador, ponto[0], ponto[1], 1, 1) : null,
+    humano
   );
   if (aVista) {
     await desenharCursor(depurador, fim.x, fim.y, 1, 0.55);
     apagarCursor(depurador, fim.x, fim.y);
   }
   return {
-    ok: true, x: fim.x, y: fim.y, de: pontos[0], pontos: pontos.length, movimentos: fim.passos,
-    cursor: aVista, efeito: await efeitoDoGesto(depurador, marca, '')
+    ok: true, x: fim.x, y: fim.y, de: caminho[0], pontos: caminho.length, movimentos: fim.passos,
+    humano: humano, cursor: aVista, efeito: await efeitoDoGesto(depurador, marca, '')
   };
 }
 
