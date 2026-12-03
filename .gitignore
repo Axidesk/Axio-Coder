@@ -69,6 +69,10 @@ data/cofre.json
 # escreveu para si proprio), nao faz parte do codigo
 data/despertador.json
 
+# Teto e extrato do trabalho autonomo: estado local desta maquina, muda a cada
+# gasto e nao faz parte do codigo
+data/orcamento.json
+
 # Biblioteca de skills: receitas GLOBAIS, versionadas junto com o projeto para
 # viajarem com ele (o texto nao tem segredo; credencial vive no cofre). So o
 # estado ligada/desligada e desta maquina.
