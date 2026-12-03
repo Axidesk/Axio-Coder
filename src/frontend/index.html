@@ -632,11 +632,11 @@
         <div id="fs-submenu-criar" class="balao absolute w-44 rounded-lg py-1">
             <button data-fs-ctx="file" class="w-full flex items-center gap-2 px-3 py-2 text-[13px] text-[var(--text-claro)] hover:bg-[var(--bg-hover-suave)] transition-colors text-left">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-[var(--text-suave)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-                Criar Ficheiro
+                Ficheiro
             </button>
             <button data-fs-ctx="dir" class="w-full flex items-center gap-2 px-3 py-2 text-[13px] text-[var(--text-claro)] hover:bg-[var(--bg-hover-suave)] transition-colors text-left">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-[var(--alerta)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-6l-2-2H5a2 2 0 0 0-2 2z"/></svg>
-                Criar Pasta
+                Pasta
             </button>
         </div>
         <button id="fs-ctx-rename" data-fs-ctx="rename" class="w-full flex items-center gap-2 px-3 py-2 text-[13px] text-[var(--text-claro)] hover:bg-[var(--bg-hover-suave)] transition-colors text-left">
@@ -901,22 +901,22 @@
                     </div>
                     <div>
                         <div class="settings-label-row">
-                            <span class="settings-label">Saldo</span>
+                            <span class="settings-label">Créditos</span>
                             <span class="settings-info" data-info-target="info-creditos" title="O que estes valores são">i</span>
                         </div>
                         <div class="settings-info-text" id="info-creditos">
                             <div class="settings-info-text-inner">
-                                O valor abaixo do título é o <strong>saldo da API da DeepSeek</strong>, lido do próprio
+                                O valor abaixo é o <strong>saldo da API da DeepSeek</strong>, lido do próprio
                                 serviço cada vez que esta janela abre - é global, vale para todos os projetos. A lista
-                                soma o quanto cada pasta já gastou, pelos tokens que a API devolve a cada rodada e pela
+                                &quot;Gasto em Projetos&quot; soma o quanto cada pasta já gastou, pelos tokens que a API devolve a cada rodada e pela
                                 tabela oficial de preços deles. O saldo do Gemini não é medido aqui: para o ver,
                                 <a href="https://console.cloud.google.com/billing" target="_blank" rel="noopener">acesse o painel do Gemini</a>.
                             </div>
                         </div>
                         <div id="creditos-global" class="creditos-global">
-                            <span class="creditos-global-rotulo">Crédito:</span>
                             <a id="creditos-saldo" class="settings-saldo" title="Saldo global da DeepSeek"></a>
                         </div>
+                        <div class="creditos-secao">Gasto em Projetos</div>
                         <div id="creditos-lista" class="creditos-lista"></div>
                     </div>
                 </div>
