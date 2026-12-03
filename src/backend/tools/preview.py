@@ -1142,7 +1142,7 @@ def _em_lote(pedido, alvos, limite, medida):
 
 @register(
     "tool_observar_preview",
-    "Olha para uma pagina do Axio (o preview, ou a PROPRIA janela com tela='janela') e devolve o que ela diz de si propria: mapa, estado, consola, rede, elemento, avaliar, estilo, cena3d, canvas, quadros, print. Para uma janela de FORA do Axio use tool_medir_fluidez. LEIA O MANUAL antes de usar: e a lista das acoes com o que cada uma devolve e quando serve. LEIA O MANUAL: tool_manual('tool_observar_preview').",
+    "Olha para o que esta aberto no navegador do preview - qualquer site da internet, ou a PROPRIA janela do Axio com tela='janela' - e devolve o que a pagina diz de si propria: mapa, estado, consola, rede, elemento, avaliar, estilo, cena3d, canvas, quadros, print. Para uma janela de FORA do Axio (programa nativo) use tool_medir_fluidez. LEIA O MANUAL antes de usar: e a lista das acoes com o que cada uma devolve e quando serve. LEIA O MANUAL: tool_manual('tool_observar_preview').",
     {
         "acao": {
             "tipo": "STRING", "obrig": True, "padrao": "estado",
@@ -1381,7 +1381,7 @@ def _quadro_do_canvas(dados):
 
 @register(
     "tool_operar_preview",
-    "Age numa pagina do Axio com eventos a serio (clique e escrita do Chromium, nao JavaScript simulado): no preview ou, com 'tela'='janela', na propria interface. Acoes: clicar, escrever, teclar, roteiro, carregar, recarregar, ficheiro, arrastar, roda, mostrar, largar, imprimir. Devolve ja o EFEITO do gesto. Use tool_observar_preview antes para saber ONDE esta o elemento. Detalhe de cada acao: tool_manual('tool_operar_preview').",
+    "Age num navegador a serio (clique e escrita do Chromium, nao JavaScript simulado). CARREGA QUALQUER SITE DA INTERNET com acao='carregar', nao so paginas do Axio - e o login/cookie fica guardado na sessao do programa, como num navegador normal, por isso serve para criar conta e voltar depois sem relogar. Com 'tela'='janela' age na propria interface do Axio. Acoes: clicar, escrever, teclar, roteiro, carregar, recarregar, ficheiro, arrastar, roda, mostrar, largar, imprimir. Devolve ja o EFEITO do gesto. Use tool_observar_preview antes para saber ONDE esta o elemento. Detalhe de cada acao: tool_manual('tool_operar_preview').",
     {
         "acao": {
             "tipo": "STRING", "obrig": True, "padrao": "",

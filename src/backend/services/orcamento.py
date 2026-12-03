@@ -148,6 +148,17 @@ def saldo_api(recarregar=False):
         "carregado": _numero(conta.get("topped_up_balance")),
         "lido_em": _agora(),
     }
+    dados = _ler()
+    anterior = dados.get("saldo_api") or {}
+    if anterior.get("valor") is not None:
+        resultado["anterior"] = _numero(anterior.get("valor"))
+        resultado["anterior_em"] = anterior.get("lido_em", "")
+        resultado["gasto_desde"] = round(resultado["anterior"] - resultado["saldo"], 2)
+    dados["saldo_api"] = {"valor": resultado["saldo"], "lido_em": resultado["lido_em"]}
+    try:
+        _gravar(dados)
+    except OSError:
+        pass
     _SALDO_EM_MEMORIA["dados"] = resultado
     _SALDO_EM_MEMORIA["quando"] = time.time()
     return resultado

@@ -53,9 +53,15 @@ def tool_gerenciar_orcamento(acao="ver", valor="", motivo="", categoria=""):
         saldo = orcamento.saldo_api(recarregar=True)
         if not saldo.get("ok"):
             return str(saldo.get("erro") or "Nao consegui medir o credito de API.")
+        gasto = saldo.get("gasto_desde")
+        travessia = ""
+        if gasto is not None:
+            travessia = (f" Desde a leitura anterior ({saldo.get('anterior'):.2f} em "
+                         f"{saldo.get('anterior_em', '?')}): {gasto:.2f} {saldo.get('moeda')}.")
         return (f"Credito de API: {saldo.get('saldo'):.2f} {saldo.get('moeda')} "
                 f"(oferta {saldo.get('ofertado'):.2f}, carregado {saldo.get('carregado'):.2f}) "
-                f"- lido {saldo.get('lido_em')}. "
+                f"- lido {saldo.get('lido_em')}."
+                + travessia + " "
                 + ("Conta ativa." if saldo.get("disponivel") else "ATENCAO: a conta responde indisponivel."))
     if acao == "listar":
         retrato = orcamento.retrato()
