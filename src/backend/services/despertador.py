@@ -480,12 +480,20 @@ def agendar(quando="", depois_de="", quando_processo="", quando_ficheiro="", not
     return pronto
 
 
-def cancelar(motivo=""):
-    """Desarma. Devolve o que ficou."""
+def cancelar(motivo="", area=""):
+    """Desarma. Devolve o que ficou.
+
+    Com 'area', so desarma o alarme daquela area: quem manda uma mensagem numa area
+    nao pode apagar em silencio a hibernacao de outra.
+    """
+    area = (area or "").strip()
     with _trava:
         agendamento = _ler()
         if not agendamento:
             return {"cancelado": False, "motivo": "nao havia nada agendado"}
+        dona = str(agendamento.get("area") or "").strip()
+        if area and dona and area != dona:
+            return {"cancelado": False, "motivo": f"o despertador em vigor e da area '{dona}' - nao foi cancelado"}
         agendamento["estado"] = "cancelado"
         agendamento["cancelado_em"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         agendamento["motivo"] = (motivo or "cancelado pelo utilizador").strip()
@@ -511,13 +519,16 @@ _rodada_a_caminho = False
 _ultimo_aviso = 0.0
 
 
-def _avisar(texto):
+def _avisar(texto, area=""):
     global _ultimo_aviso
     agora = _agora()
     if agora - _ultimo_aviso < 60:
         return
     _ultimo_aviso = agora
-    emit_event("status", message=texto)
+    if area:
+        emit_event("status", message=texto, workspace=area)
+    else:
+        emit_event("status", message=texto)
 
 
 def _rodada_na_area(nota, turn_id, use_deepseek, modelo, area="", pasta=""):
@@ -538,7 +549,7 @@ def _rodada_na_area(nota, turn_id, use_deepseek, modelo, area="", pasta=""):
 
 def _arrancar_rodada(nota, turn_id, tentativa=0, area="", pasta=""):
     if not pasta and not estado.get("pasta_raiz"):
-        _avisar("Despertador: acordei, mas ainda nao ha pasta aberta - tento de novo em instantes.")
+        _avisar("Despertador: acordei, mas ainda nao ha pasta aberta - tento de novo em instantes.", area)
         return False
     with _trava_turno:
         ocupado = bool(estado.get("turno_ocupado"))
@@ -546,7 +557,7 @@ def _arrancar_rodada(nota, turn_id, tentativa=0, area="", pasta=""):
             estado["turno_ocupado"] = True
     if ocupado:
         if tentativa >= 150:
-            _avisar("Despertador: o turno anterior ainda esta a correr - tento de novo em instantes.")
+            _avisar("Despertador: o turno anterior ainda esta a correr - tento de novo em instantes.", area)
             return False
         time.sleep(2)
         return _arrancar_rodada(nota, turn_id, tentativa + 1, area, pasta)

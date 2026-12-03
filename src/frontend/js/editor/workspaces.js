@@ -514,6 +514,8 @@ function recarregarVista(semLimparCache) {
 function aplicarArea(chave) {
     ativa = chave;
     guardar();
+    const ponte = ponteElectron();
+    if (ponte) ponte.send('raciocinio:area', chave);
     desenhar();
     restaurarCena(chave);
     filtrarSSE(chatState.eventSource);

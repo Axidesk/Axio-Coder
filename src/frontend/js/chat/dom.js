@@ -62,6 +62,7 @@ export const btnGitDoc = document.getElementById("btn-git-doc");
 export const btnWorkspace = document.getElementById("btn-workspace");
 export const btnEditor = document.getElementById("btn-editor");
 export const terminalMode = document.getElementById('terminal-mode');
+export const btnCopyThoughts = document.getElementById("btn-copy-thoughts");
 export const btnCopyTools = document.getElementById("btn-copy-tools");
 export const btnCopyToolsHistory = document.getElementById("btn-copy-tools-history");
 export const btnUndo = document.getElementById("btn-undo");

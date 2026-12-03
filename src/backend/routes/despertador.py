@@ -30,7 +30,11 @@ def armar_despertador():
 
 @despertador_bp.route('/api/despertador', methods=['DELETE'])
 def desarmar_despertador():
-    return jsonify({"ok": True, **despertador.cancelar("cancelado pelo utilizador")})
+    dados = request.get_json(silent=True) or {}
+    area = request.args.get("area", "") or dados.get("area", "")
+    motivo = dados.get("motivo", "") or "cancelado pelo utilizador"
+    resultado = despertador.cancelar(motivo, area=area)
+    return jsonify({"ok": resultado.get("cancelado", False), **resultado})
 
 
 @despertador_bp.route('/api/despertador/entregue', methods=['POST'])

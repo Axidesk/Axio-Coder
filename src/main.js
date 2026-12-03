@@ -68,6 +68,10 @@ let raciocinioSaindo = false;
 let raciocinioQuerido = false;
 let raciocinioEmTurno = false;
 let raciocinioRevelado = false;
+let raciocinioArea = 'principal';
+const raciocinioAreas = new Map();
+const PASTA_DO_RACIOCINIO = path.join(__dirname, '..', 'data', 'raciocinio');
+let raciocinioGravarEm = null;
 const ALTURA_DA_BARRA_DE_TITULO = 32;
 const FADE_DA_TELA_DE_ESPERA = 320;
 const CAMINHO_SETTINGS = path.join(__dirname, '..', 'data', 'settings.json');
@@ -875,6 +879,113 @@ function descartarRaciocinioView() {
   if (!view.webContents.isDestroyed()) view.webContents.close();
 }
 
+function _estadoVazioDoRaciocinio() {
+  return { buffer: [], recolhido: true, largo: false, emTurno: false };
+}
+
+function _ficheiroDoRaciocinio(chave) {
+  const nome = String(chave || 'principal').replace(/[^A-Za-z0-9_-]/g, '_');
+  return path.join(PASTA_DO_RACIOCINIO, nome + '.json');
+}
+
+function _gravarRaciocinioEmDisco(chave) {
+  const guardado = raciocinioAreas.get(chave);
+  if (!guardado || !guardado.buffer || !guardado.buffer.length) return;
+  try {
+    fs.mkdirSync(PASTA_DO_RACIOCINIO, { recursive: true });
+    fs.writeFileSync(_ficheiroDoRaciocinio(chave), JSON.stringify({
+      area: chave,
+      guardado_em: new Date().toISOString(),
+      recolhido: !!guardado.recolhido,
+      largo: !!guardado.largo,
+      buffer: guardado.buffer
+    }), 'utf-8');
+  } catch (erro) {}
+}
+
+function _agendarGravacaoDoRaciocinio(chave) {
+  if (raciocinioGravarEm) clearTimeout(raciocinioGravarEm);
+  raciocinioGravarEm = setTimeout(() => {
+    raciocinioGravarEm = null;
+    _gravarRaciocinioEmDisco(chave);
+  }, 1500);
+}
+
+function _lerRaciocinioDoDisco(chave) {
+  try {
+    const bruto = fs.readFileSync(_ficheiroDoRaciocinio(chave), 'utf-8');
+    const dados = JSON.parse(bruto);
+    if (!dados || !Array.isArray(dados.buffer)) return null;
+    return {
+      buffer: dados.buffer,
+      recolhido: !!dados.recolhido,
+      largo: !!dados.largo,
+      emTurno: false
+    };
+  } catch (erro) {
+    return null;
+  }
+}
+
+function _guardarAreaDoRaciocinio() {
+  if (!raciocinioArea) return;
+  raciocinioAreas.set(raciocinioArea, {
+    buffer: raciocinioBuffer,
+    recolhido: raciocinioRecolhido,
+    largo: raciocinioLargo,
+    emTurno: raciocinioEmTurno
+  });
+  _agendarGravacaoDoRaciocinio(raciocinioArea);
+}
+
+function _carregarAreaDoRaciocinio(chave) {
+  const guardado = raciocinioAreas.get(chave) || _lerRaciocinioDoDisco(chave) || _estadoVazioDoRaciocinio();
+  if (!raciocinioAreas.has(chave) && guardado.buffer.length) raciocinioAreas.set(chave, guardado);
+  raciocinioBuffer = guardado.buffer;
+  raciocinioRecolhido = guardado.recolhido;
+  raciocinioLargo = guardado.largo;
+  raciocinioEmTurno = guardado.emTurno;
+}
+
+function _guardarEventoDeOutraArea(chave, evento) {
+  const guardado = raciocinioAreas.get(chave) || _lerRaciocinioDoDisco(chave) || _estadoVazioDoRaciocinio();
+  if (evento.tipo === 'inicio' || evento.tipo === 'fim') {
+    guardado.buffer = [];
+    guardado.emTurno = evento.tipo === 'inicio';
+    if (evento.tipo === 'inicio') guardado.recolhido = true;
+  } else {
+    const buffer = guardado.buffer.concat([evento]);
+    guardado.buffer = buffer.length > RACIOCINIO_MEMORIA ? buffer.slice(-RACIOCINIO_MEMORIA) : buffer;
+  }
+  raciocinioAreas.set(chave, guardado);
+}
+
+function trocarAreaDoRaciocinio(chave) {
+  const alvo = String(chave || 'principal');
+  if (alvo === raciocinioArea) return;
+  _guardarAreaDoRaciocinio();
+  raciocinioArea = alvo;
+  _carregarAreaDoRaciocinio(alvo);
+  if (raciocinioOcioso) {
+    clearTimeout(raciocinioOcioso);
+    raciocinioOcioso = null;
+  }
+  if (raciocinioSaidaEm) {
+    clearTimeout(raciocinioSaidaEm);
+    raciocinioSaidaEm = null;
+  }
+  raciocinioSaindo = false;
+  raciocinioQuerido = false;
+  if (raciocinioView && !raciocinioView.webContents.isDestroyed()) {
+    raciocinioView.setVisible(false);
+    if (!raciocinioView.webContents.isLoading()) {
+      raciocinioView.webContents.send('raciocinio:historico', raciocinioBuffer);
+      raciocinioView.webContents.send('raciocinio:recolhido', raciocinioRecolhido);
+      raciocinioView.webContents.send('raciocinio:largo', raciocinioLargo);
+    }
+  }
+}
+
 function criarRaciocinioView() {
   if (raciocinioView && !raciocinioView.webContents.isDestroyed()) return raciocinioView;
   raciocinioPronto = false;
@@ -966,6 +1077,11 @@ function mostrarRaciocinioView() {
 
 function alimentarRaciocinio(evento) {
   if (!evento || typeof evento !== 'object' || !evento.tipo) return;
+  const dono = String(evento.area || raciocinioArea || 'principal');
+  if (dono !== raciocinioArea) {
+    _guardarEventoDeOutraArea(dono, evento);
+    return;
+  }
   if (evento.tipo === 'inicio' || evento.tipo === 'fim') {
     raciocinioBuffer = [];
     raciocinioEmTurno = evento.tipo === 'inicio';
@@ -976,10 +1092,20 @@ function alimentarRaciocinio(evento) {
     if (raciocinioBuffer.length > RACIOCINIO_MEMORIA) raciocinioBuffer.shift();
     esperarOciosidadeDoRaciocinio();
   }
+  _guardarAreaDoRaciocinio();
+  if (evento.tipo === 'fim') _gravarRaciocinioEmDisco(raciocinioArea);
   if (raciocinioView && !raciocinioView.webContents.isDestroyed() && !raciocinioView.webContents.isLoading()) {
     raciocinioView.webContents.send('raciocinio:evento', evento);
   }
 }
+
+(function carregarRaciocinioGuardado() {
+  const guardado = _lerRaciocinioDoDisco(raciocinioArea);
+  if (!guardado) return;
+  raciocinioBuffer = guardado.buffer;
+  raciocinioRecolhido = guardado.recolhido;
+  raciocinioLargo = guardado.largo;
+})();
 
 function avisarRecolhaDoRaciocinio(recolhido) {
   if (!raciocinioView || raciocinioView.webContents.isDestroyed()) return;
@@ -1010,6 +1136,7 @@ function definirRecolhaDoRaciocinio(recolhido) {
   const alvo = !!recolhido;
   const mudou = alvo !== raciocinioRecolhido;
   raciocinioRecolhido = alvo;
+  _guardarAreaDoRaciocinio();
   if (!raciocinioView || raciocinioView.webContents.isDestroyed() || raciocinioSaindo) return;
   if (!raciocinioView.getVisible()) {
     avisarRecolhaDoRaciocinio(alvo);
@@ -1028,6 +1155,7 @@ function definirLargoDoRaciocinio(largo) {
   const alvo = !!largo;
   const mudou = alvo !== raciocinioLargo;
   raciocinioLargo = alvo;
+  _guardarAreaDoRaciocinio();
   avisarLargoDoRaciocinio(alvo);
   if (!mudou) return;
   if (!raciocinioView || raciocinioView.webContents.isDestroyed() || raciocinioSaindo) return;
@@ -1365,6 +1493,9 @@ app.on('ready', () => {
   });
   ipcMain.on('raciocinio:evento', (e, evento) => {
     if (veioDaJanelaPrincipal(e)) alimentarRaciocinio(evento);
+  });
+  ipcMain.on('raciocinio:area', (e, chave) => {
+    if (veioDaJanelaPrincipal(e)) trocarAreaDoRaciocinio(chave);
   });
   ipcMain.on('raciocinio:alternar', (e) => {
     if (!raciocinioView || raciocinioView.webContents.isDestroyed()) return;

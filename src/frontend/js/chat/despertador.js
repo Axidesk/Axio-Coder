@@ -151,10 +151,12 @@ export function tratarDespertador(data) {
 export async function cancelarDespertador() {
     const { barra } = _elementos();
     if (!barra || barra.hidden) return false;
+    const minha = _areaAtiva();
+    if (_areaDoAlarme && _areaDoAlarme !== minha) return false;
     _pararRelogio();
     _esconder();
     try {
-        await fetch('/api/despertador', { method: 'DELETE' });
+        await fetch('/api/despertador?area=' + encodeURIComponent(minha), { method: 'DELETE' });
         return true;
     } catch (e) {
         return false;

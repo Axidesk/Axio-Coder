@@ -89,6 +89,10 @@ data/mcp.json
 # Rastreio temporario do caminho do cursor (depuracao; apaga-se no fim)
 _rastreio_cursores.jsonl
 
+# Raciocinio guardado por area (para a janela flutuante nao perder o que ja
+# aconteceu quando o programa reinicia): estado local desta maquina
+data/raciocinio/
+
 # Cache dos modelos convertidos do visualizador (IFC -> Fragments)
 data/cache_modelos/
 

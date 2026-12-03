@@ -39,6 +39,7 @@ import {
     btnWorkspace,
     btnEditor,
     terminalMode,
+    btnCopyThoughts,
     btnCopyTools,
     btnCopyToolsHistory,
     btnUndo,
@@ -419,6 +420,7 @@ import './busca_chat.js';
             setTimeout(() => { botao.innerHTML = originalToolsIcon; }, 2000);
         });
     }
+    _copiarPainelAtivo(btnCopyThoughts);
     _copiarPainelAtivo(btnCopyTools);
     _copiarPainelAtivo(btnCopyToolsHistory);
 

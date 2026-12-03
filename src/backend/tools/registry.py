@@ -41,7 +41,7 @@ import traceback
 
 from src.backend.ai import territorio
 from src.backend.services.transferencia import duracao_texto
-from src.backend.state import emit_event, set_turn_id, turn_id_atual
+from src.backend.state import chave_do_workspace, emit_event, ligar_workspace, set_turn_id, turn_id_atual
 
 TOOL_REGISTRY = {}
 
@@ -331,9 +331,11 @@ def _com_vigia(nome, handler, kwargs):
     """
     parar = threading.Event()
     turno = turn_id_atual()
+    origem = chave_do_workspace()
     inicio = time.monotonic()
 
     def bater():
+        ligar_workspace(origem)
         set_turn_id(turno)
         while not parar.wait(_VIGIA_SEGUNDOS):
             segundos = time.monotonic() - inicio

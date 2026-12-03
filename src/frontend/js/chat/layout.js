@@ -4,7 +4,7 @@ import { vistaDe } from './colunas.js';
 import { collapseHistorySearchInline } from './historico/busca.js';
 import { recolherContextPopup, syncMenuIcons, syncWorkspaceTopBar } from './ui.js';
 
-const { aiSubmenu, btnCopyTools, btnCopyToolsHistory, btnDockCode, btnDockFiles, btnDockLogSession, btnEyeDiff, btnGitAutoHistory, btnHistorySearch, btnRedo, btnShowQuestion, btnShowThoughts, btnShowTools, btnUndo, col3Header, col3Title, lblRedoCount, lblUndoCount, logDock, modeSubmenu, panelCol2, panelCol3, panelLogSession, plusMenu, slidingPanelContainer } = dom;
+const { aiSubmenu, btnCopyThoughts, btnCopyTools, btnCopyToolsHistory, btnDockCode, btnDockFiles, btnDockLogSession, btnEyeDiff, btnGitAutoHistory, btnHistorySearch, btnRedo, btnShowQuestion, btnShowThoughts, btnShowTools, btnUndo, col3Header, col3Title, lblRedoCount, lblUndoCount, logDock, modeSubmenu, panelCol2, panelCol3, panelLogSession, plusMenu, slidingPanelContainer } = dom;
 
 
     function closePlusMenus() {
@@ -130,6 +130,8 @@ const { aiSubmenu, btnCopyTools, btnCopyToolsHistory, btnDockCode, btnDockFiles,
     function syncCopyButtons(vista, ativo) {
         const alvo = vista || vistaDe('dock');
         const ferramentas = ativo === 'tools' && !!alvo;
+        const raciocinio = ativo === 'thoughts' && !!alvo;
+        if (btnCopyThoughts) btnCopyThoughts.classList.toggle('hidden', !(raciocinio && alvo.id === 'dock'));
         if (btnCopyTools) btnCopyTools.classList.toggle('hidden', !(ferramentas && alvo.id === 'dock'));
         if (btnCopyToolsHistory) btnCopyToolsHistory.classList.toggle('hidden', !(ferramentas && alvo.id === 'historico'));
         if (ativo === 'git') return;
