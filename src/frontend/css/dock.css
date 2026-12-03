@@ -552,12 +552,20 @@
     max-width: 100%;
 }
 .despertador-linha {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    margin-bottom: 8px;
     display: flex;
     justify-content: center;
-    margin-bottom: 8px;
+    pointer-events: none;
 }
 .despertador-linha[hidden] {
     display: none;
+}
+#chat-mode:has(.despertador-linha:not([hidden])) #chat-container-left {
+    padding-bottom: calc(7rem + 74px);
 }
 .despertador-barra {
     display: inline-flex;
@@ -571,6 +579,7 @@
     font-style: normal;
     line-height: 1.6;
     vertical-align: middle;
+    pointer-events: auto;
     animation: despertador-entra var(--dur-5) var(--ease-fluid) both;
 }
 .despertador-barra[hidden] {
