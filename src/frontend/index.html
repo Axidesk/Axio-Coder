@@ -804,7 +804,6 @@
                         <div class="settings-label-row">
                             <label id="label-deepseek" for="input-deepseek-key" class="settings-label">DeepSeek</label>
                             <span class="settings-info" data-info-target="info-deepseek" title="Sobre a chave">i</span>
-                            <span id="deepseek-saldo" class="settings-saldo" title="Credito de API que resta nesta chave"></span>
                         </div>
                         <div class="settings-info-text" id="info-deepseek"><div class="settings-info-text-inner">Para obter a chave API do Deepseek, acesse o <a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener">site</a>, crie uma conta, insira os dados de faturamento e acesse a página <strong>API Keys</strong>, gere uma nova chave, copie a API Key, insira no campo abaixo e <strong>ative o botão</strong>. A busca na web já vem na própria DeepSeek: a mesma chave serve para pesquisar e para conversar.
 <div class="settings-info-sep"></div><strong>AS APIs ABAIXO SÃO OPCIONAIS. VOCÊ PODE CRIAR MANUALMENTE OU SOLICITAR O CODER PARA CRIA-LAS PARA VOCÊ.</strong><br><br><strong>Buscador Tavily</strong><br><br>Opcionalmente, você pode usar o buscador personalizado do Tavily. O ganho sobre o buscador da DeepSeek é duplo: a busca já devolve o <strong>conteúdo inteiro da página</strong>, sem precisar de uma segunda chamada para ir buscar o texto, e são <strong>1.000 buscas grátis por mês</strong>, sem cartão. Quando a cota acaba, a busca continua sozinha pela DeepSeek e volta ao Tavily quando a cota renova — não precisa fazer nada. Para obter a chave API do Tavily, acesse o <a href="https://app.tavily.com/home" target="_blank" rel="noopener">painel do Tavily</a>, crie uma conta e copie a chave que aparece lá.
@@ -888,6 +887,26 @@
                             <button type="button" class="busca-pill" data-modelo="vertex" role="radio" aria-checked="false" title="Usa o ficheiro JSON da conta de serviço do Google Cloud">Vertex</button>
                         </div>
                         <input type="file" id="vertex-json-input" accept=".json,application/json" class="hidden" />
+                    </div>
+                    <div>
+                        <div class="settings-label-row">
+                            <span class="settings-label">Créditos</span>
+                            <span class="settings-info" data-info-target="info-creditos" title="O que são os créditos">i</span>
+                            <span id="creditos-saldo" class="settings-saldo" title="Saldo global do provedor escolhido"></span>
+                            <button type="button" id="btn-creditos-mais" class="creditos-mais" aria-expanded="false" title="Ver o gasto por projeto">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><line x1="12" y1="5" x2="12" y2="19"/></svg>
+                            </button>
+                        </div>
+                        <div class="settings-info-text" id="info-creditos"><div class="settings-info-text-inner">O saldo que a API devolve é <strong>global</strong>: um número só, igual em qualquer projeto. A lista abaixo responde à outra pergunta — <strong>quanto cada pasta já gastou</strong> — somando os tokens de cada resposta pela tabela oficial da DeepSeek, que cobra o dobro no horário de pico (01–04 e 06–10 UTC, de segunda a sexta). Apagar uma linha apaga só o contador: o projeto no disco não é tocado e, se mandar outra mensagem lá, ele volta a somar do zero.</div></div>
+                        <div id="creditos-corpo" class="creditos-corpo">
+                            <div class="creditos-interior">
+                                <div class="creditos-abas busca-provedor" role="tablist" aria-label="Provedor dos créditos">
+                                    <button type="button" class="busca-pill on" data-creditos-provedor="deepseek" role="tab" aria-selected="true" title="Saldo e gastos da DeepSeek">DeepSeek</button>
+                                    <button type="button" class="busca-pill" data-creditos-provedor="gemini" role="tab" aria-selected="false" disabled title="A API do Google não devolve saldo: a conta do AI Studio é gratuita e o consumo só aparece no console deles">Gemini</button>
+                                </div>
+                                <div id="creditos-lista" class="creditos-lista"></div>
+                            </div>
+                        </div>
                     </div>
                 </div>
                 <div data-settings-panel="cofre" class="settings-painel hidden overflow-y-auto settings-scroll">

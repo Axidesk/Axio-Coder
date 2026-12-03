@@ -11,7 +11,7 @@ from src.backend.memory.skills import (
     pasta_skills,
     remover_skill,
 )
-from src.backend.services import orcamento
+from src.backend.services import creditos, orcamento
 from src.backend.services.settings import atualizar_settings, load_settings, save_settings
 
 settings_bp = Blueprint("settings", __name__)
@@ -23,6 +23,33 @@ def ler_saldo_da_api():
         return jsonify(orcamento.saldo_api())
     except Exception as e:
         return jsonify({"ok": False, "erro": str(e)}), 500
+
+
+@settings_bp.route('/api/creditos', methods=['GET'])
+def ler_os_creditos():
+    try:
+        saldo = orcamento.saldo_api()
+        return jsonify({
+            "ok": True,
+            "provedor": "deepseek",
+            "saldo": saldo,
+            "gasto_total": creditos.total(),
+            "lista": creditos.listar(),
+        })
+    except Exception as e:
+        return jsonify({"ok": False, "erro": str(e)}), 500
+
+
+@settings_bp.route('/api/creditos/apagar', methods=['POST'])
+def apagar_uma_linha_dos_creditos():
+    dados = request.json or {}
+    try:
+        resultado = creditos.apagar(dados.get("projeto", ""))
+        if not resultado.get("ok"):
+            return jsonify(resultado), 404
+        return jsonify({**resultado, "gasto_total": creditos.total(), "lista": creditos.listar()})
+    except Exception as e:
+        return jsonify({"ok": False, "erro": str(e)}), 400
 
 
 @settings_bp.route('/api/skills', methods=['GET'])

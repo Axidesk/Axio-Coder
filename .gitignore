@@ -73,6 +73,10 @@ data/despertador.json
 # gasto e nao faz parte do codigo
 data/orcamento.json
 
+# Planilha de gasto por projeto (tokens x tabela oficial, acumulada em cada
+# rodada): estado local desta maquina, muda a cada mensagem
+data/creditos.json
+
 # Biblioteca de skills: receitas GLOBAIS, versionadas junto com o projeto para
 # viajarem com ele (o texto nao tem segredo; credencial vive no cofre). So o
 # estado ligada/desligada e desta maquina.

@@ -367,8 +367,117 @@ body.inspect-mode * {
 .settings-saldo.alto {
     color: var(--oliva);
 }
-.settings-saldo.baixo {
+.settings-saldo.medio {
     color: var(--alerta);
+}
+.settings-saldo.baixo {
+    color: var(--perigo);
+}
+
+.creditos-mais {
+    margin-left: 4px;
+    width: 20px;
+    height: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 9999px;
+    background: transparent;
+    color: var(--text-mutado);
+    cursor: pointer;
+    transition: background var(--dur-3) var(--ease-fluid), color var(--dur-3) var(--ease-fluid);
+}
+.creditos-mais:hover {
+    background: var(--bg-hover-suave);
+    color: var(--text);
+}
+.creditos-mais svg {
+    width: 13px;
+    height: 13px;
+}
+.creditos-mais line:last-child {
+    transition: opacity var(--dur-3) var(--ease-fluid);
+}
+.creditos-mais[aria-expanded="true"] line:last-child {
+    opacity: 0;
+}
+
+.creditos-corpo {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows var(--dur-3) var(--ease-fluid);
+}
+.creditos-corpo.aberta {
+    grid-template-rows: 1fr;
+}
+.creditos-interior {
+    overflow: hidden;
+    min-height: 0;
+}
+.creditos-abas {
+    margin: 10px 0 6px;
+}
+
+.creditos-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-height: 190px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-gutter: stable;
+    padding-right: 0;
+}
+.creditos-linha {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 6px;
+    border-radius: 10px;
+    font-size: 0.78rem;
+    transition: background var(--dur-3) var(--ease-fluid);
+}
+.creditos-linha:hover {
+    background: var(--bg-hover-suave);
+}
+.creditos-nome {
+    color: var(--text-suave);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.creditos-valor {
+    margin-left: auto;
+    color: var(--perigo);
+    font-variant-numeric: tabular-nums;
+}
+.creditos-x {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 9999px;
+    background: transparent;
+    color: var(--text-mutado);
+    cursor: pointer;
+    transition: background var(--dur-3) var(--ease-fluid), color var(--dur-3) var(--ease-fluid);
+}
+.creditos-x:hover {
+    background: var(--bg-hover-suave);
+    color: var(--perigo);
+}
+.creditos-x svg {
+    width: 11px;
+    height: 11px;
+}
+.creditos-vazio {
+    font-size: 0.78rem;
+    color: var(--text-mutado);
+    padding: 6px;
 }
 
 .skills-duas-colunas {

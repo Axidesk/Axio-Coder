@@ -5,6 +5,7 @@ import time
 from src.backend.ai.context import ErroContextoExcedido, eh_erro_contexto_limite, eh_erro_transitorio
 from src.backend.ai.gemini import get_gemini_client
 from src.backend.ai.deepseek import get_deepseek_client
+from src.backend.services import creditos
 from src.backend.state import estado
 
 
@@ -289,6 +290,7 @@ def _chamar_com_retry_interno(historico, config, max_tentativas=5, use_deepseek=
                         pedido["reasoning_effort"] = "high"
                 response = get_deepseek_client().chat.completions.create(**pedido)
                 _anotar_cache_do_prompt(response)
+                creditos.registar(response, pedido.get("model"))
 
                 res_msg = response.choices[0].message
                 

@@ -89,7 +89,8 @@ const inputVideoKey = document.getElementById('input-video-key');
             aplicarVideosAtivo(!!vd.ativo);
             atualizarBotaoLimparVertex();
             state.settingsCarregado = true;
-            _pintarSaldoDeepseek();
+            _pintarCreditos();
+            _ligarCreditos();
             return true;
         } catch (e) {
             state.settingsCarregado = false;
@@ -97,23 +98,122 @@ const inputVideoKey = document.getElementById('input-video-key');
             return false;
         }
     }
-    async function _pintarSaldoDeepseek() {
-        const alvo = document.getElementById('deepseek-saldo');
-        if (!alvo) return;
+    let _creditosLigados = false;
+
+    function _ligarCreditos() {
+        if (_creditosLigados) return;
+        const botao = document.getElementById('btn-creditos-mais');
+        const corpo = document.getElementById('creditos-corpo');
+        if (!botao || !corpo) return;
+        _creditosLigados = true;
+        botao.addEventListener('click', () => {
+            const aberto = !corpo.classList.contains('aberta');
+            corpo.classList.toggle('aberta', aberto);
+            botao.setAttribute('aria-expanded', aberto ? 'true' : 'false');
+            if (aberto) _pintarCreditos();
+        });
+        document.querySelectorAll('[data-creditos-provedor]').forEach((aba) => {
+            aba.addEventListener('click', () => {
+                if (aba.disabled) return;
+                document.querySelectorAll('[data-creditos-provedor]').forEach((outra) => {
+                    const aceso = outra === aba;
+                    outra.classList.toggle('on', aceso);
+                    outra.setAttribute('aria-selected', aceso ? 'true' : 'false');
+                });
+                _pintarCreditos();
+            });
+        });
+    }
+
+    async function _pintarCreditos() {
+        const lista = document.getElementById('creditos-lista');
+        if (!lista) return;
         try {
-            const resp = await fetch('/api/orcamento/saldo');
+            const resp = await fetch('/api/creditos');
             const dados = await resp.json();
             if (!dados || !dados.ok) return;
-            const valor = Number(dados.saldo) || 0;
-            const moeda = String(dados.moeda || 'USD');
-            const simbolo = moeda === 'USD' ? '$' : (moeda === 'EUR' ? '€' : '');
-            alvo.textContent = simbolo ? `${simbolo}${valor.toFixed(2)}` : `${valor.toFixed(2)} ${moeda}`;
-            alvo.title = `Credito de API que resta nesta chave · lido ${dados.lido_em || ''}`;
-            alvo.classList.toggle('alto', valor > 1);
-            alvo.classList.toggle('baixo', valor <= 0.15);
-            alvo.classList.add('visivel');
+            _pintarSaldoDeCreditos(dados.saldo);
+            _montarListaDeGastos(dados.lista || [], lista);
         } catch (e) {
-            console.log('settings: saldo da API indisponivel', e);
+            console.log('settings: creditos indisponiveis', e);
+        }
+    }
+
+    function _pintarSaldoDeCreditos(saldo) {
+        const alvo = document.getElementById('creditos-saldo');
+        if (!alvo) return;
+        if (!saldo || !saldo.ok) {
+            alvo.classList.remove('visivel', 'alto', 'medio', 'baixo');
+            alvo.textContent = '';
+            alvo.title = (saldo && saldo.erro) || 'Sem chave da API para medir o saldo';
+            return;
+        }
+        const valor = Number(saldo.saldo) || 0;
+        const moeda = String(saldo.moeda || 'USD');
+        const simbolo = moeda === 'USD' ? '$' : (moeda === 'EUR' ? '€' : '');
+        alvo.textContent = simbolo ? `${simbolo}${valor.toFixed(2)}` : `${valor.toFixed(2)} ${moeda}`;
+        alvo.title = `Saldo global · lido ${saldo.lido_em || ''}`;
+        alvo.classList.toggle('alto', valor > 1);
+        alvo.classList.toggle('medio', valor > 0.15 && valor <= 1);
+        alvo.classList.toggle('baixo', valor <= 0.15);
+        alvo.classList.add('visivel');
+    }
+
+    function _montarListaDeGastos(linhas, alvo) {
+        alvo.innerHTML = '';
+        if (!linhas.length) {
+            const vazio = document.createElement('div');
+            vazio.className = 'creditos-vazio';
+            vazio.textContent = 'Nenhum gasto registado neste provedor ainda.';
+            alvo.appendChild(vazio);
+            return;
+        }
+        linhas.forEach((linha) => {
+            const item = document.createElement('div');
+            item.className = 'creditos-linha';
+
+            const nome = document.createElement('span');
+            nome.className = 'creditos-nome';
+            nome.textContent = `\\${linha.nome}`;
+            nome.title = `${linha.chave}\n${linha.entrada} tokens de entrada, ${linha.saida} de saída\natualizado ${linha.atualizado}`;
+
+            const valor = document.createElement('span');
+            valor.className = 'creditos-valor';
+            valor.textContent = `$${Number(linha.valor).toFixed(2)}`;
+
+            const apagar = document.createElement('button');
+            apagar.type = 'button';
+            apagar.className = 'creditos-x';
+            apagar.title = 'Apagar só esta linha do contador';
+            apagar.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+            apagar.addEventListener('click', () => _pedirApagarLinha(linha));
+
+            item.append(nome, valor, apagar);
+            alvo.appendChild(item);
+        });
+    }
+
+    function _pedirApagarLinha(linha) {
+        const texto = `Apagar o contador de \\${linha.nome} ($${Number(linha.valor).toFixed(2)})? A pasta e os arquivos não são tocados.`;
+        showConfirm(texto, 'Apagar', () => _apagarLinhaDeCredito(linha));
+    }
+
+    async function _apagarLinhaDeCredito(linha) {
+        try {
+            const resp = await fetch('/api/creditos/apagar', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ projeto: linha.chave }),
+            });
+            const dados = await resp.json();
+            if (!dados || !dados.ok) {
+                showAlert((dados && dados.erro) || 'Não consegui apagar a linha.');
+                return;
+            }
+            const lista = document.getElementById('creditos-lista');
+            if (lista) _montarListaDeGastos(dados.lista || [], lista);
+        } catch (e) {
+            showAlert('A ligação ao servidor falhou.');
         }
     }
 
