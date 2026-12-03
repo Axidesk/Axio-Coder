@@ -39,6 +39,14 @@ _PROCESSO_AINDA_ATIVO = 259
 _ESPERA_MINIMA = 600
 _NOVA_TENTATIVA = 15
 
+_LEMBRETE_DE_MEMORIA = (
+    "[ANTES DE VOLTARES A DORMIR]\n"
+    "Grava numa nota de memoria (tool_gerenciar_memoria acao='escrever') o estado da missao e o que "
+    "aprendeste nesta rodada. A nota vive no .axio/knowledge DESTE projeto e e o que volta sozinho por "
+    "similaridade na proxima vez; a conversa tambem e guardada, mas a nota e a que traz o essencial sem "
+    "depender dela. Sem a nota, o que descobriste hoje perde-se para quem vier depois."
+)
+
 
 class _FILETIME(ctypes.Structure):
     _fields_ = [("dwLowDateTime", wintypes.DWORD), ("dwHighDateTime", wintypes.DWORD)]
@@ -335,6 +343,7 @@ def _nota_com_verdade(nota, veredito):
     partes = [nota or "", "", "[O QUE ACONTECEU DE FACTO]", cabeca]
     if detalhe:
         partes.extend(["", detalhe])
+    partes.extend(["", _LEMBRETE_DE_MEMORIA])
     return "\n".join(partes).strip()
 
 
