@@ -6555,10 +6555,10 @@
       "descricao": "Tira a linha do resumo do que fica a vista no chat e guarda-a para o contexto da rodada seguinte.",
       "localizacao": {
         "arquivo": "src/backend/ai/loop.py",
-        "linha": 284,
+        "linha": 285,
         "conferido": [
-          1796240497.959,
-          30273
+          1796254853.056,
+          30289
         ]
       }
     },

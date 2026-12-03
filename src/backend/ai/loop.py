@@ -63,6 +63,7 @@ from src.backend.tools import (
     modelagem,
     modelos3d,
     ocr,
+    orcamento,
     otbm,
     paint,
     plan,

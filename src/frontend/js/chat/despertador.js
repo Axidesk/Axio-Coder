@@ -133,6 +133,19 @@ export function tratarDespertador(data) {
     }
 }
 
+export async function cancelarDespertador() {
+    const { barra } = _elementos();
+    if (!barra || barra.hidden) return false;
+    _pararRelogio();
+    _esconder();
+    try {
+        await fetch('/api/despertador', { method: 'DELETE' });
+        return true;
+    } catch (e) {
+        return false;
+    }
+}
+
 async function _carregar() {
     try {
         const resposta = await fetch('/api/despertador');

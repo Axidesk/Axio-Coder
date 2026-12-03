@@ -15,7 +15,7 @@ import { reavaliarBuscaChat } from './busca_chat.js';
 import { alimentarRaciocinio } from '../editor/preview_raciocinio.js';
 import { alimentarRaciocinioDoChat, esconderRaciocinioDoChat } from './raciocinio_chat.js';
 import { aoRestaurar, esquecerConversa, guardarConversa, reiniciarAInterface, registrarBloco } from './conversa_viva.js';
-import { iniciarDespertador, tratarDespertador } from './despertador.js';
+import { cancelarDespertador, iniciarDespertador, tratarDespertador } from './despertador.js';
 
 const { alertPopup, alertPopupContent, btnSend, chatContainerLeft, chatContainerRight, chatInnerLeft, chatInnerRight, contextAcumuladaFill, contextInfoLimite, contextSessaoFill, contextUsage, contextUsageAcumulada, contextUsageFill, contextUsageLabel, contextUsageSessao, currentLogsList, currentLogsWrapper, inputText, lblExecuting, lblFolder, lblMetrics, lblStatus, terminalMode } = dom;
 
@@ -116,6 +116,7 @@ async function sendMessage() {
 
             resetTurnUI();
             restaurarImagensDoTurno();
+            cancelarDespertador();
             startSSE();
             try {
                 fetch('/api/cancel', { method: 'POST', __area: state.areaDoTurnoDoEstado || undefined }).catch(() => {});
