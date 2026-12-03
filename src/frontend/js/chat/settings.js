@@ -115,10 +115,12 @@ const inputVideoKey = document.getElementById('input-video-key');
     function _pintarSaldoDeCreditos(saldo) {
         const alvo = document.getElementById('creditos-saldo');
         if (!alvo) return;
-        alvo.classList.remove('visivel', 'alto', 'medio', 'baixo');
+        const caixa = document.getElementById('creditos-global');
+        alvo.classList.remove('alto', 'medio', 'baixo');
         alvo.removeAttribute('href');
         alvo.removeAttribute('target');
         alvo.removeAttribute('rel');
+        if (caixa) caixa.classList.remove('visivel');
         if (!saldo || !saldo.ok) {
             alvo.textContent = '';
             alvo.title = (saldo && saldo.erro) || 'Sem chave da API para medir o saldo';
@@ -127,13 +129,14 @@ const inputVideoKey = document.getElementById('input-video-key');
         const valor = Number(saldo.saldo) || 0;
         const moeda = String(saldo.moeda || 'USD');
         const simbolo = moeda === 'USD' ? '$' : (moeda === 'EUR' ? '€' : '');
+        if (caixa) caixa.classList.add('visivel');
         if (valor <= 0) {
             alvo.textContent = 'Recarregar';
             alvo.href = 'https://platform.deepseek.com/top_up';
             alvo.target = '_blank';
             alvo.rel = 'noopener';
             alvo.title = 'Sem saldo na API. Abre o painel da DeepSeek para comprar créditos.';
-            alvo.classList.add('baixo', 'visivel');
+            alvo.classList.add('baixo');
             return;
         }
         alvo.textContent = simbolo ? `${simbolo}${valor.toFixed(2)}` : `${valor.toFixed(2)} ${moeda}`;
@@ -141,8 +144,9 @@ const inputVideoKey = document.getElementById('input-video-key');
         alvo.classList.toggle('alto', valor > 1);
         alvo.classList.toggle('medio', valor > 0.15 && valor <= 1);
         alvo.classList.toggle('baixo', valor <= 0.15);
-        alvo.classList.add('visivel');
     }
+
+    const SVG_PASTA = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>';
 
     function _montarListaDeGastos(linhas, alvo) {
         alvo.innerHTML = '';
@@ -173,7 +177,11 @@ const inputVideoKey = document.getElementById('input-video-key');
             apagar.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V5h6v2"/><path d="M6 7l1 13h10l1-13"/></svg>';
             apagar.addEventListener('click', () => _pedirApagarLinha(linha));
 
-            item.append(nome, valor, apagar);
+            const pasta = document.createElement('span');
+            pasta.className = 'creditos-pasta';
+            pasta.innerHTML = SVG_PASTA;
+
+            item.append(pasta, nome, valor, apagar);
             alvo.appendChild(item);
         });
     }
