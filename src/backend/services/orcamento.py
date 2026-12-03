@@ -6,12 +6,18 @@ que o dono audita, dias depois, o que a maquina decidiu gastar.
 """
 
 import json
+import time
+import urllib.request
 from datetime import datetime
 
 from src.backend.config import caminho_data
 from src.backend.services.persistencia import gravar_json_atomico
+from src.backend.services.settings import load_settings
 
 NOME_ARQUIVO = "orcamento.json"
+SALDO_URL = "https://api.deepseek.com/user/balance"
+SALDO_VALIDADE = 300
+_SALDO_EM_MEMORIA = {"quando": 0.0, "dados": None}
 
 
 def _caminho():
@@ -108,6 +114,45 @@ def registar(valor, motivo, categoria=""):
     return {"ok": True, "lancamento": lancamento, "gasto": gasto(dados), "resta": resta(dados)}
 
 
+def _chave_api():
+    try:
+        return str((load_settings().get("deepseek") or {}).get("api_key") or "").strip()
+    except Exception:
+        return ""
+
+
+def saldo_api(recarregar=False):
+    if not recarregar and _SALDO_EM_MEMORIA["dados"] is not None:
+        if (time.time() - _SALDO_EM_MEMORIA["quando"]) < SALDO_VALIDADE:
+            return _SALDO_EM_MEMORIA["dados"]
+    chave = _chave_api()
+    if not chave:
+        return {"ok": False, "erro": "Sem chave da API nas Configuracoes: nao da para medir o credito."}
+    pedido = urllib.request.Request(
+        SALDO_URL,
+        headers={"Authorization": f"Bearer {chave}", "Accept": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(pedido, timeout=8) as resposta:
+            corpo = json.loads(resposta.read().decode("utf-8"))
+    except Exception as erro:
+        return {"ok": False, "erro": f"A leitura do saldo falhou: {erro}"}
+    contas = corpo.get("balance_infos") or []
+    conta = contas[0] if contas else {}
+    resultado = {
+        "ok": True,
+        "disponivel": bool(corpo.get("is_available")),
+        "moeda": conta.get("currency", "USD"),
+        "saldo": _numero(conta.get("total_balance")),
+        "ofertado": _numero(conta.get("granted_balance")),
+        "carregado": _numero(conta.get("topped_up_balance")),
+        "lido_em": _agora(),
+    }
+    _SALDO_EM_MEMORIA["dados"] = resultado
+    _SALDO_EM_MEMORIA["quando"] = time.time()
+    return resultado
+
+
 def retrato():
     dados = _ler()
     return {
@@ -129,9 +174,17 @@ def texto_do_retrato(dados=None):
         f"Teto: {dinheiro(dados.get('teto'))}  |  Gasto: {dinheiro(dados.get('gasto'))}  |  "
         f"Resta: {dinheiro(dados.get('resta'))}"
     ]
+    saldo = saldo_api()
+    if saldo.get("ok"):
+        linhas.append(
+            f"Credito de API: {saldo.get('saldo'):.2f} {saldo.get('moeda')} "
+            f"(lido {saldo.get('lido_em')})"
+        )
+    else:
+        linhas.append(f"Credito de API: nao medido - {saldo.get('erro')}")
     lancamentos = dados.get("lancamentos") or []
     if not lancamentos:
-        return linhas[0] + "\nNenhum lancamento ainda."
+        return "\n".join(linhas) + "\nNenhum lancamento ainda."
     linhas.append("")
     for lancamento in lancamentos[-25:]:
         linhas.append(

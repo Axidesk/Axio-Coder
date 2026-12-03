@@ -6,12 +6,12 @@ from src.backend.tools.registry import register
 
 @register(
     "tool_gerenciar_orcamento",
-    "O dinheiro do trabalho autonomo: teto, saldo e registo de cada gasto. Use ANTES de qualquer despesa real (anuncio, API, dominio, assinatura) com acao='gastar' - ela RECUSA o que passa do teto. Sem teto definido, nenhum gasto passa. LEIA O MANUAL: tool_manual('tool_gerenciar_orcamento').",
+    "O dinheiro do trabalho autonomo: teto do cartao, registo de cada gasto e o credito de API que resta. Use ANTES de qualquer despesa real (anuncio, dominio, assinatura) com acao='gastar' - ela RECUSA o que passa do teto. Sem teto definido, nenhum gasto passa. acao='saldo' mede o credito de API ao vivo. LEIA O MANUAL: tool_manual('tool_gerenciar_orcamento').",
     {
         "acao": {
             "tipo": "STRING",
-            "desc": "ver | definir | gastar | listar",
-            "enum": ["ver", "definir", "gastar", "listar"],
+            "desc": "ver | definir | gastar | listar | saldo",
+            "enum": ["ver", "definir", "gastar", "listar", "saldo"],
             "padrao": "ver",
         },
         "valor": {
@@ -49,6 +49,14 @@ def tool_gerenciar_orcamento(acao="ver", valor="", motivo="", categoria=""):
                 f"'{lancamento.get('motivo', '')}' [{lancamento.get('categoria', 'geral')}]. "
                 f"Resta {orcamento.dinheiro(resultado.get('resta'))} "
                 f"de {orcamento.dinheiro(orcamento.retrato().get('teto'))}.")
+    if acao == "saldo":
+        saldo = orcamento.saldo_api(recarregar=True)
+        if not saldo.get("ok"):
+            return str(saldo.get("erro") or "Nao consegui medir o credito de API.")
+        return (f"Credito de API: {saldo.get('saldo'):.2f} {saldo.get('moeda')} "
+                f"(oferta {saldo.get('ofertado'):.2f}, carregado {saldo.get('carregado'):.2f}) "
+                f"- lido {saldo.get('lido_em')}. "
+                + ("Conta ativa." if saldo.get("disponivel") else "ATENCAO: a conta responde indisponivel."))
     if acao == "listar":
         retrato = orcamento.retrato()
         lancamentos = retrato.get("lancamentos") or []

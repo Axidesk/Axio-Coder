@@ -3230,10 +3230,10 @@
       "descricao": "Ao clicar no botao de parar, o texto volta ao campo (resetTurnUI le window.lastUserMessageText) mas as imagens anexadas perdiam-se. O sendMessage guarda `window.lastUserImages` antes de limpar state.attachedImages, e restaurarImagensDoTurno repoe-as e chama renderImagePreviews. E chamada no clique de stop (messages.js:sendMessage), no tratar_cancel e no ramo de erro do POST. A segunda chamada e inofensiva porque o retrato e consumido (posta a null) na primeira.",
       "localizacao": {
         "arquivo": "src/frontend/js/chat/messages.js",
-        "linha": 781,
+        "linha": 782,
         "conferido": [
-          1796238183.089,
-          52110
+          1796256933.284,
+          52167
         ]
       }
     },
@@ -6555,10 +6555,10 @@
       "descricao": "Tira a linha do resumo do que fica a vista no chat e guarda-a para o contexto da rodada seguinte.",
       "localizacao": {
         "arquivo": "src/backend/ai/loop.py",
-        "linha": 285,
+        "linha": 286,
         "conferido": [
-          1796254853.056,
-          30289
+          1796256891.625,
+          30305
         ]
       }
     },
@@ -7057,10 +7057,10 @@
       "descricao": "Numero no centro do anel do contexto: 1 quando so o agente principal roda, 1+N com subagentes vivos. Escondido quando o Multi Agentes esta desligado.",
       "localizacao": {
         "arquivo": "src/frontend/js/chat/messages.js",
-        "linha": 875,
+        "linha": 876,
         "conferido": [
-          1796238183.089,
-          52110
+          1796256933.284,
+          52167
         ]
       }
     },

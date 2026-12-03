@@ -22,7 +22,8 @@ from datetime import datetime
 
 from src.backend.config import caminho_data
 from src.backend.services.persistencia import gravar_json_atomico
-from src.backend.state import estado, emit_event
+from src.backend.state import (chave_do_workspace, desligar_workspace, emit_event, estado,
+                               ligar_workspace, nomear_workspace)
 
 NOME_ARQUIVO = "despertador.json"
 _INTERVALO = 2.0
@@ -448,6 +449,8 @@ def agendar(quando="", depois_de="", quando_processo="", quando_ficheiro="", not
         "estado": "armado",
         "nota": nota,
         "gatilho": gatilho,
+        "area": chave_do_workspace(),
+        "pasta": estado.get("pasta_raiz") or "",
     }
     with _trava:
         _gravar(agendamento)
@@ -503,10 +506,24 @@ def _avisar(texto):
     emit_event("status", message=texto)
 
 
-def _arrancar_rodada(nota, turn_id, tentativa=0):
+def _rodada_na_area(nota, turn_id, use_deepseek, modelo, area="", pasta=""):
     from src.backend.routes.chat import _correr_loop  # import-local: evita ciclo routes.chat <-> services
 
-    if not estado.get("pasta_raiz"):
+    try:
+        ligar_workspace(area or "principal")
+        if pasta and not estado.get("pasta_raiz"):
+            estado["pasta_raiz"] = pasta
+            nomear_workspace(area, os.path.basename(os.path.normpath(pasta)))
+        _correr_loop(nota, "auto", [], use_deepseek, turn_id, modelo)
+    except Exception as erro:
+        _avisar(f"Despertador: a rodada nao arrancou ({erro}).")
+    finally:
+        desligar_workspace()
+        estado["turno_ocupado"] = False
+
+
+def _arrancar_rodada(nota, turn_id, tentativa=0, area="", pasta=""):
+    if not pasta and not estado.get("pasta_raiz"):
         _avisar("Despertador: acordei, mas ainda nao ha pasta aberta - tento de novo em instantes.")
         return False
     with _trava_turno:
@@ -518,13 +535,13 @@ def _arrancar_rodada(nota, turn_id, tentativa=0):
             _avisar("Despertador: o turno anterior ainda esta a correr - tento de novo em instantes.")
             return False
         time.sleep(2)
-        return _arrancar_rodada(nota, turn_id, tentativa + 1)
+        return _arrancar_rodada(nota, turn_id, tentativa + 1, area, pasta)
     modelo = estado.get("ultimo_modelo") or {}
     try:
         threading.Thread(
-            target=_correr_loop,
-            args=(nota, "auto", [], bool(modelo.get("use_deepseek")),
-                  turn_id, modelo.get("ai_model") or "gemini"),
+            target=_rodada_na_area,
+            args=(nota, turn_id, bool(modelo.get("use_deepseek")),
+                  modelo.get("ai_model") or "gemini", area, pasta),
             daemon=True,
             name="despertador-rodada",
         ).start()
@@ -548,7 +565,9 @@ def _correr_a_rodada(agendamento, nota, turn_id):
     global _rodada_a_caminho
     iniciou = False
     try:
-        iniciou = _arrancar_rodada(nota, turn_id)
+        iniciou = _arrancar_rodada(nota, turn_id,
+                                   area=agendamento.get("area", ""),
+                                   pasta=agendamento.get("pasta", ""))
     except Exception:
         iniciou = False
     finally:

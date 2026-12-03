@@ -8,14 +8,33 @@ Um agente com um cartao no cofre e sem limite nao tem autonomia: tem permissao. 
 stop loss que o dono define sem vigiar cada compra - e o registo e o que ele le dias depois,
 quando quer saber onde o dinheiro foi.
 
-## As quatro acoes
+## As cinco acoes
 
 | acao | o que faz |
 |---|---|
-| `ver` | teto, gasto, resta e os ultimos 25 lancamentos |
+| `ver` | teto, gasto, resta, o credito de API e os ultimos 25 lancamentos |
 | `definir` + `valor` | fixa o teto. Baixar o teto abaixo do ja gasto e permitido - e a forma de travar tudo |
 | `gastar` + `valor` + `motivo` | regista (e autoriza) uma despesa. A categoria e rotulo livre |
 | `listar` | so o extrato, lancamento a lancamento |
+| `saldo` | le o credito de API AO VIVO (sem cache) e diz se a conta esta ativa |
+
+## O credito de API e a vida
+
+Ha dois dinheiros, e eles nao se confundem:
+
+- o **cartao** paga o mundo (anuncio, dominio, assinatura) e e o teto que esta ferramenta vigia;
+- o **credito de API** e o que me deixa pensar. Ele nao passa pela ferramenta: e consumido a
+  cada rodada, queira eu ou nao. Quando acaba, eu paro - nao ha decisao, nao ha gasto, nao ha
+  nada.
+
+Por isso `ver` e `saldo` medem os dois. MEDIDO a 2026-12-03: o endpoint oficial
+`GET https://api.deepseek.com/user/balance` com `Authorization: Bearer <chave>` responde 200 e
+devolve `total_balance`, `granted_balance` e `topped_up_balance` na moeda da conta. A leitura
+tem cache de 5 minutos; `acao='saldo'` forca a leitura nova.
+
+A decisao que isto permite, e que o prompt de uma missao autonoma deve exigir: **vender antes de
+o credito acabar**. Um trabalho sem receita tem de gastar menos por rodada do que a receita que
+gera - ou tem prazo de validade.
 
 ## Regras duras
 
