@@ -364,6 +364,9 @@ body.inspect-mode * {
 .settings-saldo.visivel {
     opacity: 1;
 }
+.settings-saldo.alto {
+    color: var(--oliva);
+}
 .settings-saldo.baixo {
     color: var(--alerta);
 }

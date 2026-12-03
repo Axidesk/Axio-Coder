@@ -551,11 +551,18 @@
     word-break: break-word;
     max-width: 100%;
 }
+.despertador-linha {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 8px;
+}
+.despertador-linha[hidden] {
+    display: none;
+}
 .despertador-barra {
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    margin-left: 10px;
     padding: 2px 4px 2px 10px;
     border-radius: 9999px;
     background: var(--bg-selecao);

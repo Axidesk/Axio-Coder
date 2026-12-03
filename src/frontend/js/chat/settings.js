@@ -109,7 +109,8 @@ const inputVideoKey = document.getElementById('input-video-key');
             const simbolo = moeda === 'USD' ? '$' : (moeda === 'EUR' ? '€' : '');
             alvo.textContent = simbolo ? `${simbolo}${valor.toFixed(2)}` : `${valor.toFixed(2)} ${moeda}`;
             alvo.title = `Credito de API que resta nesta chave · lido ${dados.lido_em || ''}`;
-            alvo.classList.toggle('baixo', valor < 1);
+            alvo.classList.toggle('alto', valor > 1);
+            alvo.classList.toggle('baixo', valor <= 0.15);
             alvo.classList.add('visivel');
         } catch (e) {
             console.log('settings: saldo da API indisponivel', e);

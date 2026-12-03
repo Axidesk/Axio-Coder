@@ -133,6 +133,8 @@ async function sendMessage() {
         }
         
         if (!text && state.attachedImages.length === 0) return;
+
+        cancelarDespertador();
         
         if (!lblFolder.textContent) {
             alertPopup.classList.remove('opacity-0', 'pointer-events-none');

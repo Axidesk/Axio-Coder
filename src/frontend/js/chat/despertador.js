@@ -1,10 +1,8 @@
-import * as dom from './dom.js';
-import { showAlert, travarPorDespertador } from './ui.js';
+import { showAlert } from './ui.js';
 import { state } from './state.js';
 
 let _alvo = 0;
 let _relogio = null;
-let _rascunho = null;
 let _modo = 'fixo';
 let _rotulo = '';
 let _tipo = '';
@@ -12,6 +10,7 @@ let _motivo = '';
 
 function _elementos() {
     return {
+        linha: document.querySelector('.despertador-linha'),
         barra: document.getElementById('despertador-barra'),
         texto: document.getElementById('despertador-texto'),
         cancelar: document.getElementById('btn-despertador-cancelar'),
@@ -59,9 +58,11 @@ function _semPrazo(descricao) {
 }
 
 function _mostrar(dados) {
-    const { barra, texto } = _elementos();
+    const { linha, barra, texto } = _elementos();
     if (!barra || !texto) return;
+    if (linha) linha.hidden = false;
     barra.hidden = false;
+    barra.title = String((dados && dados.nota) || '');
     const falta = Number(dados && dados.falta) || 0;
     const decorrido = Number(dados && dados.decorrido) || 0;
     _rotulo = _semPrazo(dados && dados.descricao) || 'agendado';
@@ -87,27 +88,12 @@ function _mostrar(dados) {
 }
 
 function _esconder() {
-    const { barra } = _elementos();
+    const { linha, barra } = _elementos();
     _pararRelogio();
     if (barra) barra.hidden = true;
+    if (linha) linha.hidden = true;
 }
 
-function _travar(nota) {
-    travarPorDespertador(true);
-    if (!dom.inputText) return;
-    if (_rascunho === null) _rascunho = dom.inputText.value || '';
-    dom.inputText.value = nota || '';
-    dom.inputText.dispatchEvent(new Event('input'));
-}
-
-function _soltar() {
-    travarPorDespertador(false);
-    if (!dom.inputText || _rascunho === null) return;
-    const rascunho = _rascunho;
-    _rascunho = null;
-    dom.inputText.value = rascunho;
-    dom.inputText.dispatchEvent(new Event('input'));
-}
 
 function _adotarTurno(turnId) {
     if (!turnId) return;
@@ -120,18 +106,15 @@ export function tratarDespertador(data) {
     const estado = String(data.estado || '');
     if (estado === 'armado') {
         _mostrar(data);
-        _travar(data.nota || '');
         return;
     }
     if (estado === 'disparado') {
-        _soltar();
         _mostrar({ descricao: 'acordei agora' });
         _adotarTurno(data.proximo_turno || '');
         fetch('/api/despertador/entregue', { method: 'POST' }).catch(() => {});
         return;
     }
     if (estado === 'cancelado' || estado === 'entregue') {
-        _soltar();
         _esconder();
     }
 }
@@ -156,19 +139,15 @@ async function _carregar() {
         if (!dados || !dados.ok) return;
         if (dados.armado) {
             _mostrar(dados);
-            _travar(dados.nota || '');
             return;
         }
         if (dados.estado === 'disparado') {
-            _soltar();
             _mostrar({ descricao: 'acordei agora' });
             fetch('/api/despertador/entregue', { method: 'POST' }).catch(() => {});
             return;
         }
-        _soltar();
         _esconder();
     } catch (erro) {
-        _soltar();
         _esconder();
     }
 }
@@ -181,7 +160,6 @@ async function _cancelar() {
             showAlert('Nao consegui cancelar o despertar.');
             return;
         }
-        _soltar();
         _esconder();
     } catch (erro) {
         showAlert('Servidor indisponivel para cancelar o despertar: ' + erro.message);
