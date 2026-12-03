@@ -108,6 +108,21 @@ nao estava concluido. Isto vale mais do que qualquer tatica de divulgacao.
 Nao ha numero certo, ha um criterio: **mudar quando a causa provavel deixa de ser o canal
 e passa a ser o produto.**
 
+E ha uma janela de tempo abaixo da qual nenhuma conclusao se tira. **Horas nao validam nada**:
+um artigo num blog leva dias a indexar, uma publicacao organica demora dias a ser encontrada,
+e um marketplace nao distribui produto novo em horas. Quem olha para 0 vendas ao fim de uma
+tarde esta a medir o proprio nervosismo, nao o mercado.
+
+O que faz a medicao valer nao e o tempo de calendario, e o **numero de pessoas que viram**:
+
+- 0 vendas com 20 visitas = nada provado;
+- 0 vendas com 500 visitas de gente do publico certo = sinal forte contra a oferta (preco,
+  texto da pagina, ou o produto);
+- 0 vendas com 500 visitas do publico errado = o canal mente, nao o produto.
+
+Por isso, antes de mudar de produto, mede-se o trafego. Sem numero de visitas, "nao vendeu"
+e uma frase vazia.
+
 - 0 vendas no dia 1 = nada provado. O produto nao teve tempo de ser encontrado.
 - 0 vendas depois de **dois canais diferentes** trazerem visitas = o problema esta na
   pagina ou no produto (preco, promessa, confianca). Testar um destes antes de matar a ideia.

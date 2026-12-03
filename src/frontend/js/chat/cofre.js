@@ -8,7 +8,10 @@ const ID_DA_DICA = 'cofre-info-';
 
 let categorias = {};
 let entradas = [];
+let documentos = [];
 let revelar = false;
+
+const EXTENSOES_DE_DOCUMENTO = '.pdf,.png,.jpg,.jpeg,.webp,.gif,.bmp,.tif,.tiff';
 
 function _fechado() {
     return { aberto: false, editando: false, valores: {}, titulo: '' };
@@ -19,6 +22,7 @@ export async function carregarCofre(opcoes = {}) {
     const anterior = opcoes.preservar ? _estadoDoDom() : new Map();
     if (opcoes.recolher) anterior.set(opcoes.recolher, _fechado());
     if (!(await _buscarDoServidor())) return;
+    await _buscarDocumentos();
     _renderizar(anterior);
 }
 
@@ -132,6 +136,157 @@ function _ajustarAlturas(raiz) {
     raiz.querySelectorAll('textarea[data-campo]').forEach(_ajustarAltura);
 }
 
+async function _buscarDocumentos() {
+    try {
+        const resp = await fetch('/api/cofre/documentos');
+        const dados = await resp.json();
+        documentos = dados && dados.ok ? (dados.documentos || []) : [];
+    } catch (erro) {
+        documentos = [];
+    }
+}
+
+function _tamanhoLegivel(bytes) {
+    const numero = Number(bytes) || 0;
+    if (numero < 1024) return numero + ' B';
+    if (numero < 1024 * 1024) return Math.round(numero / 1024) + ' KB';
+    return (numero / (1024 * 1024)).toFixed(1) + ' MB';
+}
+
+function _lerComoBase64(arquivo) {
+    return new Promise((resolver, falhar) => {
+        const leitor = new FileReader();
+        leitor.onload = () => resolver(String(leitor.result || ''));
+        leitor.onerror = () => falhar(leitor.error || new Error('nao consegui ler o ficheiro'));
+        leitor.readAsDataURL(arquivo);
+    });
+}
+
+async function _enviarDocumentos(arquivos) {
+    for (const arquivo of arquivos) {
+        let conteudo = '';
+        try {
+            conteudo = await _lerComoBase64(arquivo);
+        } catch (erro) {
+            showAlert('Nao consegui ler ' + arquivo.name + ': ' + erro.message);
+            continue;
+        }
+        try {
+            const resp = await fetch('/api/cofre/documentos', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ nome: arquivo.name, conteudo }),
+            });
+            const dados = await resp.json();
+            if (!resp.ok || !dados.ok) {
+                showAlert('Nao guardei ' + arquivo.name + ': ' + (dados.error || 'resposta invalida'));
+            }
+        } catch (erro) {
+            showAlert('Erro ao guardar ' + arquivo.name + ': ' + erro.message);
+        }
+    }
+    await _buscarDocumentos();
+    _pintarDocumentos();
+}
+
+async function _apagarDocumento(nome, botao) {
+    if (botao.dataset.confirmar !== '1') {
+        botao.dataset.confirmar = '1';
+        botao.title = 'Clique de novo para remover';
+        botao.classList.add('cofre-apagar-armado');
+        setTimeout(() => {
+            if (!botao.isConnected) return;
+            botao.dataset.confirmar = '';
+            botao.title = 'Remover';
+            botao.classList.remove('cofre-apagar-armado');
+        }, ESPERA_DO_ARMADO);
+        return;
+    }
+    try {
+        await fetch('/api/cofre/documentos/' + encodeURIComponent(nome), { method: 'DELETE' });
+    } catch (erro) {
+        showAlert('Erro ao remover o documento: ' + erro.message);
+    }
+    await _buscarDocumentos();
+    _pintarDocumentos();
+}
+
+function _pintarDocumentos(raiz) {
+    const listas = (raiz || document).querySelectorAll('.cofre-documentos-lista');
+    listas.forEach((lista) => {
+        lista.textContent = '';
+        if (!documentos.length) {
+            const vazio = document.createElement('span');
+            vazio.className = 'cofre-documentos-vazio';
+            vazio.textContent = 'Nenhum documento anexado';
+            lista.appendChild(vazio);
+            return;
+        }
+        for (const item of documentos) {
+            const linha = document.createElement('div');
+            linha.className = 'cofre-documento';
+            const nome = document.createElement('a');
+            nome.className = 'cofre-documento-nome';
+            nome.href = '/api/cofre/documentos/' + encodeURIComponent(item.nome);
+            nome.target = '_blank';
+            nome.rel = 'noopener';
+            nome.textContent = item.nome;
+            nome.title = _tamanhoLegivel(item.bytes) + ' · ' + (item.modificado || '') + ' · abrir';
+            const tamanho = document.createElement('span');
+            tamanho.className = 'cofre-documento-tamanho';
+            tamanho.textContent = _tamanhoLegivel(item.bytes);
+            const remover = document.createElement('button');
+            remover.type = 'button';
+            remover.className = 'cofre-acao cofre-apagar';
+            remover.title = 'Remover';
+            remover.setAttribute('aria-label', 'Remover');
+            remover.innerHTML = svgDaLixeira();
+            remover.addEventListener('click', () => _apagarDocumento(item.nome, remover));
+            linha.append(nome, tamanho, remover);
+            lista.appendChild(linha);
+        }
+    });
+}
+
+function _blocoDeDocumentos() {
+    const bloco = document.createElement('div');
+    bloco.className = 'cofre-documentos';
+
+    const cabeca = document.createElement('div');
+    cabeca.className = 'cofre-documentos-cabeca';
+
+    const titulo = document.createElement('span');
+    titulo.className = 'cofre-documentos-titulo';
+    titulo.textContent = 'Documentos';
+    titulo.title = 'Passaporte, cartão de identidade, comprovativo de morada. Ficam guardados no cofre e eu abro-os antes de anexar, para confirmar que é o documento certo.';
+
+    const seletor = document.createElement('input');
+    seletor.type = 'file';
+    seletor.accept = EXTENSOES_DE_DOCUMENTO;
+    seletor.multiple = true;
+    seletor.hidden = true;
+    seletor.addEventListener('change', async () => {
+        const arquivos = [...(seletor.files || [])];
+        seletor.value = '';
+        if (arquivos.length) await _enviarDocumentos(arquivos);
+    });
+
+    const anexar = document.createElement('button');
+    anexar.type = 'button';
+    anexar.className = 'cofre-documento-anexar';
+    anexar.textContent = 'Anexar';
+    anexar.title = 'Escolher documentos do computador (PDF, imagem)';
+    anexar.addEventListener('click', () => seletor.click());
+
+    cabeca.append(titulo, anexar, seletor);
+
+    const lista = document.createElement('div');
+    lista.className = 'cofre-documentos-lista';
+
+    bloco.append(cabeca, lista);
+    return bloco;
+}
+
 function _cartao(entrada, categoria, estado) {
     const meta = categorias[categoria] || {};
     const campos = entrada.campos || {};
@@ -230,6 +385,11 @@ function _cartao(entrada, categoria, estado) {
     }
     corpo.appendChild(clip);
     cartao.appendChild(corpo);
+    if (categoria === 'identidade') {
+        const bloco = _blocoDeDocumentos();
+        cartao.appendChild(bloco);
+        _pintarDocumentos(bloco);
+    }
     _aplicarEstado(cartao);
     return cartao;
 }

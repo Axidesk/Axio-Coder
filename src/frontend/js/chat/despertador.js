@@ -1,8 +1,12 @@
 import { showAlert } from './ui.js';
 import { state } from './state.js';
 
+const INTERVALO_DE_SINCRONIA = 30000;
+const TOLERANCIA = 60;
+
 let _alvo = 0;
 let _relogio = null;
+let _relogioDeSincronia = null;
 let _modo = 'fixo';
 let _rotulo = '';
 let _tipo = '';
@@ -68,6 +72,30 @@ function _pintarContagem() {
 function _pararRelogio() {
     if (_relogio) clearInterval(_relogio);
     _relogio = null;
+}
+
+async function _sincronizar() {
+    if (!_relogio) return;
+    try {
+        const resposta = await fetch('/api/despertador');
+        const dados = await resposta.json();
+        if (!dados || !dados.ok || !dados.armado) return;
+        const noServidor = Number(dados.falta) || 0;
+        const aqui = Math.max(0, _alvo - Date.now() / 1000);
+        if (Math.abs(noServidor - aqui) < TOLERANCIA) return;
+        _mostrar(dados);
+    } catch (erro) {
+        return;
+    }
+}
+
+function _vigiarSincronia() {
+    if (!_relogioDeSincronia) {
+        _relogioDeSincronia = setInterval(_sincronizar, INTERVALO_DE_SINCRONIA);
+    }
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) _sincronizar();
+    });
 }
 
 function _semPrazo(descricao) {
@@ -203,5 +231,6 @@ export function iniciarDespertador() {
         cancelar.dataset.ligado = '1';
         cancelar.addEventListener('click', _cancelar);
     }
+    _vigiarSincronia();
     _carregar();
 }

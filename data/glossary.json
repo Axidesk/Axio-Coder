@@ -1732,8 +1732,8 @@
         "arquivo": "src/frontend/css/dock.css",
         "linha": 653,
         "conferido": [
-          1796336246.851,
-          18804
+          1796337046.695,
+          18803
         ]
       }
     },
@@ -2561,10 +2561,10 @@
       "descricao": "Servidor HTTP efemero que o processo principal do Electron abre em 127.0.0.1 no arranque (src/preview-cdp.js:iniciarPonte), com token aleatorio por sessao e so a aceitar pedidos de casa e so por POST. E o unico caminho pelo qual as minhas ferramentas (que vivem no Flask) alcancam o Chrome DevTools Protocol do preview: o Python nao fala IPC. A porta e o token chegam ao Flask por AXIO_PONTE_PORTA/AXIO_PONTE_TOKEN, injetados no ambiente do spawn (src/main.js:startFlask) - por isso um Flask nascido antes desta mudanca nao tem ponte nenhuma, e as ferramentas avisam para fechar e reabrir o Axio. Sem ponte: mensagem honesta, nunca falha silenciosa.",
       "localizacao": {
         "arquivo": "src/preview-cdp.js",
-        "linha": 2744,
+        "linha": 2783,
         "conferido": [
-          1795992740.187,
-          108972
+          1796336972.259,
+          110494
         ]
       }
     },
@@ -2583,8 +2583,8 @@
         "arquivo": "src/preview-cdp.js",
         "linha": 1634,
         "conferido": [
-          1795992740.187,
-          108972
+          1796336972.259,
+          110494
         ]
       }
     },
@@ -2595,10 +2595,10 @@
       "descricao": "Clique e escrita a serio na pagina do preview, pelo Chrome DevTools Protocol - o clique vai por Input.dispatchMouseEvent (mover, premir, largar, no centro do elemento) e o texto por Input.insertText, por isso funciona com React, Vue e ouvintes nativos. O seletor e RE-RESOLVIDO no instante do gesto (preview-cdp.js:caixaDoPedido) e, antes de disparar, um hit-test (funcao tapa, dentro do SNIPPET_ALVOS) pergunta quem esta no topo no ponto do gesto: se for OUTRO elemento, RECUSA e diz quem tapa; se o centro cair fora da janela, RECUSA tambem. O gesto devolve o proprio EFEITO (assinatura da pagina, erros novos da consola, pedidos falhados, estado do alvo). Ferramenta: tool_operar_preview em src/backend/tools/preview.py (acoes carregar, mostrar, clicar, escrever, teclar).",
       "localizacao": {
         "arquivo": "src/preview-cdp.js",
-        "linha": 2144,
+        "linha": 2180,
         "conferido": [
-          1795992740.187,
-          108972
+          1796336972.259,
+          110494
         ]
       }
     },
@@ -2618,8 +2618,8 @@
         "arquivo": "src/preview-cdp.js",
         "linha": 1640,
         "conferido": [
-          1795992740.187,
-          108972
+          1796336972.259,
+          110494
         ]
       }
     },
@@ -2638,8 +2638,8 @@
         "arquivo": "src/preview-cdp.js",
         "linha": 2053,
         "conferido": [
-          1795992740.187,
-          108972
+          1796336972.259,
+          110494
         ]
       }
     },
@@ -2676,10 +2676,10 @@
       "descricao": "Recarga da pagina do preview pelo CDP com ignoreCache: true, para eu testar codigo frontend recem-editado sem risco de estar a medir uma versao velha. Distinta do botao de recarregar da barra (main.js:recarregarPreview), que usa a cache como qualquer navegador. A janela principal continua a correr o JS antigo ate o utilizador fazer Ctrl+R; o preview apanha o novo sozinho.",
       "localizacao": {
         "arquivo": "src/preview-cdp.js",
-        "linha": 2432,
+        "linha": 2471,
         "conferido": [
-          1795992740.187,
-          108972
+          1796336972.259,
+          110494
         ]
       }
     },
@@ -2717,8 +2717,8 @@
         "arquivo": "src/backend/tools/preview.py",
         "linha": 725,
         "conferido": [
-          1795927055.388,
-          78865
+          1796338345.134,
+          79646
         ]
       }
     },
@@ -2738,8 +2738,8 @@
         "arquivo": "src/backend/tools/preview.py",
         "linha": 320,
         "conferido": [
-          1795927055.388,
-          78865
+          1796338345.134,
+          79646
         ]
       }
     },
@@ -3768,8 +3768,8 @@
         "arquivo": "src/preview-cdp.js",
         "linha": 595,
         "conferido": [
-          1795992740.187,
-          108972
+          1796336972.259,
+          110494
         ]
       }
     },
@@ -3787,8 +3787,8 @@
         "arquivo": "src/preview-cdp.js",
         "linha": 831,
         "conferido": [
-          1795992740.187,
-          108972
+          1796336972.259,
+          110494
         ]
       }
     },
@@ -4098,10 +4098,10 @@
       "descricao": "tool_operar_preview(acao='ficheiro', alvo='<caminho>') poe um ficheiro do disco num campo de ficheiro da pagina SEM abrir a janela nativa do Windows (DOM.setFileInputFiles, por backendNodeId se a propria pagina ja abriu o escolhedor, ou pelo objectId do campo). O campo recebe o ficheiro e o evento de mudanca, logo React/Vue reagem. O caminho resolve-se por resolver_caminho_arquivo (relativo a raiz do projeto ou absoluto). A alternativa para dialogos nativos de OUTROS programas e tool_operar_janela (UI Automation: escrever no campo \"Nome do ficheiro\" e invocar \"Abrir\"). Os dialogos da propria pagina (alert/confirm/beforeunload) fecham-se sozinhos e ficam registados na consola do preview.",
       "localizacao": {
         "arquivo": "src/preview-cdp.js",
-        "linha": 2459,
+        "linha": 2498,
         "conferido": [
-          1795992740.187,
-          108972
+          1796336972.259,
+          110494
         ]
       }
     },
@@ -4169,10 +4169,10 @@
       "descricao": "O gesto que um canvas exige e que um clique nao substitui: press no primeiro ponto, movimentos interpolados (fatias de ~24 px, teto de 60 por segmento e 400 no total) com o botao premido, e release onde o rato parou. 'ponto' leva dois ou mais pontos ('x1,y1 x2,y2 ...'), o mesmo formato da ferramenta das janelas nativas. Nasceu da queixa do utilizador a 2026-10 ('interage com o canvas pra gente testar'): sem ele o agente nao tinha como desenhar, panoramizar ou puxar nada dentro de uma pagina.",
       "localizacao": {
         "arquivo": "src/preview-cdp.js",
-        "linha": 2213,
+        "linha": 2249,
         "conferido": [
-          1795992740.187,
-          108972
+          1796336972.259,
+          110494
         ]
       }
     },
@@ -4189,10 +4189,10 @@
       "descricao": "Roda do rato por cima de um ponto da pagina (ou do centro de um 'seletor'), o gesto do zoom de um mapa ou de um desenho: manda um 'mouseWheel' pelo CDP com deltaY em pixeis (negativo aproxima, positivo afasta; sem valor, -240). O canvas do visualizador DXF tem um ouvinte de 'wheel' proprio (src/frontend/js/viewer/leitores/dxf.js:aoRoda:114), logo so uma roda a serio o move.",
       "localizacao": {
         "arquivo": "src/preview-cdp.js",
-        "linha": 2247,
+        "linha": 2286,
         "conferido": [
-          1795992740.187,
-          108972
+          1796336972.259,
+          110494
         ]
       }
     },
@@ -4459,8 +4459,8 @@
         "arquivo": "src/frontend/css/dock.css",
         "linha": 152,
         "conferido": [
-          1796336246.851,
-          18804
+          1796337046.695,
+          18803
         ]
       }
     },
@@ -4686,8 +4686,8 @@
         "arquivo": "src/preview-cdp.js",
         "linha": 664,
         "conferido": [
-          1795992740.187,
-          108972
+          1796336972.259,
+          110494
         ]
       }
     },
@@ -5408,8 +5408,8 @@
         "arquivo": "src/backend/tools/preview.py",
         "linha": 1223,
         "conferido": [
-          1795927055.388,
-          78865
+          1796338345.134,
+          79646
         ]
       }
     },
@@ -6666,10 +6666,10 @@
       "descricao": "Tira a linha do resumo do que fica a vista no chat e guarda-a para o contexto da rodada seguinte.",
       "localizacao": {
         "arquivo": "src/backend/ai/loop.py",
-        "linha": 288,
+        "linha": 289,
         "conferido": [
-          1796334837.079,
-          30600
+          1796339214.167,
+          30614
         ]
       }
     },
@@ -6954,8 +6954,8 @@
         "arquivo": "src/backend/tools/preview.py",
         "linha": 1223,
         "conferido": [
-          1795927055.388,
-          78865
+          1796338345.134,
+          79646
         ]
       }
     },

@@ -160,7 +160,7 @@ DIRETRIZ_CREDENCIAIS = (
     "   (a) identidade + email no cofre -> TENTE ENTRAR primeiro com o que la esta. Se a conta ainda nao\n"
     "   existir, CRIA-A com esses dados - a senha do cofre passa a ser a senha dela -, le o codigo no\n"
     "   email com tool_ler_email(acao='codigo'), gere a chave e GUARDE-a no cartao dessa conta\n"
-    "   (categoria='site', campo 'chave') antes de reportar;\n"
+    "   (categoria='site', campo 'chave') antes de reportar. ATENCAO AO EMAIL: o cartao de email do cofre le UMA caixa so, a do 'endereco' dele (o email principal do dono); se criares o cadastro com OUTRO email (um Gmail novo, um alias), o codigo de confirmacao nao cai nessa caixa e o fluxo para no ecra do codigo - usa o email do cartao sempre que o servico o aceitar, e se tiveres mesmo de usar outro, diz ao dono que falta no cofre a app password dessa conta;\n"
     "   (b) a conta do servico JA esta no cofre (categoria='site') -> o login vive no campo 'usuario' (vale\n"
     "   email ou nome de utilizador) e a senha em 'senha'; o cartao tem ainda o campo 'chave':\n"
     "   preenchido, use-o direto, sem passar pelo site (se o servico recusar a chave, vale o 5a: renove-a);\n"
@@ -206,6 +206,7 @@ DIRETRIZ_CREDENCIAIS = (
     "   que estava no cofre, senha a mesma; a chave ficou em [id]'. Ele tem de saber que existe uma conta\n"
     "   nova em nome dele e com que senha a abre a mao. Sem credencial no cofre, o aviso e o normal: o\n"
     "   que falta e onde inserir.\n"
+    "8. DOCUMENTOS DO TITULAR (verificacao de identidade, payout, KYC): o dono guarda-os no cofre e tool_gerenciar_cofre(acao='documentos') devolve o caminho de cada um. Anexar identidade a um site e um ato irreversivel, logo a ordem nao se inverte: (a) OLHE PARA O DOCUMENTO PRIMEIRO - tool_ver_imagem no caminho, PDF com 'pagina=1' - e confirme que e o documento certo e que o texto se le; nunca anexar as cegas pelo nome do ficheiro; (b) confirme o que o campo pede - 'passport' nao e 'identity card', e 'proof of address' e uma conta ou fatura com morada, NAO um documento de identidade, e anexar o errado atrasa ou fecha a verificacao; (c) SO em plataformas conhecidas (Gumroad, Stripe, bancos, servicos publicos) - NUNCA num site duvidoso, num formulario que chegou por email, nem numa pagina alcancada por link de terceiros; na duvida PARE e pergunte ao dono, que decide a quem entrega os documentos; (d) documento que falta (comprovativo de morada, selfie ao vivo, codigo do cartao) nao se inventa nem se substitui por outro: diz exatamente o que falta e onde o dono o carrega.\n"
     "==============================\n\n"
 )
 

@@ -16,12 +16,12 @@ from src.backend.tools.registry import register
 
 @register(
     "tool_gerenciar_cofre",
-    "Le e escreve o cofre de credenciais (data/cofre.json): identidade, cartoes, email, contas de site e chaves de API. Para usar um segredo SEM O VER, passe a referencia cofre (id e campo) no texto de operar_preview ou operar_janela e o backend troca pelo valor. LEIA O MANUAL: tool_manual('tool_gerenciar_cofre').",
+    "Le e escreve o cofre de credenciais (data/cofre.json): identidade, cartoes, email, contas de site e chaves de API. Para usar um segredo SEM O VER, passe a referencia cofre (id e campo) no texto de operar_preview ou operar_janela e o backend troca pelo valor. Com acao='documentos' lista os documentos do titular (passaporte, ID, comprovativo) guardados no cofre, com o caminho para anexar. LEIA O MANUAL: tool_manual('tool_gerenciar_cofre').",
     {
         "acao": {
             "tipo": "STRING",
-            "desc": "listar | escrever | revelar | remover",
-            "enum": ["listar", "escrever", "revelar", "remover"],
+            "desc": "listar | escrever | revelar | remover | documentos",
+            "enum": ["listar", "escrever", "revelar", "remover", "documentos"],
             "obrig": True,
         },
         "id": {
@@ -62,7 +62,9 @@ def tool_gerenciar_cofre(acao, id="", titulo="", categoria="", campos="", campo=
         return _revelar_do_cofre(id, campo)
     if acao == "remover":
         return _remover_do_cofre(id)
-    return f"ERRO: acao desconhecida '{acao}'. Use listar, escrever, revelar ou remover."
+    if acao == "documentos":
+        return _documentos_do_cofre()
+    return f"ERRO: acao desconhecida '{acao}'. Use listar, escrever, revelar, remover ou documentos."
 
 
 _NOME_DE_CAMPO = re.compile(r"^([A-Za-z][A-Za-z0-9_]*)\s*[:=]\s*(.*)$", re.S)
@@ -209,3 +211,44 @@ def _remover_do_cofre(id):
     if not cofre.remover(id):
         return f"ERRO: nao ha entrada '{id}' no cofre."
     return f"Entrada '{id}' removida do cofre."
+
+
+def _tamanho_legivel(bytes_):
+    numero = int(bytes_ or 0)
+    if numero < 1024:
+        return f"{numero} B"
+    if numero < 1024 * 1024:
+        return f"{round(numero / 1024)} KB"
+    return f"{numero / (1024 * 1024):.1f} MB"
+
+
+def _documentos_do_cofre():
+    """Documentos do titular, com o caminho que se passa a anexar e o que conferir antes.
+
+    O aviso de conferir o documento antes de o enviar nao e decoracao: um site
+    pede 'comprovativo de morada' e o cofre pode ter tres ficheiros com esse
+    aspecto. Enviar o errado a uma plataforma de pagamento atrasa a verificacao e
+    as vezes fecha-a.
+    """
+    documentos = cofre.listar_documentos()
+    if not documentos:
+        return (
+            "O cofre nao tem documentos guardados. O dono anexa-os em Configuracoes -> Cofre, "
+            "na entrada de identidade. Sem documento nao se submete verificacao de identidade."
+        )
+    linhas = ["Documentos do titular guardados no cofre (caminho pronto a anexar):"]
+    for item in documentos:
+        linhas.append(
+            f"  {item['nome']} ({_tamanho_legivel(item['bytes'])}, {item['modificado']})"
+            f"\n    {item['caminho']}"
+        )
+    linhas.extend([
+        "",
+        "ANTES DE ANEXAR, OLHE PARA O DOCUMENTO: tool_ver_imagem no caminho acima (PDF com 'pagina=1')",
+        "para confirmar que e o documento certo e que se le bem. Confirme tambem que o campo do site",
+        "pede AQUELE documento (passaporte nao e cartao de cidadao; 'proof of address' e uma conta com",
+        "morada, nao um documento de identidade). Anexe com tool_operar_preview(acao='ficheiro').",
+        "NUNCA anexe documentos em sites duvidosos - so em plataformas conhecidas (Gumroad, Stripe,",
+        "bancos, servicos publicos). Na duvida, pergunte ao dono antes de enviar.",
+    ])
+    return "\n".join(linhas)

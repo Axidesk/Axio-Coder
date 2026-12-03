@@ -26,7 +26,9 @@ para a nuvem como qualquer outro ficheiro de data/. Se isso nao servir, muda-se 
 caminho numa linha.
 """
 
+import base64
 import json
+import os
 import re
 import time
 
@@ -440,3 +442,92 @@ def resolver_ou_erro(texto):
 
 def tem_placeholders(texto):
     return bool(texto) and "{{" in texto and bool(_PLACEHOLDER.search(texto))
+
+
+PASTA_DOCUMENTOS = "cofre_documentos"
+
+_EXTENSOES_DE_DOCUMENTO = {
+    "pdf", "png", "jpg", "jpeg", "webp", "gif", "bmp", "tif", "tiff",
+}
+
+
+def pasta_documentos():
+    caminho = caminho_data(PASTA_DOCUMENTOS)
+    os.makedirs(caminho, exist_ok=True)
+    return caminho
+
+
+def _nome_de_documento(nome):
+    """Nome de ficheiro sem caminho e sem escapar da pasta: o cofre nao e um gestor de ficheiros."""
+    base = os.path.basename(str(nome or "").replace("\\", "/")).strip()
+    base = re.sub(r"[^A-Za-z0-9._ -]+", "_", base).strip(" .")
+    if not base:
+        raise ValueError("o documento precisa de um nome de ficheiro")
+    extensao = base.rsplit(".", 1)[-1].lower() if "." in base else ""
+    if extensao not in _EXTENSOES_DE_DOCUMENTO:
+        raise ValueError(
+            f"extensao '{extensao or '(nenhuma)'}' nao serve - so "
+            + ", ".join(sorted(_EXTENSOES_DE_DOCUMENTO))
+        )
+    return base
+
+
+def guardar_documento(nome, conteudo, base64_=False):
+    """Guarda um documento do titular e devolve o nome com que ficou.
+
+    O que se aceita aqui e documento de identidade e comprovativo - coisas que um
+    site serio pede para verificar a pessoa. Vai para uma pasta propria, fora do
+    cofre.json, para o ficheiro de credenciais continuar a ser texto pequeno e
+    legivel; o documento nunca entra no repositorio (a pasta esta no .gitignore).
+    """
+    seguro = _nome_de_documento(nome)
+    if base64_:
+        texto = str(conteudo or "")
+        if "," in texto and texto.strip().lower().startswith("data:"):
+            texto = texto.split(",", 1)[1]
+        dados = base64.b64decode(texto, validate=False)
+    else:
+        dados = conteudo if isinstance(conteudo, bytes) else str(conteudo or "").encode("utf-8")
+    if not dados:
+        raise ValueError("o documento chegou vazio")
+    destino = os.path.join(pasta_documentos(), seguro)
+    temporario = destino + ".parcial"
+    with open(temporario, "wb") as f:
+        f.write(dados)
+    os.replace(temporario, destino)
+    return {"nome": seguro, "bytes": len(dados), "caminho": destino}
+
+
+def listar_documentos():
+    pasta = pasta_documentos()
+    itens = []
+    for nome in sorted(os.listdir(pasta)):
+        caminho = os.path.join(pasta, nome)
+        if not os.path.isfile(caminho) or nome.endswith(".parcial"):
+            continue
+        itens.append({
+            "nome": nome,
+            "bytes": os.path.getsize(caminho),
+            "modificado": time.strftime(
+                "%Y-%m-%d %H:%M:%S", time.localtime(os.path.getmtime(caminho))
+            ),
+            "caminho": caminho,
+        })
+    return itens
+
+
+def caminho_do_documento(nome):
+    try:
+        seguro = _nome_de_documento(nome)
+    except ValueError:
+        return None
+    caminho = os.path.join(pasta_documentos(), seguro)
+    return caminho if os.path.isfile(caminho) else None
+
+
+def remover_documento(nome):
+    caminho = caminho_do_documento(nome)
+    if not caminho:
+        return False
+    os.remove(caminho)
+    return True

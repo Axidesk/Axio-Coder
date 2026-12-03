@@ -1,4 +1,4 @@
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, jsonify, request, send_file
 
 from src.backend.services import cofre
 
@@ -27,3 +27,35 @@ def gravar_cofre():
 @cofre_bp.route('/api/cofre/<entrada_id>', methods=['DELETE'])
 def apagar_cofre(entrada_id):
     return jsonify({"ok": cofre.remover(entrada_id)})
+
+
+@cofre_bp.route('/api/cofre/documentos', methods=['GET'])
+def ler_documentos():
+    return jsonify({"ok": True, "documentos": cofre.listar_documentos()})
+
+
+@cofre_bp.route('/api/cofre/documentos', methods=['POST'])
+def enviar_documento():
+    dados = request.json or {}
+    try:
+        guardado = cofre.guardar_documento(
+            dados.get("nome", ""),
+            dados.get("conteudo", ""),
+            base64_=True,
+        )
+    except ValueError as e:
+        return jsonify({"ok": False, "error": str(e)}), 400
+    return jsonify({"ok": True, **guardado})
+
+
+@cofre_bp.route('/api/cofre/documentos/<path:nome>', methods=['GET'])
+def abrir_documento(nome):
+    caminho = cofre.caminho_do_documento(nome)
+    if not caminho:
+        return jsonify({"ok": False, "error": "documento nao encontrado"}), 404
+    return send_file(caminho, as_attachment=False, download_name=nome)
+
+
+@cofre_bp.route('/api/cofre/documentos/<path:nome>', methods=['DELETE'])
+def apagar_documento(nome):
+    return jsonify({"ok": cofre.remover_documento(nome)})

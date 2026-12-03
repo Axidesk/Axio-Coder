@@ -65,6 +65,10 @@ data/vertex_credentials.json
 # Cofre de credenciais do utilizador (janela de Configuracoes -> Cofre)
 data/cofre.json
 
+# Documentos do titular anexados ao cofre (passaporte, cartao de identidade,
+# comprovativo de morada): dados pessoais, ficam so nesta maquina
+data/cofre_documentos/
+
 # Agendamento do despertador: estado local desta maquina (a nota que o agente
 # escreveu para si proprio), nao faz parte do codigo
 data/despertador.json
