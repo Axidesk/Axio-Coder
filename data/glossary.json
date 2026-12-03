@@ -701,10 +701,10 @@
       "descricao": "Modo limpeza da lixeira: clicar dentro do painel #trash-view poe o botao #btn-trash no estado .trash-purge-btn ('Excluir tudo'), que esvazia a lixeira inteira via rota /api/trash_purge -> limpar_lixeira() (envio em lote para a Lixeira do Windows). Sai do modo ao clicar fora, fechar a lixeira ou esvaziar.",
       "localizacao": {
         "arquivo": "src/frontend/js/editor/editor.js",
-        "linha": 922,
+        "linha": 928,
         "conferido": [
-          1795817107.938,
-          37649
+          1796265594.83,
+          37967
         ]
       }
     },
@@ -2032,8 +2032,8 @@
         "arquivo": "src/frontend/js/editor/terminal_cards.js",
         "linha": 374,
         "conferido": [
-          1795896572.874,
-          27963
+          1796265602.526,
+          27995
         ]
       }
     },
@@ -2073,8 +2073,8 @@
         "arquivo": "src/frontend/js/editor/terminal_cards.js",
         "linha": 85,
         "conferido": [
-          1795896572.874,
-          27963
+          1796265602.526,
+          27995
         ]
       }
     },
@@ -2095,8 +2095,8 @@
         "arquivo": "src/frontend/js/editor/terminal_cards.js",
         "linha": 767,
         "conferido": [
-          1795896572.874,
-          27963
+          1796265602.526,
+          27995
         ]
       }
     },
@@ -2268,8 +2268,8 @@
         "arquivo": "src/frontend/js/editor/terminal_cards.js",
         "linha": 304,
         "conferido": [
-          1795896572.874,
-          27963
+          1796265602.526,
+          27995
         ]
       }
     },
@@ -2289,8 +2289,8 @@
         "arquivo": "src/frontend/js/editor/terminal_cards.js",
         "linha": 554,
         "conferido": [
-          1795896572.874,
-          27963
+          1796265602.526,
+          27995
         ]
       }
     },
@@ -2543,8 +2543,8 @@
         "arquivo": "src/frontend/js/editor/terminal_cards.js",
         "linha": 622,
         "conferido": [
-          1795896572.874,
-          27963
+          1796265602.526,
+          27995
         ]
       }
     },
@@ -3230,10 +3230,10 @@
       "descricao": "Ao clicar no botao de parar, o texto volta ao campo (resetTurnUI le window.lastUserMessageText) mas as imagens anexadas perdiam-se. O sendMessage guarda `window.lastUserImages` antes de limpar state.attachedImages, e restaurarImagensDoTurno repoe-as e chama renderImagePreviews. E chamada no clique de stop (messages.js:sendMessage), no tratar_cancel e no ramo de erro do POST. A segunda chamada e inofensiva porque o retrato e consumido (posta a null) na primeira.",
       "localizacao": {
         "arquivo": "src/frontend/js/chat/messages.js",
-        "linha": 784,
+        "linha": 800,
         "conferido": [
-          1796259598.892,
-          52201
+          1796265508.671,
+          52884
         ]
       }
     },
@@ -3331,10 +3331,10 @@
       "descricao": "Aba do #editor-tabs que fica com .editor-tab-apagado (color var(--perigo) + line-through no nome) quando o ficheiro ja nao existe no disco. A marca vive no Set tabsApagadas (editor.js) e e aplicada por renderTabs. Quem a acende: marcarAbaApagada, chamada pelo trashPath (via rapida do explorer) e por reconciliarAbas, que pergunta a POST /api/fs_existem quais das abas abertas desapareceram - cobre tambem o agente a apagar, o del no terminal e o ficheiro apagado fora do Axio. Gatilhos de reconciliarAbas: agendarReconciliacaoDeAbas (debounce 300ms) no files_changed (workspace.js:handleSSE) e no focus da janela. limparAbaApagada desmarca quando o ficheiro volta (restauro da lixeira, git checkout) ou quando a aba e reaberta (openFileInEditor).",
       "localizacao": {
         "arquivo": "src/frontend/js/editor/editor.js",
-        "linha": 318,
+        "linha": 322,
         "conferido": [
-          1795817107.938,
-          37649
+          1796265594.83,
+          37967
         ]
       }
     },
@@ -7065,10 +7065,10 @@
       "descricao": "SÓ o CLIQUE NORMAL (esquerdo) no #btn-select-folder abre o #folder-context-menu junto ao botao, com 'Escolher pasta do projeto' e 'Desanexar pasta do projeto'. O clique direito NÃO abre mais nada (o handler de contextmenu foi removido a 2026-12-03, a pedido). Escolher chama escolherPastaDaArea (ponte select-folder do Electron + /api/set_folder); desanexar chama POST /api/desanexar_pasta e limpa abas do editor e do preview. Vive em abrirMenuDaPastaNoBotao / ligarMenuDaPasta (src/frontend/js/editor/workspaces.js).",
       "localizacao": {
         "arquivo": "src/frontend/js/editor/workspaces.js",
-        "linha": 838,
+        "linha": 874,
         "conferido": [
-          1796263717.893,
-          33565
+          1796265620.275,
+          35112
         ]
       }
     },
@@ -7207,10 +7207,10 @@
       "descricao": "Numero no centro do anel do contexto: 1 quando so o agente principal roda, 1+N com subagentes vivos. Escondido quando o Multi Agentes esta desligado.",
       "localizacao": {
         "arquivo": "src/frontend/js/chat/messages.js",
-        "linha": 878,
+        "linha": 894,
         "conferido": [
-          1796259598.892,
-          52201
+          1796265508.671,
+          52884
         ]
       }
     },

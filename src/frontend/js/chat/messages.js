@@ -986,6 +986,29 @@ function tratar_agente(data) {
     _sincronizarSecaoDeAgentes();
 }
 
+function _estadoDosAgentes() {
+    const faixa = document.getElementById('agentes-faixa');
+    return {
+        html: faixa ? faixa.innerHTML : '',
+        escondida: faixa ? !!faixa.hidden : true,
+        leva: window._agentesLeva || '',
+        inicio: Number(window._agentesInicio) || 0,
+    };
+}
+
+function _aplicarEstadoDosAgentes(foto) {
+    const faixa = document.getElementById('agentes-faixa');
+    if (!faixa) return;
+    const dados = foto || {};
+    faixa.innerHTML = dados.html || '';
+    faixa.hidden = dados.escondida !== false;
+    window._agentesLeva = dados.leva || '';
+    window._agentesInicio = dados.inicio || 0;
+    _sincronizarSecaoDeAgentes();
+}
+
+window.__axioEstadoDosAgentes = { ler: _estadoDosAgentes, por: _aplicarEstadoDosAgentes };
+
 const HANDLERS = {
     status: tratar_status,
     agente: tratar_agente,

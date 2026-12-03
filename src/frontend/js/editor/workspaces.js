@@ -116,6 +116,18 @@ function aplicarEstadoDoTurno(foto) {
     if (gancho && typeof gancho.por === 'function') gancho.por(foto || {});
 }
 
+function marcarTurnoDaArea(chave, turnId) {
+    if (!chave || !turnId) return;
+    if (chave === ativa) {
+        chatState.currentTurnId = turnId;
+        chatState.isGenerating = true;
+        window.currentRoundStartedAt = Date.now();
+        return;
+    }
+    const cena = cenas[chave] || (cenas[chave] = {});
+    cena.turnoPendente = turnId;
+}
+
 function pastaViva() {
     const rotulo = document.getElementById('lbl-folder');
     return rotulo ? (rotulo.textContent || '').trim() : '';
@@ -336,6 +348,9 @@ function guardarCena(chave) {
         col3: qualColuna3Aberta(),
         texto: entrada ? entrada.value : '',
         status: status ? { html: status.innerHTML, bloqueio: status.dataset.antesBloqueio } : null,
+        statusErro: !!window.lastStatusError,
+        agentes: window.__axioEstadoDosAgentes && typeof window.__axioEstadoDosAgentes.ler === 'function'
+            ? window.__axioEstadoDosAgentes.ler() : null,
         elementos: fotoDosElementos(),
         estado: fotoDoEstado(),
         turno: lerEstadoDoTurno(),
@@ -394,7 +409,18 @@ function restaurarCena(chave) {
     aplicarEstado(cena ? cena.estado : null);
     renderImagePreviews();
     aplicarEstadoDoTurno(cena ? cena.turno : null);
+    if (cena && cena.turnoPendente) {
+        chatState.currentTurnId = cena.turnoPendente;
+        chatState.isGenerating = true;
+        window.currentRoundStartedAt = Date.now();
+        delete cena.turnoPendente;
+    }
     aplicarElementos(cena ? cena.elementos : null);
+    if (window._statusClearTimeout) {
+        clearTimeout(window._statusClearTimeout);
+        window._statusClearTimeout = null;
+    }
+    window.lastStatusError = !!(cena && cena.statusErro);
     const statusEl = document.getElementById('lbl-status');
     const statusGuardado = cena && cena.status;
     if (statusEl && statusGuardado) {
@@ -424,6 +450,8 @@ function restaurarCena(chave) {
     state.explorerRenderPath = cena && cena.arvore ? cena.arvore.render : null;
     const aplicarRaciocinio = window.__axioAplicarRaciocinio;
     if (typeof aplicarRaciocinio === 'function') aplicarRaciocinio();
+    const agentes = window.__axioEstadoDosAgentes;
+    if (agentes && typeof agentes.por === 'function') agentes.por(cena ? cena.agentes : null);
     const repintarContexto = window.__axioRepintarContexto;
     if (typeof repintarContexto === 'function') repintarContexto();
     const wv = window.WorkspaceView;
@@ -941,6 +969,7 @@ function iniciar() {
     ligarRascunho();
     window.__axioFiltrarSSE = filtrarSSE;
     window.__axioAreaAtiva = () => ativa;
+    window.__axioMarcarTurnoDaArea = marcarTurnoDaArea;
     let tentativas = 0;
     const relogio = setInterval(() => {
         tentativas += 1;

@@ -7,6 +7,23 @@ let _modo = 'fixo';
 let _rotulo = '';
 let _tipo = '';
 let _motivo = '';
+let _areaDoAlarme = '';
+let _pastaDoAlarme = '';
+
+function _areaAtiva() {
+    return typeof window.__axioAreaAtiva === 'function' ? window.__axioAreaAtiva() : '';
+}
+
+function _nomeDaPasta(caminho) {
+    const partes = String(caminho || '').replace(/\\/g, '/').split('/').filter(Boolean);
+    return partes.length ? partes[partes.length - 1] : '';
+}
+
+function _sufixoDeOutraArea() {
+    if (!_areaDoAlarme || !_pastaDoAlarme) return '';
+    if (_areaAtiva() === _areaDoAlarme) return '';
+    return ' · ' + _nomeDaPasta(_pastaDoAlarme);
+}
 
 function _elementos() {
     return {
@@ -43,9 +60,9 @@ function _pintarContagem() {
     const { texto } = _elementos();
     if (!texto) return;
     const restante = _alvo - Date.now() / 1000;
-    texto.textContent = _modo === 'decorrido' || restante > 0
+    texto.textContent = (_modo === 'decorrido' || restante > 0
         ? _textoDaContagem(restante)
-        : 'a acordar…';
+        : 'a acordar…') + _sufixoDeOutraArea();
 }
 
 function _pararRelogio() {
@@ -58,11 +75,19 @@ function _semPrazo(descricao) {
 }
 
 function _mostrar(dados) {
-    const { linha, barra, texto } = _elementos();
+    const { linha, barra, texto, cancelar } = _elementos();
     if (!barra || !texto) return;
     if (linha) linha.hidden = false;
     barra.hidden = false;
     barra.title = String((dados && dados.nota) || '');
+    _areaDoAlarme = String((dados && dados.area) || '');
+    _pastaDoAlarme = String((dados && dados.pasta) || '');
+    if (cancelar) {
+        const sufixo = _sufixoDeOutraArea();
+        cancelar.title = sufixo
+            ? `Cancelar o despertar da área ${sufixo.replace(' · ', '')}`
+            : 'Cancelar o despertar agendado';
+    }
     const falta = Number(dados && dados.falta) || 0;
     const decorrido = Number(dados && dados.decorrido) || 0;
     _rotulo = _semPrazo(dados && dados.descricao) || 'agendado';
@@ -84,7 +109,7 @@ function _mostrar(dados) {
         return;
     }
     _modo = 'fixo';
-    texto.textContent = _rotulo;
+    texto.textContent = _rotulo + _sufixoDeOutraArea();
 }
 
 function _esconder() {
@@ -109,8 +134,12 @@ export function tratarDespertador(data) {
         return;
     }
     if (estado === 'disparado') {
-        _mostrar({ descricao: 'acordei agora' });
-        _adotarTurno(data.proximo_turno || '');
+        _mostrar({ descricao: 'acordei agora', area: data.area, pasta: data.pasta });
+        if (!data.area || data.area === _areaAtiva()) {
+            _adotarTurno(data.proximo_turno || '');
+        } else if (typeof window.__axioMarcarTurnoDaArea === 'function') {
+            window.__axioMarcarTurnoDaArea(data.area, data.proximo_turno || '');
+        }
         fetch('/api/despertador/entregue', { method: 'POST' }).catch(() => {});
         return;
     }

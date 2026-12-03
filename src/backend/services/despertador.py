@@ -357,6 +357,8 @@ def retrato():
         "armado": estado_atual == "armado",
         "estado": estado_atual,
         "id": agendamento.get("id", ""),
+        "area": agendamento.get("area", ""),
+        "pasta": agendamento.get("pasta", ""),
         "nota": agendamento.get("nota", ""),
         "descricao": _descricao(gatilho) if estado_atual == "armado" else "",
         "descricao_do_gatilho": _descricao(gatilho),
@@ -455,6 +457,14 @@ def agendar(quando="", depois_de="", quando_processo="", quando_ficheiro="", not
         "pasta": estado.get("pasta_raiz") or "",
     }
     with _trava:
+        anterior = _ler()
+        if (anterior.get("estado") == "armado" and anterior.get("area")
+                and anterior.get("area") != agendamento["area"]):
+            return {"erro": (
+                f"ja ha um despertador armado na area '{anterior.get('area')}' "
+                f"({anterior.get('id', '')}: {_descricao(anterior.get('gatilho') or {})}). "
+                "So existe um alarme de cada vez: cancele-o (acao='cancelar') antes de armar outro."
+            )}
         _gravar(agendamento)
     _garantir_vigia()
     pronto = retrato()
@@ -465,7 +475,8 @@ def agendar(quando="", depois_de="", quando_processo="", quando_ficheiro="", not
         )
     emit_event("despertador", estado="armado", descricao=pronto.get("descricao", ""),
                nota=nota, falta=pronto.get("falta", 0), motivo=motivo,
-               decorrido=pronto.get("decorrido", 0), tipo=pronto.get("tipo", ""))
+               decorrido=pronto.get("decorrido", 0), tipo=pronto.get("tipo", ""),
+               area=agendamento.get("area", ""), pasta=agendamento.get("pasta", ""))
     return pronto
 
 
@@ -479,7 +490,8 @@ def cancelar(motivo=""):
         agendamento["cancelado_em"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         agendamento["motivo"] = (motivo or "cancelado pelo utilizador").strip()
         _gravar(agendamento)
-    emit_event("despertador", estado="cancelado", descricao="", nota="")
+    emit_event("despertador", estado="cancelado", descricao="", nota="",
+               area=agendamento.get("area", ""), pasta=agendamento.get("pasta", ""))
     return {"cancelado": True, "id": agendamento.get("id", ""), "motivo": agendamento["motivo"]}
 
 
@@ -619,7 +631,8 @@ def _disparar(agendamento, veredito=None):
     descricao = detalhe.splitlines()[0] if detalhe else _descricao(gatilho)
     emit_event("despertador", estado="disparado", descricao=descricao,
                nota=nota, falta=0, decorrido=0, tipo=gatilho.get("tipo", ""),
-               proximo_turno=turn_id)
+               proximo_turno=turn_id, area=agendamento.get("area", ""),
+               pasta=agendamento.get("pasta", ""))
     _tentar_rodada(agendamento, nota, turn_id)
 
 
