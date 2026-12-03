@@ -159,7 +159,7 @@ function _pintar(card, novo) {
 
 function _barraRodando() {
     let rodando = false;
-    cards.forEach((c) => { if (_estaRodando(c)) rodando = true; });
+    cards.forEach((c) => { if (_daArea(c) && _estaRodando(c)) rodando = true; });
     return rodando;
 }
 
@@ -167,7 +167,7 @@ function _pintarBarra() {
     const barra = _barra();
     if (!barra) return;
     const dono = progressoDaBarra.pid != null ? cards.get(progressoDaBarra.pid) : null;
-    if (!dono || !_estaRodando(dono)) {
+    if (!dono || !_daArea(dono) || !_estaRodando(dono)) {
         progressoDaBarra.pid = null;
         progressoDaBarra.valor = null;
     }

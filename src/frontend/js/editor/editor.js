@@ -101,6 +101,8 @@ function _largarAbaFantasma(path) {
     if (state.abaAtiva === path) state.abaAtiva = null;
     if (state.currentFile === path) {
         state.currentFile = null;
+        state.ficheiroNoEditor = null;
+        state.areaDoFicheiroNoEditor = '';
         if (state.editor) {
             state.suppressAutoSave = true;
             state.editor.setModel(null);
@@ -120,6 +122,8 @@ function _prepararTrocaDeFicheiro(path) {
         state.editorViewStates[state.currentFile] = state.editor.saveViewState();
     }
     state.currentFile = path;
+    state.ficheiroNoEditor = path;
+    state.areaDoFicheiroNoEditor = typeof window.__axioAreaAtiva === 'function' ? window.__axioAreaAtiva() : '';
     state.abaAtiva = path;
     seguirNaArvore(path);
 }
@@ -499,6 +503,8 @@ export function closeTab(path) {
             exitLogMode();
         }
         state.currentFile = null;
+        state.ficheiroNoEditor = null;
+        state.areaDoFicheiroNoEditor = '';
         if (state.editor) {
             state.suppressAutoSave = true;
             state.editor.setModel(null);

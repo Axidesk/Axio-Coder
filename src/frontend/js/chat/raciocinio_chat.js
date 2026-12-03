@@ -4,6 +4,7 @@ const ALTURA_DA_BARRA = 38;
 const ALTURA_ABERTA = 200;
 const ALTURA_LARGA = 540;
 const LIMITE_DA_FILA = 400;
+const LIMITE_DE_EVENTOS = 600;
 
 let caixa = null;
 let quadro = null;
@@ -15,6 +16,63 @@ let aberto = false;
 let largo = false;
 let visivel = false;
 let turnoAtual = null;
+
+const areasInfo = new Map();
+
+function areaViva() {
+    try {
+        const viva = window.__axioAreaAtiva;
+        const chave = typeof viva === 'function' ? viva() : '';
+        return chave || 'principal';
+    } catch (e) {
+        return 'principal';
+    }
+}
+
+function infoDaArea() {
+    const chave = areaViva();
+    let info = areasInfo.get(chave);
+    if (!info) {
+        info = { eventos: [], aberto: false, largo: false, visivel: false, turno: null };
+        areasInfo.set(chave, info);
+    }
+    return info;
+}
+
+function registarEvento(evento) {
+    const info = infoDaArea();
+    info.eventos.push(evento);
+    if (info.eventos.length > LIMITE_DE_EVENTOS) info.eventos.splice(0, info.eventos.length - LIMITE_DE_EVENTOS);
+}
+
+function guardarEstadoDaArea() {
+    const info = infoDaArea();
+    info.aberto = aberto;
+    info.largo = largo;
+    info.visivel = visivel;
+    info.turno = turnoAtual || null;
+}
+
+function aplicarEstadoDaArea() {
+    const info = infoDaArea();
+    turnoAtual = info.turno || null;
+    aberto = !!info.aberto;
+    largo = !!info.largo;
+    enviar({ tipo: 'historico', eventos: info.eventos.map(evento => Object.assign({}, evento)) });
+    enviar({ tipo: 'recolha', valor: !aberto });
+    enviar({ tipo: 'largo', valor: largo });
+    visivel = !!info.visivel;
+    if (visivel) {
+        mostrar();
+    } else {
+        if (caixa) caixa.classList.remove('rc-aceso');
+        aplicarFoco();
+    }
+    aplicarCaixa();
+}
+
+window.__axioFotoRaciocinio = guardarEstadoDaArea;
+window.__axioAplicarRaciocinio = aplicarEstadoDaArea;
 
 function receber(evento) {
     if (!lado || evento.source !== lado) return;
@@ -100,9 +158,13 @@ export function esconderRaciocinioDoChat() {
 
 export function alimentarRaciocinioDoChat(dados) {
     if (!dados || !dados.type || !pegar()) return;
+    const dono = dados.workspace || 'principal';
+    if (dono !== areaViva()) return;
     if (dados.turn_id && dados.turn_id !== turnoAtual) {
         turnoAtual = dados.turn_id;
         aberto = false;
+        infoDaArea().eventos = [];
+        infoDaArea().turno = turnoAtual;
         enviar({ tipo: 'historico', eventos: [] });
         enviar({ tipo: 'recolha', valor: true });
         mostrar();
@@ -113,6 +175,7 @@ export function alimentarRaciocinioDoChat(dados) {
     }
     const evento = eventoDoRaciocinio(dados);
     if (!evento) return;
+    registarEvento(evento);
     mostrar();
     enviar({ tipo: 'evento', evento });
 }

@@ -28,7 +28,7 @@ const BASE = {
     thoughtsExpanded: false, currentActiveFileBalloonHtml: '', undoRedoFiles: [], currentUndoFile: null,
     currentFileDataRef: null, isEyeMode: false, currentOpenedDiff: null,
     codigoDoHistoricoNoEditor: false, vistaDocAtual: 'chat', currentViewingAiResponse: '',
-    areaDoTurnoDoEstado: '',
+    areaDoTurnoDoEstado: '', ultimoUsoContexto: null,
     attachedImages: [], imageCounter: 1, currentSelectedHistoryGroup: null,
     currentSelectedHistoryEl: null,
 };
@@ -330,6 +330,7 @@ function guardarCena(chave) {
     });
     const entrada = campoDeEntrada();
     const status = document.getElementById('lbl-status');
+    if (typeof window.__axioFotoRaciocinio === 'function') window.__axioFotoRaciocinio();
     cenas[chave] = {
         nos,
         col3: qualColuna3Aberta(),
@@ -347,6 +348,36 @@ function guardarCena(chave) {
         arvore: { cwd: state.currentCwdRel || '', render: state.explorerRenderPath },
         logs: Array.isArray(window.sessionLogsData) ? [...window.sessionLogsData] : [],
     };
+}
+
+function trocarFicheiroDoEditor() {
+    const alvo = state.currentFile || '';
+    const area = typeof window.__axioAreaAtiva === 'function' ? window.__axioAreaAtiva() : '';
+    if (alvo && alvo === state.ficheiroNoEditor && area === state.areaDoFicheiroNoEditor) return;
+    if (state.diffMode) {
+        import('./diff.js')
+            .then(mod => { if (typeof mod.exitDiffMode === 'function') mod.exitDiffMode(true); })
+            .then(() => abrirFicheiroDaArea(alvo))
+            .catch(() => {});
+        return;
+    }
+    abrirFicheiroDaArea(alvo);
+}
+
+function abrirFicheiroDaArea(alvo) {
+    if (alvo) {
+        import('./editor.js')
+            .then(mod => (typeof mod.loadFileIntoEditor === 'function' ? mod.loadFileIntoEditor(alvo, { manterVista: true }) : null))
+            .catch(() => {});
+        return;
+    }
+    if (!state.ficheiroNoEditor || !state.editor) return;
+    state.suppressAutoSave = true;
+    state.editor.setModel(null);
+    state.suppressAutoSave = false;
+    state.currentFileIsImage = false;
+    state.ficheiroNoEditor = null;
+    state.areaDoFicheiroNoEditor = '';
 }
 
 function restaurarCena(chave) {
@@ -391,8 +422,13 @@ function restaurarCena(chave) {
     aplicarColunas2(cena ? cena.colunas2 : null);
     state.currentCwdRel = cena && cena.arvore ? (cena.arvore.cwd || '') : '';
     state.explorerRenderPath = cena && cena.arvore ? cena.arvore.render : null;
+    const aplicarRaciocinio = window.__axioAplicarRaciocinio;
+    if (typeof aplicarRaciocinio === 'function') aplicarRaciocinio();
+    const repintarContexto = window.__axioRepintarContexto;
+    if (typeof repintarContexto === 'function') repintarContexto();
     const wv = window.WorkspaceView;
     if (wv && typeof wv.renderTabs === 'function') wv.renderTabs();
+    trocarFicheiroDoEditor();
     setTimeout(atualizarSetasDasAbas, 30);
 }
 

@@ -472,6 +472,7 @@ async function tratar_metrics(data) {
     lblMetrics.textContent = data.message;
 }
 async function tratar_context_usage(data) {
+    state.ultimoUsoContexto = data;
     const pct = Math.max(0, Math.min(100, data.percent || 0));
     const emExecucao = data.fase === 'execucao';
     if (contextUsageFill) {
@@ -512,6 +513,21 @@ async function tratar_context_usage(data) {
     }
     if (contextInfoLimite && data.limite) contextInfoLimite.textContent = _textoDoTeto(data.limite);
 }
+
+function _limparUsoDeContexto() {
+    if (contextUsageFill) contextUsageFill.style.strokeDashoffset = '100';
+    if (contextSessaoFill) contextSessaoFill.style.transform = 'scaleX(0)';
+    if (contextAcumuladaFill) contextAcumuladaFill.style.transform = 'scaleX(0)';
+    if (contextUsageLabel) contextUsageLabel.innerHTML = '';
+    if (contextUsageSessao) contextUsageSessao.textContent = '';
+    if (contextUsageAcumulada) contextUsageAcumulada.textContent = '';
+}
+
+window.__axioRepintarContexto = function () {
+    if (state.ultimoUsoContexto) tratar_context_usage(state.ultimoUsoContexto);
+    else _limparUsoDeContexto();
+};
+
 async function tratar_context_limit(data) {
     if (contextInfoLimite && data.limite) contextInfoLimite.textContent = _textoDoTeto(data.limite);
     if (lblStatus) lblStatus.textContent = 'Memória da rodada reajustada.';
