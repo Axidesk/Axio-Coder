@@ -890,21 +890,20 @@
                     </div>
                     <div>
                         <div class="settings-label-row">
-                            <span class="settings-label">Créditos</span>
-                            <span id="creditos-saldo" class="settings-saldo" title="Saldo global da DeepSeek"></span>
-                            <button type="button" id="btn-creditos-mais" class="creditos-mais" aria-expanded="false" title="Ver o gasto por projeto">
-                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><line x1="12" y1="5" x2="12" y2="19"/></svg>
-                            </button>
+                            <span class="settings-label">Saldo</span>
+                            <span class="settings-info" data-info-target="info-creditos" title="O que estes valores são">i</span>
                         </div>
-                        <div id="creditos-corpo" class="creditos-corpo">
-                            <div class="creditos-interior">
-                                <div class="creditos-abas busca-provedor">
-                                    <a class="busca-pill" href="https://platform.deepseek.com/usage" target="_blank" rel="noopener" title="Abrir o saldo e o consumo da DeepSeek no site deles">DeepSeek</a>
-                                    <a class="busca-pill" href="https://console.cloud.google.com/billing" target="_blank" rel="noopener" title="Abrir a faturação do Google Cloud no site deles">Gemini</a>
-                                </div>
-                                <div id="creditos-lista" class="creditos-lista"></div>
+                        <div class="settings-info-text" id="info-creditos">
+                            <div class="settings-info-text-inner">
+                                O valor abaixo do título é o <strong>saldo da API da DeepSeek</strong>, lido do próprio
+                                serviço cada vez que esta janela abre - é global, vale para todos os projetos. A lista
+                                soma o quanto cada pasta já gastou, pelos tokens que a API devolve a cada rodada e pela
+                                tabela oficial de preços deles. O saldo do Gemini não é medido aqui: para o ver,
+                                <a href="https://console.cloud.google.com/billing" target="_blank" rel="noopener">acesse o painel do Gemini</a>.
                             </div>
                         </div>
+                        <a id="creditos-saldo" class="settings-saldo" title="Saldo global da DeepSeek"></a>
+                        <div id="creditos-lista" class="creditos-lista"></div>
                     </div>
                 </div>
                 <div data-settings-panel="cofre" class="settings-painel hidden overflow-y-auto settings-scroll">

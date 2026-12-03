@@ -90,28 +90,12 @@ const inputVideoKey = document.getElementById('input-video-key');
             atualizarBotaoLimparVertex();
             state.settingsCarregado = true;
             _pintarCreditos();
-            _ligarCreditos();
             return true;
         } catch (e) {
             state.settingsCarregado = false;
             console.log('settings: servidor indisponivel', e);
             return false;
         }
-    }
-    let _creditosLigados = false;
-
-    function _ligarCreditos() {
-        if (_creditosLigados) return;
-        const botao = document.getElementById('btn-creditos-mais');
-        const corpo = document.getElementById('creditos-corpo');
-        if (!botao || !corpo) return;
-        _creditosLigados = true;
-        botao.addEventListener('click', () => {
-            const aberto = !corpo.classList.contains('aberta');
-            corpo.classList.toggle('aberta', aberto);
-            botao.setAttribute('aria-expanded', aberto ? 'true' : 'false');
-            if (aberto) _pintarCreditos();
-        });
     }
 
     async function _pintarCreditos() {
@@ -131,8 +115,11 @@ const inputVideoKey = document.getElementById('input-video-key');
     function _pintarSaldoDeCreditos(saldo) {
         const alvo = document.getElementById('creditos-saldo');
         if (!alvo) return;
+        alvo.classList.remove('visivel', 'alto', 'medio', 'baixo');
+        alvo.removeAttribute('href');
+        alvo.removeAttribute('target');
+        alvo.removeAttribute('rel');
         if (!saldo || !saldo.ok) {
-            alvo.classList.remove('visivel', 'alto', 'medio', 'baixo');
             alvo.textContent = '';
             alvo.title = (saldo && saldo.erro) || 'Sem chave da API para medir o saldo';
             return;
@@ -140,6 +127,15 @@ const inputVideoKey = document.getElementById('input-video-key');
         const valor = Number(saldo.saldo) || 0;
         const moeda = String(saldo.moeda || 'USD');
         const simbolo = moeda === 'USD' ? '$' : (moeda === 'EUR' ? '€' : '');
+        if (valor <= 0) {
+            alvo.textContent = 'Recarregar';
+            alvo.href = 'https://platform.deepseek.com/top_up';
+            alvo.target = '_blank';
+            alvo.rel = 'noopener';
+            alvo.title = 'Sem saldo na API. Abre o painel da DeepSeek para comprar créditos.';
+            alvo.classList.add('baixo', 'visivel');
+            return;
+        }
         alvo.textContent = simbolo ? `${simbolo}${valor.toFixed(2)}` : `${valor.toFixed(2)} ${moeda}`;
         alvo.title = `Saldo global · lido ${saldo.lido_em || ''}`;
         alvo.classList.toggle('alto', valor > 1);
@@ -153,7 +149,7 @@ const inputVideoKey = document.getElementById('input-video-key');
         if (!linhas.length) {
             const vazio = document.createElement('div');
             vazio.className = 'creditos-vazio';
-            vazio.textContent = 'Nenhum gasto registado neste provedor ainda.';
+            vazio.textContent = 'Nenhum gasto registado ainda.';
             alvo.appendChild(vazio);
             return;
         }
