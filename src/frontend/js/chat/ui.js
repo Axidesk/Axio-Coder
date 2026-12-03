@@ -183,27 +183,58 @@ export const INSTRUCAO_LIMPAR_CONTEXTO = 'Salve na memória de longo prazo o que
     iconTooltip.className = 'balao balao-fade';
     document.body.appendChild(iconTooltip);
 
+    const LARGURAS_DO_BALAO = [520, 640, 760, 880];
+
+    function _alargarBalao(disponivel, larguraMaxima) {
+        let altura = iconTooltip.offsetHeight;
+        if (altura <= disponivel) return;
+        for (const largura of LARGURAS_DO_BALAO) {
+            if (largura > larguraMaxima) break;
+            iconTooltip.style.width = largura + 'px';
+            iconTooltip.style.maxWidth = largura + 'px';
+            altura = iconTooltip.offsetHeight;
+            if (altura <= disponivel) return;
+        }
+        iconTooltip.style.maxHeight = disponivel + 'px';
+        iconTooltip.style.overflow = 'hidden';
+    }
+
     function posicionarIconTooltip(target) {
+        const margem = 8;
         const r = target.getBoundingClientRect();
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        iconTooltip.style.width = '';
+        iconTooltip.style.maxWidth = '';
+        iconTooltip.style.maxHeight = '';
+        iconTooltip.style.overflow = '';
         iconTooltip.style.left = '0px';
         iconTooltip.style.top = '0px';
-        const w = iconTooltip.offsetWidth;
-        const h = iconTooltip.offsetHeight;
+
         const sidebar = document.querySelector('.w-14.shrink-0');
         const inSidebar = sidebar && sidebar.contains(target);
+        const espacoAcima = Math.max(margem, r.top - margem);
+        const espacoAbaixo = Math.max(margem, vh - r.bottom - margem);
+
+        if (!inSidebar) {
+            _alargarBalao(Math.max(espacoAcima, espacoAbaixo), Math.min(vw - 2 * margem, 900));
+        }
+
+        const w = iconTooltip.offsetWidth;
+        const h = iconTooltip.offsetHeight;
         let left;
         let top;
         if (inSidebar) {
-            left = sidebar.getBoundingClientRect().right + 8;
+            left = sidebar.getBoundingClientRect().right + margem;
             top = r.top + r.height / 2 - h / 2;
-            if (top < 8) top = 8;
-            if (top + h > window.innerHeight - 8) top = window.innerHeight - 8 - h;
+            if (top < margem) top = margem;
+            if (top + h > vh - margem) top = vh - margem - h;
         } else {
             left = r.left + r.width / 2 - w / 2;
-            top = r.top - h - 8;
-            if (left < 8) left = 8;
-            if (left + w > window.innerWidth - 8) left = window.innerWidth - 8 - w;
-            if (top < 8) top = r.bottom + 8;
+            left = Math.min(Math.max(margem, left), Math.max(margem, vw - margem - w));
+            if (h <= espacoAcima) top = r.top - h - margem;
+            else if (h <= espacoAbaixo) top = r.bottom + margem;
+            else top = espacoAcima >= espacoAbaixo ? margem : Math.max(margem, vh - margem - h);
         }
         iconTooltip.style.left = left + 'px';
         iconTooltip.style.top = top + 'px';

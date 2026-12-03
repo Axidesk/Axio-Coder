@@ -253,10 +253,21 @@ function _blocoDeDocumentos() {
     const cabeca = document.createElement('div');
     cabeca.className = 'cofre-documentos-cabeca';
 
+    const alternar = document.createElement('button');
+    alternar.type = 'button';
+    alternar.className = 'cofre-documentos-alternar';
+    alternar.dataset.acao = 'documentos';
+    alternar.title = 'Passaporte, cartão de identidade, comprovativo de morada. Ficam guardados no cofre e eu abro-os antes de anexar, para confirmar que é o documento certo.';
+
+    const sinal = document.createElement('span');
+    sinal.className = 'cofre-documentos-sinal';
+    sinal.innerHTML = svgDoMais();
+
     const titulo = document.createElement('span');
     titulo.className = 'cofre-documentos-titulo';
     titulo.textContent = 'Documentos';
-    titulo.title = 'Passaporte, cartão de identidade, comprovativo de morada. Ficam guardados no cofre e eu abro-os antes de anexar, para confirmar que é o documento certo.';
+
+    alternar.append(sinal, titulo);
 
     const seletor = document.createElement('input');
     seletor.type = 'file';
@@ -284,12 +295,20 @@ function _blocoDeDocumentos() {
     anexar.title = 'Escolher documentos do computador (PDF, imagem)';
     anexar.addEventListener('click', () => seletor.click());
 
-    cabeca.append(titulo, anexar, seletor);
+    cabeca.append(alternar, anexar, seletor);
 
     const lista = document.createElement('div');
     lista.className = 'cofre-documentos-lista';
 
-    bloco.append(cabeca, lista);
+    const corpo = document.createElement('div');
+    corpo.className = 'cofre-documentos-corpo';
+    const clip = document.createElement('div');
+    clip.className = 'cofre-documentos-clip';
+    clip.appendChild(lista);
+    corpo.appendChild(clip);
+
+    bloco.dataset.aberto = '0';
+    bloco.append(cabeca, corpo);
     return bloco;
 }
 
@@ -516,6 +535,11 @@ function _aoClicar(evento) {
         _alternarDica(botao);
         return;
     }
+    if (botao.classList.contains('cofre-documentos-alternar')) {
+        const bloco = botao.closest('.cofre-documentos');
+        if (bloco) _alternarDocumentos(bloco);
+        return;
+    }
     const cartao = botao.closest('.cofre-entrada');
     if (!cartao) return;
     const acao = botao.dataset.acao;
@@ -544,12 +568,13 @@ function _aoClicar(evento) {
     if (acao === 'apagar') apagarEntrada(cartao);
 }
 
-function _recolherOutros(cartao) {
+function _recolherOutros(alvo) {
     const corpo = dom.cofreCorpo;
     if (!corpo) return;
-    corpo.querySelectorAll('.cofre-entrada[data-aberto="1"]').forEach((outro) => {
-        if (outro !== cartao) outro.dataset.aberto = '0';
-    });
+    corpo.querySelectorAll('.cofre-entrada[data-aberto="1"], .cofre-documentos[data-aberto="1"]')
+        .forEach((outro) => {
+            if (outro !== alvo) outro.dataset.aberto = '0';
+        });
 }
 
 function _atualizarNovaDaSecao(secao) {
@@ -570,6 +595,12 @@ function _alternarDica(botao) {
         alvo.classList.add('open');
         botao.classList.add('active');
     }
+}
+
+function _alternarDocumentos(bloco) {
+    const abrir = bloco.dataset.aberto !== '1';
+    if (abrir) _recolherOutros(bloco);
+    bloco.dataset.aberto = abrir ? '1' : '0';
 }
 
 function criarEntrada(categoria) {

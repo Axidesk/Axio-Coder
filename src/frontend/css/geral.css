@@ -285,11 +285,54 @@ body.inspect-mode * {
     align-items: center;
     gap: 8px;
 }
-.cofre-documentos-titulo {
+.cofre-documentos-alternar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
     flex: 1;
     min-width: 0;
-    font-size: 0.7rem;
+    text-align: left;
+    cursor: pointer;
     color: var(--text-suave);
+    transition: color 0.2s var(--ease-fluid);
+}
+.cofre-documentos-alternar:hover {
+    color: var(--text);
+}
+.cofre-documentos-sinal {
+    display: inline-flex;
+    flex-shrink: 0;
+}
+.cofre-documentos-sinal svg {
+    width: 13px;
+    height: 13px;
+}
+.cofre-documentos-sinal svg path:first-child {
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: transform var(--dur-3) var(--ease-fluid);
+}
+.cofre-documentos[data-aberto="1"] .cofre-documentos-sinal svg path:first-child {
+    transform: scaleY(0);
+}
+.cofre-documentos-titulo {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.7rem;
+}
+.cofre-documentos-corpo {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows var(--dur-3) var(--ease-fluid);
+}
+.cofre-documentos[data-aberto="1"] .cofre-documentos-corpo {
+    grid-template-rows: 1fr;
+}
+.cofre-documentos-clip {
+    overflow: hidden;
+    min-height: 0;
 }
 .cofre-documento-anexar {
     flex-shrink: 0;
