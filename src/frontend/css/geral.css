@@ -339,7 +339,13 @@ body.inspect-mode * {
 }
 .settings-info-sep {
     border-top: 1px solid var(--border-suave);
-    margin: 10px 0 9px;
+    margin: 16px 0 13px;
+}
+.settings-info-titulo {
+    display: block;
+    margin-bottom: 3px;
+    font-weight: 600;
+    color: var(--text-claro);
 }
 .settings-info-text.open {
     grid-template-rows: 1fr;
@@ -413,8 +419,7 @@ body.inspect-mode * {
     display: flex;
     align-items: center;
     gap: 6px;
-    width: fit-content;
-    max-width: 100%;
+    width: var(--creditos-coluna, max-content);
     margin-left: -7px;
     padding: 2px 7px;
     line-height: 1.2;
@@ -437,12 +442,9 @@ body.inspect-mode * {
 }
 .creditos-nome {
     flex: none;
-    width: var(--creditos-nome, auto);
-    min-width: 0;
+    width: var(--creditos-nome, max-content);
     color: var(--text-suave);
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
 .creditos-valor {
     flex: none;
@@ -453,6 +455,7 @@ body.inspect-mode * {
     width: 16px;
     height: 16px;
     flex: none;
+    margin-left: auto;
     display: inline-flex;
     align-items: center;
     justify-content: center;

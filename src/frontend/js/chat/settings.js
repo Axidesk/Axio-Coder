@@ -208,12 +208,11 @@ const inputVideoKey = document.getElementById('input-video-key');
         lista.style.removeProperty('--creditos-coluna');
         lista.style.removeProperty('--creditos-nome');
         void lista.offsetHeight;
-        const disponivel = lista.getBoundingClientRect().width;
+        if (lista.getBoundingClientRect().width <= 0) return;
         const partes = ['.creditos-pasta', '.creditos-valor', '.creditos-lixeira'];
         let maiorFixo = 0;
         let maiorNome = 0;
         for (const linha of lista.children) {
-            if (linha.classList.contains('creditos-vazio')) continue;
             const nome = linha.querySelector('.creditos-nome');
             if (!nome) continue;
             const estilo = getComputedStyle(linha);
@@ -223,14 +222,11 @@ const inputVideoKey = document.getElementById('input-video-key');
                 return soma + (el ? el.getBoundingClientRect().width : 0);
             }, espaco + (parseFloat(estilo.paddingLeft) || 0) + (parseFloat(estilo.paddingRight) || 0));
             maiorFixo = Math.max(maiorFixo, fixas);
-            maiorNome = Math.max(maiorNome, nome.scrollWidth);
+            maiorNome = Math.max(maiorNome, nome.getBoundingClientRect().width);
         }
-        const maior = maiorFixo + maiorNome;
-        if (maior <= 0 || disponivel <= 0) return;
-        const coluna = Math.min(maior, disponivel);
-        const nome = Math.min(maiorNome, Math.max(0, coluna - maiorFixo));
-        lista.style.setProperty('--creditos-nome', `${Math.ceil(nome)}px`);
-        lista.style.setProperty('--creditos-coluna', `${Math.ceil(coluna) + 2}px`);
+        if (maiorNome <= 0) return;
+        lista.style.setProperty('--creditos-nome', `${Math.ceil(maiorNome)}px`);
+        lista.style.setProperty('--creditos-coluna', `${Math.ceil(maiorFixo + maiorNome) + 2}px`);
     }
 
     let _resizeDosCreditos = false;
@@ -417,7 +413,7 @@ const inputVideoKey = document.getElementById('input-video-key');
     }
     
     const GEMINI_INFO_STUDIO = 'Para obter a chave API do Gemini, acesse o <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">AI Studio</a>, insira os dados de faturamento, gere a chave, insira no campo abaixo e ative o botão. <em>O Gemini já usa grounding nativo. Não é necessário criar API para navegação web.</em>';
-    const GEMINI_INFO_VERTEX = '<div class="settings-info-sep"></div><strong>Vertex</strong><br><br>Para obter a chave API Vertex do Gemini, acesse o <a href="https://console.cloud.google.com" target="_blank" rel="noopener">Google Cloud Console</a>. Crie uma <a href="https://console.cloud.google.com/iam-admin/serviceaccounts" target="_blank" rel="noopener">conta de serviço</a>, ative a API buscando por <a href="https://console.cloud.google.com/apis/library" target="_blank" rel="noopener">Vertex AI API</a>. No painel lateral, acesse IAM e administrador → Contas de serviço → Criar conta de serviço → No papel busque por Usuário do Vertex AI → Gere o arquivo JSON → Selecione o arquivo → Ative o botão. Após o pagamento inicial você receberá $300 de crédito gratuitamente.';
+    const GEMINI_INFO_VERTEX = '<div class="settings-info-sep"></div><strong class="settings-info-titulo">Vertex</strong>Para obter a chave API Vertex do Gemini, acesse o <a href="https://console.cloud.google.com" target="_blank" rel="noopener">Google Cloud Console</a>. Crie uma <a href="https://console.cloud.google.com/iam-admin/serviceaccounts" target="_blank" rel="noopener">conta de serviço</a>, ative a API buscando por <a href="https://console.cloud.google.com/apis/library" target="_blank" rel="noopener">Vertex AI API</a>. No painel lateral, acesse IAM e administrador → Contas de serviço → Criar conta de serviço → No papel busque por Usuário do Vertex AI → Gere o arquivo JSON → Selecione o arquivo → Ative o botão. Após o pagamento inicial você receberá $300 de crédito gratuitamente.';
     
     export function atualizarBloqueioGemini() {
         if (dom.inputGeminiKey) {
