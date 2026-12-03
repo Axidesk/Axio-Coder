@@ -1,7 +1,7 @@
 const { ipcRenderer } = window.require('electron');
 import { state } from './state.js';
 import * as dom from './dom.js';
-import { closeCol3, closePanelCol, closePlusMenus, openCol3Panel, openLogDockInWorkspace, openPanelCol, setupCol3ForFileView, syncCopyButtons, syncDocTopBar } from './layout.js';
+import { closeCol3, closePanelCol, openCol3Panel, openLogDockInWorkspace, openPanelCol, setupCol3ForFileView, syncCopyButtons, syncDocTopBar } from './layout.js';
 import { criarVista, vistaDoElemento } from './colunas.js';
 import { escapeHtml } from './messages.js';
 import { resetWorkspaceUI } from './ui.js';
@@ -669,10 +669,6 @@ const NL = String.fromCharCode(10);
         }
     }
 
-    function pastaDoProjeto() {
-        return pastaSelecionada;
-    }
-
     function definirPastaDaArea(folder) {
         pastaSelecionada = folder || '';
         lblFolder.textContent = pastaSelecionada;
@@ -755,16 +751,6 @@ const NL = String.fromCharCode(10);
             console.log('Abas fixadas do preview nao limpas:', e);
         }
         window.location.reload();
-    }
-
-    async function selectFolder() {
-        closePlusMenus();
-        try {
-            const folderPath = await ipcRenderer.invoke('select-folder', pastaSelecionada);
-            if (folderPath) await abrirPasta(folderPath, false);
-        } catch (error) {
-            console.error('Erro ao selecionar pasta:', error);
-        }
     }
 
     function restaurarPastaSelecionada() {
@@ -902,9 +888,7 @@ export {
     normalizarCaminho,
     atualizarEstadoBotoes,
     executarUndoRedo,
-    selectFolder,
     restaurarPastaSelecionada,
-    pastaDoProjeto,
     definirPastaDaArea,
     normalizeFsPath,
     gerarSnippetHtml,

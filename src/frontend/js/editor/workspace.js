@@ -857,6 +857,19 @@ if (state.explorerSearchInput) {
 }
 
 if (state.fsContextMenu) {
+    const gatilhoCriar = state.fsContextMenu.querySelector('#fs-ctx-criar');
+    const submenuCriar = state.fsContextMenu.querySelector('#fs-submenu-criar');
+    if (gatilhoCriar && submenuCriar) {
+        const abrirSubmenu = () => {
+            const base = state.fsContextMenu.getBoundingClientRect();
+            const largura = submenuCriar.offsetWidth || 176;
+            submenuCriar.classList.toggle('para-esquerda', base.right + largura + 12 > window.innerWidth);
+            submenuCriar.classList.add('aberto');
+        };
+        gatilhoCriar.addEventListener('mouseenter', abrirSubmenu);
+        gatilhoCriar.addEventListener('click', (e) => { e.stopPropagation(); abrirSubmenu(); });
+        state.fsContextMenu.addEventListener('mouseleave', () => submenuCriar.classList.remove('aberto'));
+    }
     state.fsContextMenu.querySelectorAll('button[data-fs-ctx]').forEach(btn => {
         btn.addEventListener('click', () => {
             const action = btn.dataset.fsCtx;
@@ -866,6 +879,7 @@ if (state.fsContextMenu) {
             if (action === 'file') createFs('file');
             else if (action === 'dir') createFs('dir');
             else if (action === 'rename' && target) startRename(target, findExplorerRow(target));
+            else if (action === 'abrir' && target) abrirNoWindows(target);
             else if (action === 'delete' && target) openFsConfirm('Excluir "' + basename(target) + '"? Ele será movido para a lixeira.', () => trashPath(target));
             else if (action === 'restore' && trashId) {
                 state.trashSelectedId = trashId;
@@ -899,18 +913,48 @@ export function openFsContextMenu(x, y, path, trashId) {
     const hasTarget = !!state.fsContextTarget;
     const renameBtn = state.fsContextMenu.querySelector('#fs-ctx-rename');
     const deleteBtn = state.fsContextMenu.querySelector('#fs-ctx-delete');
+    const abrirBtn = state.fsContextMenu.querySelector('#fs-ctx-abrir');
     const restoreBtn = state.fsContextMenu.querySelector('#fs-ctx-restore');
     const purgeBtn = state.fsContextMenu.querySelector('#fs-ctx-purge');
+    const submenuCriar = state.fsContextMenu.querySelector('#fs-submenu-criar');
+    if (submenuCriar) submenuCriar.classList.remove('aberto');
     if (renameBtn) renameBtn.classList.toggle('hidden', !hasTarget);
     if (deleteBtn) deleteBtn.classList.toggle('hidden', !hasTarget);
+    if (abrirBtn) abrirBtn.classList.toggle('hidden', !hasTarget);
     if (restoreBtn) restoreBtn.classList.toggle('hidden', !isTrash);
     if (purgeBtn) purgeBtn.classList.toggle('hidden', !isTrash);
     state.fsContextMenu.style.left = Math.max(8, Math.min(x, window.innerWidth - 210)) + 'px';
     state.fsContextMenu.style.top = Math.max(8, Math.min(y, window.innerHeight - 220)) + 'px';
     state.fsContextMenu.classList.add('menu-open');
 }
+function caminhoAbsolutoDaArvore(rel) {
+    const rotulo = document.getElementById('lbl-folder');
+    const raiz = ((rotulo && rotulo.textContent) || '').trim();
+    if (!raiz) return '';
+    const base = raiz.replace(/[\\/]+$/, '');
+    const dentro = String(rel || '').replace(/^[\\/]+/, '').replace(/[\\/]+/g, '\\');
+    return dentro ? base + '\\' + dentro : base;
+}
+
+function abrirNoWindows(rel) {
+    let alvo = caminhoAbsolutoDaArvore(rel);
+    if (!alvo) return;
+    try {
+        const fs = window.require('fs');
+        if (!fs.existsSync(alvo)) alvo = caminhoAbsolutoDaArvore('');
+        window.require('electron').shell.showItemInFolder(alvo);
+    } catch (e) {
+        const aviso = document.getElementById('lbl-status');
+        if (aviso) aviso.textContent = 'Nao foi possivel abrir no Windows.';
+    }
+}
+
 export function closeFsContextMenu() {
-    if (state.fsContextMenu) state.fsContextMenu.classList.remove('menu-open');
+    if (state.fsContextMenu) {
+        state.fsContextMenu.classList.remove('menu-open');
+        const submenu = state.fsContextMenu.querySelector('#fs-submenu-criar');
+        if (submenu) submenu.classList.remove('aberto');
+    }
     state.fsContextTarget = null;
 }
 

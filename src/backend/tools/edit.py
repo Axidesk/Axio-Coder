@@ -11,7 +11,7 @@ import re
 
 from src.backend.state import estado, emit_event, notificar_mudanca_arquivos
 from src.backend.tools.registry import register
-from src.backend.services.file_service import resolver_caminho, normalizar_unicode, registrar_edicao, codificacao_do_ficheiro
+from src.backend.services.file_service import resolver_caminho, normalizar_unicode, normalizar_nfc, registrar_edicao, codificacao_do_ficheiro
 from src.backend.services.diff import gerar_diff
 from src.backend.services.materiais import aviso_de_destino
 from src.backend.tools.syntax import validar_arquivo_apos_edicao
@@ -33,7 +33,26 @@ def _ler_para_edicao(caminho_relativo, rotulo):
             conteudo = f.read()
     except Exception as e:
         return None, f"ERRO: {str(e)}"
-    return (caminho_absoluto, conteudo, normalizar_unicode(conteudo)), None
+    return (caminho_absoluto, conteudo, normalizar_nfc(conteudo)), None
+
+
+def _base_de_trabalho(conteudo_fiel, ancoras):
+    """Escolhe o texto sobre o qual a substituicao e feita e GRAVADA.
+
+    O ficheiro fiel (so NFC) e a base normal. O texto com escapes desfeitos so
+    entra quando uma ancora casa la e nao aqui - e nesse caso o ficheiro tinha
+    mesmo os acentos escapados e e isso que se quer casar. Sem esta escolha, um
+    ficheiro com a sequencia literal \\uXXXX noutro sitio (regex, JSON) era
+    reescrito inteiro com os escapes convertidos em caracteres."""
+    if '\\u' not in conteudo_fiel and '\\U' not in conteudo_fiel:
+        return conteudo_fiel
+    desescapado = normalizar_unicode(conteudo_fiel)
+    if desescapado == conteudo_fiel:
+        return conteudo_fiel
+    for ancora in ancoras:
+        if ancora and ancora in desescapado and ancora not in conteudo_fiel:
+            return desescapado
+    return conteudo_fiel
 
 
 def _preparar_substituicao(caminho_relativo, rotulo, texto_antigo, texto_novo):
@@ -52,6 +71,7 @@ def _preparar_substituicao(caminho_relativo, rotulo, texto_antigo, texto_novo):
     if texto_antigo_nfc == texto_novo_nfc:
         return None, (f"ERRO: o 'texto_novo' e igual ao 'texto_antigo' em '{caminho_relativo}': "
                       "nao ha nada a mudar. Nada foi gravado.")
+    conteudo_nfc = _base_de_trabalho(conteudo_nfc, (texto_antigo_nfc,))
     return (caminho_absoluto, conteudo, conteudo_nfc, texto_antigo_nfc, texto_novo_nfc, conteudo_nfc.count(texto_antigo_nfc)), None
 
 
@@ -395,6 +415,7 @@ def _lote_num_ficheiro(caminho, itens):
     if erro:
         return erro
     caminho_absoluto, conteudo, conteudo_nfc = dados
+    conteudo_nfc = _base_de_trabalho(conteudo_nfc, tuple(normalizar_unicode(a) for _, a, _ in itens))
     novo_conteudo, erro, usados = _aplicar_lote(conteudo_nfc, itens, caminho)
     if erro:
         return erro
@@ -420,6 +441,7 @@ def _lote_em_varios(caminhos, itens):
             falhas.append((caminho, erro))
             continue
         caminho_absoluto, conteudo, conteudo_nfc = dados
+        conteudo_nfc = _base_de_trabalho(conteudo_nfc, tuple(normalizar_unicode(a) for _, a, _ in itens))
         novo_conteudo, erro, usados = _aplicar_lote(conteudo_nfc, itens, caminho)
         if erro:
             falhas.append((caminho, erro))

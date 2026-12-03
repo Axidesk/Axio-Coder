@@ -74,7 +74,6 @@ import {
     btnNotesWand,
     btnCloseProjectInfo,
     inspectTooltip,
-    btnSelectFolder,
     btnSettings,
     inputVertexKey,
     vertexJsonInput,
@@ -88,7 +87,7 @@ import {
 } from './dom.js';
 import { state } from './state.js';
 import { svgDoPonto, svgDoAviao } from './icones.js';
-import { atualizarBotoesUndoRedo, atualizarIconeOlho, executarUndoRedo, marcarLinhasAlteradas, normalizeFsPath, restaurarPastaSelecionada, rolarParaDestaque, selectFolder } from './files.js';
+import { atualizarBotoesUndoRedo, atualizarIconeOlho, executarUndoRedo, marcarLinhasAlteradas, normalizeFsPath, restaurarPastaSelecionada, rolarParaDestaque } from './files.js';
 import { preloadSessionHistory, toggleSessionHistory } from './historico/painel.js';
 import { toggleHistorySearchInline } from './historico/busca.js';
 import { registrarRepinturaCol3 } from './historico/acoes.js';
@@ -755,10 +754,6 @@ import './busca_chat.js';
     });
 
     loadGlossary();
-
-    if (btnSelectFolder) {
-        btnSelectFolder.addEventListener('click', selectFolder);
-    }
 
     if (btnSettings) {
         btnSettings.addEventListener('click', (e) => {

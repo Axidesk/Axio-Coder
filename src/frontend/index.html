@@ -624,17 +624,28 @@
     </div>
 
     <div id="fs-context-menu" class="balao fixed z-40 w-48 rounded-lg py-1">
-        <button data-fs-ctx="file" class="w-full flex items-center gap-2 px-3 py-2 text-[13px] text-[var(--text-claro)] hover:bg-[var(--bg-hover-suave)] transition-colors text-left">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-[var(--text-suave)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-            Criar Ficheiro
+        <button id="fs-ctx-criar" type="button" class="w-full flex items-center gap-2 px-3 py-2 text-[13px] text-[var(--text-claro)] hover:bg-[var(--bg-hover-suave)] transition-colors text-left">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-[var(--text-suave)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Criar
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 ml-auto text-[var(--text-suave)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
         </button>
-        <button data-fs-ctx="dir" class="w-full flex items-center gap-2 px-3 py-2 text-[13px] text-[var(--text-claro)] hover:bg-[var(--bg-hover-suave)] transition-colors text-left">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-[var(--alerta)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-6l-2-2H5a2 2 0 0 0-2 2z"/></svg>
-            Criar Pasta
-        </button>
+        <div id="fs-submenu-criar" class="balao absolute w-44 rounded-lg py-1">
+            <button data-fs-ctx="file" class="w-full flex items-center gap-2 px-3 py-2 text-[13px] text-[var(--text-claro)] hover:bg-[var(--bg-hover-suave)] transition-colors text-left">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-[var(--text-suave)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                Criar Ficheiro
+            </button>
+            <button data-fs-ctx="dir" class="w-full flex items-center gap-2 px-3 py-2 text-[13px] text-[var(--text-claro)] hover:bg-[var(--bg-hover-suave)] transition-colors text-left">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-[var(--alerta)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-6l-2-2H5a2 2 0 0 0-2 2z"/></svg>
+                Criar Pasta
+            </button>
+        </div>
         <button id="fs-ctx-rename" data-fs-ctx="rename" class="w-full flex items-center gap-2 px-3 py-2 text-[13px] text-[var(--text-claro)] hover:bg-[var(--bg-hover-suave)] transition-colors text-left">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-[var(--text-suave)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 22h-1a4 4 0 0 1-4-4V6a4 4 0 0 1 4-4h1"/><path d="M7 22h1a4 4 0 0 0 4-4V6a4 4 0 0 0-4-4H7"/></svg>
             Renomear
+        </button>
+        <button id="fs-ctx-abrir" data-fs-ctx="abrir" class="hidden w-full flex items-center gap-2 px-3 py-2 text-[13px] text-[var(--text-claro)] hover:bg-[var(--bg-hover-suave)] transition-colors text-left">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-[var(--text-suave)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+            Abrir local do ficheiro
         </button>
         <button id="fs-ctx-delete" data-fs-ctx="delete" class="hidden w-full flex items-center gap-2 px-3 py-2 text-[13px] text-[var(--text-claro)] hover:bg-[var(--bg-hover-suave)] transition-colors text-left">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-[var(--vermelho-excluir-hover)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>

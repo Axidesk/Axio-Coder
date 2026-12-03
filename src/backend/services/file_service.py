@@ -302,10 +302,18 @@ def _decodificar_escape(m):
 def normalizar_unicode(texto: str) -> str:
     """Normaliza para NFC e decodifica escapes Unicode literais (ex: 'ú' -> 'u').
     Resolve falha de match quando o arquivo grava acentos como 'ú' literal
-    ou em mistura NFC/NFD."""
+    ou em mistura NFC/NFD.
+
+    Serve para COMPARAR. Nunca use o resultado como base de gravacao: num ficheiro
+    que tenha a sequencia literal \\uXXXX (regex JS, JSON, documentacao) ela vira
+    o caractere real e o ficheiro inteiro fica alterado."""
     if '\\u' in texto or '\\U' in texto:
         texto = _RE_ESCAPE_U4.sub(_decodificar_escape, texto)
         texto = _RE_ESCAPE_U8.sub(_decodificar_escape, texto)
+    return normalizar_nfc(texto)
+
+
+def normalizar_nfc(texto: str) -> str:
     return unicodedata.normalize('NFC', texto)
 
 def aplicar_snapshot(entrada, reverso):

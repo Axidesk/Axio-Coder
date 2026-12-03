@@ -554,11 +554,27 @@ function fecharMenuDaPasta() {
     if (menu) menu.classList.remove('menu-open');
 }
 
+function abrirMenuDaPastaNoBotao() {
+    const botao = document.getElementById('btn-select-folder');
+    const menu = document.getElementById('folder-context-menu');
+    if (!botao || !menu) return;
+    const desanexar = document.getElementById('folder-ctx-desanexar');
+    const area = areaDe(ativa);
+    if (desanexar) desanexar.disabled = !(area && area.pasta);
+    const caixa = botao.getBoundingClientRect();
+    posicionarMenuDaPasta(menu, caixa.right + 8, caixa.top);
+}
+
 function ligarMenuDaPasta() {
     const botao = document.getElementById('btn-select-folder');
     const menu = document.getElementById('folder-context-menu');
     if (!botao || !menu) return;
     const desanexar = document.getElementById('folder-ctx-desanexar');
+    botao.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        abrirMenuDaPastaNoBotao();
+    });
     botao.addEventListener('contextmenu', (e) => {
         e.preventDefault();
         const area = areaDe(ativa);
@@ -826,7 +842,7 @@ function interceptarPastaForaDoPrincipal() {
         if (!e.target.closest('#btn-select-folder')) return;
         e.stopImmediatePropagation();
         e.preventDefault();
-        escolherPastaDaArea();
+        abrirMenuDaPastaNoBotao();
     }, true);
 }
 

@@ -445,6 +445,27 @@
     transform: translateY(0);
     pointer-events: auto;
 }
+#fs-submenu-criar {
+    left: calc(100% + 4px);
+    top: -6px;
+    opacity: 0;
+    visibility: hidden;
+    transform: scale(0.96);
+    transform-origin: left top;
+    pointer-events: none;
+    transition: opacity 140ms var(--ease-fluid), transform 140ms var(--ease-fluid), visibility 140ms var(--ease-fluid);
+}
+#fs-submenu-criar.aberto {
+    opacity: 1;
+    visibility: visible;
+    transform: scale(1);
+    pointer-events: auto;
+}
+#fs-submenu-criar.para-esquerda {
+    left: auto;
+    right: calc(100% + 4px);
+    transform-origin: right top;
+}
 #btn-multi-agentes.aceso,
 #btn-multi-agentes.aceso svg {
     color: var(--oliva);
