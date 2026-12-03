@@ -235,7 +235,6 @@ body.inspect-mode * {
 .cofre-acao:hover { background: var(--bg-hover-suave); color: var(--text); }
 .cofre-acao svg { width: 14px; height: 14px; }
 .cofre-acao.cofre-apagar:hover { color: var(--vermelho-excluir); }
-.cofre-apagar-armado { color: var(--vermelho-excluir); }
 .cofre-campos {
     display: grid;
     grid-template-rows: 0fr;

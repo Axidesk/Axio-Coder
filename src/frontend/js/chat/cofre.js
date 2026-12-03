@@ -1,9 +1,8 @@
 import * as dom from './dom.js';
-import { showAlert } from './ui.js';
+import { showAlert, showConfirm } from './ui.js';
 import { SVG_OLHO, SVG_OLHO_RISCADO, svgDoLapis, svgDaLixeira, svgDoSalvar, svgDoMais } from './icones.js';
 
 const ORDEM = ['identidade', 'bancaria', 'pagamento', 'email', 'api', 'site', 'servidor'];
-const ESPERA_DO_ARMADO = 4000;
 const ID_DA_DICA = 'cofre-info-';
 
 let categorias = {};
@@ -189,26 +188,25 @@ async function _enviarDocumentos(arquivos) {
     _pintarDocumentos();
 }
 
-async function _apagarDocumento(nome, botao) {
-    if (botao.dataset.confirmar !== '1') {
-        botao.dataset.confirmar = '1';
-        botao.title = 'Clique de novo para remover';
-        botao.classList.add('cofre-apagar-armado');
-        setTimeout(() => {
-            if (!botao.isConnected) return;
-            botao.dataset.confirmar = '';
-            botao.title = 'Remover';
-            botao.classList.remove('cofre-apagar-armado');
-        }, ESPERA_DO_ARMADO);
-        return;
-    }
-    try {
-        await fetch('/api/cofre/documentos/' + encodeURIComponent(nome), { method: 'DELETE' });
-    } catch (erro) {
-        showAlert('Erro ao remover o documento: ' + erro.message);
-    }
-    await _buscarDocumentos();
-    _pintarDocumentos();
+function _apagarDocumento(nome) {
+    showConfirm('Remover o documento "' + nome + '" do cofre?', 'Remover', async () => {
+        try {
+            const resp = await fetch('/api/cofre/documentos/' + encodeURIComponent(nome), { method: 'DELETE' });
+            const dados = await resp.json().catch(() => ({}));
+            if (!resp.ok || !dados.ok) {
+                showAlert('Nao removi ' + nome + ': ' + (dados.error || 'o servidor nao confirmou a remocao'));
+                return;
+            }
+        } catch (erro) {
+            showAlert('Erro ao remover o documento: ' + erro.message);
+            return;
+        }
+        await _buscarDocumentos();
+        _pintarDocumentos();
+        if (documentos.some((item) => item.nome === nome)) {
+            showAlert('O documento ' + nome + ' continua na pasta do cofre.');
+        }
+    });
 }
 
 function _pintarDocumentos(raiz) {
@@ -241,7 +239,7 @@ function _pintarDocumentos(raiz) {
             remover.title = 'Remover';
             remover.setAttribute('aria-label', 'Remover');
             remover.innerHTML = svgDaLixeira();
-            remover.addEventListener('click', () => _apagarDocumento(item.nome, remover));
+            remover.addEventListener('click', () => _apagarDocumento(item.nome));
             linha.append(nome, tamanho, remover);
             lista.appendChild(linha);
         }
@@ -543,7 +541,7 @@ function _aoClicar(evento) {
         return;
     }
     if (acao === 'guardar') guardarEntrada(cartao);
-    if (acao === 'apagar') apagarEntrada(cartao, botao);
+    if (acao === 'apagar') apagarEntrada(cartao);
 }
 
 function _recolherOutros(cartao) {
@@ -627,28 +625,25 @@ async function guardarEntrada(cartao) {
     }
 }
 
-async function apagarEntrada(cartao, botao) {
-    if (botao.dataset.confirmar !== '1') {
-        botao.dataset.confirmar = '1';
-        botao.title = 'Clique de novo para excluir';
-        botao.classList.add('cofre-apagar-armado');
-        setTimeout(() => {
-            if (!botao.isConnected) return;
-            botao.dataset.confirmar = '';
-            botao.title = 'Excluir';
-            botao.classList.remove('cofre-apagar-armado');
-        }, ESPERA_DO_ARMADO);
-        return;
-    }
+function apagarEntrada(cartao) {
     const id = cartao.dataset.id;
     if (!id) {
         cartao.remove();
         return;
     }
-    try {
-        await fetch('/api/cofre/' + encodeURIComponent(id), { method: 'DELETE' });
-        await carregarCofre({ preservar: true });
-    } catch (erro) {
-        showAlert('Erro ao excluir do cofre: ' + erro.message);
-    }
+    const campo = cartao.querySelector('.cofre-titulo');
+    const nome = ((campo && (campo.value || campo.textContent)) || '').trim();
+    showConfirm('Excluir "' + (nome || 'este cartao') + '" do cofre?', 'Excluir', async () => {
+        try {
+            const resp = await fetch('/api/cofre/' + encodeURIComponent(id), { method: 'DELETE' });
+            const dados = await resp.json().catch(() => ({}));
+            if (!resp.ok || !dados.ok) {
+                showAlert('Nao exclui: ' + (dados.error || 'o servidor nao confirmou'));
+                return;
+            }
+            await carregarCofre({ preservar: true });
+        } catch (erro) {
+            showAlert('Erro ao excluir do cofre: ' + erro.message);
+        }
+    });
 }
