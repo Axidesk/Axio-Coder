@@ -939,7 +939,12 @@ function _guardarAreaDoRaciocinio() {
 }
 
 function _carregarAreaDoRaciocinio(chave) {
-  const guardado = raciocinioAreas.get(chave) || _lerRaciocinioDoDisco(chave) || _estadoVazioDoRaciocinio();
+  let guardado = raciocinioAreas.get(chave);
+  if (!guardado || !guardado.buffer.length) {
+    const doDisco = _lerRaciocinioDoDisco(chave);
+    if (doDisco && doDisco.buffer.length) guardado = doDisco;
+  }
+  guardado = guardado || _estadoVazioDoRaciocinio();
   if (!raciocinioAreas.has(chave) && guardado.buffer.length) raciocinioAreas.set(chave, guardado);
   raciocinioBuffer = guardado.buffer;
   raciocinioRecolhido = guardado.recolhido;
@@ -1077,23 +1082,32 @@ function mostrarRaciocinioView() {
 
 function alimentarRaciocinio(evento) {
   if (!evento || typeof evento !== 'object' || !evento.tipo) return;
-  const dono = String(evento.area || raciocinioArea || 'principal');
+  const dono = String(evento.area || '');
+  if (!dono) return;
   if (dono !== raciocinioArea) {
     _guardarEventoDeOutraArea(dono, evento);
+    if (evento.tipo === 'fim') _gravarRaciocinioEmDisco(dono);
     return;
   }
-  if (evento.tipo === 'inicio' || evento.tipo === 'fim') {
+  if (evento.tipo === 'fim') {
+    raciocinioEmTurno = false;
+    _guardarAreaDoRaciocinio();
+    _gravarRaciocinioEmDisco(raciocinioArea);
+    esconderRaciocinioView();
+  } else if (evento.tipo === 'inicio') {
+    if (raciocinioBuffer.length) {
+      _guardarAreaDoRaciocinio();
+      _gravarRaciocinioEmDisco(raciocinioArea);
+    }
     raciocinioBuffer = [];
-    raciocinioEmTurno = evento.tipo === 'inicio';
-    if (evento.tipo === 'inicio') definirRecolhaDoRaciocinio(true);
-    else esconderRaciocinioView();
+    raciocinioEmTurno = true;
+    definirRecolhaDoRaciocinio(true);
   } else {
     raciocinioBuffer.push(evento);
     if (raciocinioBuffer.length > RACIOCINIO_MEMORIA) raciocinioBuffer.shift();
     esperarOciosidadeDoRaciocinio();
   }
   _guardarAreaDoRaciocinio();
-  if (evento.tipo === 'fim') _gravarRaciocinioEmDisco(raciocinioArea);
   if (raciocinioView && !raciocinioView.webContents.isDestroyed() && !raciocinioView.webContents.isLoading()) {
     raciocinioView.webContents.send('raciocinio:evento', evento);
   }

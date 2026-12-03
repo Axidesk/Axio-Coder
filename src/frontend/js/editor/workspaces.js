@@ -12,6 +12,7 @@ const TEXTO_INICIAL_DOS_TITULOS = {};
 const COLUNAS_2 = ['panel-col-2', 'panel-col-2-history'];
 const TIPOS_GLOBAIS = new Set([
     'files_changed', 'despertar', 'envio',
+    'debug_stop', 'debug_estado', 'debug_fim',
 ]);
 const CHAVE_GUARDADA = 'axio-workspaces';
 const PRINCIPAL = 'principal';
@@ -800,7 +801,8 @@ function filtrarSSE(fonte) {
             dados = null;
         }
         if (dados && !dados.workspace && TIPOS_GLOBAIS.has(dados.type)) return base.call(fonte, evento);
-        const dono = (dados && dados.workspace) || PRINCIPAL;
+        const dono = (dados && dados.workspace) || '';
+        if (!dono) return undefined;
         if (dono === ativa) return base.call(fonte, evento);
         if (!pendentes[dono]) pendentes[dono] = [];
         pendentes[dono].push(evento.data);

@@ -158,8 +158,8 @@ export function esconderRaciocinioDoChat() {
 
 export function alimentarRaciocinioDoChat(dados) {
     if (!dados || !dados.type || !pegar()) return;
-    const dono = dados.workspace || 'principal';
-    if (dono !== areaViva()) return;
+    const dono = dados.workspace || '';
+    if (!dono || dono !== areaViva()) return;
     if (dados.turn_id && dados.turn_id !== turnoAtual) {
         turnoAtual = dados.turn_id;
         aberto = false;
