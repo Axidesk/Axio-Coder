@@ -436,6 +436,8 @@ body.inspect-mode * {
     background: var(--bg-hover-suave);
 }
 .creditos-nome {
+    flex: none;
+    width: var(--creditos-nome, auto);
     min-width: 0;
     color: var(--text-suave);
     white-space: nowrap;
