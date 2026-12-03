@@ -112,17 +112,6 @@ const inputVideoKey = document.getElementById('input-video-key');
             botao.setAttribute('aria-expanded', aberto ? 'true' : 'false');
             if (aberto) _pintarCreditos();
         });
-        document.querySelectorAll('[data-creditos-provedor]').forEach((aba) => {
-            aba.addEventListener('click', () => {
-                if (aba.disabled) return;
-                document.querySelectorAll('[data-creditos-provedor]').forEach((outra) => {
-                    const aceso = outra === aba;
-                    outra.classList.toggle('on', aceso);
-                    outra.setAttribute('aria-selected', aceso ? 'true' : 'false');
-                });
-                _pintarCreditos();
-            });
-        });
     }
 
     async function _pintarCreditos() {
@@ -183,9 +172,9 @@ const inputVideoKey = document.getElementById('input-video-key');
 
             const apagar = document.createElement('button');
             apagar.type = 'button';
-            apagar.className = 'creditos-x';
+            apagar.className = 'creditos-lixeira';
             apagar.title = 'Apagar só esta linha do contador';
-            apagar.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+            apagar.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V5h6v2"/><path d="M6 7l1 13h10l1-13"/></svg>';
             apagar.addEventListener('click', () => _pedirApagarLinha(linha));
 
             item.append(nome, valor, apagar);
