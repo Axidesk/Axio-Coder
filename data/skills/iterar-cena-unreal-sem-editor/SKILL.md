@@ -200,6 +200,20 @@ fotograma de referencia):
 - `SkyLight` mais forte (0.95 -> 1.25) para o lado da sombra nao ficar morto;
 - casas em tons claros e neutros `(0.88,0.86,0.82)` / `(0.76,0.78,0.80)` — bege + luz laranja = castanho.
 
+## 11b. DUAS PEDRAS NO CAMINHO DO BUILD (medidas 2026-12-04)
+
+**O UnrealBuildTool escreve bytes que nao sao UTF-8.** `subprocess.run(..., text=True)`
+rebenta com `UnicodeDecodeError: 0xc6` e o script conclui "build falhou" quando o
+build pode ter passado. Usar sempre:
+
+    subprocess.run([...], capture_output=True, text=True,
+                   encoding="utf-8", errors="replace")
+
+**`SetDynamicShadowResolutionScale` nao existe** em `UDirectionalLightComponent`
+(UE 5.8). Para sombras longas o que existe e
+`SetDynamicShadowDistanceMovableLight(...)` e `SetDynamicShadowCascades(...)`.
+Inventar o nome de um setter custa um build inteiro — confirmar a API antes.
+
 ## 11. O PAWN PARADO E O BUG DE UNIDADE QUE NINGUEM VE
 
 MEDIDO a 2026-12-04, depois de varias iteracoes a fotografar sempre a mesma imagem
