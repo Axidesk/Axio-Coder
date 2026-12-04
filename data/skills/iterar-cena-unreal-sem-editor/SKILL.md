@@ -128,3 +128,73 @@ o trabalho desapareceu.
 
 Para VER a cena: atalho de jogo ou `-game`. Para POSICIONAR coisa a mao: editor +
 Play (Alt+P).
+
+## 10. MATERIAL PBR SEM CRIAR ASSET: PERGUNTAR AO MOTOR O QUE ELE TEM
+
+Um projeto so-com-codigo nao tem materiais proprios, mas o material do motor
+(`/Engine/BasicShapes/BasicShapeMaterial`) expoe DOIS parametros:
+
+```
+[MAT] BasicShapeMaterial | vec=Color | esc=Roughness
+```
+
+Descoberto a enumerar em runtime, nao a adivinhar:
+
+```cpp
+TArray<FMaterialParameterInfo> Vetores; TArray<FGuid> Ids;
+M->GetAllVectorParameterInfo(Vetores, Ids);
+M->GetAllScalarParameterInfo(Escalares, IdsEscalares);
+```
+
+`DefaultMaterial`, `WorldGridMaterial` e `EmissiveMeshMaterial` nao tem parametro
+nenhum (o Emissive so tem Color): nao perder tempo com eles.
+
+Aspereza e o que separa "bloco de plastico" de material: asfalto 0.16 (le-se
+molhado, a refletir), tijolo/parede 0.90, tinta de carro 0.18, vidro 0.08, pele
+0.52, algodao 0.93, madeira 0.45. E o mesmo material para todos: o que muda e o
+numero.
+
+## 11. O NEVOEIRO BRANQUEIA O ECRA INTEIRO (a armadilha mais cara)
+
+`ExponentialHeightFog` com `FogHeightFalloff = 0.10` significa densidade a
+multiplicar por *e* a cada 10 unidades ABAIXO do ator do nevoeiro. Numa rua que
+desce 3500 unidades, a 3000 unidades abaixo a densidade e `e^30` -- o ecra fica
+creme uniforme e parece que "o material rebentou".
+
+Cura: `FogHeightFalloff ~0.0008` (variacao suave ao longo de 1000 unidades) e o
+ATOR do nevoeiro posicionado a MEIO da pista, nao no cimo.
+
+## 12. O CUSTO DO REFLEXO: 9 FPS CONTRA 17 (medido, 1152x648, GTX 1660 Ti)
+
+| ligado | fps | o que se ganha |
+|---|---|---|
+| `r.SSR.Quality=1` | 9-12 | o asfalto espelha as casas e o ceu: le-se molhado |
+| `r.SSR.Quality=0` | 17 | asfalto chapado, so com brilho especular |
+
+`r.SSR.HalfResSceneColor=1` barateia mas enche o reflexo de pontos -- evitar.
+`r.MotionBlurQuality=0` DESLIGA o motion blur do pos-processamento (o
+`MotionBlurAmount` do volume deixa de fazer efeito); para o desfoque de
+velocidade do video tem de ser `>=2`.
+
+## 13. UM PAWN QUE ANDA SOZINHO PRECISA DE CORREDOR
+
+Movido por `SetActorLocation(..., false)` (sem sweep), o pawn atravessa
+colisores mas a direcao pode derivar e ele sai da rua -- e a cena desaparece sem
+nenhum erro. Medido: `frente.Y` foi de 0.000 a -0.99 em 40 s e ele acabou a 46 m
+fora da pista, com o log a dizer `chao=0`.
+
+Guarda que resolve: se `|Y| > LarguraDoCorredor`, fixar Y no limite e zerar o
+yaw. E medir: escrever `giro=` (a inclinacao de entrada) na linha de log
+periodica diz em UMA leitura se e o jogador a virar ou se e o motor.
+
+## 14. CONTADOR DE FPS NA PROPRIA JANELA
+
+Uma linha por quadro, com chave fixa (a chave substitui, nao acumula):
+
+```cpp
+GEngine->AddOnScreenDebugMessage(1001, 0.0f, FColor(190,255,120),
+    FString::Printf(TEXT("FPS %3.0f   %5.1f ms   %4.0f km/h"), 1.0f/DeltaTime, DeltaTime*1000.0f, Velocidade*3.6f));
+```
+
+Serve para o utilizador medir sozinho enquanto joga -- e o `dt` da mesma linha
+denuncia logo se o problema e desenho (ms alto) ou logica.
