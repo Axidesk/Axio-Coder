@@ -587,7 +587,7 @@ function tipoDoAlvo(alvo) {
 
 function viewDoTipo(tipo) {
   const view = tipo ? previewViews[tipo] : null;
-  if (!view || view.webContents.isDestroyed()) return null;
+  if (!webContentsVivo(view)) return null;
   return view;
 }
 
@@ -603,6 +603,16 @@ function previewVivo() {
   return ativa;
 }
 
+function webContentsVivo(view) {
+  const conteudo = view && view.webContents;
+  if (!conteudo) return false;
+  try {
+    return !conteudo.isDestroyed();
+  } catch (erro) {
+    return false;
+  }
+}
+
 function descartarPreviewView(tipo) {
   const alvos = tipo ? [tipo] : TIPOS_DE_VIEW.slice();
   for (const chave of alvos) {
@@ -616,7 +626,7 @@ function descartarPreviewView(tipo) {
         mainWindow.contentView.removeChildView(view);
       } catch (e) {}
     }
-    if (!view.webContents.isDestroyed()) view.webContents.close();
+    if (!webContentsVivo(view)) view.webContents.close();
   }
 }
 
@@ -658,7 +668,7 @@ function criarViewDoTipo(tipo) {
 }
 
 function aplicarVisibilidadeDaView(view, visivel) {
-  if (!view || view.webContents.isDestroyed()) return;
+  if (!webContentsVivo(view)) return;
   view.setVisible(!!visivel);
   view.webContents.setBackgroundThrottling(!visivel);
   if (visivel) vistasVisiveis.add(view);
@@ -755,7 +765,7 @@ function acompanharGeometriaDaJanela() {
 }
 
 function invalidarPainel() {
-  if (!raciocinioView || raciocinioView.webContents.isDestroyed()) return;
+  if (!webContentsVivo(raciocinioView)) return;
   raciocinioView.webContents.invalidate();
 }
 
@@ -844,7 +854,7 @@ function mesmoRect(a, b) {
 }
 
 function garantirRaciocinioNoTopo() {
-  if (!raciocinioView || raciocinioView.webContents.isDestroyed()) return;
+  if (!webContentsVivo(raciocinioView)) return;
   if (!mainWindow || mainWindow.isDestroyed()) return;
   const filhos = mainWindow.contentView.children;
   if (filhos[filhos.length - 1] === raciocinioView) return;
@@ -852,7 +862,7 @@ function garantirRaciocinioNoTopo() {
 }
 
 function aplicarLimitesDoRaciocinio() {
-  if (!raciocinioView || raciocinioView.webContents.isDestroyed()) return;
+  if (!webContentsVivo(raciocinioView)) return;
   if (!mainWindow || mainWindow.isDestroyed()) return;
   const destino = caixaDeToqueDoRaciocinio();
   const atual = raciocinioView.getBounds();
@@ -899,7 +909,7 @@ function descartarRaciocinioView() {
       mainWindow.contentView.removeChildView(view);
     } catch (erro) {}
   }
-  if (!view.webContents.isDestroyed()) view.webContents.close();
+  if (!webContentsVivo(view)) view.webContents.close();
 }
 
 function _estadoVazioDoRaciocinio() {
@@ -1004,7 +1014,7 @@ function trocarAreaDoRaciocinio(chave) {
   }
   raciocinioSaindo = false;
   raciocinioQuerido = false;
-  if (raciocinioView && !raciocinioView.webContents.isDestroyed()) {
+  if (webContentsVivo(raciocinioView)) {
     raciocinioView.setVisible(false);
     if (!raciocinioView.webContents.isLoading()) {
       raciocinioView.webContents.send('raciocinio:historico', raciocinioBuffer);
@@ -1015,7 +1025,7 @@ function trocarAreaDoRaciocinio(chave) {
 }
 
 function criarRaciocinioView() {
-  if (raciocinioView && !raciocinioView.webContents.isDestroyed()) return raciocinioView;
+  if (webContentsVivo(raciocinioView)) return raciocinioView;
   raciocinioPronto = false;
   raciocinioView = new WebContentsView({
     webPreferences: {
@@ -1038,7 +1048,7 @@ function criarRaciocinioView() {
     raciocinioRevelado = false;
   });
   raciocinioView.webContents.on('did-finish-load', () => {
-    if (!raciocinioView || raciocinioView.webContents.isDestroyed()) return;
+    if (!webContentsVivo(raciocinioView)) return;
     raciocinioPronto = true;
     raciocinioView.webContents.send('raciocinio:historico', raciocinioBuffer);
     raciocinioView.webContents.send('raciocinio:recolhido', raciocinioRecolhido);
@@ -1062,7 +1072,7 @@ function esconderRaciocinioView(manterPedido) {
     raciocinioOcioso = null;
   }
   if (!manterPedido) raciocinioQuerido = false;
-  if (!raciocinioView || raciocinioView.webContents.isDestroyed() || !raciocinioView.getVisible()) return;
+  if (!webContentsVivo(raciocinioView) || !raciocinioView.getVisible()) return;
   if (raciocinioSaindo) return;
   raciocinioSaindo = true;
   raciocinioRevelado = false;
@@ -1070,7 +1080,7 @@ function esconderRaciocinioView(manterPedido) {
   raciocinioSaidaEm = setTimeout(() => {
     raciocinioSaidaEm = null;
     raciocinioSaindo = false;
-    if (!raciocinioView || raciocinioView.webContents.isDestroyed()) return;
+    if (!webContentsVivo(raciocinioView)) return;
     raciocinioView.setVisible(false);
   }, RACIOCINIO_SAIDA_MS);
 }
@@ -1131,7 +1141,7 @@ function alimentarRaciocinio(evento) {
     esperarOciosidadeDoRaciocinio();
   }
   _guardarAreaDoRaciocinio();
-  if (raciocinioView && !raciocinioView.webContents.isDestroyed() && !raciocinioView.webContents.isLoading()) {
+  if (webContentsVivo(raciocinioView) && !raciocinioView.webContents.isLoading()) {
     raciocinioView.webContents.send('raciocinio:evento', evento);
   }
 }
@@ -1145,26 +1155,26 @@ function alimentarRaciocinio(evento) {
 })();
 
 function avisarRecolhaDoRaciocinio(recolhido) {
-  if (!raciocinioView || raciocinioView.webContents.isDestroyed()) return;
+  if (!webContentsVivo(raciocinioView)) return;
   if (raciocinioView.webContents.isLoading()) return;
   raciocinioView.webContents.send('raciocinio:recolhido', !!recolhido);
 }
 
 function avisarLargoDoRaciocinio(largo) {
-  if (!raciocinioView || raciocinioView.webContents.isDestroyed()) return;
+  if (!webContentsVivo(raciocinioView)) return;
   if (raciocinioView.webContents.isLoading()) return;
   raciocinioView.webContents.send('raciocinio:largo', !!largo);
 }
 
 function avisarEscalaDoRaciocinio() {
-  if (!raciocinioView || raciocinioView.webContents.isDestroyed()) return;
+  if (!webContentsVivo(raciocinioView)) return;
   if (raciocinioView.webContents.isLoading()) return;
   const zoom = raciocinioView.webContents.getZoomFactor() || 1;
   raciocinioView.webContents.send('raciocinio:escala', zoom);
 }
 
 function avisarAnimacaoDoRaciocinio(animando) {
-  if (!raciocinioView || raciocinioView.webContents.isDestroyed()) return;
+  if (!webContentsVivo(raciocinioView)) return;
   if (raciocinioView.webContents.isLoading()) return;
   raciocinioView.webContents.send('raciocinio:animando', !!animando);
 }
@@ -1174,7 +1184,7 @@ function definirRecolhaDoRaciocinio(recolhido) {
   const mudou = alvo !== raciocinioRecolhido;
   raciocinioRecolhido = alvo;
   _guardarAreaDoRaciocinio();
-  if (!raciocinioView || raciocinioView.webContents.isDestroyed() || raciocinioSaindo) return;
+  if (!webContentsVivo(raciocinioView) || raciocinioSaindo) return;
   if (!raciocinioView.getVisible()) {
     avisarRecolhaDoRaciocinio(alvo);
     return;
@@ -1195,13 +1205,13 @@ function definirLargoDoRaciocinio(largo) {
   _guardarAreaDoRaciocinio();
   avisarLargoDoRaciocinio(alvo);
   if (!mudou) return;
-  if (!raciocinioView || raciocinioView.webContents.isDestroyed() || raciocinioSaindo) return;
+  if (!webContentsVivo(raciocinioView) || raciocinioSaindo) return;
   if (!raciocinioView.getVisible()) return;
   definirCaixaDoRaciocinio(caixaDeToqueDoRaciocinio(), RACIOCINIO_CAIXA_MS);
 }
 
 function definirCaixaDoRaciocinio(destino, duracao) {
-  if (!raciocinioView || raciocinioView.webContents.isDestroyed()) return;
+  if (!webContentsVivo(raciocinioView)) return;
   const animava = !!raciocinioAnimando;
   if (raciocinioAnimando) {
     clearInterval(raciocinioAnimando);
@@ -1217,7 +1227,7 @@ function definirCaixaDoRaciocinio(destino, duracao) {
   avisarAnimacaoDoRaciocinio(true);
   const partida = Date.now();
   raciocinioAnimando = setInterval(() => {
-    if (!raciocinioView || raciocinioView.webContents.isDestroyed()) {
+    if (!webContentsVivo(raciocinioView)) {
       clearInterval(raciocinioAnimando);
       raciocinioAnimando = null;
       return;
@@ -1318,7 +1328,7 @@ function mesmaPagina(atual, destino) {
 }
 
 function paginaResponde(view, limite) {
-  if (!view || view.webContents.isDestroyed()) return Promise.resolve(true);
+  if (!webContentsVivo(view)) return Promise.resolve(true);
   const sonda = view.webContents.executeJavaScript('1').then(() => true, () => true);
   const prazo = new Promise((resolve) => setTimeout(() => resolve(false), limite));
   return Promise.race([sonda, prazo]);
@@ -1407,7 +1417,7 @@ function aplicarZoomAoPreview() {
 }
 
 function aplicarZoomAoRaciocinio() {
-  if (!raciocinioView || raciocinioView.webContents.isDestroyed()) return;
+  if (!webContentsVivo(raciocinioView)) return;
   try {
     raciocinioView.webContents.setZoomFactor(zoomDaInterface);
     raciocinioView.setBorderRadius(Math.round(RACIOCINIO_RAIO_JANELA * zoomDaInterface));
@@ -1535,12 +1545,12 @@ app.on('ready', () => {
     if (veioDaJanelaPrincipal(e)) trocarAreaDoRaciocinio(chave);
   });
   ipcMain.on('raciocinio:alternar', (e) => {
-    if (!raciocinioView || raciocinioView.webContents.isDestroyed()) return;
+    if (!webContentsVivo(raciocinioView)) return;
     if (e.sender !== raciocinioView.webContents) return;
     definirRecolhaDoRaciocinio(!raciocinioRecolhido);
   });
   ipcMain.on('raciocinio:largo', (e) => {
-    if (!raciocinioView || raciocinioView.webContents.isDestroyed()) return;
+    if (!webContentsVivo(raciocinioView)) return;
     if (e.sender !== raciocinioView.webContents) return;
     definirLargoDoRaciocinio(!raciocinioLargo);
   });

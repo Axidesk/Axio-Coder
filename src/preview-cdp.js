@@ -345,6 +345,29 @@ const SNIPPET_ALVOS = `(function (parametros) {
   return resposta;
 })`;
 
+const SNIPPET_CAMPO_FOCADO = `(function () {
+  function aceita(el) {
+    if (!el) return false;
+    var tag = (el.tagName || '').toLowerCase();
+    if (tag === 'input') {
+      var tipo = (el.type || 'text').toLowerCase();
+      return ['text', 'email', 'password', 'search', 'tel', 'url', 'number', ''].indexOf(tipo) >= 0;
+    }
+    if (tag === 'textarea') return true;
+    if (el.isContentEditable) return true;
+    return false;
+  }
+  var el = document.activeElement;
+  while (el && el.shadowRoot && el.shadowRoot.activeElement) el = el.shadowRoot.activeElement;
+  if (!aceita(el)) {
+    return {
+      ok: false,
+      erro: 'Nenhum campo de texto esta em foco (o foco esta em ' + (el ? (el.tagName || '?') : 'nada') + ').'
+    };
+  }
+  return { ok: true, tag: el.tagName, id: el.id || '', nome: el.name || '' };
+})()`;
+
 const SNIPPET_FOCAR = `(function (parametros) {
   var el = null;
   try { el = document.querySelector(parametros.seletor); } catch (e) { return { ok: false, erro: 'seletor invalido: ' + parametros.seletor }; }
@@ -2349,6 +2372,17 @@ async function acaoEscrever(view, params) {
       pontoDoCursor = centro;
       await desenharCursor(depurador, centro.x, centro.y, 1, 1);
       await aguardar(PAUSA_CURSOR_MS);
+    }
+  }
+  if (!seletor) {
+    const alvo = await avaliarNaPagina(depurador, SNIPPET_CAMPO_FOCADO);
+    if (!alvo.erro && alvo.valor && !alvo.valor.ok) {
+      return {
+        ok: false,
+        erro: (alvo.valor.erro || 'Nao ha nenhum campo de texto em foco.') +
+          ' Passe o campo em "seletor" (ou clique nele antes) - escrever agora ia para o vazio.',
+        escrito: 0
+      };
     }
   }
   const texto = String(params.texto == null ? '' : params.texto);

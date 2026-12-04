@@ -57,11 +57,30 @@ def definido(dados=None):
     return _numero(dados.get("teto")) > 0
 
 
+CATEGORIAS_DE_OPERACAO = {"api", "credito", "tokens", "operacao"}
+
+
+def _do_cartao(lancamento):
+    """Diz se o lancamento saiu do cartao.
+
+    Credito de API e custo de operacao da maquina, nao compra feita com o cartao:
+    se descontasse do teto, o dinheiro que o dono deu para gastar encolhia cada
+    vez que o agente pensava - e o agente chegou a subir o teto a mao para
+    compensar, falseando o limite. O lancamento fica no registo (auditoria),
+    mas fora da conta do cartao.
+    """
+    if not isinstance(lancamento, dict):
+        return False
+    if lancamento.get("estado") != "aprovado":
+        return False
+    return (lancamento.get("categoria") or "").strip().lower() not in CATEGORIAS_DE_OPERACAO
+
+
 def gasto(dados=None):
     dados = dados if dados is not None else _ler()
     total = 0.0
     for lancamento in dados.get("lancamentos") or []:
-        if isinstance(lancamento, dict) and lancamento.get("estado") == "aprovado":
+        if _do_cartao(lancamento):
             total += _numero(lancamento.get("valor"))
     return round(total, 2)
 
@@ -94,6 +113,24 @@ def registar(valor, motivo, categoria=""):
     dados = _ler()
     if not definido(dados):
         return {"ok": False, "erro": "Nao ha teto definido. Sem teto, nenhum gasto passa."}
+    categoria = (categoria or "").strip() or "geral"
+    if categoria.lower() in CATEGORIAS_DE_OPERACAO:
+        lancamento = {
+            "quando": _agora(),
+            "valor": numero,
+            "motivo": motivo,
+            "categoria": categoria,
+            "estado": "aprovado",
+        }
+        dados.setdefault("lancamentos", []).append(lancamento)
+        _gravar(dados)
+        return {
+            "ok": True,
+            "lancamento": lancamento,
+            "fora_do_cartao": True,
+            "gasto": gasto(dados),
+            "resta": resta(dados),
+        }
     disponivel = resta(dados)
     if numero > disponivel:
         return {

@@ -441,6 +441,11 @@ async function tratar_error(data) {
     addMessage('system', data.message || 'Erro na resposta da IA.');
 }
 async function tratar_executing(data) {
+    if (!state.isGenerating) {
+        lblExecuting.textContent = '';
+        lblExecuting.classList.remove('animate-pulse');
+        return;
+    }
     if (!window.lastStatusError) lblStatus.textContent = '';
     lblExecuting.classList.remove('animate-pulse');
     if (data.function) {

@@ -109,7 +109,8 @@ def tool_publicar_artigo(canal="devto", titulo="", corpo="", tags="", imagem="",
               f"  canal: {disponiveis[canal]}",
               f"  id: {dados.get('id')}",
               f"  endereco: {dados.get('url')}"]
-    if dados.get("published"):
+    visivel = dados.get("published") or dados.get("published_at") or dados.get("public")
+    if visivel:
         linhas.append("  estado: PUBLICADO - ja esta visivel para toda a gente.")
     else:
         linhas.append("  estado: RASCUNHO - so tu o ves ate o publicares "

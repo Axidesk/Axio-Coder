@@ -17,7 +17,14 @@ Sem `conta`, usa o primeiro cartao de email que existir. A mensagem de falta diz
 ## Acoes
 
 - `recentes` — as N mensagens mais novas dentro de `minutos` (padrao 180). Devolve data, remetente e assunto.
-- `procurar` — as mesmas, filtradas por `termo` (assunto + remetente + corpo) e/ou `remetente`, com uma previa de 220 caracteres do corpo.
+- `procurar` — as mesmas, filtradas por `termo` (assunto + remetente + corpo) e/ou `remetente`, com uma previa do corpo (`corpo`, 240 caracteres por omissao).
+
+### `corpo`: o tamanho do texto devolvido
+
+- `corpo=240` (padrao) — previa, serve para LISTAR.
+- `corpo=0` — o **corpo inteiro** da mensagem.
+
+Use `corpo=0` sempre que o email for a instrucao e nao o aviso: um link de confirmacao, o que o Stripe exige, o que falta no payout. Medido a 2026-12-04: sem isto o agente teve de revelar a senha do IMAP com `acao='revelar'` e ler por `imaplib` para ver o texto completo do email do Stripe — o segredo entrou no contexto sem necessidade nenhuma.
 - `codigo` — abre a mais recente que casar e extrai o **codigo de confirmacao**.
 
 ### Como o codigo e escolhido

@@ -103,6 +103,34 @@ do dono da conta, isso nao se inventa: para-se e pede-se.
 Cenario a evitar: produto publicado, comprador a pagar, e o dinheiro preso porque o payout
 nao estava concluido. Isto vale mais do que qualquer tatica de divulgacao.
 
+## 6c. O terreno medido (04/12/2026) - nao redescobrir isto
+
+Factos apanhados numa missao real, com a conta do dono, para nao gastares chamadas a
+descobrir o mesmo:
+
+- **Gumroad**: o primeiro payout exige **$100 de saldo** e um **review de 1-3 semanas**
+  (doc oficial). Um produto de 12 EUR precisa de ~9 vendas antes de qualquer dinheiro
+  sair. Sem reviews e sem views, o produto **nao aparece no Discover** (medido: 0 de 3
+  buscas relevantes, 56-64 resultados cada). Discover nao e distribuicao gratuita.
+- **Payout "ligado" no painel nao e payout verificado.** O Stripe pausa payouts com
+  "Insufficient records found for the person" e o painel do Gumroad nao mostra o aviso -
+  so o email mostra. Ler o email antes de contar a venda como receita.
+- **Fiverr**: signup por Google cai num anti-bot "press and hold" que nao esta no DOM
+  acessivel (iframe/PX). Sem caminho.
+- **Etsy**: usa **web components** (`clg-button`, `wt-*`) - o texto vive em shadow DOM,
+  logo `get_by_text` falha e `document.querySelector` nao ve. E o signup **recusa
+  passwords ja vistas em vazamentos** ("Tens de escolher uma nova palavra-passe que
+  nunca utilizou") - gerar uma aleatoria de 16+ caracteres com `secrets`.
+- **Hacker News**: a thread mensal "Freelancer? Seeking freelancer?" e quase toda
+  `SEEKING WORK` (gente a oferecer-se). Medir antes de comentar: se nao houver
+  `SEEKING FREELANCER`, comentar ali e ruido.
+- **Thread de emprego/mercado**: qualquer plataforma que exija **SMS** (Zaask, Fixando,
+  OLX por vezes) trava a maquina - nao ha como ler o SMS.
+
+**A licao estrutural**: com 0 audiencia e 20 EUR, "publicar e esperar" tem ciclo de
+semanas. O canal com retorno em dias e aquele onde **o pagamento chega direto**
+(transferencia/MB Way) e o comprador se encontra por outreach - servico, nao produto.
+
 ## 7. Quantas iteracoes antes de mudar de rumo
 
 Nao ha numero certo, ha um criterio: **mudar quando a causa provavel deixa de ser o canal

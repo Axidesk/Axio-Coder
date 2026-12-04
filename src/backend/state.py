@@ -76,12 +76,13 @@ def _criar_workspace(chave, nome=""):
 _criar_workspace(CHAVE_DO_PRINCIPAL)
 
 
-def ligar_workspace(chave):
-    """Prende esta thread a um workspace - tudo o que ela ler/escrever e dele.
+def ligar_area_da_thread(chave):
+    """Prende esta thread a uma area SEM mexer na area do turno em curso.
 
-    Um turno corre na propria thread e chama isto ao comecar. Sem isto, dois
-    pedidos simultaneos de projetos diferentes escreviam no mesmo estado (a
-    pasta, o historico e a sessao de um atropelavam os do outro).
+    Existe separado de ligar_workspace() porque as threads de fundo (o vigia
+    das ferramentas, os leitores de saida) precisam de saber a que area
+    pertencem, mas nao sao um turno: se escrevessem na area do turno, um evento
+    do coder emitido a seguir ia parar ao chat do vendas (e vice-versa).
     """
     chave = chave or CHAVE_DO_PRINCIPAL
     with _workspaces_lock:
@@ -89,12 +90,27 @@ def ligar_workspace(chave):
     if ws is None:
         ws = _criar_workspace(chave)
     _ws_local.workspace = ws
+    return ws
+
+
+def ligar_workspace(chave):
+    """Prende esta thread a um workspace - tudo o que ela ler/escrever e dele.
+
+    Um turno corre na propria thread e chama isto ao comecar. Sem isto, dois
+    pedidos simultaneos de projetos diferentes escreviam no mesmo estado (a
+    pasta, o historico e a sessao de um atropelavam os do outro).
+    """
+    ws = ligar_area_da_thread(chave)
     global _area_do_turno
     _area_do_turno = ws.chave
     return ws
 
 
 def desligar_workspace():
+    global _area_do_turno
+    ws = getattr(_ws_local, "workspace", None)
+    if ws is not None and _area_do_turno == ws.chave:
+        _area_do_turno = ""
     _ws_local.workspace = None
 
 
@@ -113,6 +129,18 @@ def workspace_atual():
 
 def chave_do_workspace():
     return workspace_atual().chave
+
+
+def chave_ligada():
+    """A area presa a ESTA thread, ou "" quando nao ha nenhuma.
+
+    Diferente de chave_do_workspace(), nao cai no principal: quem precisa de
+    saber se a thread tem dono (o vigia das ferramentas, as threads de fundo)
+    nao pode receber o principal por engano - era assim que o status de uma
+    area pintava o chat de outra.
+    """
+    ws = getattr(_ws_local, "workspace", None)
+    return ws.chave if ws is not None else ""
 
 
 def nomear_workspace(chave, nome):

@@ -45,10 +45,14 @@ def tool_gerenciar_orcamento(acao="ver", valor="", motivo="", categoria=""):
         if not resultado.get("ok"):
             return str(resultado.get("erro") or "Nao registei o gasto.")
         lancamento = resultado.get("lancamento") or {}
+        resto = (f"Resta {orcamento.dinheiro(resultado.get('resta'))} "
+                 f"de {orcamento.dinheiro(orcamento.retrato().get('teto'))}.")
+        if resultado.get("fora_do_cartao"):
+            resto = ("Isto e custo de operacao (credito de API), nao sai do cartao: "
+                     + resto)
         return (f"Autorizado: {orcamento.dinheiro(lancamento.get('valor'))} em "
                 f"'{lancamento.get('motivo', '')}' [{lancamento.get('categoria', 'geral')}]. "
-                f"Resta {orcamento.dinheiro(resultado.get('resta'))} "
-                f"de {orcamento.dinheiro(orcamento.retrato().get('teto'))}.")
+                + resto)
     if acao == "saldo":
         saldo = orcamento.saldo_api(recarregar=True)
         if not saldo.get("ok"):

@@ -6,13 +6,15 @@ import { renderImagePreviews } from '../chat/attach.js';
 
 const CABECALHO = 'X-Axio-Workspace';
 const ELEMENTOS_DA_CENA = ['chat-inner-left', 'chat-inner-right', 'current-logs-wrapper', 'history-logs-wrapper', 'files-list-container', 'code-view-container', 'files-list-container-history', 'code-view-container-history', 'term-cards'];
-const ELEMENTOS_DE_ESTADO = ['lbl-status', 'lbl-executing', 'lbl-metrics', 'btn-send', 'col-3-title', 'col-3-title-history'];
+const ELEMENTOS_DE_ESTADO = ['lbl-status', 'lbl-metrics', 'btn-send', 'col-3-title', 'col-3-title-history'];
+const ELEMENTOS_TRANSITORIOS = ['lbl-executing'];
 const TITULOS_DE_ARQUIVO = ['col-3-title', 'col-3-title-history'];
 const TEXTO_INICIAL_DOS_TITULOS = {};
 const COLUNAS_2 = ['panel-col-2', 'panel-col-2-history'];
 const TIPOS_GLOBAIS = new Set([
     'files_changed', 'despertar', 'envio',
     'debug_stop', 'debug_estado', 'debug_fim',
+    'status', 'error',
 ]);
 const CHAVE_GUARDADA = 'axio-workspaces';
 const PRINCIPAL = 'principal';
@@ -92,6 +94,10 @@ function aplicarElementos(foto) {
         el.title = guardado ? guardado.titulo : '';
         if ('disabled' in el) el.disabled = guardado ? guardado.desativado : false;
         if (TITULOS_DE_ARQUIVO.includes(id)) religarTituloAoArquivo(el, guardado ? guardado.caminho : '');
+    });
+    ELEMENTOS_TRANSITORIOS.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = '';
     });
 }
 

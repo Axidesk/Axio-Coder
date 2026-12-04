@@ -34,6 +34,11 @@ from src.backend.tools.registry import register
             "desc": "Filtra pelo remetente (parte do endereco, ex: 'stripe').",
             "padrao": "",
         },
+        "corpo": {
+            "tipo": "INTEGER",
+            "desc": "Quantos caracteres do corpo devolver por mensagem (padrao 240). Use 0 para o corpo INTEIRO - e o que precisa quando o email explica o que fazer (um link de confirmacao, um requisito do Stripe).",
+            "padrao": 240,
+        },
         "minutos": {
             "tipo": "INTEGER",
             "desc": "Janela para tras, em minutos (padrao 180).",
@@ -51,7 +56,7 @@ from src.backend.tools.registry import register
         },
     },
 )
-def tool_ler_email(acao, conta="", termo="", remetente="", minutos=180, limite=6, caixa=""):
+def tool_ler_email(acao, conta="", termo="", remetente="", minutos=180, limite=6, caixa="", corpo=240):
     acao = (acao or "").strip().lower()
     if acao not in ("recentes", "procurar", "codigo"):
         return f"ERRO: acao desconhecida '{acao}'. Use recentes, procurar ou codigo."
@@ -79,8 +84,8 @@ def tool_ler_email(acao, conta="", termo="", remetente="", minutos=180, limite=6
     if not casadas:
         return _sem_resultado(entrada, termo, remetente, minutos)
     if acao == "procurar":
-        return _responder_lista(casadas, com_previa=True)
-    return _responder_lista(casadas, com_previa=False)
+        return _responder_lista(casadas, com_previa=True, corpo=corpo)
+    return _responder_lista(casadas, com_previa=False, corpo=corpo)
 
 
 def _limite(valor):
@@ -276,7 +281,25 @@ def _data(quando):
     return quando.astimezone().strftime("%d/%m %H:%M")
 
 
-def _responder_lista(casadas, com_previa):
+def _cortar_corpo(texto, quantos):
+    """Devolve o corpo pedido: 0 = inteiro, senao corta com marca do quanto falta.
+
+    A previa curta serve para LISTAR; quando o email explica o que fazer (um link
+    de confirmacao, o requisito do Stripe, o que falta no payout) o agente precisa
+    do texto todo - e sem isto ele tem de revelar a senha do IMAP e ler por
+    imaplib, o que poe o segredo no contexto sem necessidade.
+    """
+    try:
+        limite = int(quantos)
+    except (TypeError, ValueError):
+        limite = 240
+    if limite <= 0 or len(texto) <= limite:
+        return texto
+    faltam = len(texto) - limite
+    return f"{texto[:limite]} ... (+{faltam} caracteres; repita com corpo=0 para ler tudo)"
+
+
+def _responder_lista(casadas, com_previa, corpo=240):
     linhas = []
     for indice, (quando, mensagem) in enumerate(casadas, start=1):
         linhas.append(
@@ -284,9 +307,9 @@ def _responder_lista(casadas, com_previa):
             f"    {_cabecalho(mensagem, 'Subject') or '(sem assunto)'}"
         )
         if com_previa:
-            previa = re.sub(r"\s+", " ", _corpo(mensagem)).strip()[:220]
-            if previa:
-                linhas.append(f"    {previa}")
+            texto = re.sub(r"\s+", " ", _corpo(mensagem)).strip()
+            if texto:
+                linhas.append("    " + _cortar_corpo(texto, corpo))
     return "\n".join(linhas) + "\n\n(so de leitura: nada foi marcado como lido)"
 
 
