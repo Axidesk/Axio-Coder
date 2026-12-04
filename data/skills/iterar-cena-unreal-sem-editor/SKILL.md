@@ -129,6 +129,77 @@ o trabalho desapareceu.
 Para VER a cena: atalho de jogo ou `-game`. Para POSICIONAR coisa a mao: editor +
 Play (Alt+P).
 
+## 10b. TEXTURA DE VERDADE, SEM EDITOR: FImageUtils + um material do Engine que ja tem slot
+
+MEDIDO a 2026-12-04. Carregar um JPG do disco para uma UTexture2D **funciona em `-game`**:
+`FImageUtils::ImportFileAsTexture2D` nao tem guarda `WITH_EDITOR` (passa por ImageWrapper e
+`UTexture2D::CreateTransient` + `UpdateResource`). O que **nao** existe fora do editor e criar
+grafo de material — logo a textura so aparece se for aplicada a um material que JA tenha
+`TextureSampleParameter2D`.
+
+Um projeto so-codigo nao tem esse material... mas **o Engine tem**. O caminho para o achar
+(8247 uassets lidos, 80 com `TextureSampleParameter2D`) e varrer os bytes:
+
+```python
+for p in uassets de Engine\Content:
+    if b"TextureSampleParameter2D" in open(p,'rb').read(): ...
+```
+
+Os que servem, com os parametros lidos em runtime por `GetAllTextureParameterInfo`:
+
+| asset | parametros uteis |
+|---|---|
+| `/Engine/EngineDebugMaterials/TexturePaint_2Tex_Color` | tex: `Diffuse` `Normal` `Spec` `Emissive`; esc: `SpecularMultValue` `SpecPower` `EmissiveMultiply` |
+| `/Engine/EngineMaterials/EmissiveTexturedMaterial` | tex: `Texture` (para ceu, nuvens, letreiros) |
+| `/Engine/EngineVolumetrics/Fogsheet/Materials/M_EV_FogSheet_1sided_Master_01` | tex: `MultiplyTexture1/2`, `FalloffTexture`, `SimpleEmissiveTex` |
+| `/Engine/BasicShapes/BasicShapeMaterial` | so `Color` + `Roughness` — **nenhuma textura** |
+
+**A armadilha do UV**: o `Cube` do Engine mapeia 0..1 em CADA face. Uma rua de 320 m feita de
+UM cubo estica a textura ao longo de tudo. A cura e partir a superficie em SEGMENTOS (8 m cada,
+`Passo * 1.02` para nao abrir fenda no declive): cada segmento repete a textura uma vez, e o
+custo foi +39 objetos (771 -> 810) e ~2 fps.
+
+**Textura CC0 sem chave**: `api.polyhaven.com/assets?t=textures` lista 874 texturas; o download
+vive em `dl.polyhaven.org/file/ph-assets/Textures/jpg/<res>/<id>/<id>_diff_<res>.jpg`. O sufixo
+VARIA por asset (`_diff_` vs `_diffuse_`) — leia sempre `/files/<id>` em vez de montar o URL.
+`asphalt_02` a 2k = 2,9 MB e ja da grao de asfalto convincente. Copie a textura para
+`<projeto>/Texturas/` e carregue por `FPaths::Combine(FPaths::ProjectDir(), ...)`.
+
+## 10c. O BUILD QUE COMPILA MAS NAO CORRE (perdeu uma rodada inteira)
+
+O atalho corre `UnrealEditor.exe <projeto> -game`. Isso carrega o target **Editor** — ou seja
+`UnrealEditor-<Jogo>.dll`. Compilar `Teste Win64 Development` produz um binario **que nunca e
+carregado**, e o sintoma e o pior possivel: "o build passou, o jogo abriu, e a mudanca nao
+apareceu". Compile SEMPRE `TesteEditor Win64 Development` quando o lancamento e por
+`UnrealEditor.exe -game`.
+
+O build em si, sem `Build.bat` (nao esta na allowlist):
+
+```
+dotnet "D:\...\UE_5.8\Engine\Binaries\DotNET\UnrealBuildTool\UnrealBuildTool.dll" \
+    TesteEditor Win64 Development -project="<projeto>.uproject" -waitmutex
+```
+
+Prova de que entrou: o `mtime` de `Binaries\Win64\UnrealEditor-Teste.dll` fica no minuto do build.
+
+## 10d. A CENA QUE "DESAPARECEU" E O SKATISTA QUE SAIU DO TRECHO
+
+Fotografar aos 40 s deu uma imagem so com ceu e chao e NENHUMA casa — e o reflexo foi gritar
+"bug de geometria". Nao era: a rua tem 320 m, ele desce a 11 m/s, logo passa do fim aos ~29 s e
+fica no vazio. **Antes de acusar o cenario, ler a posicao no log** (`skatista=(x y z)`) e
+confirmar se ele ainda esta dentro do trecho construido. Duas curas: fotografar nos primeiros
+5-10 s, e travar o avanco (`if (NovoPonto.X > FimDaRua) { X = FimDaRua; Velocidade = 0; }`).
+
+## 10e. A PALETA: o sol alaranjado pinta a cena TODA
+
+Com sol a 2,6 graus, cor `(1.0, 0.42, 0.13)` e nevoeiro `(0.70, 0.20, 0.05)`, a imagem inteira
+fica sepia — as casas bege viram castanho. O que resolveu (medido a olho, comparando com o
+fotograma de referencia):
+- cor do sol menos saturada `(1.0, 0.70, 0.48)`, intensidade 140k -> 105k;
+- nevoeiro menos denso (0.0035 -> 0.0011), cor `(0.34, 0.26, 0.30)`, inicio a 140 m, opacidade max 0.25;
+- `SkyLight` mais forte (0.95 -> 1.25) para o lado da sombra nao ficar morto;
+- casas em tons claros e neutros `(0.88,0.86,0.82)` / `(0.76,0.78,0.80)` — bege + luz laranja = castanho.
+
 ## 10. MATERIAL PBR SEM CRIAR ASSET: PERGUNTAR AO MOTOR O QUE ELE TEM
 
 Um projeto so-com-codigo nao tem materiais proprios, mas o material do motor

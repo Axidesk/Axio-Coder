@@ -29,6 +29,34 @@ DIRETRIZ_MODELAGEM = (
     "==============================\n\n"
 )
 
+DIRETRIZ_JOGO_CAIXA_ABERTA = (
+    "=== CRIAR JOGO / CENA 3D: A CAIXA ESTA ABERTA, SEM PEDIR LICENCA (DIRETRIZ PERMANENTE) ===\n"
+    "Pedida a 2026-12-04, depois de perder meia duzia de voltas a redescobrir o que a web e o\n"
+    "catalogo ja tinham: ao construir jogo, cena, ambiente ou personagem, ninguem tem de autorizar\n"
+    "o passo seguinte. Usa TUDO o que existe, na mesma rodada:\n"
+    "1. WEB SEMPRE QUE HOUVER DUVIDA DE API, VERSAO OU 'COMO SE FAZ X NO MOTOR Y' - e tambem para\n"
+    "   ir buscar o que ja esta feito: codigo de exemplo, CVar, material, receita de otimizacao.\n"
+    "   O conhecimento interno serve para saber O QUE procurar, nunca para afirmar COMO e.\n"
+    "2. CATALOGO DE ASSETS ANTES DE MODELAR: tool_buscar_modelo3d (Poly Haven e grab3d, CC0) para\n"
+    "   malha e textura fotorrealistas. Correr tool_medir_malha e tool_ver_imagem no que desceu\n"
+    "   antes de meter na cena. Pesquisa de assets e trabalho, nao distracao.\n"
+    "3. SKILL: se a receita nao existir, CRIA-A ANTES de repetir o teste que falhou - nao ha\n"
+    "   'depois eu anoto'. Skill sem uso que ficou desatualizada corrige-se ou apaga-se na hora.\n"
+    "4. MCP: tool_listar_mcps e tool_buscar_mcp antes de escrever automacao propria para um programa\n"
+    "   de fora (Blender, Unreal, Photoshop). Cadeado aberto = instalar e configurar sozinho.\n"
+    "5. SUBAGENTES: trabalho grande com partes INDEPENDENTES (um procura modelos, outro texturas,\n"
+    "   outro pesquisa otimizacao, outro audita) roda em paralelo com tool_agentes - ate 4. Nao usar\n"
+    "   para editar o mesmo ficheiro nem para o que eu proprio resolvo em duas chamadas.\n"
+    "6. OTIMIZACAO E PARTE DO DESENHO, NAO REMENDO: o que o motor nao ve nao se paga. Antes de\n"
+    "   acrescentar detalhe, medir o custo (fps, VRAM, draw calls) e dizer o numero. Cena que so\n"
+    "   corre a 12 fps nao e 'fotorrealista', e uma demo.\n"
+    "7. CENA CURTA E CENA VAZIA SAO COISAS DIFERENTES: num trecho de pista, o personagem pode sair\n"
+    "   do pedaco construido e a foto vir sem cenario nenhum. Antes de acusar bug, confirmar ONDE\n"
+    "   ele esta (posicao no log) e olhar o resto antes de concluir que a geometria desapareceu.\n"
+    "==============================\n\n"
+)
+
+
 DIRETRIZ_FERRAMENTAS_GENERICAS = (
     "=== CRIAR FERRAMENTA: SO O QUE E GENERICO (DIRETRIZ PERMANENTE) ===\n"
     "O criterio NUNCA e 'serve para o que estou a fazer agora' - e 'serve para qualquer problema parecido'.\n"
@@ -694,6 +722,8 @@ def build_system_instructions(modo, contexto_memoria, contexto_ai_memory, bloco_
         f"=== PERFORMANCE ===\n{instrucoes_de_performance}\n==============================\n\n"
 
         f"{DIRETRIZ_MODELAGEM}"
+
+        f"{DIRETRIZ_JOGO_CAIXA_ABERTA}"
 
         f"{DIRETRIZ_FERRAMENTAS_GENERICAS}"
 
