@@ -111,7 +111,10 @@ def _validar_contencao(alvo, raiz_abs, permitir_extra, permitir_escrita):
         from src.backend.services.pastas_de_programa import pastas_permitidas
         if any(caminho_contido(alvo, pasta) for pasta in pastas_permitidas()):
             return None
-        return "ERRO: escrita fora da pasta do projeto e bloqueada."
+        return (f"ERRO: escrita fora da pasta do projeto e bloqueada "
+                f"(projeto aberto: {raiz_abs}). Escreva dentro dele, em "
+                f"{os.path.join(APP_ROOT, 'gerados')} ou numa pasta de programa permitida - "
+                f"fora de tudo isso, so por tool_executar_python.")
     if not permitir_extra:
         return "ERRO: o caminho esta fora da pasta do projeto."
     return None
