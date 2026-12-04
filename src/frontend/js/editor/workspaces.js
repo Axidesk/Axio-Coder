@@ -14,7 +14,7 @@ const COLUNAS_2 = ['panel-col-2', 'panel-col-2-history'];
 const TIPOS_GLOBAIS = new Set([
     'files_changed', 'despertar', 'envio',
     'debug_stop', 'debug_estado', 'debug_fim',
-    'status', 'error',
+    'error',
 ]);
 const CHAVE_GUARDADA = 'axio-workspaces';
 const PRINCIPAL = 'principal';
@@ -436,6 +436,8 @@ function restaurarCena(chave) {
         else delete statusEl.dataset.antesBloqueio;
     }
     window.sessionLogsData = cena && cena.logs ? [...cena.logs] : [];
+    const reencaixarCards = window.__axioReencaixarCardsDoTurno;
+    if (typeof reencaixarCards === 'function') reencaixarCards();
     const mostrarTerminal = window.__axioMostrarTerminalDaArea;
     if (typeof mostrarTerminal === 'function') mostrarTerminal(chave);
     const sincronizarTerminal = window.__axioSincronizarTerminalDaArea;
@@ -793,6 +795,13 @@ async function fecharArea(chave) {
     }
     perguntar(`Fechar a área "${nome}"?`, 'Fechar', () => { fecharAreaDeVez(chave, indice); });
 }
+
+window.__axioGuardarLogNaArea = function (chave, grupo) {
+    const cena = cenas[chave];
+    if (!cena) return;
+    if (!Array.isArray(cena.logs)) cena.logs = [];
+    cena.logs.push(grupo);
+};
 
 function filtrarSSE(fonte) {
     if (!fonte || typeof fonte.onmessage !== 'function') return false;

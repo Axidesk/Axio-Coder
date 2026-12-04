@@ -310,6 +310,24 @@ document.addEventListener('workspace:mudou', () => {
 });
 
 
+function _areaDoTurnoAtual() {
+    const dono = chatState.areaDoTurnoDoEstado || '';
+    const ativa = typeof window.__axioAreaAtiva === 'function' ? window.__axioAreaAtiva() : '';
+    return { dono, ativa };
+}
+
+function _turnoNaAreaVisivel() {
+    const { dono, ativa } = _areaDoTurnoAtual();
+    return !dono || !ativa || dono === ativa;
+}
+
+window.__axioReencaixarCardsDoTurno = function () {
+    if (!currentLogsWrapper) return;
+    (window.sessionLogsData || [])
+        .filter(g => g && g.domElement && !g.domElement.isConnected)
+        .forEach(g => currentLogsWrapper.insertBefore(g.domElement, currentLogsWrapper.firstChild));
+};
+
 function _initCurrentGroupBalloon(titleText, isAnalysis) {
     const now = new Date();
     const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -328,16 +346,24 @@ function _initCurrentGroupBalloon(titleText, isAnalysis) {
     if (isAnalysis) {
         currentGroupBalloon.titleSpan.className = 'text-[11px] text-[var(--text-mutado)] truncate leading-tight pr-6 italic';
     }
-    if (currentLogsWrapper) {
+    const naVista = _turnoNaAreaVisivel();
+    if (currentLogsWrapper && naVista) {
         currentLogsWrapper.insertBefore(card, currentLogsWrapper.firstChild);
     }
     state.currentTurnLogs.push(currentGroupBalloon);
-    window.sessionLogsData = window.sessionLogsData || [];
-    window.sessionLogsData.push(currentGroupBalloon);
+    if (naVista) {
+        window.sessionLogsData = window.sessionLogsData || [];
+        window.sessionLogsData.push(currentGroupBalloon);
+    } else {
+        const dono = _areaDoTurnoAtual().dono;
+        if (dono && typeof window.__axioGuardarLogNaArea === 'function') {
+            window.__axioGuardarLogNaArea(dono, currentGroupBalloon);
+        }
+    }
     window.currentActiveLogGroup = currentGroupBalloon;
     window.currentGroupBalloon = currentGroupBalloon;
     setLogsLoading(true);
-    if (currentLogsWrapper) {
+    if (currentLogsWrapper && naVista) {
         currentLogsWrapper.querySelectorAll('.log-card').forEach(el => el.classList.remove('log-card-active'));
     }
     card.classList.add('log-card-active');
