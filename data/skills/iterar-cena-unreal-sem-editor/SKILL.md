@@ -200,6 +200,75 @@ fotograma de referencia):
 - `SkyLight` mais forte (0.95 -> 1.25) para o lado da sombra nao ficar morto;
 - casas em tons claros e neutros `(0.88,0.86,0.82)` / `(0.76,0.78,0.80)` — bege + luz laranja = castanho.
 
+## 11. O PAWN PARADO E O BUG DE UNIDADE QUE NINGUEM VE
+
+MEDIDO a 2026-12-04, depois de varias iteracoes a fotografar sempre a mesma imagem
+e a culpar a camara. O log dizia a verdade e ninguem a leu:
+
+    t=2.0  vel=0.00 m/s  skatista=(316.0 0.0 55.3)     <- parado, sempre no mesmo X
+
+O actor do jogo trabalha em CENTIMETROS. A propriedade `FimDaRua` estava escrita
+`316.0f` (que sao os 316 METROS da rua) e o codigo comparava-a com posicoes em cm
+-> o pawn andava 1 metro e batia no "fim da rua" no primeiro segundo.
+
+REGRA: no Unreal, TUDO o que e posicao/tamanho de actor esta em centimetros. Uma
+propriedade que representa metros leva o *100 na criacao, ou e escrita ja em cm
+(`31600.0f`). Antes de escrever uma comparacao de posicao, dizer em voz alta a
+unidade de cada lado.
+
+O sintoma que denuncia: um log periodico com posicao e velocidade. Sem ele, "a
+cena nao muda" parece problema de render e nao de movimento. Imprimir SEMPRE.
+
+## 12. FOTOGRAFAR O JOGO SEM JANELA
+
+MEDIDO a 2026-12-04: o jogo em `-game` pode correr sem janela visivel (o processo
+vive, os ticks correm, o log enche-se) e nesse estado o print do ecra mostra o
+desktop vazio e o `win32gui` nao encontra janela nenhuma. Nao e VRAM nem crash: e
+uma janela que nao existe para o compositor. Nao gastar chamadas a procura dela.
+
+O caminho que funciona sempre - o motor tira a fotografia:
+
+    // BeginPlay
+    bGravarFotos = FParse::Param(FCommandLine::Get(), TEXT("fotos"));
+
+    // Tick
+    if (bGravarFotos && TempoAcumulado >= ProximaFoto)
+    {
+        ProximaFoto = TempoAcumulado + 2.5f;
+        if (APlayerController* PC = Cast<APlayerController>(GetController()))
+        {
+            PC->ConsoleCommand(TEXT("HighResShot 1152x648"));
+        }
+    }
+
+As imagens caem em `Saved/Screenshots/WindowsEditor/HighresScreenshot*.png` e sao
+a unica prova que nao depende de janela, foco, monitor ou compositor.
+
+Lancar o jogo de dentro de um script Python MORRE quando o script termina: usar
+`creationflags=DETACHED_PROCESS|CREATE_NEW_PROCESS_GROUP`. E `tool_operar_janela`
+`acao='abrir'` com o exe nao passa os argumentos - abre o launcher do Unreal, nao
+o jogo. O Python com a lista completa de argumentos e o caminho certo.
+
+## 13. O CEU NAO SE RESOLVE COM UMA ESFERA OU UM BACKDROP EMISSIVO
+
+Tres tentativas medidas e falhadas a 2026-12-04:
+
+- esfera gigante invertida com `EmissiveTexturedMaterial` -> a imagem inteira
+  estoura num bege luminoso (o bloom come tudo);
+- `Plane` a 9000 -> ficou a 9 KM, porque `Objeto()` JA multiplica as coordenadas
+  por 100 (metros -> cm). Apareceu um quadrado de 40 px no ceu;
+- `Plane` rodado a 90 e `Cube` fino como parede -> nao aparecem (normal virada
+  para o lado errado / face nao desenhada).
+
+O ceu fica com a `SkyAtmosphere`. Para sol e nuvens os caminhos que nao forcam a
+esfera sao: material de ceu proprio (exige editor) ou um skydome com UV esferico
+feito em codigo. A esfera com material do Engine nao serve - e o custo de tentar
+por ali sao builds que nao mudam nada.
+
+Nota de enquadramento: com a camara baixa e FOV estreito ve-se so a faixa do
+horizonte, que num por-do-sol E laranja e uniforme. "O ceu esta chapado" pode ser
+o campo de visao e nao a atmosfera - medir antes de mexer nos parametros.
+
 ## 10. MATERIAL PBR SEM CRIAR ASSET: PERGUNTAR AO MOTOR O QUE ELE TEM
 
 Um projeto so-com-codigo nao tem materiais proprios, mas o material do motor
