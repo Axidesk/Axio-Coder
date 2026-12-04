@@ -85,3 +85,46 @@ perde a confianca no trabalho.
 Copias de referencia ficam so com o FONTE (`Source/`, `Config/`, `.uproject`) e um
 `LEIA-ME.txt` a dizer onde esta o projeto que corre. Os `Binaries/`, `Intermediate/`
 e `DerivedDataCache/` de uma copia sao centenas de MB de lixo (507 MB medidos).
+
+## 8. ANTES DE CULPAR O WINDOWS, PROCURAR O EDITOR ABERTO
+
+MEDIDO A 2026-12-04: o utilizador disse "esta tudo fechado e a memoria esta cheia".
+A resposta foi dada a medir, nao a supor:
+
+```
+UnrealEditor.exe  pid 18832  2475 MB de RAM  + a maior parte dos 5,2 GB de VRAM
+```
+
+O editor deixa-se aberto e esconde-se na barra de tarefas. Culpar os ~25 processos
+com aceleracao do Windows (SearchHost, ShellExperienceHost, Phone Link...) foi ERRADO
+e custou uma rodada: esses somam ~300-500 MB; o editor sozinho come 2,5 GB de RAM e
+varios GB de placa.
+
+Ordem certa quando a VRAM aparece cheia sem razao:
+
+1. `psutil` a procura de `UnrealEditor|UE4|UE5|Teste` -> se aparecer, e isso;
+2. `tool_operar_janela(acao='janelas')` para ver se a janela existe mesmo;
+3. so depois olhar para o resto.
+
+O que da para recuperar do sistema, medido na mesma maquina (GTX 1660 Ti, 6 GB):
+
+| alvo | ganho |
+|---|---|
+| `NVIDIA Overlay.exe` (5 processos) + `nvsphelper64.exe` | +332 MB livres |
+| `PhoneExperienceHost.exe` + `Video.UI.exe` | incluido acima |
+
+ARMADILHA: o `nvcontainer` **relanca o NVIDIA Overlay em segundos** (medido: 5
+processos novos 35 s depois de os matar). Matar resolve o momento, nao o estado. O
+interruptor verdadeiro esta na NVIDIA app (Overlay / Instant Replay desligados) --
+nao existe chave no `ApplicationStorage.json` nem no `NVSPCAPS` que o faca, e editar
+o armazenamento interno da app arrisca corromper as definicoes dela.
+
+## 9. NO EDITOR VE-SE O MAPA VAZIO, E ISSO NAO E DEFEITO
+
+O mundo (rua, casas, palmeiras) e construido no `StartPlay` do GameMode, ou seja
+**quando o jogo corre**. Abrir o `.uproject` mostra o mapa por omissao do motor --
+um plano enorme e luz de estudo. Quem abrir o editor a espera da avenida conclui que
+o trabalho desapareceu.
+
+Para VER a cena: atalho de jogo ou `-game`. Para POSICIONAR coisa a mao: editor +
+Play (Alt+P).
