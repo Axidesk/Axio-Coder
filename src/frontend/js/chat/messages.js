@@ -228,7 +228,7 @@ function startSSE() {
     const viva = anterior && anterior.readyState !== EventSource.CLOSED;
     if (anterior && !viva) anterior.close();
     if (!viva) state.eventSource = new EventSource('/api/stream');
-    resetEstadoDoTurno();
+    if (!state.isGenerating) resetEstadoDoTurno();
     iniciarDespertador();
     state.eventSource.onmessage = async function(event) {
         if (!event.data || event.data.trim() === '') return;
@@ -1105,6 +1105,8 @@ function aplicarEstadoDoTurno(estado) {
     const e = estado || {};
     currentAIMessageDiv = e.aiDiv || null;
     currentGroupBalloon = e.balao || null;
+    window.currentActiveLogGroup = currentGroupBalloon;
+    window.currentGroupBalloon = currentGroupBalloon;
     currentGroupFiles = Array.isArray(e.arquivos) ? e.arquivos.slice() : [];
     currentSessionTools = Array.isArray(e.ferramentas) ? e.ferramentas.slice() : [];
     currentSessionThoughts = Array.isArray(e.pensamentos) ? e.pensamentos.slice() : [];

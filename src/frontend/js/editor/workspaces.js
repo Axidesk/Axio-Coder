@@ -43,6 +43,7 @@ const cenas = {};
 const pendentes = {};
 let fetchOriginal = null;
 let emTroca = false;
+let aplicandoCena = false;
 
 function basename(caminho) {
     const partes = String(caminho || '').replace(/\\/g, '/').split('/').filter(Boolean);
@@ -521,13 +522,18 @@ function recarregarVista(semLimparCache) {
 }
 
 function aplicarArea(chave) {
+    aplicandoCena = true;
     ativa = chave;
     guardar();
     const ponte = ponteElectron();
     if (ponte) ponte.send('raciocinio:area', chave);
-    desenhar();
-    restaurarCena(chave);
-    filtrarSSE(chatState.eventSource);
+    try {
+        desenhar();
+        restaurarCena(chave);
+    } finally {
+        aplicandoCena = false;
+        filtrarSSE(chatState.eventSource);
+    }
     document.dispatchEvent(new CustomEvent('workspace:mudou', { detail: { chave } }));
     if (window.WorkspaceView && typeof window.WorkspaceView.fitTerminal === 'function') {
         requestAnimationFrame(() => window.WorkspaceView.fitTerminal());
@@ -818,7 +824,7 @@ function filtrarSSE(fonte) {
         if (dados && !dados.workspace && TIPOS_GLOBAIS.has(dados.type)) return base.call(fonte, evento);
         const dono = (dados && dados.workspace) || '';
         if (!dono) return undefined;
-        if (dono === ativa) return base.call(fonte, evento);
+        if (dono === ativa && !aplicandoCena) return base.call(fonte, evento);
         if (!pendentes[dono]) pendentes[dono] = [];
         pendentes[dono].push(evento.data);
         return undefined;
@@ -837,7 +843,7 @@ function despacharPendentes(chave) {
     if (!base) return;
     let i = 0;
     const passo = () => {
-        if (ativa !== chave) {
+        if (ativa !== chave || aplicandoCena) {
             pendentes[chave] = fila.slice(i).concat(pendentes[chave] || []);
             return;
         }
