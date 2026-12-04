@@ -403,10 +403,10 @@
       "descricao": "Cards de texto informativo (icone \"i\") das chaves de API que expandem suavemente no modal de configuracoes. O toggle e setupInfoToggles em src/frontend/js/chat/renderer.js:652. Ficou em css/geral.css depois da divisao do antigo style.css.",
       "localizacao": {
         "arquivo": "src/frontend/css/geral.css",
-        "linha": 413,
+        "linha": 456,
         "conferido": [
-          1796341419.228,
-          32273
+          1796341684.499,
+          33369
         ]
       }
     },
@@ -3732,10 +3732,10 @@
       "descricao": "Olho do cofre (aba Configuracoes -> Cofre) que mostra e esconde as senhas guardadas. NAO recolhe os cards: troca os valores nos inputs ja pintados, sem re-renderizar (era isso que fechava os cards). Mesmo efeito e mesmos icones do olho da aba de APIs.",
       "localizacao": {
         "arquivo": "src/frontend/js/chat/cofre.js",
-        "linha": 456,
+        "linha": 475,
         "conferido": [
-          1796341415.106,
-          24150
+          1796341725.672,
+          25235
         ]
       }
     },
@@ -4965,10 +4965,10 @@
       "descricao": "Popup de sim/nao reutilizavel, ao lado do showAlert do qual herda o desenho (#confirm-popup no index.html, aberto por opacity). ui.js:showConfirm(mensagem, rotulo, aoConfirmar) escreve a pergunta, o texto do botao de confirmar e guarda o callback; ui.js:confirmarEscolha corre o callback DEPOIS de fechar (nunca durante, para o popup nao ficar preso se o callback falhar) e ui.js:fecharConfirmPopup limpa a escolha pendente. Os botoes sao ligados em renderer.js junto dos outros modais e #confirm-popup entrou na lista de hit(clickedOnModal) do clique-fora. Quem o usa hoje: git_panel.js:pintarBotaoEnvio, com a pergunta montada a partir de descricaoDoEnvio (a MESMA do tooltip do aviao) e o botao 'Enviar'. NAO confundir com #fs-confirm-popup (editor.js:openFsConfirm), que e do sistema de ficheiros e tem o botao fixo 'Excluir' - sao dois dialogos de confirmacao no projeto, candidatos a fusao num so.",
       "localizacao": {
         "arquivo": "src/frontend/js/chat/ui.js",
-        "linha": 472,
+        "linha": 503,
         "conferido": [
-          1796259593.091,
-          22773
+          1796341671.347,
+          24064
         ]
       }
     },
