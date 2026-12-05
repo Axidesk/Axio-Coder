@@ -12,6 +12,9 @@ let turnoAtual = null;
 export function alimentarRaciocinio(dados) {
     if (!ipcRenderer || !dados || !dados.type) return;
     const area = dados.workspace || '';
+    if (!area) return;
+    const ativa = typeof window.__axioAreaAtiva === 'function' ? window.__axioAreaAtiva() : '';
+    if (ativa && area !== ativa) return;
     if (dados.turn_id && dados.turn_id !== turnoAtual) {
         turnoAtual = dados.turn_id;
         ipcRenderer.send('raciocinio:evento', { tipo: 'inicio', area });

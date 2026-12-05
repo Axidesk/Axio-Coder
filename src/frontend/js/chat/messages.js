@@ -238,6 +238,12 @@ function startSSE() {
         } catch (e) {
             return;
         }
+        const donoDoEvento = data.workspace || '';
+        const ehGlobal = typeof window.__axioTipoGlobal === 'function' ? window.__axioTipoGlobal(data.type) : false;
+        if (!ehGlobal) {
+            const ativaAgora = typeof window.__axioAreaAtiva === 'function' ? window.__axioAreaAtiva() : 'principal';
+            if (!donoDoEvento || donoDoEvento !== ativaAgora) return;
+        }
         const foraDoTurno = !!data.turn_id && !!state.currentTurnId && data.turn_id !== state.currentTurnId;
         if (foraDoTurno && data.type !== 'agente') return;
         if (data.turn_id && !state.currentTurnId) state.currentTurnId = data.turn_id;

@@ -6,7 +6,7 @@ import { renderImagePreviews } from '../chat/attach.js';
 
 const CABECALHO = 'X-Axio-Workspace';
 const ELEMENTOS_DA_CENA = ['chat-inner-left', 'chat-inner-right', 'current-logs-wrapper', 'history-logs-wrapper', 'files-list-container', 'code-view-container', 'files-list-container-history', 'code-view-container-history', 'term-cards'];
-const ELEMENTOS_DE_ESTADO = ['lbl-status', 'lbl-metrics', 'btn-send', 'col-3-title', 'col-3-title-history'];
+const ELEMENTOS_DE_ESTADO = ['lbl-metrics', 'btn-send', 'col-3-title', 'col-3-title-history'];
 const ELEMENTOS_TRANSITORIOS = ['lbl-executing'];
 const TITULOS_DE_ARQUIVO = ['col-3-title', 'col-3-title-history'];
 const TEXTO_INICIAL_DOS_TITULOS = {};
@@ -341,11 +341,30 @@ function reabrirColuna3(id) {
         .catch(() => {});
 }
 
+function fotoDaRolagem(el) {
+    const pilha = [];
+    let no = el;
+    for (let i = 0; i < 5 && no; i++, no = no.parentElement) {
+        pilha.push(no.scrollTop || 0);
+    }
+    return pilha;
+}
+
+function aplicarRolagem(el, pilha) {
+    if (!pilha || !pilha.length) return;
+    let no = el;
+    for (let i = 0; i < pilha.length && no; i++, no = no.parentElement) {
+        if (pilha[i]) no.scrollTop = pilha[i];
+    }
+}
+
 function guardarCena(chave) {
     const nos = {};
+    const rolagem = {};
     ELEMENTOS_DA_CENA.forEach(id => {
         const el = document.getElementById(id);
         nos[id] = el ? Array.from(el.children) : [];
+        rolagem[id] = el ? fotoDaRolagem(el) : null;
         if (el) el.replaceChildren();
     });
     const entrada = campoDeEntrada();
@@ -353,6 +372,7 @@ function guardarCena(chave) {
     if (typeof window.__axioFotoRaciocinio === 'function') window.__axioFotoRaciocinio();
     cenas[chave] = {
         nos,
+        rolagem,
         col3: qualColuna3Aberta(),
         texto: entrada ? entrada.value : '',
         status: status ? { html: status.innerHTML, bloqueio: status.dataset.antesBloqueio } : null,
@@ -414,6 +434,17 @@ function restaurarCena(chave) {
         if (!el) return;
         el.replaceChildren(...((cena && cena.nos && cena.nos[id]) || []));
     });
+    if (cena && cena.rolagem) {
+        const reporRolagem = () => {
+            ELEMENTOS_DA_CENA.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) aplicarRolagem(el, cena.rolagem[id]);
+            });
+        };
+        reporRolagem();
+        requestAnimationFrame(reporRolagem);
+        setTimeout(reporRolagem, 80);
+    }
     aplicarEstado(cena ? cena.estado : null);
     renderImagePreviews();
     aplicarEstadoDoTurno(cena ? cena.turno : null);
@@ -428,13 +459,11 @@ function restaurarCena(chave) {
         clearTimeout(window._statusClearTimeout);
         window._statusClearTimeout = null;
     }
-    window.lastStatusError = !!(cena && cena.statusErro);
+    window.lastStatusError = false;
     const statusEl = document.getElementById('lbl-status');
-    const statusGuardado = cena && cena.status;
-    if (statusEl && statusGuardado) {
-        statusEl.innerHTML = statusGuardado.html || '';
-        if (statusGuardado.bloqueio !== undefined) statusEl.dataset.antesBloqueio = statusGuardado.bloqueio;
-        else delete statusEl.dataset.antesBloqueio;
+    if (statusEl) {
+        delete statusEl.dataset.antesBloqueio;
+        statusEl.textContent = chatState.isGenerating ? '' : 'Aguardando instrução';
     }
     window.sessionLogsData = cena && cena.logs ? [...cena.logs] : [];
     const reencaixarCards = window.__axioReencaixarCardsDoTurno;
@@ -994,6 +1023,7 @@ function iniciar() {
     ligarRascunho();
     window.__axioFiltrarSSE = filtrarSSE;
     window.__axioAreaAtiva = () => ativa;
+    window.__axioTipoGlobal = (tipo) => TIPOS_GLOBAIS.has(tipo);
     window.__axioMarcarTurnoDaArea = marcarTurnoDaArea;
     const areaDoRaciocinio = ponteElectron();
     if (areaDoRaciocinio) areaDoRaciocinio.send('raciocinio:area', ativa);

@@ -489,3 +489,35 @@ Medido: `RayleighScatteringScale=2.4` + `SetAtmosphereSunDiskColorScale(28,13,4)
 pintam o ceu inteiro de laranja e as casas de amarelo. A sequencia que funcionou:
 Rayleigh 1.55, Mie 0.42, disco (9,4.5,2), sol a 3.4, `AutoExposureBias -0.9`.
 Continua quente (e um por-do-sol), mas o asfalto volta a ser asfalto.
+
+Afinal 3.4 graus AINDA satura tudo. A receita que passou no teste a olho (5/12/2026):
+**sol a 7 graus**, `Rayleigh 1.10`, `Mie 0.30`, `AutoExposureBias -0.35`,
+nevoeiro de inscattering claro (0.52,0.40,0.38). Resultado medido: asfalto cinza,
+casas creme com janelas, mar azul ao fundo, ceu ainda laranja no topo, 97 fps.
+
+## 24. O PERSONAGEM E UMA SILHUETA PRETA: SKYLIGHT + UMA LUZ DE ENCHIMENTO
+
+Medido 2026-12-05. Com contraluz, o corpo voltado para a camara fica preto. Duas curas juntas:
+1. `SkyLight` com `bRealTimeCapture = true`, intensidade 3.6, cor branca. Com
+   `bRealTimeCapture = false` a captura e feita antes de a atmosfera existir -> luz fraca.
+2. Uma **segunda directional** a apontar de cima/tras da camara (`FRotator(-50,0,0)`),
+   intensidade 12000, `SetCastShadows(false)`, cor fria (0.82,0.88,1.0).
+
+ARMADILHA: duas directionals fazem aparecer no ecra o aviso amarelo "Multiple directional
+lights are competing...". Cura: na luz PRINCIPAL, `SetForwardShadingPriority(1)` (a de
+enchimento fica a 0). O aviso desaparece no build seguinte.
+
+A linha "Use 'DisableAllScreenMessages' to suppress" tambem some com
+`-ExecCmds="DisableAllScreenMessages"` no arranque (no .bat).
+
+## 25. BUILD RECUSADO COM O JOGO ABERTO (Live Coding)
+
+`Unable to build while Live Coding is active. Exit the editor and game` -> o jogo que
+esta a correr segura o modulo. FECHAR a janela do jogo primeiro (`tool_operar_janela
+acao='fechar'`), depois compilar, depois relancar. Nao e erro de codigo.
+
+## 26. A FAIXA VERDE NO HORIZONTE E O MAR A ESPELHAR O CEU
+
+O plano do mar com `Roughness 0.10` reflecte o ceu laranja e le-se como uma faixa
+verde/teal. Cura: `Roughness 0.35` e um azul mais fundo (0.02,0.05,0.11) -> le-se como
+mar. Nao e um bug de cor, e a aspereza.
