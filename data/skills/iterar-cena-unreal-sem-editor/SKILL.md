@@ -129,6 +129,79 @@ o trabalho desapareceu.
 Para VER a cena: atalho de jogo ou `-game`. Para POSICIONAR coisa a mao: editor +
 Play (Alt+P).
 
+## 16. O CÉU E O DOMO (medido a 2026-12-05)
+
+**`SM_SkySphere` do Engine tem 8192 units de extensão** (82 m). A escala é um
+multiplicador disso, e errá-la é silencioso:
+
+| escala | raio real | resultado |
+|---|---|---|
+| 300 | **24 km** | INVISÍVEL (além do far plane) — parece que o material falhou |
+| 500 | 41 km | idem |
+| **25** | **2 km** | aparece |
+
+Regra: antes de acusar o material, logar `Esfera->GetBoundingBox().GetSize()` e
+multiplicar pela escala. Se der mais de ~10 km, o domo está fora do mundo.
+
+**Um domo emissivo não dá o céu do vídeo sozinho.** `EmissiveTexturedMaterial`
+anula a iluminação mas a esfera não tem UV equirectangular útil: a panorâmica sai
+estirada/escura. `M_SimpleSkyDome` não expõe NENHUM parâmetro
+(`vec=[] esc=[] tex=[]`) porque usa coleções — inútil por dynamic instance.
+
+**O que funciona é afinar a atmosfera**, e os dois números que decidem são:
+
+```cpp
+Atmosfera->RayleighScatteringScale = 2.60f;          // mais azul espalhado
+Atmosfera->RayleighExponentialDistribution = 1.9f;   // azul SOBE no céu
+Atmosfera->MieScatteringScale = 0.06f;               // menos "leite" branco
+Atmosfera->MieAnisotropy = 0.76f;
+```
+
+Com isto o céu deixa de ser um campo laranja chapado e passa a ter gradiente
+rosa→azul, que é a metade do caminho para o look do vídeo. Nuvens e disco solar
+grande continuam a exigir material de céu próprio (só no editor).
+
+## 16b. METAHUMAN POR SCRIPT (o caminho existe, medido a 2026-12-05)
+
+O plugin `MetaHumanCharacter` do 5.8 traz **35 scripts Python de exemplo** em
+`Engine/Plugins/MetaHuman/MetaHumanCharacter/Content/Python/` — a criação não
+precisa de clicar em nada:
+
+```python
+character = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
+    asset_name="Skater", package_path="/Game/Characters/MetaHumans",
+    asset_class=unreal.MetaHumanCharacter,
+    factory=unreal.new_object(type=unreal.MetaHumanCharacterFactoryNew))
+
+sub = unreal.get_editor_subsystem(unreal.MetaHumanCharacterEditorSubsystem)
+sub.try_add_object_to_edit(character)
+req = unreal.MetaHumanCharacterTextureRequestParams()
+req.blocking = True                      # obrigatório em batch
+sub.request_texture_sources(character, req)   # descarrega as texturas
+```
+
+Ficheiros que interessam: `example_create_asset.py`,
+`example_conform_body_from_template.py`, `example_add_clothing.py`,
+`example_add_grooms.py` (cabelo com física), `example_download_textures.py`.
+Exige o **editor subsystem** — não corre em `-game`, tem de ser `-run=PythonScript`
+com o editor (não `-ExecutePythonScript`, que não faz nada em commandlet).
+
+O que falta no disco é o **Lookdev** (`Lookdev_UHM` com 0 ficheiros dentro):
+pele/cabelo/olho de qualidade cinematic. `request_texture_sources` é o que o vai buscar.
+
+## 17. FOTOGRAFAR UM PONTO FIXO DO PERCURSO
+
+O percurso dura ~70 s e o skatista chega ao fim antes de qualquer print. Dois
+ajustes em `Saved/skate_ajustes.txt` resolvem e não pedem rebuild:
+
+```
+inicio=120   # metros onde ele nasce
+acel=0       # 0 = fica parado; 1 = acelera normalmente
+```
+
+`inicio` é lido no `ColocarJogador` (WorldBuilder) e `acel` multiplica a
+aceleração no Tick do pawn. Sem eles, fotografa-se sempre o mesmo sítio (o fim).
+
 ## 10b. TEXTURA DE VERDADE, SEM EDITOR: FImageUtils + um material do Engine que ja tem slot
 
 MEDIDO a 2026-12-04. Carregar um JPG do disco para uma UTexture2D **funciona em `-game`**:
@@ -521,3 +594,64 @@ acao='fechar'`), depois compilar, depois relancar. Nao e erro de codigo.
 O plano do mar com `Roughness 0.10` reflecte o ceu laranja e le-se como uma faixa
 verde/teal. Cura: `Roughness 0.35` e um azul mais fundo (0.02,0.05,0.11) -> le-se como
 mar. Nao e um bug de cor, e a aspereza.
+
+
+## 17. IGUALAR UM CEU DE REFERENCIA: MEDIR, NAO OLHAR (2026-12-05)
+
+Quando a regua e um video/frame e o pedido e "exatamente igual", o olho engana e gasta
+rodadas. O metodo que fechou o ceu laranja em 3 iteracoes:
+
+1. Extrair o frame da regua: `ffmpeg -ss <t> -i video.mp4 -frames:v 1 ref.png`
+2. Medir faixas horizontais dos DOIS: media RGB numa faixa de 3px em varias alturas
+   (`y = 0.08, 0.14, 0.20, 0.26` da altura, entre 40% e 60% da largura).
+3. Calcular o gain por canal: `gain_novo = gain_atual * (alvo / atual)`.
+4. Uma iteracao = 1 build + 1 arranque. Tres bastaram.
+
+MEDIDO nesta cena: o video tem (177, 77, 44) no ceu. Parti de (146, 162, 178) azul
+e cheguei a (192, 82, 33) com `ColorGain = (1.42, 0.40, 0.06)` e `AutoExposureBias = 0.50`.
+
+## 17b. O CEU DE VIDEO GERADO POR IA NAO EXISTE FISICAMENTE
+
+A SkyAtmosphere do Unreal e correta: com o sol baixo, o ceu NA direcao do sol aquece e
+o lado oposto fica azul. O video tem laranja saturado em TODO o ceu, uniforme — isso nao
+acontece na natureza e nenhuma afinacao de Rayleigh/Mie o produz.
+
+Tentei e falhou: sol a 2 graus com Mie 1.2 -> ceu azul (fisicamente correto). Subir o Mie
+so leva a leitoso, nunca a laranja.
+
+O CAMINHO QUE FUNCIONA e um GRADE DE COR no pos-processamento, porque o video tem laranja
+em TUDO (ceu, asfalto, casas): `ColorGain` a cortar verde e azul. Mantem-se a atmosfera
+ligada (da o gradiente natural) e o grade da o tom.
+
+## 17c. PITCH DO DIRECTIONAL LIGHT: O SINAL DECIDE O SOL
+
+MEDIDO: `FRotator(Pitch, Yaw, Roll)` com **Pitch positivo aponta o sol para BAIXO**
+(sol abaixo do horizonte = crepusculo); **Pitch negativo poe o sol ACIMA do horizonte**.
+Um sol a `Pitch = +6` deu ceu azul escuro; a `Pitch = -2` deu o por-do-sol.
+Para o sol ficar a frente da camera que corre em +X, `Yaw = 0`.
+
+## 17d. NUVENS VOLUMETRICAS NAO CABEM EM 6 GB — E O ERRO E MUDO
+
+`UVolumetricCloudComponent` + `m_SimpleVolumetricCloud_Inst` funciona e desenha
+(`[CEU] nuvens registadas=1`), mas com o Windows a ocupar 5.2 GB dos 6 GB o jogo
+**morre ao fim de ~16 s, sem crash no log**. Nao ha mensagem: o processo simplesmente
+acaba.
+
+O que liberta VRAM (medido): fechar EpicGamesLauncher + EpicWebHelper + EOSOverlay +
+WhatsApp + PhoneExperienceHost + NVIDIA Overlay + msedgewebview2 = **+472 MB**.
+Ainda assim 1.2 GB nao chega para volumetric clouds + cena.
+
+Alternativas para hardware fraco: (a) domo com `M_Sky_Panning_Clouds2` — tem
+`Zenith Color`, `Horizon color`, `Cloud color`, `Sun brightness`, `Sun Radius`,
+`Sun height`, `Cloud opacity`, mas **so aparece com a SkyAtmosphere escondida** e
+estoura facil; (b) atmosfera + grade, sem nuvens — foi o que ficou.
+
+## 17e. DUAS PEDRAS DO BUILD (medidas hoje)
+
+- **`LiveCodingConsole.exe` segura o build**: "Unable to build while Live Coding is active".
+  Matar `UnrealEditor.exe` NAO chega — matar tambem `LiveCodingConsole.exe` e
+  `UnrealTraceServer.exe`.
+- **`Nuvens->Material` e `TSoftObjectPtr`**: `UMaterialInstanceDynamic::Create` precisa de
+  `.LoadSynchronous()`, nao do ponteiro.
+- `SetGroundAlbedo` recebe **FColor**, nao FLinearColor. E `SetReflectionSampleCountScale` /
+  `SetShadowReflectionSampleCountScale` estao deprecados -> `...ViewSampleCountScale`.
