@@ -655,3 +655,80 @@ estoura facil; (b) atmosfera + grade, sem nuvens — foi o que ficou.
   `.LoadSynchronous()`, nao do ponteiro.
 - `SetGroundAlbedo` recebe **FColor**, nao FLinearColor. E `SetReflectionSampleCountScale` /
   `SetShadowReflectionSampleCountScale` estao deprecados -> `...ViewSampleCountScale`.
+
+## 18. O DOMO NAO DESENHAU: AS OITO TENTATIVAS E O QUE SOBROU (medido 2026-12-05)
+
+Objetivo: ceu fotoreal (nuvens + disco) numa cena so-codigo. **Falhou.** Fica o mapa
+para nao se repetirem as oito tentativas:
+
+| tentativa | o que se fez | resultado |
+|---|---|---|
+| 1 | `SM_SkySphere` escala 25 (1 km) | nao aparece (fora do far) |
+| 2 | idem escala 50 (2 km) | nao aparece |
+| 3 | idem, `EmissiveTexturedMaterial` + MID `Texture` | preto (MID confirma: tex=1, setado) |
+| 4 | idem, escala negativa (inverter winding) | preto |
+| 5 | `EmissiveMeshMaterial` (Unlit+TwoSided, tex `LinearColor`) | preto |
+| 6 | domo fixo, escala 9, sem Tick | preto |
+| 7 | `Plane` emissivo a 640 m | invisivel (longe demais + horizontal) |
+| 8 | `Plane` vertical (pitch 90) com `BasicShapeMaterial` e cor | **invisivel tambem** |
+
+**Conclusao honesta:** o material nao era o problema (o MID recebe os parametros e o
+`BasicShapeMaterial` pinta tudo o resto da cena). O que falhou foi **o objeto em si nao
+entrar no desenho** - e nao foi isolada a causa. NAO repetir este caminho sem editor.
+
+**O que efetivamente desenha ceu neste projeto:** `USkyAtmosphereComponent` sozinha.
+Receita que deu o melhor tom (2026-12-05, ceu rosa-alaranjado com casas legiveis):
+
+```cpp
+Atmosfera->MieScatteringScale = 0.22f;      // alto = ceu branco leitoso
+Atmosfera->MieAnisotropy = 0.80f;
+Atmosfera->RayleighScatteringScale = 0.75f;
+Atmosfera->RayleighExponentialDistribution = 2.4f;
+Sol: FRotator(0.6f, 0, 0)  // PITCH POSITIVO = acima do horizonte
+Sol cor (1.0, 0.88, 0.76)  // neutro-quente: NAO tingir as superficies
+SkyLight cor (0.72, 0.76, 0.86), intensidade 1.6, bRealTimeCapture=false
+```
+
+## 18b. O GANHO DE COR CALCULA-SE, NAO SE ADIVINHA
+
+Receita em 3 passos que acertou o asfalto ao alvo do video a primeira:
+
+1. extrair um frame do video e medir o RGB medio nas faixas (ceu) e no chao;
+2. medir o mesmo no print do jogo;
+3. `ColorGain = alvo / atual`, por canal, e aplicar UMA vez.
+
+Medido nesta rodada: ceu do jogo (216,198,175), alvo (93..169, 57..81, 48..52) ->
+`ColorGain (0.55, 0.35, 0.30)`. Resultado: asfalto de (130,95,78) para **(94,36,26)**,
+dentro do alvo do video (67-107, 35-47, 21-27).
+
+**Depois disso NAO voltar a mexer no ganho para "aquecer o ceu"**: a 2a iteracao
+((1.42,0.40,0.06)) poe a CENA INTEIRA laranja e e o defeito que o utilizador ja rejeitou.
+O ceu aquece-se na atmosfera; a luz (sol/skylight) fica NEUTRA.
+
+## 18c. A LUZ QUE PINTA VS A ATMOSFERA QUE COLORE
+
+Erro cometido: sol `(1.0, 0.62, 0.34)` + skylight laranja -> casas, asfalto e personagem
+todos cor de laranja. O utilizador le isso como "esta tudo laranja".
+
+Regra: **a cor quente vive na ATMOSFERA; a luz que bate nos objetos e neutra-quente**
+(`(1.0, 0.88, 0.76)` no sol, `(0.72, 0.76, 0.86)` no skylight). Assim o ceu fica laranja
+e as paredes continuam creme.
+
+## 18d. TRES BUGS QUE ME CUSTARAM MEIA RODADA
+
+- **`ConstruirCeu()` existia mas nunca era chamada no `BeginPlay`** - o domo era criado
+  por uma funcao orfa. Antes de acusar o material, procurar a chamada.
+- **`Plane` do Engine e HORIZONTAL** (normal +Z). Dar so `Yaw` deixa-o deitado no chao;
+  para o pôr de pé e preciso `Pitch` ou `Roll`.
+- **`AStaticMeshActor` nasce com mobilidade estatica**: mexer-lhe na posicao no `Tick`
+  nao funciona sem `SetMobility(Movable)` ANTES, e mesmo assim e fragil. Preferir
+  posicao fixa.
+
+## 18e. MULTIAGENTES PARA ESTA FAMILIA (obrigatorio)
+
+Numa cena 3D, correr SEMPRE em paralelo, com `tool_agentes`:
+(1) API do motor (materiais/componentes disponiveis), (2) assets CC0 e URLs diretas,
+(3) medicao da REGUA (video -> numeros), (4) tecnica de pos-processamento.
+Custou 3 minutos e trouxe o `EmissiveTexturedMaterial` a ser Unlit, o raio exato do
+`SM_SkySphere`, as URLs tonemapped do Poly Haven e a medicao do video em 5 faixas.
+Tudo o que se fez antes disso foi tentativa as cegas.
