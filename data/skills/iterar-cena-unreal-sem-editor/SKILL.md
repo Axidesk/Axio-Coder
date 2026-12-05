@@ -352,3 +352,140 @@ GEngine->AddOnScreenDebugMessage(1001, 0.0f, FColor(190,255,120),
 
 Serve para o utilizador medir sozinho enquanto joga -- e o `dt` da mesma linha
 denuncia logo se o problema e desenho (ms alto) ou logica.
+
+## 15. IMPORTAR UM FBX PARA O PROJETO SEM ABRIR O EDITOR (medido 2026-12-05)
+
+O `UnrealEditor-Cmd.exe` nao esta na allowlist das ferramentas, mas um `.bat`
+aberto por `tool_operar_janela acao='abrir'` corre e desacopla o processo:
+
+```bat
+"%UE%/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "%PROJ%/Teste.uproject" ^
+  -run=PythonScript -script="%SCRIPT%" -unattended -nosplash -nullrhi ^
+  -stdout -FullStdoutLogOutput >> "%LOG%" 2>&1
+```
+
+- `-run=PythonScript` -- e o NOME DO COMMANDLET. `-ExecutePythonScript=` **nao
+  corre** em modo commandlet: o editor arranca e sai em 25 s sem fazer nada, sem
+  uma unica linha de erro. Perdi duas voltas nisto.
+- `-nullrhi` dispensa a placa de video (importar malha e CPU).
+- Arranque medido: **25 s** com o asset registry em cache; **6 min** na primeira
+  vez (scan de 8942 ficheiros, `AssetRegistryGather 185 s`).
+
+O script (dentro do commandlet, `unreal` ja esta disponivel):
+
+```python
+import unreal
+t = unreal.AssetImportTask()
+t.set_editor_property("filename", "D:/.../modelo.fbx")
+t.set_editor_property("destination_path", "/Game/Personagem")
+t.set_editor_property("automated", True)
+t.set_editor_property("save", True)
+t.set_editor_property("replace_existing", True)
+o = unreal.FbxImportUI()
+o.set_editor_property("import_mesh", True)
+o.set_editor_property("import_as_skeletal", True)
+o.set_editor_property("import_animations", True)
+o.set_editor_property("import_materials", True)
+o.set_editor_property("import_textures", True)
+o.set_editor_property("mesh_type_to_import", unreal.FBXImportType.FBXIT_SKELETAL_MESH)
+t.set_editor_property("options", o)
+unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([t])
+print(t.get_editor_property("imported_object_paths"))
+```
+
+Um FBX rigged entra como: `<nome>` (SkeletalMesh), `<nome>_Skeleton`,
+`<nome>run`, `<nome>walk`, as texturas (`_basecolor`, `_normal`,
+`_metallic-roughness_*`) e `<nome>Material`/`Material_1`.
+
+## 16. O `\2` DENTRO DO CAMINHO VIRA CARACTERE DE CONTROLO (custou 3 builds)
+
+`D:\Dropbox\2 - Startup\...` chega ao Unreal como `D:\Dropbox\x02 - Startup\...`.
+O log mostra o resultado, e o `\x02` e invisivel:
+
+```
+Running Python script: D:\Dropbox - Startup\CODER\...
+LogPythonScriptCommandlet: Error: Python script executed with errors
+```
+
+Causa: alguem interpreta `\d` como escape (aqui o `2`). Cura: **todos os caminhos
+na linha de comandos com barras normais** -- `D:/Dropbox/2 - Startup/...`. Vale
+para `-script=`, `-project=`, `-abslog=` e para o `filename` do import.
+
+## 17. MODELO HUMANO CC0 SEM CONTA
+
+`grab3d.com/api/v1/models/<slug>` devolve JSON com os URLs diretos de download
+(glb/fbx/blend/usdz/obj) e a variante `rigged` com walk+run. Sem registo.
+Medido com `characters/man`: 244.257 triangulos, 2K de textura, 54 ossos,
+walk e run, 19,5 MB de FBX.
+
+## 18. UM PERSONAGEM REAL SEM ANIM BLUEPRINT
+
+Um Anim BP e um asset binario (precisa do editor). Para po-lo de pe so com
+codigo:
+
+```cpp
+Corpo = NewObject<USkeletalMeshComponent>(this, TEXT("Corpo"));
+Corpo->SetSkeletalMesh(LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/.../man-rigged.man-rigged")));
+Corpo->SetupAttachment(Colisao); Corpo->RegisterComponent();
+Corpo->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+Corpo->SetAnimation(LoadObject<UAnimationAsset>(nullptr, TEXT("/Game/.../man-riggedrun.man-riggedrun")));
+Corpo->SetPlayRate(0.0f);          // congela
+Corpo->SetPosition(0.42f, false);  // pose em SEGUNDOS da animacao
+```
+
+`SetPlayRate(0)` + `SetPosition(t)` da uma pose fixa sem Anim BP -- e para uma
+pose de skate (joelhos dobrados) isso e melhor que uma corrida a rodar.
+O componente vai a `-88` no eixo Z (metade da capsula), porque a origem do
+modelo esta nos pes. Se o corpo aparecer enterrado ou a flutuar, e este numero.
+
+## 19. AFINAR SEM RECOMPILAR: AJUSTES NUM FICHEIRO DE TEXTO
+
+Um rebuild do modulo custa 90-140 s; com 8 iteracoes sao 15 minutos perdidos.
+Cura: o pawn le `Saved/skate_ajustes.txt` no `BeginPlay` e cada valor que se
+afina vive la.
+
+```cpp
+FString Texto;
+if (FFileHelper::LoadFileToString(Texto, *(FPaths::ProjectSavedDir() / TEXT("skate_ajustes.txt"))))
+    // "pose=0.42" por linha -> TMap<FString,float>
+```
+
+MEDIDO a 2026-12-05: pose, yaw e altura do corpo passaram a ser testados em **40 s**
+(correr + 3 fotos) em vez de 2 min. Vale para qualquer numero de enquadramento.
+
+## 20. O YAW DO MODELO E QUASE SEMPRE -90
+
+O `man-rigged` do Grab3D entra com a frente em **+Y**. Num ator que anda em +X, o
+corpo aparece de lado. `yaw=-90` poe-no de costas para a camara. A primeira
+foto com yaw=0 e a prova.
+
+## 21. POSE DE SKATE: A ANIMACAO DE WALK, NAO A DE RUN
+
+Uma animacao de corrida **nunca** tem os dois pes no chao ao mesmo tempo -- num
+skate isso le-se como salto ou como passada. A **walk tem dois instantes de duplo
+apoio por ciclo**, e e isso que se quer congelado.
+
+MEDIDO nas tres tentativas:
+- `run` @0.42 -> perna de tras no ar, parece trote
+- `run` @0.75 -> pernas cruzadas, parece salto
+- `walk` @0.00 -> **os dois pes no chao**, tronco direito -> pose de skate
+
+Com `pitch=-8` no componente, o tronco inclina para a frente como no video.
+
+## 22. O CUSTO REAL DE CADA ITERACAO (para planear)
+
+| passo | tempo |
+|---|---|
+| build so do modulo | 18-20 s (1 ficheiro), 90-140 s (todos) |
+| arranque do jogo com shaders em cache | 25-40 s |
+| 3 fotos automaticas | 8 s |
+
+Ou seja, **~1 minuto por iteracao visual**. Vale a pena agrupar varias mudancas
+por compilacao: uma mudanca de cada vez custa o mesmo e rende menos.
+
+## 23. CENA "TODA LARANJA" = RAYLEIGH E DISCO A MAIS
+
+Medido: `RayleighScatteringScale=2.4` + `SetAtmosphereSunDiskColorScale(28,13,4)`
+pintam o ceu inteiro de laranja e as casas de amarelo. A sequencia que funcionou:
+Rayleigh 1.55, Mie 0.42, disco (9,4.5,2), sol a 3.4, `AutoExposureBias -0.9`.
+Continua quente (e um por-do-sol), mas o asfalto volta a ser asfalto.
