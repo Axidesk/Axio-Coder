@@ -87,3 +87,40 @@ despacho fora da troca            -> entregue, fila vazia
 ```
 
 E a prova de fogo: marcar a cada evento entregue **qual area as variaveis representavam naquele instante**. Se todos casarem com o dono, ha zero contaminacao. Cuidado ao montar o teste: no node o `window` tem de ser UM objeto partilhado por todas as instancias (no browser e um so); recria-lo por instancia faz o teste passar ou falhar por engano.
+
+## 6. O CARTAO QUE NUNCA NASCE (e leva o log da sessao consigo) - medido 2026-12-05
+
+Sintoma: a rodada corre, as ferramentas aparecem no painel lateral, mas **nao entra cartao novo no
+log da sessao** - e o historico diz "Nenhuma rodada de edicao neste dia". O ficheiro
+`sessionlog_<ts>.json` fica com 124 bytes (`summary:""`, `logs:[]`, `snapshot:{}`).
+
+Cadeia completa (as quatro pecas ligam-se):
+
+1. ao restaurar uma area, `aplicarEstadoDoTurno` fazia `currentGroupBalloon = e.balao || null` - e
+   `e.balao` podia ser um objeto **sem id, sem timeSpan, sem domElement**. Qualquer objeto e
+   *truthy*, logo o cartao nunca era criado (o codigo testava `if (!currentGroupBalloon)`).
+2. sem cartao, `state.currentTurnLogs` fica vazio; `saveCurrentTurnSession` sai cedo
+   (`if (!currentTurnLogs.length) return {}`) e **nada vai para o disco**.
+3. no `done`, `currentGroupBalloon.timeSpan.textContent` **rebenta** num objeto sem timeSpan - e a
+   excecao mata o resto do handler (guardar conversa incluido).
+4. o painel de historico le os ficheiros, encontra-os vazios e escreve "nenhuma rodada".
+
+Cura aplicada: `_balaoValido()` (exige `id`, `timeSpan` e `titleSpan`), validacao no
+`aplicarEstadoDoTurno`, `resetEstadoDoTurno()` no inicio de cada turno, e guarda no `done`.
+
+Regra que fica: **estado guardado em foto nao e confiavel por ser truthy.** Ao restaurar, validar a
+FORMA do objeto (as propriedades que o codigo vai usar), nunca so a existencia.
+
+## 7. A JANELA QUE SO MOSTRA O FUNDO - a mensagem 'abrir' que nunca chega
+
+O painel do raciocinio entra em `body.rc-saindo` (opacity 0) no arranque e so sai quando recebe
+`raciocinio:abrir` por IPC. Se essa mensagem se perder (view a carregar, preload falho, reload), a
+janela fica PARA SEMPRE invisivel - e o que se ve e so o `setBackgroundColor` da WebContentsView.
+
+Cura: a pagina tem de se curar sozinha. (a) o vigia de 1s que remove a classe e registado ANTES de
+qualquer chamada a API de IPC; (b) todas as ligacoes passam por um `_tentar` que apanha excecoes,
+para uma falha numa delas nao impedir as seguintes; (c) o `sair()` arma o mesmo vigia - se o
+'abrir' seguinte nao chegar, ela volta a aparecer em vez de ficar preta.
+
+Provado no pior caso possivel: pagina carregada SEM preload nenhum (`window.raciocinio` undefined,
+logo 'abrir' nunca chega) -> opacidade 1, barra 38px, sinal verde vivo.

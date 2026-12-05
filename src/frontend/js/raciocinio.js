@@ -245,12 +245,15 @@ function animarEntrada() {
 }
 
 function aplicarEscala(zoom) {
-    escala = zoom > 0 ? zoom : 1;
+    escala = zoom > 0 && zoom < 4 ? zoom : 1;
     document.documentElement.style.setProperty('--rc-zoom', String(escala));
 }
 
 function sair() {
     document.body.classList.add('rc-saindo');
+    setTimeout(() => {
+        if (document.body.classList.contains('rc-saindo')) animarEntrada();
+    }, VIGIA_DA_ENTRADA_MS + 200);
 }
 
 botao.addEventListener('click', alternarRecolha);
@@ -263,20 +266,27 @@ registo.addEventListener('pointerdown', marcarGesto, { passive: true });
 new ResizeObserver(marcarCorteNoTopo).observe(registo);
 definirRecolha(true);
 document.body.classList.add('rc-saindo');
-api.aoAbrir(animarEntrada);
 setTimeout(() => {
     if (!entradaResolvida) animarEntrada();
 }, VIGIA_DA_ENTRADA_MS);
-api.aoEscala(aplicarEscala);
-api.aoSair(sair);
-api.aoRecolha(definirRecolha);
-api.aoLargo(definirLargo);
-api.aoAnimando(definirAnimando);
-api.aoEvento(aplicar);
-api.aoHistorico((lista) => {
+function _tentar(fn) {
+    try {
+        fn();
+    } catch (erro) {
+        console.error('raciocinio: ligacao falhou', erro);
+    }
+}
+_tentar(() => api.aoAbrir(animarEntrada));
+_tentar(() => api.aoEscala(aplicarEscala));
+_tentar(() => api.aoSair(sair));
+_tentar(() => api.aoRecolha(definirRecolha));
+_tentar(() => api.aoLargo(definirLargo));
+_tentar(() => api.aoAnimando(definirAnimando));
+_tentar(() => api.aoEvento(aplicar));
+_tentar(() => api.aoHistorico((lista) => {
     limpar();
     for (const evento of lista) aplicar(evento);
-});
+}));
 if (EMBUTIDO) {
     document.body.classList.add('rc-embutido');
     animarEntrada();

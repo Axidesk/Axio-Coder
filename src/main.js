@@ -1046,6 +1046,7 @@ function criarRaciocinioView() {
   });
   raciocinioView.webContents.on('did-start-loading', () => {
     raciocinioRevelado = false;
+    raciocinioPronto = false;
   });
   raciocinioView.webContents.on('did-finish-load', () => {
     if (!webContentsVivo(raciocinioView)) return;

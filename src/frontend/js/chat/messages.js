@@ -146,6 +146,7 @@ async function sendMessage() {
 
         state.isGenerating = true;
         window.currentRoundStartedAt = Date.now();
+        resetEstadoDoTurno();
         state.currentTurnLogs = [];
         state.currentTurnSummary = text;
         window.pendingUserQuestion = text;
@@ -334,6 +335,11 @@ window.__axioReencaixarCardsDoTurno = function () {
         .forEach(g => currentLogsWrapper.insertBefore(g.domElement, currentLogsWrapper.firstChild));
 };
 
+function _balaoValido() {
+    const b = currentGroupBalloon;
+    return !!(b && b.id && b.timeSpan && b.titleSpan);
+}
+
 function _initCurrentGroupBalloon(titleText, isAnalysis) {
     const now = new Date();
     const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -489,7 +495,7 @@ async function tratar_executing(data) {
 async function tratar_tool_used_ai_thought(data) {
     if (data.type === 'tool_used') currentSessionTools.push({ name: data.name, args: data.args });
     if (data.type === 'ai_thought') currentSessionThoughts.push(data.text);
-    if (!currentGroupBalloon) {
+    if (!_balaoValido()) {
         _initCurrentGroupBalloon('Analisando...', true);
     }
     if (window.currentActiveLogGroup === currentGroupBalloon) {
@@ -733,7 +739,7 @@ async function tratar_action_diff(data) {
         fileName = fileName.split(': ')[1];
     }
 
-    if (!currentGroupBalloon) {
+    if (!_balaoValido()) {
         _initCurrentGroupBalloon('Editando...', false);
     } else {
         currentGroupBalloon.timeSpan.textContent = currentGroupBalloon.timestamp;
@@ -870,7 +876,7 @@ async function tratar_done(data) {
     state.areaDoTurnoDoEstado = '';
     resetSendButton();
     setLogsLoading(false);
-    if (currentGroupBalloon) {
+    if (_balaoValido()) {
         currentGroupBalloon.timeSpan.textContent = currentGroupBalloon.timestamp;
         currentGroupBalloon.duration = Date.now() - (window.currentRoundStartedAt || epochDeId(currentGroupBalloon.id));
         currentGroupBalloon.titleSpan.innerHTML = roundMetaHtml(currentGroupBalloon);
@@ -1110,7 +1116,8 @@ function estadoDoTurno() {
 function aplicarEstadoDoTurno(estado) {
     const e = estado || {};
     currentAIMessageDiv = e.aiDiv || null;
-    currentGroupBalloon = e.balao || null;
+    currentGroupBalloon = (e.balao && e.balao.id && e.balao.timeSpan && e.balao.titleSpan)
+        ? e.balao : null;
     window.currentActiveLogGroup = currentGroupBalloon;
     window.currentGroupBalloon = currentGroupBalloon;
     currentGroupFiles = Array.isArray(e.arquivos) ? e.arquivos.slice() : [];
