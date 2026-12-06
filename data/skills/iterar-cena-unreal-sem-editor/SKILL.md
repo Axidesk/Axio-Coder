@@ -831,3 +831,56 @@ Numa cena 3D, correr SEMPRE em paralelo, com `tool_agentes`:
 Custou 3 minutos e trouxe o `EmissiveTexturedMaterial` a ser Unlit, o raio exato do
 `SM_SkySphere`, as URLs tonemapped do Poly Haven e a medicao do video em 5 faixas.
 Tudo o que se fez antes disso foi tentativa as cegas.
+
+## 19. O CEU: AS QUATRO CAUSAS REAIS (medido a 2026-12-06, ~28 min)
+
+Depois de muitas rodadas a dizer "o domo nao desenha", sao QUATRO causas distintas.
+Cada uma escondia a seguinte - resolver uma so nao muda nada em tela.
+
+**19a. A SkyAtmosphere COBRE o domo.** Nao e o domo que falha: e a atmosfera que
+desenha o ceu em depth infinito e ganha. Prova: com `Atmosfera->SetVisibility(false)`
+o mesmo domo que parecia invisivel apareceu (ceu vermelho com zenith=30).
+SEMPRE testar A/B com a atmosfera desligada antes de acusar o domo.
+Interruptor util no ficheiro de ajustes: `atmosfera=0`.
+
+**19b. `M_Sky_Panning_Clouds2` destroi o verde e o azul.** Medido: Zenith (112, 32, 26)
+saiu no ecra como (164, 0, 1). O material usa os parametros de cor de forma que zera
+G e B - nao serve para reproduzir uma paleta. (Tem tambem texturas fixas
+`T_Sky_Clouds_M`, `T_Sky_Blue`, `T_Sky_Stars`, sem parametro para as trocar.)
+
+**19c. `EmissiveTexturedMaterial` aplicado ao domo da PRETO.** Com textura carregada
+do disco (`CarregarTextura`) e o parametro `Texture` setado, o resultado e (0,0,0).
+Nao investigado a fundo; o que FUNCIONA e `TexturePaint_2Tex_Color` com o parametro
+`Diffuse` - o mesmo material que ja pinta a rua. Esse poe a textura no ceu.
+
+**19d. O GRADE DO POS-PROCESSAMENTO come a cor.** `ColorGain = (1.10, 0.45, 0.20)`
+(criado para a atmosfera antiga ficar laranja) corta o verde a 45% e o azul a 20%.
+Com ele ligado, NENHUMA textura aparece com as cores certas - o azul morre sempre.
+Ao passar a usar textura no ceu, o grade tem de ir a (1,1,1).
+
+## 19e. O MAPEAMENTO DO `SM_SkySphere`: o horizonte esta no MEIO da textura
+
+Numa esfera, `v=0.5` e o horizonte. Uma textura equirect tem de ter:
+- metade de BAIXO (linhas 0..A/2 na imagem, ou o contrario - MEDIR): chao, nunca visto;
+- metade de CIMA: o ceu, com o horizonte encostado ao meio.
+E o eixo do `v` esta INVERTIDO em relacao ao esperado: o ceu tem de ir na metade
+de baixo da imagem. Errar isto da ceu preto ou ceu de "chao".
+
+Depois de acertar isto, um recorte de 166 px de altura (o ceu do video) tem de ser
+esticado so pela faixa angular que a camara ve (horizonte a ~25 graus). Esticado pelo
+hemisferio inteiro fica comprimido e com um borrao vertical no meio (a costura do `u`).
+
+## 19f. NUMEROS DE REFERENCIA DO VIDEO `skate.mp4` (medidos)
+
+| faixa (topo->horizonte) | cor |
+|---|---|
+| 1 | (113, 61, 55) |
+| 2 | (128, 62, 55) |
+| 3 | (155, 71, 55) |
+| 4 | (216, 93, 51) |
+| 5 | (219, 96, 52) |
+
+O gradiente e SO no R (113->219); o B fica constante em 48-57. **Nao ha azul no ceu.**
+Sol a x=64,8% da largura, y=71,8% da altura do ceu (baixo, a direita), nucleo branco
+estourado, halo de 50% com 66x58 px. Nuvens: estratos finos, alongados 3,5:1,
+eixo a ~13 graus da horizontal, 2-3 lencois, sem cumulos.
