@@ -195,3 +195,38 @@ aparecem".
 Prova de que a ferramenta funciona em pasta e nao so em ficheiro: um `_prova_dir/prova.js`
 com `return tambemNaoExiste * 2` devolve
 `2:12 error 'tambemNaoExiste' is not defined no-undef`.
+
+## 10. A MARCA DE OCUPACAO QUE FICA LIGADA PARA SEMPRE (medido 2026-12-06)
+
+Sintoma na interface: uma area aparece "ocupada" indefinidamente e nenhuma rodada
+nova arranca ali. O turno morreu (chamada de API que nunca respondeu) e o `finally`
+que limpa a marca nunca correu. Pior: o `cancel` responde `cancelled` e a marca
+continua la, porque o loop esta bloqueado e nao le o pedido.
+
+Duas causas, as duas no MESMO conceito - a marca vive num estado que e POR AREA,
+mas foi escrita na area da thread errada:
+
+1. `_correr_loop` chama `desligar_workspace()` no `finally` e so DEPOIS limpa o
+   `turno_ocupado` - nesse instante o `estado` ja resolve para o principal, logo
+   limpa a area errada e a certa fica presa. Cura: limpar ANTES de desligar, com
+   um `try` interno:
+   ```python
+   finally:
+       try:
+           estado["turno_ocupado"] = False
+       finally:
+           desligar_workspace()
+   ```
+2. Quem arranca a rodada a partir de OUTRA thread (o despertador) le e escreve
+   `estado` sem se prender a area - cai no principal. Cura: `ligar_area_da_thread(area)`
+   antes de ler/marcar.
+
+Alem das duas, uma rede de seguranca contra o encravamento: cada `emit_event`
+actualiza `turno_sinal`; o `retrato()` da area devolve `ocupado = False` quando o
+ultimo sinal tem mais de `TURNO_PARADO_SEGUNDOS`. Prova dos cinco casos:
+recem-iniciado -> True; parado 40 min -> False; parado 25 min -> True;
+antigo mas com sinal agora -> True; limpo -> False.
+
+Regra geral que fica: **uma marca de estado por area tem de ser escrita com a
+thread ja ligada a essa area, e tem de ter uma data de validade.** Sem validade,
+qualquer queda transforma a marca num cadeado permanente.

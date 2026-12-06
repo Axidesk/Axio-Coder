@@ -24,8 +24,8 @@ from src.backend.config import caminho_data
 from src.backend.services.persistencia import gravar_json_atomico
 from src.backend.services.historico_chat import carregar as carregar_conversa_da_area
 from src.backend.state import (CHAVE_DO_PRINCIPAL, chave_do_workspace, desligar_workspace,
-                               emit_event, estado, ligar_workspace, listar_workspaces,
-                               nomear_workspace)
+                               emit_event, estado, ligar_area_da_thread, ligar_workspace,
+                               listar_workspaces, nomear_workspace)
 
 NOME_ARQUIVO = "despertador.json"
 _INTERVALO = 2.0
@@ -575,18 +575,25 @@ def _rodada_na_area(nota, turn_id, use_deepseek, modelo, area="", pasta=""):
             pass
         _avisar(f"Despertador: a rodada nao arrancou ({erro}).")
     finally:
-        desligar_workspace()
-        estado["turno_ocupado"] = False
+        try:
+            estado["turno_ocupado"] = False
+            estado["turno_inicio"] = 0.0
+            estado["turno_sinal"] = 0.0
+        finally:
+            desligar_workspace()
 
 
 def _arrancar_rodada(nota, turn_id, tentativa=0, area="", pasta=""):
     if not pasta and not estado.get("pasta_raiz"):
         _avisar("Despertador: acordei, mas ainda nao ha pasta aberta - tento de novo em instantes.", area)
         return False
+    ligar_area_da_thread(area or CHAVE_DO_PRINCIPAL)
     with _trava_turno:
         ocupado = bool(estado.get("turno_ocupado"))
         if not ocupado:
             estado["turno_ocupado"] = True
+            estado["turno_inicio"] = time.time()
+            estado["turno_sinal"] = time.time()
     if ocupado:
         if tentativa >= 150:
             _avisar("Despertador: o turno anterior ainda esta a correr - tento de novo em instantes.", area)
@@ -604,6 +611,8 @@ def _arrancar_rodada(nota, turn_id, tentativa=0, area="", pasta=""):
         ).start()
     except Exception:
         estado["turno_ocupado"] = False
+        estado["turno_inicio"] = 0.0
+        estado["turno_sinal"] = 0.0
         raise
     return True
 

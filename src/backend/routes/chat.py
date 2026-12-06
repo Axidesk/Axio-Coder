@@ -163,15 +163,21 @@ def _correr_loop(mensagem, modo, imagens_b64, use_deepseek, turn_id, ai_model="g
 
     ligar_workspace(chave_ws)
     estado["turno_ocupado"] = True
+    estado["turno_inicio"] = time.time()
+    estado["turno_sinal"] = time.time()
     try:
         loop_raciocinio_ia(mensagem, modo, imagens_b64, use_deepseek, turn_id, ai_model, multi_agentes)
     finally:
-        estado["turno_ocupado"] = False
         try:
-            cena.dispersar()
-        except Exception:
-            pass
-        desligar_workspace()
+            estado["turno_ocupado"] = False
+            estado["turno_inicio"] = 0.0
+            estado["turno_sinal"] = 0.0
+        finally:
+            try:
+                cena.dispersar()
+            except Exception:
+                pass
+            desligar_workspace()
 
 
 @chat_bp.route('/api/chat', methods=['POST'])

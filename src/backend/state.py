@@ -10,6 +10,8 @@ ARRANQUE = time.time()
 
 CHAVE_DO_PRINCIPAL = "principal"
 
+TURNO_PARADO_SEGUNDOS = 30 * 60
+
 
 def _estado_novo():
     """Um estado de trabalho em branco - a copia de partida de cada workspace."""
@@ -33,6 +35,8 @@ def _estado_novo():
         "urls_navegadas_turno": set(),
         "vetor_ocupado": {},
         "turno_ocupado": False,
+        "turno_inicio": 0.0,
+        "turno_sinal": 0.0,
         "etiquetando": False,
         "etiquetando_progresso": "",
         "traducao": {"estado": "livre", "texto": "", "erro": ""},
@@ -56,8 +60,25 @@ class Workspace:
             "chave": self.chave,
             "nome": self.nome or os.path.basename(os.path.normpath(self.dados.get("pasta_raiz") or "")) or "",
             "pasta": self.dados.get("pasta_raiz") or "",
-            "ocupado": bool(self.dados.get("turno_ocupado")),
+            "ocupado": self.turno_esta_ocupado(),
         }
+
+    def turno_esta_ocupado(self):
+        """O turno esta ocupado E deu sinal de vida recentemente.
+
+        Uma rodada que encrava (chamada de API sem resposta) nunca chega ao
+        finally, e a marca ficava ligada para sempre: a area aparecia ocupada
+        sem nada a correr e nenhum turno novo podia arrancar la.
+        """
+        if not self.dados.get("turno_ocupado"):
+            return False
+        sinal = self.dados.get("turno_sinal") or self.dados.get("turno_inicio") or 0.0
+        if sinal and (time.time() - sinal) > TURNO_PARADO_SEGUNDOS:
+            self.dados["turno_ocupado"] = False
+            self.dados["turno_inicio"] = 0.0
+            self.dados["turno_sinal"] = 0.0
+            return False
+        return True
 
 
 _workspaces = {}
@@ -273,6 +294,17 @@ def silenciar_eventos_desta_thread(ativo=True):
     """
     _turn_local.silencioso = bool(ativo)
 
+def _marcar_sinal_do_turno():
+    """Cada evento prova que o turno desta thread esta vivo.
+
+    Sem isto, um turno que encrava numa chamada de API e um turno que trabalha
+    ha duas horas parecem iguais: os dois deixam a marca de ocupado ligada.
+    """
+    ws = getattr(_ws_local, "workspace", None)
+    if ws is not None and ws.dados.get("turno_ocupado"):
+        ws.dados["turno_sinal"] = time.time()
+
+
 def dono_do_processo(pid):
     """A area de trabalho a que um processo pertence, ou "" quando nao e de nenhuma.
 
@@ -291,6 +323,7 @@ def dono_do_processo(pid):
 def emit_event(event_type, **kwargs):
     if getattr(_turn_local, "silencioso", False):
         return
+    _marcar_sinal_do_turno()
     data = {"type": event_type}
     data.update(kwargs)
     turn_id = getattr(_turn_local, "turn_id", None)
