@@ -583,7 +583,21 @@ def _rodada_na_area(nota, turn_id, use_deepseek, modelo, area="", pasta=""):
             desligar_workspace()
 
 
-def _arrancar_rodada(nota, turn_id, tentativa=0, area="", pasta=""):
+def _escolha_do_modelo(escolha=None):
+    """Qual motor responde a rodada que acorda sozinha.
+
+    O despertar nao tem ninguem a escolher no ecra, e o `ultimo_modelo` vive em memoria
+    e morre no reinicio - quando ele falta, o default antigo era o Gemini, cujo 429 de
+    cota diaria deixava a rodada 7,5 minutos muda. A escolha gravada no agendamento manda;
+    sem ela, a ultima usada no programa; sem nenhuma das duas, o DeepSeek (que responde).
+    """
+    if escolha and (escolha[1] or escolha[0] is not None):
+        return bool(escolha[0]), (escolha[1] or "deepseek")
+    ultimo = estado.get("ultimo_modelo") or {}
+    return bool(ultimo.get("use_deepseek")), (ultimo.get("ai_model") or "deepseek")
+
+
+def _arrancar_rodada(nota, turn_id, tentativa=0, area="", pasta="", escolha=None):
     if not pasta and not estado.get("pasta_raiz"):
         _avisar("Despertador: acordei, mas ainda nao ha pasta aberta - tento de novo em instantes.", area)
         return False
@@ -599,13 +613,12 @@ def _arrancar_rodada(nota, turn_id, tentativa=0, area="", pasta=""):
             _avisar("Despertador: o turno anterior ainda esta a correr - tento de novo em instantes.", area)
             return False
         time.sleep(2)
-        return _arrancar_rodada(nota, turn_id, tentativa + 1, area, pasta)
-    modelo = estado.get("ultimo_modelo") or {}
+        return _arrancar_rodada(nota, turn_id, tentativa + 1, area, pasta, escolha)
+    use_deepseek, modelo = _escolha_do_modelo(escolha)
     try:
         threading.Thread(
             target=_rodada_na_area,
-            args=(nota, turn_id, bool(modelo.get("use_deepseek")),
-                  modelo.get("ai_model") or "gemini", area, pasta),
+            args=(nota, turn_id, use_deepseek, modelo, area, pasta),
             daemon=True,
             name="despertador-rodada",
         ).start()
@@ -632,9 +645,13 @@ def _correr_a_rodada(agendamento, nota, turn_id):
     iniciou = False
     try:
         area_viva = _area_viva(agendamento.get("area", ""), agendamento.get("pasta", ""))
-        iniciou = _arrancar_rodada(nota, turn_id,
-                                   area=area_viva,
-                                   pasta=agendamento.get("pasta", ""))
+        iniciou = _arrancar_rodada(
+            nota, turn_id,
+            area=area_viva,
+            pasta=agendamento.get("pasta", ""),
+            escolha=(bool(agendamento.get("use_deepseek", True)),
+                     agendamento.get("ai_model") or "deepseek"),
+        )
     except Exception:
         iniciou = False
     finally:
