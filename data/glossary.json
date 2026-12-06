@@ -260,10 +260,10 @@
       "descricao": "Item do menu nativo \"Ferramentas\" (barra superior do Electron) que liga/desliga o modo inspecionar. O botao da sidebar (#btn-inspect) foi REMOVIDO: o unico acesso e este menu. NAO e um item type:'checkbox': o estado aparece no proprio rotulo ('Modo Inspecionar' / 'Modo Inspecionar  ✓', montado em montarMenu, src/main.js:254). MOTIVO (nao reverter para checkbox): no Windows o popup que contem QUALQUER item marcavel reserva uma coluna a esquerda para o visto, e isso empurra os rotulos de TODOS os itens desse menu para a direita - era o que desalinhava 'Dev Tools' e 'Modo Inspecionar' em relacao ao menu 'Exibir' (que nao tem itens marcaveis no seu nivel). Manter o menu Ferramentas sem items checkbox/radio e o que garante o alinhamento. Estado sincronizado: pedirInspect guarda em main.js e avisa o renderer por 'menu:set-inspect'; o renderer (src/frontend/js/chat/inspect.js:definirInspect) e a unica autoridade e devolve por 'inspect:set' (o Esc tambem desmarca). Em modo inspecionar o clique colhe o elemento (conta-gotas); com SHIFT pressionado o clique INTERAGE normalmente (abre paineis, escolhe tarefas) e o painel do inspetor esconde-se - regra no handler de click/mousemove de src/frontend/js/chat/renderer.js.",
       "localizacao": {
         "arquivo": "src/main.js",
-        "linha": 1589,
+        "linha": 1590,
         "conferido": [
-          1796423449.474,
-          64180
+          1796499541.741,
+          64211
         ]
       }
     },
@@ -446,8 +446,8 @@
         "arquivo": "src/main.js",
         "linha": 461,
         "conferido": [
-          1796423449.474,
-          64180
+          1796499541.741,
+          64211
         ]
       }
     },
@@ -1542,10 +1542,10 @@
       "descricao": "Menu nativo da janela do Electron, montado por montarMenu em src/main.js - reconstruido sempre que o tema, o modo inspecionar ou o ASan mudam. Tem dois menus: \"Exibir\" (Tema do Dock, Recarregar, Recarregar ignorando cache, Reiniciar Backend) e \"Ferramentas\" (Dev Tools, Modo Inspecionar e o submenu \"C++\" com Compilar Debug/Release/ASan). A barra visual foi escondida - o menu nativo existe pelos aceleradores; o que se VE e o dropdown HTML #titulo-menu, montado por titulo.js:itensExibir/itensFerramentas.",
       "localizacao": {
         "arquivo": "src/main.js",
-        "linha": 1557,
+        "linha": 1558,
         "conferido": [
-          1796423449.474,
-          64180
+          1796499541.741,
+          64211
         ]
       }
     },
@@ -2463,8 +2463,8 @@
         "arquivo": "src/main.js",
         "linha": 633,
         "conferido": [
-          1796423449.474,
-          64180
+          1796499541.741,
+          64211
         ]
       }
     },
@@ -2504,8 +2504,8 @@
         "arquivo": "src/main.js",
         "linha": 633,
         "conferido": [
-          1796423449.474,
-          64180
+          1796499541.741,
+          64211
         ]
       }
     },
@@ -3230,10 +3230,10 @@
       "descricao": "Ao clicar no botao de parar, o texto volta ao campo (resetTurnUI le window.lastUserMessageText) mas as imagens anexadas perdiam-se. O sendMessage guarda `window.lastUserImages` antes de limpar state.attachedImages, e restaurarImagensDoTurno repoe-as e chama renderImagePreviews. E chamada no clique de stop (messages.js:sendMessage), no tratar_cancel e no ramo de erro do POST. A segunda chamada e inofensiva porque o retrato e consumido (posta a null) na primeira.",
       "localizacao": {
         "arquivo": "src/frontend/js/chat/messages.js",
-        "linha": 837,
+        "linha": 843,
         "conferido": [
-          1796479749.874,
-          55337
+          1796499398.002,
+          55552
         ]
       }
     },
@@ -3312,8 +3312,8 @@
         "arquivo": "src/main.js",
         "linha": 58,
         "conferido": [
-          1796423449.474,
-          64180
+          1796499541.741,
+          64211
         ]
       }
     },
@@ -3391,10 +3391,10 @@
       "descricao": "Antes de uma navegacao que so muda o fragmento (mesma pagina), o main sonda a pagina com executeJavaScript('1') e um prazo de 1500ms. Sem resposta, a linha principal esta bloqueada: a vista e DESCARTADA e recriada, porque uma navegacao same-document ficaria em fila atras do bloqueio. Foi o que se MEDIU: a conversao de arvore_v4.ifc bloqueia a linha principal ~23s.",
       "localizacao": {
         "arquivo": "src/main.js",
-        "linha": 1330,
+        "linha": 1331,
         "conferido": [
-          1796423449.474,
-          64180
+          1796499541.741,
+          64211
         ]
       }
     },
@@ -3551,10 +3551,10 @@
       "descricao": "Guarda que compara o endereco pedido com o que a view ja tem carregado: se for o mesmo, nao ha loadURL nenhum (devolve reutilizado:true) e a pagina - e o seu worker de conversao - fica como esta. E isto que faz voltar a aba do IFC nao reconverter. Ficheiros vivem no hash do endereco do viewer (enderecoDoViewer), por isso trocar de ficheiro mantem o documento e so muda o fragmento (o viewer escuta hashchange e reaproveita o leitor ja aberto).",
       "localizacao": {
         "arquivo": "src/main.js",
-        "linha": 1286,
+        "linha": 1287,
         "conferido": [
-          1796423449.474,
-          64180
+          1796499541.741,
+          64211
         ]
       }
     },
@@ -4128,8 +4128,8 @@
         "arquivo": "src/main.js",
         "linha": 1027,
         "conferido": [
-          1796423449.474,
-          64180
+          1796499541.741,
+          64211
         ]
       }
     },
@@ -4238,8 +4238,8 @@
         "arquivo": "src/frontend/js/raciocinio.js",
         "linha": 100,
         "conferido": [
-          1795970186.79,
-          8563
+          1796499654.442,
+          8974
         ]
       }
     },
@@ -5775,8 +5775,8 @@
         "arquivo": "src/main.js",
         "linha": 243,
         "conferido": [
-          1796423449.474,
-          64180
+          1796499541.741,
+          64211
         ]
       }
     },
@@ -7207,10 +7207,10 @@
       "descricao": "Numero no centro do anel do contexto: 1 quando so o agente principal roda, 1+N com subagentes vivos. Escondido quando o Multi Agentes esta desligado.",
       "localizacao": {
         "arquivo": "src/frontend/js/chat/messages.js",
-        "linha": 931,
+        "linha": 937,
         "conferido": [
-          1796479749.874,
-          55337
+          1796499398.002,
+          55552
         ]
       }
     },

@@ -129,6 +129,52 @@ o trabalho desapareceu.
 Para VER a cena: atalho de jogo ou `-game`. Para POSICIONAR coisa a mao: editor +
 Play (Alt+P).
 
+## 15b. MATERIAL CRIADO POR SCRIPT NAO RENDERIZA (medido a 2026-12-06, 12 tentativas)
+
+O facto mais caro que aprendi hoje, e o que explica uma tarde inteira perdida:
+
+**Um Material criado por Python num commandlet NAO desenha no jogo.** Verifiquei que o
+material ficou correto em TODAS as propriedades:
+
+```
+shading_model   = MSM_UNLIT        blend_mode = BLEND_OPAQUE
+two_sided       = True             material_domain = MD_SURFACE
+is_sky          = True (testado tambem a False)
+```
+
+E mesmo assim: o domo fica invisivel (ve-se a atmosfera por tras). Um material do ENGINE
+no mesmo domo, na mesma escala, aparece imediatamente. Testei tambem com
+`Constant3Vector(4,0.2,0.2)` em vez de textura - continuou invisivel. Nao e a textura,
+nao e a UV, nao e o blend: **e o material criado em runtime/commandlet**.
+
+O que fazer em vez de insistir: usar um material do Engine que ja tenha o slot que se
+precisa (`TexturePaint_2Tex_Color` tem Diffuse/Normal/Spec/Emissive e pinta malhas
+normais) e, para o ceu, aceitar a atmosfera.
+
+**Correr o script COM RHI** (`-nullrhi` NAO compila shaders) melhora o material mas nao
+resolveu o desenho do domo.
+
+## 15c. O CEU: o que a atmosfera consegue e o que nao consegue (medido 2026-12-06)
+
+O video de referencia tem laranja em TODO o ceu. Isso **nao e fisico** - e estilizacao de
+IA. A SkyAtmosphere e fisicamente correta, logo com o sol baixo o lado oposto fica azul.
+Nenhuma combinacao de Rayleigh/Mie produz laranja uniforme.
+
+O melhor que a atmosfera da, medido contra o fotograma do video (alvo no horizonte
+(169,81,48)):
+
+| Rayleigh | Mie | exposicao | resultado no horizonte |
+|---|---|---|---|
+| 0.75 | 0.22 | -0.9 | cinza-azulado |
+| 2.85 | 1.15 | -0.15 | BRANCO leitoso (Mie a mais) |
+| 3.10 | 0.28 | -0.9 | cinza claro |
+| 2.35 | 0.62 | -1.45 | cinza (sol abaixo do horizonte) |
+| **2.60** | **0.35** | **-1.60** | **(179,93,57) - 7 pontos do alvo** |
+
+O sol a **2.2 graus** (pitch positivo = acima), `ColorGain (1.10, 0.45, 0.20)`.
+O que falta para igualar o video e so isto: **nuvens** (volumetricas nao cabem em 6 GB) e
+o **topo escuro** (que no video vem das nuvens, nao do ceu).
+
 ## 16. O CÉU E O DOMO (medido a 2026-12-05)
 
 **`SM_SkySphere` do Engine tem 8192 units de extensão** (82 m). A escala é um
