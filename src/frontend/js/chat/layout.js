@@ -113,7 +113,7 @@ const { aiSubmenu, btnCopyThoughts, btnCopyTools, btnCopyToolsHistory, btnDockCo
     }
 
     function vistaPreviewAtiva() {
-        return state.vistaDocAtual === 'preview';
+        return state.vistaDocAtual === 'preview' && state.currentView === 'preview';
     }
 
     function syncDocTopBar() {

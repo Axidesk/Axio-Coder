@@ -260,10 +260,10 @@
       "descricao": "Item do menu nativo \"Ferramentas\" (barra superior do Electron) que liga/desliga o modo inspecionar. O botao da sidebar (#btn-inspect) foi REMOVIDO: o unico acesso e este menu. NAO e um item type:'checkbox': o estado aparece no proprio rotulo ('Modo Inspecionar' / 'Modo Inspecionar  ✓', montado em montarMenu, src/main.js:254). MOTIVO (nao reverter para checkbox): no Windows o popup que contem QUALQUER item marcavel reserva uma coluna a esquerda para o visto, e isso empurra os rotulos de TODOS os itens desse menu para a direita - era o que desalinhava 'Dev Tools' e 'Modo Inspecionar' em relacao ao menu 'Exibir' (que nao tem itens marcaveis no seu nivel). Manter o menu Ferramentas sem items checkbox/radio e o que garante o alinhamento. Estado sincronizado: pedirInspect guarda em main.js e avisa o renderer por 'menu:set-inspect'; o renderer (src/frontend/js/chat/inspect.js:definirInspect) e a unica autoridade e devolve por 'inspect:set' (o Esc tambem desmarca). Em modo inspecionar o clique colhe o elemento (conta-gotas); com SHIFT pressionado o clique INTERAGE normalmente (abre paineis, escolhe tarefas) e o painel do inspetor esconde-se - regra no handler de click/mousemove de src/frontend/js/chat/renderer.js.",
       "localizacao": {
         "arquivo": "src/main.js",
-        "linha": 1593,
+        "linha": 1598,
         "conferido": [
-          1796587537.83,
-          64284
+          1796591779.03,
+          64958
         ]
       }
     },
@@ -446,8 +446,8 @@
         "arquivo": "src/main.js",
         "linha": 461,
         "conferido": [
-          1796587537.83,
-          64284
+          1796591779.03,
+          64958
         ]
       }
     },
@@ -1542,10 +1542,10 @@
       "descricao": "Menu nativo da janela do Electron, montado por montarMenu em src/main.js - reconstruido sempre que o tema, o modo inspecionar ou o ASan mudam. Tem dois menus: \"Exibir\" (Tema do Dock, Recarregar, Recarregar ignorando cache, Reiniciar Backend) e \"Ferramentas\" (Dev Tools, Modo Inspecionar e o submenu \"C++\" com Compilar Debug/Release/ASan). A barra visual foi escondida - o menu nativo existe pelos aceleradores; o que se VE e o dropdown HTML #titulo-menu, montado por titulo.js:itensExibir/itensFerramentas.",
       "localizacao": {
         "arquivo": "src/main.js",
-        "linha": 1561,
+        "linha": 1566,
         "conferido": [
-          1796587537.83,
-          64284
+          1796591779.03,
+          64958
         ]
       }
     },
@@ -2463,8 +2463,8 @@
         "arquivo": "src/main.js",
         "linha": 633,
         "conferido": [
-          1796587537.83,
-          64284
+          1796591779.03,
+          64958
         ]
       }
     },
@@ -2504,8 +2504,8 @@
         "arquivo": "src/main.js",
         "linha": 633,
         "conferido": [
-          1796587537.83,
-          64284
+          1796591779.03,
+          64958
         ]
       }
     },
@@ -2563,8 +2563,8 @@
         "arquivo": "src/preview-cdp.js",
         "linha": 2817,
         "conferido": [
-          1796423568.04,
-          111745
+          1796591763.663,
+          111772
         ]
       }
     },
@@ -2583,8 +2583,8 @@
         "arquivo": "src/preview-cdp.js",
         "linha": 1657,
         "conferido": [
-          1796423568.04,
-          111745
+          1796591763.663,
+          111772
         ]
       }
     },
@@ -2597,8 +2597,8 @@
         "arquivo": "src/preview-cdp.js",
         "linha": 2203,
         "conferido": [
-          1796423568.04,
-          111745
+          1796591763.663,
+          111772
         ]
       }
     },
@@ -2618,8 +2618,8 @@
         "arquivo": "src/preview-cdp.js",
         "linha": 1663,
         "conferido": [
-          1796423568.04,
-          111745
+          1796591763.663,
+          111772
         ]
       }
     },
@@ -2638,8 +2638,8 @@
         "arquivo": "src/preview-cdp.js",
         "linha": 2076,
         "conferido": [
-          1796423568.04,
-          111745
+          1796591763.663,
+          111772
         ]
       }
     },
@@ -2657,10 +2657,10 @@
       "descricao": "O #preview-float (index.html) e o botao que surge flutuando quando EU uso o preview e o icone #btn-preview nao esta a vista (barra #ws-top-bar escondida ou colapsada). Nasce no index.html logo acima do #ws-top-bar e e posicionado por preview.js:mostrarAvisoDeUso com a ULTIMA caixa vista do icone (state.previewIconeCaixa, memorizada por memorizarIcone sempre que ele esta dentro do ecra; sem medida nenhuma cai na CAIXA_DE_RECURSO 16/6). Tem o mesmo desenho e o mesmo tamanho do icone real e desliza para cima ao aparecer (transform translateY 14px -> 0). Fica 8s e sai; clicar nele abre a vista do preview. Todo o aviso de uso entra pelo canal 'preview:uso' (o main.js repassa o que a ponte classifica) e e aplicado por marcarUsoDoPreview, que acende o #btn-preview com a classe .preview-em-uso (verde --oliva a pulsar, 2.6s) e, quando a acao E DE AGIR, traz a vista para a frente sozinha.",
       "localizacao": {
         "arquivo": "src/frontend/js/editor/preview.js",
-        "linha": 310,
+        "linha": 312,
         "conferido": [
-          1796244405.886,
-          23917
+          1796591802.698,
+          24524
         ]
       }
     },
@@ -2678,8 +2678,8 @@
         "arquivo": "src/preview-cdp.js",
         "linha": 2505,
         "conferido": [
-          1796423568.04,
-          111745
+          1796591763.663,
+          111772
         ]
       }
     },
@@ -3312,8 +3312,8 @@
         "arquivo": "src/main.js",
         "linha": 58,
         "conferido": [
-          1796587537.83,
-          64284
+          1796591779.03,
+          64958
         ]
       }
     },
@@ -3391,10 +3391,10 @@
       "descricao": "Antes de uma navegacao que so muda o fragmento (mesma pagina), o main sonda a pagina com executeJavaScript('1') e um prazo de 1500ms. Sem resposta, a linha principal esta bloqueada: a vista e DESCARTADA e recriada, porque uma navegacao same-document ficaria em fila atras do bloqueio. Foi o que se MEDIU: a conversao de arvore_v4.ifc bloqueia a linha principal ~23s.",
       "localizacao": {
         "arquivo": "src/main.js",
-        "linha": 1334,
+        "linha": 1339,
         "conferido": [
-          1796587537.83,
-          64284
+          1796591779.03,
+          64958
         ]
       }
     },
@@ -3551,10 +3551,10 @@
       "descricao": "Guarda que compara o endereco pedido com o que a view ja tem carregado: se for o mesmo, nao ha loadURL nenhum (devolve reutilizado:true) e a pagina - e o seu worker de conversao - fica como esta. E isto que faz voltar a aba do IFC nao reconverter. Ficheiros vivem no hash do endereco do viewer (enderecoDoViewer), por isso trocar de ficheiro mantem o documento e so muda o fragmento (o viewer escuta hashchange e reaproveita o leitor ja aberto).",
       "localizacao": {
         "arquivo": "src/main.js",
-        "linha": 1290,
+        "linha": 1295,
         "conferido": [
-          1796587537.83,
-          64284
+          1796591779.03,
+          64958
         ]
       }
     },
@@ -3768,8 +3768,8 @@
         "arquivo": "src/preview-cdp.js",
         "linha": 618,
         "conferido": [
-          1796423568.04,
-          111745
+          1796591763.663,
+          111772
         ]
       }
     },
@@ -3787,8 +3787,8 @@
         "arquivo": "src/preview-cdp.js",
         "linha": 854,
         "conferido": [
-          1796423568.04,
-          111745
+          1796591763.663,
+          111772
         ]
       }
     },
@@ -4100,8 +4100,8 @@
         "arquivo": "src/preview-cdp.js",
         "linha": 2532,
         "conferido": [
-          1796423568.04,
-          111745
+          1796591763.663,
+          111772
         ]
       }
     },
@@ -4126,10 +4126,10 @@
       "descricao": "View filha do contentView da janela principal (nao uma janela separada)",
       "localizacao": {
         "arquivo": "src/main.js",
-        "linha": 1027,
+        "linha": 1032,
         "conferido": [
-          1796587537.83,
-          64284
+          1796591779.03,
+          64958
         ]
       }
     },
@@ -4171,8 +4171,8 @@
         "arquivo": "src/preview-cdp.js",
         "linha": 2272,
         "conferido": [
-          1796423568.04,
-          111745
+          1796591763.663,
+          111772
         ]
       }
     },
@@ -4191,8 +4191,8 @@
         "arquivo": "src/preview-cdp.js",
         "linha": 2309,
         "conferido": [
-          1796423568.04,
-          111745
+          1796591763.663,
+          111772
         ]
       }
     },
@@ -4686,8 +4686,8 @@
         "arquivo": "src/preview-cdp.js",
         "linha": 687,
         "conferido": [
-          1796423568.04,
-          111745
+          1796591763.663,
+          111772
         ]
       }
     },
@@ -4727,10 +4727,10 @@
       "descricao": "Ferramenta consultar_mercado: pedir(ativo, pasta_de_dados) resolve o simbolo (candidatos .SA, =X, -USD e, se falhar, por nome via Tavily), guarda-o na lista de pedidos e o retrato() devolve-o para o card das velas. largar() tira-o.",
       "localizacao": {
         "arquivo": "src/backend/services/ponte_preview.py",
-        "linha": 24,
+        "linha": 26,
         "conferido": [
-          1790433448.625,
-          2566
+          1796591763.608,
+          2659
         ]
       }
     },
@@ -4767,10 +4767,10 @@
       "descricao": "O icone do preview no card de terminal e um INTERRUPTOR, nao so um botao de abrir. Com a pagina a mostra no preview, um clique LARGA-a (largarPreview): a vista nativa deixa de ser mostrada (sincronizar passa a exigir !state.previewLargado) e o #preview-vazio volta a aparecer - a pagina NAO e descarregada, o processo continua a correr, so deixa de ser desenhada (e o Chromium abranda-a por backgroundThrottling). Novo clique RETOMA (retomarPreview) e ela volta sem recarregar. O estado vive em state.previewLargado; qualquer carregamento novo limpa-o. O preview avisa os cards por CustomEvent 'axio-preview-largado' (detail largado + alvo) e terminal_cards.js:_marcarLargura pinta o botao com .term-card-preview-largado e muda o titulo. O evento 'axio-preview-open' ganhou o campo 'alternar' (true quando o clique veio do card que JA tem o processo a correr).",
       "localizacao": {
         "arquivo": "src/frontend/js/editor/preview.js",
-        "linha": 246,
+        "linha": 248,
         "conferido": [
-          1796244405.886,
-          23917
+          1796591802.698,
+          24524
         ]
       }
     },
@@ -5775,8 +5775,8 @@
         "arquivo": "src/main.js",
         "linha": 243,
         "conferido": [
-          1796587537.83,
-          64284
+          1796591779.03,
+          64958
         ]
       }
     },
@@ -7067,8 +7067,8 @@
         "arquivo": "src/frontend/js/editor/workspaces.js",
         "linha": 956,
         "conferido": [
-          1796479697.014,
-          38103
+          1796591838.738,
+          38144
         ]
       }
     },

@@ -11,6 +11,8 @@ fila, na ordem em que o modelo as pediu.
 
 from concurrent.futures import ThreadPoolExecutor
 
+from src.backend.state import chave_do_workspace, ligar_area_da_thread
+
 MAX_JUNTAS = 4
 
 _NAO_SE_PARTEM = (
@@ -106,5 +108,11 @@ def correr(chamadas, executar):
     chamadas = list(chamadas)
     if len(chamadas) < 2 or not all(pode_correr_junto(c.name) for c in chamadas):
         return [executar(c) for c in chamadas]
+    dono = chave_do_workspace()
+
+    def _prender_ao_turno(chamada):
+        ligar_area_da_thread(dono)
+        return executar(chamada)
+
     with ThreadPoolExecutor(max_workers=min(MAX_JUNTAS, len(chamadas))) as pool:
-        return list(pool.map(executar, chamadas))
+        return list(pool.map(_prender_ao_turno, chamadas))
