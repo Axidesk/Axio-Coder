@@ -92,17 +92,20 @@ def _carregar_cudnn():
         _ESTADO["falhadas"] = ["falha ao pre-carregar o cuDNN"]
 
 def _carregar_e_anunciar():
-    """Fecho do aquecimento: fixa o veredicto - que o `provar` reusa, sem voltar a esperar
-    pela propria thread - e diz no arranque se a GPU ficou a valer. Sem esta linha a queda
-    para a CPU passa como um warning do onnxruntime que ninguem sabe ler."""
+    """Fecho do aquecimento: fixa o veredicto - que o `provar` reusa - e diz no arranque se a
+    GPU esta disponivel. NAO corre a inferencia de prova: essa abre um contexto CUDA, o que
+    acorda a placa e a mantem acesa (medido a 2026-12-06: 2143 MB de VRAM no processo do Axio
+    e 27 processos do Windows a ganharem contexto nela). Adiada, a placa dorme ate ao primeiro
+    OCR a serio, e a prova corre ai, onde o custo ja esta a ser pago."""
     _carregar_cudnn()
     _ESTADO["preparado"] = _veredicto(_ESTADO.get("registadas", 0), _ESTADO.get("falhadas") or [])
-    ok, motivo = provar()
-    print(f"[gpu] Aceleracao por GPU: {'SIM' if ok else 'NAO'} - {motivo}.", flush=True)
-    if not ok and "CUDAExecutionProvider" not in provedores():
-        print("[gpu] o modulo carregado nao tem CUDA: o wheel 'onnxruntime' (CPU) ocupou o "
-              "lugar do 'onnxruntime-gpu'. Receita: data/skills/reparar-cuda-onnxruntime.",
-              flush=True)
+    if "CUDAExecutionProvider" in provedores():
+        print("[gpu] Aceleracao por GPU: disponivel (a placa fica em repouso e acorda no "
+              "primeiro OCR, onde a prova corre).", flush=True)
+        return
+    print("[gpu] Aceleracao por GPU: NAO - o modulo carregado nao tem CUDA.", flush=True)
+    print("[gpu] o wheel 'onnxruntime' (CPU) ocupou o lugar do 'onnxruntime-gpu'. "
+          "Receita: data/skills/reparar-cuda-onnxruntime.", flush=True)
 
 
 def iniciar_preparacao():

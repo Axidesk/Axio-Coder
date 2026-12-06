@@ -919,3 +919,103 @@ o jogo e sem risco de crash.
 colada, escala 40 = raio 1.6 km) era a "textura tosca" e tambem tapava as nuvens, que
 nascem acima dele. Removidos o `ConstruirDomo`, a chamada no `BeginPlay`, o membro
 `DomoDoCeu` e o bloco que o seguia no `Tick`. O ceu passa a ser so atmosfera.
+
+## 21. GRAVAR UM MAPA COM O CEU, SEM GUI: O COMMANDLET E O `\2` QUE O MATA (medido 2026-12-06)
+
+O caminho que funciona, e que dispensa clicar em menu nenhum:
+
+```
+"C:\...\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "D:/.../Teste.uproject"
+   -ExecutePythonScript="D:/.../ceu_sunset.py" -unattended -nosplash -nosound
+```
+
+**A ARMADILHA QUE CUSTOU UMA RODADA: o `\2` do caminho.** Se o script vive em
+`D:\Dropbox\2 - Startup\...`, o Unreal le o caminho como string e o `\2` vira o
+caractere de controlo `` (escape octal). O log diz
+`Could not load Python file 'D:/Dropbox - Startup/...'` e o script NAO corre -
+sem mais nenhum erro, com o processo a sair a 0. **Todos os caminhos passados ao
+Unreal levam barras NORMais (`/`), nunca `\`.**
+
+**O que o script faz (e tem de fazer, por esta ordem):**
+
+```python
+les = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
+eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+
+if not unreal.EditorAssetLibrary.does_asset_exist("/Game/Maps/CeuSunset"):
+    les.new_level("/Game/Maps/CeuSunset")      # cria E GRAVA
+else:
+    les.load_level("/Game/Maps/CeuSunset")
+    for ator in list(eas.get_all_level_actors()):   # sem isto DUPLICA a cada corrida
+        eas.destroy_actor(ator)
+
+sol = eas.spawn_actor_from_class(unreal.DirectionalLight, unreal.Vector(0,0,8000),
+                                 unreal.Rotator(-13.0, 180.0, 0.0))
+...
+les.save_current_level()
+```
+
+O `new_level` cria um nivel vazio e aterra-o no disco; o `save_current_level` so
+funciona depois de o nivel ter um caminho. **`/Engine/Maps/Entry` nao se grava** - e
+conteudo do motor. Era por isso que as nuvens criadas no editor desapareciam sempre.
+
+**Sair do editor no fim:** `unreal.SystemLibrary.quit_editor()`. O processo devolve
+`3221225477` (0xC0000005) ao fechar - **e normal e inofensivo**, acontece depois de o
+log escrever "Exiting". Nao confundir com falha do script: se o JSON de resultado
+existe e tem os atores, o trabalho esta feito.
+
+## 22. OS NOMES DAS PROPRIEDADES - os que valem e os que NAO existem (medido 2026-12-06)
+
+| o que se quer | NOME CERTO | nome que falha |
+|---|---|---|
+| ligar o fog volumetrico | `enable_volumetric_fog` | ~~`volumetric_fog`~~ |
+| cor do fog | `fog_inscattering_luminance` | ~~`fog_inscattering_color`~~ |
+| albedo do fog | `volumetric_fog_albedo` (FColor) | ~~`fog_inscattering_color`~~ |
+| espessura do fog | `volumetric_fog_extinction_scale` | - |
+| alcance do fog | `volumetric_fog_distance` | - |
+| zona de nuvens | `layer_bottom_altitude`, `layer_height` (km) | - |
+| sol no ceu | `atmosphere_sun_light` + `atmosphere_sun_disk_color_scale` | - |
+| tamanho do disco | `light_source_angle` (graus; 0.5357 = sol real, 2-4 = dissolvido em nuvem) | - |
+
+`MaterialEditingLibrary.get_scalar_parameter_names` leva **UM** argumento (o material).
+Passar dois rebenta com `takes at most 1 argument`. E devolve `unreal.Name`, que o
+`json.dump` nao escreve - converter com `str()` antes, senao o ficheiro de resultado sai
+truncado a meio e parece que o script falhou.
+
+`set_material_instance_scalar_parameter_value` com um nome que nao existe **derruba o
+processo** (0xC0000005), nao devolve erro.
+
+## 23. A CENA NEGRA NAO ERA O CEU: ERA A EXPOSICAO MANUAL (medido 2026-12-06)
+
+Sintoma: a atmosfera renderiza, o gradiente aparece, mas tudo em silhueta preta.
+Causa: o `ConstruirPosProcessamento` do builder punha
+
+```cpp
+S.AutoExposureMethod = EAutoExposureMethod::AEM_Manual;
+S.AutoExposureBias = -1.60f;     // e o UNICO controlo em modo manual
+```
+
+Em modo manual o bias **e** a exposicao. Os -1.6 compensavam um sol de 26 000 lux e um
+skylight de 1.6 que o builder criava; quando o ceu passou para o mapa, as luzes
+desceram e a cena apagou. Com `AutoExposureBias = 2.60` a mesma cena ficou exposta.
+Licao: ao tirar do C++ um sol forte, **reequilibrar a exposicao no mesmo passo**.
+
+## 24. O SOL DA REFERENCIA: CONTRALUZ NO FIM DA RUA (medido 2026-12-06)
+
+`FRotator` do DirectionalLight: **pitch negativo = luz a descer = sol ACIMA do
+horizonte**; o yaw decide de que lado vem. A rua do projeto corre em +X e a camara olha
+para +X, logo:
+
+- `pitch -13, yaw 180` -> sol a 13 graus, **no fim da rua, em contraluz** (e o da
+  referencia: disco visivel, casas em silhueta, sombra a vir para a camara).
+- `pitch -13, yaw 0` -> sol atras da camara, tudo iluminado de frente, sem disco visivel.
+
+**O que NAO resultou** (nao repetir): baixar o sol para -3.5 graus e mexer no
+`rayleigh_scattering_scale`/`mie_scattering_scale` da atmosfera para puxar o laranja -
+o ceu ficou azul-escuro e as nuvens desapareceram. O tom quente vem do sol baixo com a
+atmosfera por omissao, nao de mexer nos coeficientes.
+
+**God rays:** o `r.VolumetricFog=0` do `DefaultEngine.ini` desliga o mecanismo inteiro.
+Com `r.VolumetricFog=1` e `ExponentialHeightFog` com `enable_volumetric_fog`, o fog
+passa a existir; os shafts do proprio sol vivem em `Light Shaft Occlusion`/`Light Shaft
+Bloom` do DirectionalLight.
