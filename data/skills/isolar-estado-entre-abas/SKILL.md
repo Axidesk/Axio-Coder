@@ -293,3 +293,49 @@ Cura (duas metades, nenhuma serve sozinha):
 Regra geral que fica: **estado acumulado de um cartao nunca e uma referencia para
 uma variavel de modulo reatribuivel.** `slice()` na criacao + empurrar nos dois
 lados; e o `turn_id` como chave de posse, nunca a area ativa.
+
+## 13. A VISTA NATIVA (preview) usada por uma area aparece na outra (medido 2026-12-06)
+
+O preview e uma WebContentsView do processo principal: uma so, partilhada por todas
+as areas, e o frontend e que decide mostra-la (`preview:visivel`). Quando a IA de
+OUTRA area chama `tool_operar_preview`, o aviso `preview:uso` chegava igual a todas
+as janelas - o frontend da area a vista trocava `setView('preview')` e o preview do
+projeto vizinho aparecia por cima do trabalho do utilizador. O mesmo `aoUsar` chamava
+`mostrarRaciocinioView()` sem perguntar de quem era: a janela flutuante abria (vazia,
+porque o raciocinio ja era filtrado por area) em cima da area errada.
+
+A cura tem de atravessar a ponte inteira, e o dado que faltava e um so: **a area do pedido**.
+
+1. Backend (`services/ponte_preview.py:pedir`): `params.setdefault("area", chave_ligada())`.
+   `chave_ligada()` e nao `chave_do_workspace()` - a segunda cai no principal e mente.
+2. Ponte (`preview-cdp.js`): `aoUsar(acao, age, String(params.area || ''))`.
+3. `main.js`: `daAreaAtiva(area)` compara com a area do raciocinio (que o frontend
+   atualiza em `raciocinio:area`). O `preview:uso` leva a area, `mostrarRaciocinioView()`
+   so corre se for da area, e `carregarNoPreview(alvo, mostrarVista)` aceita carregar
+   **sem** tornar a vista visivel (`carregar: (...) => carregarNoPreview(params.alvo, daArea)`).
+4. Frontend (`editor/preview.js`): `marcarUsoDoPreview` guarda o uso de outra area em
+   `usoPendente` e nao toca no ecra; `aplicarUsoPendente()` (chamado em `workspace:mudou`)
+   abre a vista quando o utilizador ENTRA naquela area.
+
+Medido com as funcoes do disco:
+```
+uso do vendas com o coder a vista -> vista: editor | pendente: vendas | 0 avisos
+ao entrar no vendas               -> vista: preview
+uso da propria area               -> vista: preview
+uso sem area (legado)             -> vista: preview
+```
+A regra geral: **o evento de uma vista partilhada leva sempre a area que a pediu, e quem
+a pinta pergunta de quem e.** Sem isso, cada nova ferramenta que mexe no que e comum
+volta a abrir o mesmo buraco.
+
+## 14. RECARREGAR/REINICIAR NAO PODE TROCAR DE AREA
+
+`lerGuardado()` terminava com `ativa = PRINCIPAL;` incondicional, logo qualquer recarga
+(Ctrl+Shift+B, reiniciar backend, F5) devolvia o utilizador a area principal. Passou a
+`if (!areas.some(a => a.chave === ativa)) ativa = PRINCIPAL;` - cai no principal so
+quando a area guardada ja nao existe. Medido:
+```
+coder estava ativo -> ativa: coder
+area guardada morta -> ativa: principal
+sem guardado nenhum -> ativa: principal
+```

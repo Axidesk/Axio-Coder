@@ -63,10 +63,21 @@ from src.backend.tools.registry import register
             "desc": "Frase CURTA que o utilizador le na barra de status enquanto eu durmo, a dizer POR QUE parei (ex: 'a espera do resultado da campanha', 'construindo o produto'). Sem isto ele fica cego, sem saber porque decidi hibernar.",
             "padrao": "",
         },
+        "area": {
+            "tipo": "STRING",
+            "desc": "Chave da area onde quero acordar, quando nao e a que estou a usar. Vazio = esta.",
+            "padrao": "",
+        },
+        "pasta": {
+            "tipo": "STRING",
+            "desc": "Pasta do projeto onde quero acordar (ex: 'D:/.../VENDAS'). Vazio = a desta area.",
+            "padrao": "",
+        },
     },
 )
 def tool_agendar_despertar(acao="agendar", depois_de="", quando="", quando_processo="",
-                           quando_ficheiro="", nota="", sinal="", prazo="", motivo=""):
+                           quando_ficheiro="", nota="", sinal="", prazo="", motivo="",
+                           area="", pasta=""):
     acao = (acao or "agendar").strip().lower()
     if acao == "estado":
         return _texto_do_retrato(despertador.retrato())
@@ -84,6 +95,8 @@ def tool_agendar_despertar(acao="agendar", depois_de="", quando="", quando_proce
         sinal=sinal,
         prazo=prazo,
         motivo=motivo,
+        area=area,
+        pasta=pasta,
     )
     if resultado.get("erro"):
         return "ERRO: " + resultado["erro"]

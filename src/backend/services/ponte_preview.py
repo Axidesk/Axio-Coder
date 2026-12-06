@@ -12,6 +12,8 @@ import http.client
 import json
 import os
 
+from src.backend.state import chave_ligada
+
 TEMPO_DA_PONTE = 25.0
 TETO_RESPOSTA = 12 * 1024 * 1024
 SEM_PONTE = (
@@ -32,6 +34,7 @@ def pedir(acao, tela="", **params):
     porta = (os.environ.get("AXIO_PONTE_PORTA") or "").strip()
     if not porta:
         return None, SEM_PONTE
+    params.setdefault("area", chave_ligada())
     corpo = json.dumps({"acao": acao, "tela": tela, "params": params}, ensure_ascii=False).encode("utf-8")
     cabecalhos = {
         "Content-Type": "application/json; charset=utf-8",

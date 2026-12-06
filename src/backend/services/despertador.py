@@ -390,7 +390,7 @@ def retrato():
 
 
 def agendar(quando="", depois_de="", quando_processo="", quando_ficheiro="", nota="",
-            sinal="", prazo="", motivo=""):
+            sinal="", prazo="", motivo="", area="", pasta=""):
     """Arma o despertador e devolve o retrato do que ficou marcado."""
     agora = _agora()
     motivo = (motivo or "").strip()
@@ -464,8 +464,8 @@ def agendar(quando="", depois_de="", quando_processo="", quando_ficheiro="", not
         "nota": nota,
         "motivo": motivo,
         "gatilho": gatilho,
-        "area": chave_do_workspace(),
-        "pasta": estado.get("pasta_raiz") or "",
+        "area": (area or "").strip() or chave_do_workspace(),
+        "pasta": (pasta or "").strip() or estado.get("pasta_raiz") or "",
     }
     with _trava:
         anterior = _ler()
@@ -560,7 +560,7 @@ def _rodada_na_area(nota, turn_id, use_deepseek, modelo, area="", pasta=""):
 
     try:
         ligar_workspace(area or "principal")
-        if pasta and not estado.get("pasta_raiz"):
+        if pasta:
             estado["pasta_raiz"] = pasta
             nomear_workspace(area, os.path.basename(os.path.normpath(pasta)))
         if pasta and not estado.get("historico_chat"):

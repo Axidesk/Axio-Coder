@@ -3,6 +3,7 @@ import { setView } from './explorer.js';
 import { abreNoViewer, enderecoDoViewer } from './familia_ficheiro.js';
 import { abaAtiva, abrirAbaDeFicheiro, abrirAbaWeb, alternarHistorico, ativarAlvoJaCarregado, definirAoTrocarDeAba, esconderHistorico, marcarPreviewSujo, observarPastaDoProjeto, previewPrecisaRecarregar, sincronizarEndereco } from './preview_abas.js';
 import { caminhoRelativoAoProjeto } from './editor.js';
+import { areaAtiva } from '../area.js';
 
 const ESQUEMA_URL = /^[a-z][a-z0-9+.-]*:\/\//i;
 const HOST_SEM_PORTA = /^(localhost|127\.0\.0\.1|\d{1,3}(\.\d{1,3}){3})(:\d+)?([/?#]|$)/i;
@@ -22,6 +23,7 @@ const PAI_DO_ICONE = state.btnPreview ? state.btnPreview.parentElement : null;
 let entradaEm = 0;
 let limitesEnviados = '';
 let iconeNaBarra = false;
+let usoPendente = null;
 
 let ipcRenderer = null;
 try {
@@ -324,6 +326,12 @@ function mostrarAvisoDeUso() {
 }
 
 function marcarUsoDoPreview(uso) {
+    const dona = String((uso && uso.area) || '');
+    if (dona && dona !== areaAtiva()) {
+        usoPendente = { area: dona, interage: !!(uso && uso.interage) };
+        return;
+    }
+    usoPendente = null;
     const interage = !!(uso && uso.interage);
     if (interage && state.currentView !== 'preview') setView('preview');
     agendar(interage ? SEGUIR_LAYOUT_MS : 0);
@@ -336,6 +344,15 @@ function marcarUsoDoPreview(uso) {
         }, DURACAO_USO_MS);
     }
     mostrarAvisoDeUso();
+}
+
+function aplicarUsoPendente() {
+    if (!usoPendente) return;
+    if (usoPendente.area !== areaAtiva()) return;
+    const pendente = usoPendente;
+    usoPendente = null;
+    if (pendente.interage && state.currentView !== 'preview') setView('preview');
+    agendar(SEGUIR_LAYOUT_MS);
 }
 
 function posicionarIconeNaBarra(naBarra) {
@@ -559,6 +576,7 @@ function ligarEventos() {
     const aplicarAbaDaArea = () => {
         marcarPreviewSujo(false);
         abrirAba(abaAtiva());
+        aplicarUsoPendente();
     };
     document.addEventListener('workspace:mudou', aplicarAbaDaArea);
     document.addEventListener('pasta:mudou', aplicarAbaDaArea);

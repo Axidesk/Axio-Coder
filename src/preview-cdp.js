@@ -2785,7 +2785,7 @@ async function executar(dados) {
       };
     }
     if (aoUsar && !naJanela && !SEM_AVISO_DE_USO.has(acao)) {
-      try { aoUsar(acao, ACOES_QUE_AGEM.has(acao)); } catch (e) {}
+      try { aoUsar(acao, ACOES_QUE_AGEM.has(acao), String(params.area || '')); } catch (e) {}
     }
     if (naJanela && view) prepararDepurador(view, acao !== 'ficheiro');
     const emulacao = await ligarViewport(view, naJanela, acao, params);

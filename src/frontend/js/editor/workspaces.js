@@ -191,7 +191,7 @@ function lerGuardado() {
     if (!areas.some(a => a.chave === PRINCIPAL)) {
         areas.unshift({ chave: PRINCIPAL, nome: '', pasta: '' });
     }
-    ativa = PRINCIPAL;
+    if (!areas.some(a => a.chave === ativa)) ativa = PRINCIPAL;
 }
 
 function guardar() {

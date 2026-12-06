@@ -1024,6 +1024,11 @@ function trocarAreaDoRaciocinio(chave) {
   }
 }
 
+function daAreaAtiva(area) {
+  const dona = String(area || '');
+  return !dona || dona === raciocinioArea;
+}
+
 function criarRaciocinioView() {
   if (webContentsVivo(raciocinioView)) return raciocinioView;
   raciocinioPronto = false;
@@ -1301,14 +1306,14 @@ function mesmoAlvoCarregado(wc, url) {
   }
 }
 
-function carregarNoPreview(alvo) {
+function carregarNoPreview(alvo, mostrarVista) {
   const texto = String(alvo || '').trim();
   if (!texto) return { ok: false, erro: 'Endereco vazio.' };
   const destino = urlDoAlvo(texto);
   if (!destino) return { ok: false, erro: 'Endereco invalido: ' + texto };
   const tipo = tipoDoAlvo(texto);
   const view = criarViewDoTipo(tipo);
-  mostrarSoAVista(tipo);
+  if (mostrarVista !== false) mostrarSoAVista(tipo);
   const wc = view.webContents;
   if (mesmoAlvoCarregado(wc, destino.url)) {
     enviarEstadoDoPreview();
@@ -1711,9 +1716,10 @@ app.on('ready', () => {
   iniciarPonte({
     obterPreview: () => previewVivo(),
     obterJanela: () => (mainWindow && !mainWindow.isDestroyed() ? mainWindow : null),
-    aoUsar: (acao, interage) => {
-      avisarPreview('preview:uso', { acao: acao, interage: !!interage });
-      mostrarRaciocinioView();
+    aoUsar: (acao, interage, area) => {
+      const dona = String(area || '');
+      avisarPreview('preview:uso', { acao: acao, interage: !!interage, area: dona });
+      if (daAreaAtiva(dona)) mostrarRaciocinioView();
     },
     aoInspecionar: (info) => {
       if (info && info.sair) {
@@ -1726,14 +1732,20 @@ app.on('ready', () => {
     },
     acoesDeFora: {
       carregar: (view, params) => {
-        mostrarRaciocinioView();
-        const resultado = carregarNoPreview(params.alvo);
+        const daArea = daAreaAtiva(String((params && params.area) || ''));
+        if (daArea) mostrarRaciocinioView();
+        const resultado = carregarNoPreview(params.alvo, daArea);
         if (resultado && resultado.ok && resultado.alvo) {
           avisarPreview('preview:alvo', { alvo: resultado.alvo });
+          if (!daArea) resultado.aviso = 'A pagina ficou carregada na area dela e abre quando essa area estiver a frente.';
         }
         return resultado;
       },
-      mostrar: () => trazerParaFrente(),
+      mostrar: (view, params) => (
+        daAreaAtiva(String((params && params.area) || ''))
+          ? trazerParaFrente()
+          : { ok: true, aviso: 'A janela nao foi trazida para a frente: a area que pediu nao e a que esta a vista.' }
+      ),
       agentes: (view, params) => overlayDosAgentes.atualizar(params)
     }
   }, async (porta, token) => {
