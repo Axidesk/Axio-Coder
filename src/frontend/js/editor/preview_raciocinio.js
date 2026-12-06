@@ -7,19 +7,18 @@ try {
     ipcRenderer = null;
 }
 
-let turnoAtual = null;
+const turnoPorArea = new Map();
 
 export function alimentarRaciocinio(dados) {
     if (!ipcRenderer || !dados || !dados.type) return;
     const area = dados.workspace || '';
     if (!area) return;
-    const ativa = typeof window.__axioAreaAtiva === 'function' ? window.__axioAreaAtiva() : '';
-    if (ativa && area !== ativa) return;
-    if (dados.turn_id && dados.turn_id !== turnoAtual) {
-        turnoAtual = dados.turn_id;
+    if (dados.turn_id && dados.turn_id !== (turnoPorArea.get(area) || null)) {
+        turnoPorArea.set(area, dados.turn_id);
         ipcRenderer.send('raciocinio:evento', { tipo: 'inicio', area });
     }
     if (EVENTOS_DE_FIM.has(dados.type)) {
+        turnoPorArea.delete(area);
         ipcRenderer.send('raciocinio:evento', { tipo: 'fim', area });
         return;
     }

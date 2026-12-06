@@ -339,3 +339,47 @@ coder estava ativo -> ativa: coder
 area guardada morta -> ativa: principal
 sem guardado nenhum -> ativa: principal
 ```
+
+## 15. O RACIOCINIO DE UMA AREA QUE NAO ESTA A VISTA (medido 2026-12-06)
+
+Dois defeitos encadeados, os dois na mesma regra: o buffer do raciocinio e POR AREA e o
+dono dele e o `main.js` (processo principal), nunca o frontend.
+
+1. **O frontend filtrava antes do dono.** `preview_raciocinio.js` fazia
+   `if (area !== window.__axioAreaAtiva()) return;` antes de mandar o evento ao `main.js`.
+   Enquanto o VENDAS trabalhava com o coder a vista, nenhum evento chegava ao `main.js`:
+   o buffer daquela area ficava parado no turno ANTERIOR. Prova em disco:
+   `data/raciocinio/wsmx6xtiij.json` com `guardado_em` das 21:32:49 quando o turno correu
+   as 21:34:25. Cura: o filtro sai daqui; quem separa e o `main.js`, que ja compara com
+   `raciocinioArea`.
+
+2. **O `fim` apagava o buffer antes de gravar.** `_guardarEventoDeOutraArea` fazia
+   `guardado.buffer = []` tanto no `inicio` como no `fim`; a seguir
+   `_gravarRaciocinioEmDisco` desistia (`if (!buffer.length) return`) e o raciocinio
+   daquela area era perdido. Cura: no `inicio` grava o turno anterior e so depois limpa;
+   no `fim` apenas desliga `emTurno` e deixa o buffer intacto para ser gravado.
+
+**E o turno tem de ser por area:** `turnoAtual` era UMA variavel. Com duas areas a
+intercalar, cada evento da segunda mandava `inicio` outra vez e limpava o buffer da
+primeira. Passou a `Map<area, turn_id>`.
+
+Prova (JS, codigo do disco, duas areas a intercalar): 6/6 - evento da area nao ativa
+passa, um `inicio` por area, `fim` na area certa, turno novo reabre, sem area nao vai a
+lado nenhum. Prova do buffer (funcoes extraidas do `main.js`): 10/10 - 3 eventos
+sobrevivem ao `fim` e chegam ao disco com a area certa.
+
+## 16. NUNCA ADIVINHAR A AREA DE UM EVENTO (medido 2026-12-06)
+
+`emit_event` tinha uma escada: `_ws_local.workspace` -> `area_do_turno()`. A segunda era
+um **global unico** (`_area_do_turno`), escrito por `ligar_workspace` a cada turno. Uma
+thread sem area (pool paralelo, leitor de saida, varredura vetorial) herdava a area do
+ULTIMO turno que arrancou - em qualquer area - e o evento ia pintar o chat de outra.
+
+Cura: `emit_event` usa so a area da thread (`chave_ligada()`, que devolve `""` quando nao
+ha). Evento sem area nao e pintado em lado nenhum - e o comportamento seguro: melhor nao
+pintar do que pintar o chat errado. `_area_do_turno` e `area_do_turno()` foram removidos
+(zero consumidores); uma thread de fundo que precise de area usa
+`ligar_area_da_thread(chave)` ao nascer.
+
+Regra que fica: **a area de um evento e sempre a da thread que o emite. Se a thread nao
+tem area, o evento nao tem dono - e evento sem dono nao se adivinha.**

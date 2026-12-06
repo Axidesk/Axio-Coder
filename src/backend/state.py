@@ -84,7 +84,6 @@ class Workspace:
 _workspaces = {}
 _workspaces_lock = threading.Lock()
 _ws_local = threading.local()
-_area_do_turno = ""
 
 
 def _criar_workspace(chave, nome=""):
@@ -121,22 +120,11 @@ def ligar_workspace(chave):
     pedidos simultaneos de projetos diferentes escreviam no mesmo estado (a
     pasta, o historico e a sessao de um atropelavam os do outro).
     """
-    ws = ligar_area_da_thread(chave)
-    global _area_do_turno
-    _area_do_turno = ws.chave
-    return ws
+    return ligar_area_da_thread(chave)
 
 
 def desligar_workspace():
-    global _area_do_turno
-    ws = getattr(_ws_local, "workspace", None)
-    if ws is not None and _area_do_turno == ws.chave:
-        _area_do_turno = ""
     _ws_local.workspace = None
-
-
-def area_do_turno():
-    return _area_do_turno
 
 
 def workspace_atual():
@@ -333,11 +321,7 @@ def emit_event(event_type, **kwargs):
     if dono:
         data["workspace"] = dono
     elif not data.get("workspace"):
-        ws = getattr(_ws_local, "workspace", None)
-        if ws is not None:
-            data["workspace"] = ws.chave
-        else:
-            data["workspace"] = area_do_turno()
+        data["workspace"] = chave_ligada()
     msg = f"data: {json.dumps(data)}\n\n"
     with _subscribers_lock:
         filas = list(_event_subscribers)

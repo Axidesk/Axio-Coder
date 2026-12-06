@@ -987,10 +987,16 @@ function _carregarAreaDoRaciocinio(chave) {
 
 function _guardarEventoDeOutraArea(chave, evento) {
   const guardado = raciocinioAreas.get(chave) || _lerRaciocinioDoDisco(chave) || _estadoVazioDoRaciocinio();
-  if (evento.tipo === 'inicio' || evento.tipo === 'fim') {
+  if (evento.tipo === 'inicio') {
+    if (guardado.buffer && guardado.buffer.length) {
+      raciocinioAreas.set(chave, guardado);
+      _gravarRaciocinioEmDisco(chave);
+    }
     guardado.buffer = [];
-    guardado.emTurno = evento.tipo === 'inicio';
-    if (evento.tipo === 'inicio') guardado.recolhido = true;
+    guardado.emTurno = true;
+    guardado.recolhido = true;
+  } else if (evento.tipo === 'fim') {
+    guardado.emTurno = false;
   } else {
     const buffer = guardado.buffer.concat([evento]);
     guardado.buffer = buffer.length > RACIOCINIO_MEMORIA ? buffer.slice(-RACIOCINIO_MEMORIA) : buffer;
