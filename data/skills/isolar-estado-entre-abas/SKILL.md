@@ -196,6 +196,38 @@ Prova de que a ferramenta funciona em pasta e nao so em ficheiro: um `_prova_dir
 com `return tambemNaoExiste * 2` devolve
 `2:12 error 'tambemNaoExiste' is not defined no-undef`.
 
+## 9b. "A RODADA NAO FAZ NADA" - ONDE ELA ESTA PRESA, SEM ADIVINHAR (medido 2026-12-06)
+
+Uma rodada que arranca e nao emite um unico evento parece morta. Duas medicoes resolvem, na ordem:
+
+1. **`py-spy dump --pid <pid do app.py>`** - le a pilha do processo a correr, sem o parar e sem
+   instrumentar codigo. Foi o que provou a causa em 30 segundos:
+   ```
+   Thread "despertador-rodada"
+       _chamar_com_retry_interno (backend/ai/base.py:361)
+       chamar_api_com_retry     (backend/ai/base.py:175)
+       loop_raciocinio_ia       (backend/ai/loop.py:545)
+   ```
+   Ou seja: nao estava morta, estava `a espera do modelo`. Instalar com
+   `.venv\Scripts\python -m pip install py-spy` (roda como utilizador normal).
+   No Windows existem DOIS `app.py` (o reloader do Flask e o filho que serve) - o `dump` no pai
+   devolve `Failed to find python version from target process`; o que interessa e o filho.
+
+2. **`creditos.json` do data dir** diz se o turno gastou tokens. `atualizado` parado na hora do
+   turno anterior = o pedido ao modelo NUNCA passou.
+
+## 9c. 429 NAO E "LENTO", E 7 MINUTOS DE SILENCIO (a conta exata)
+
+`_chamar_com_retry_interno` espera `30 * (tentativa + 1)` segundos nos erros 429 e tenta 5 vezes:
+30+60+90+120+150 = **450 s = 7,5 min**. Medido: rodada arrancou 20:46:00, terminou 20:53:54 (7min54s),
+zero eventos, zero credito, zero registo. A cota diaria do Gemini estava esgotada e a area usava Gemini
+enquanto o turno do coder usava DeepSeek - por isso um funcionava e o outro nao.
+
+O que isso obriga no codigo (aplicado a 2026-12-06 em `routes/chat.py:_correr_loop` e `ai/base.py`):
+(a) emitir `status` no arranque do turno; (b) emitir `status` a cada espera do retry (a barra mostra a
+contagem); (c) numa excecao do turno, gravar o registo com a mensagem de falha - turno que falha
+tambem tem de aparecer no log da sessao; sem isso o historico fica vazio e parece que nada aconteceu.
+
 ## 10. A MARCA DE OCUPACAO QUE FICA LIGADA PARA SEMPRE (medido 2026-12-06)
 
 Sintoma na interface: uma area aparece "ocupada" indefinidamente e nenhuma rodada
