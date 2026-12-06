@@ -572,6 +572,7 @@
     display: inline-flex;
     align-items: center;
     gap: 7px;
+    width: 100%;
     padding: 2px 4px 2px 10px;
     border-radius: 9999px;
     background: var(--bg-panel);
@@ -601,6 +602,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    margin-left: auto;
     width: 16px;
     height: 16px;
     border: none;

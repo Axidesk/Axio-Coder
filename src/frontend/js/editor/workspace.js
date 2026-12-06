@@ -168,9 +168,8 @@ export function applyTopBarVisibility() {
 }
 
 export function applyTabsVisibility() {
-    if (!state.editorTabs) return;
-    const show = state.currentView === 'editor';
-    state.editorTabs.classList.toggle('editor-tabs-visible', show);
+    if (state.editorTabs) state.editorTabs.classList.toggle('editor-tabs-visible', state.currentView === 'editor');
+    if (state.wsTopBar) state.wsTopBar.classList.toggle('preview-mode', state.currentView === 'preview');
 }
 
 export function setTopBarHidden(hidden, manterBarraTerminal) {

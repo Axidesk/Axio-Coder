@@ -19,10 +19,8 @@ const ESPERA_ENTRADA_MS = 250;
 const CAIXA_DE_RECURSO = { direita: 16, topo: 6, largura: 28, altura: 28 };
 const CAMADAS_SEM_TAPAO = new Set(['sliding-panel-container', 'preview-float']);
 
-const PAI_DO_ICONE = state.btnPreview ? state.btnPreview.parentElement : null;
 let entradaEm = 0;
 let limitesEnviados = '';
-let iconeNaBarra = false;
 let usoPendente = null;
 
 let ipcRenderer = null;
@@ -355,15 +353,6 @@ function aplicarUsoPendente() {
     agendar(SEGUIR_LAYOUT_MS);
 }
 
-function posicionarIconeNaBarra(naBarra) {
-    if (!state.btnPreview || iconeNaBarra === naBarra) return;
-    const destino = naBarra ? state.previewBar : PAI_DO_ICONE;
-    if (!destino) return;
-    iconeNaBarra = naBarra;
-    state.btnPreview.classList.toggle('preview-btn', naBarra);
-    destino.appendChild(state.btnPreview);
-}
-
 function destinoDaAba(aba) {
     if (aba.tipo === 'web') return aba.alvo;
     const alvo = String(aba.alvo || '');
@@ -566,7 +555,6 @@ function ligarEventos() {
         abrirPreviewDoFicheiro(detalhe.path);
     });
     window.addEventListener('axio-view-change', (e) => {
-        posicionarIconeNaBarra(!!(e.detail && e.detail.view === 'preview'));
         if (e.detail && e.detail.view === 'preview' && previewPrecisaRecarregar()) {
             marcarPreviewSujo(false);
             abrirAba(abaAtiva());

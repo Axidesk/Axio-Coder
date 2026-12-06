@@ -15,17 +15,6 @@
     50% { opacity: 0.45; }
 }
 
-#preview-bar #btn-preview {
-    width: 1.75rem;
-    height: 1.75rem;
-    padding: 0;
-}
-
-#preview-bar #btn-preview svg {
-    width: 1rem;
-    height: 1rem;
-}
-
 .preview-float {
     position: fixed;
     z-index: 45;
@@ -73,6 +62,26 @@
 
 .preview-tabs::-webkit-scrollbar {
     height: 6px;
+}
+
+#ws-top-bar #preview-tabs {
+    display: none;
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    background: transparent;
+}
+
+#ws-top-bar.preview-mode #preview-tabs {
+    display: flex;
+}
+
+#ws-top-bar.preview-mode #editor-tabs,
+#ws-top-bar.preview-mode #btn-create-file,
+#ws-top-bar.preview-mode #btn-tabs-anterior,
+#ws-top-bar.preview-mode #btn-tabs-seguinte {
+    display: none;
 }
 
 .preview-tab-mais {

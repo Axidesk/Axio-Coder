@@ -134,6 +134,7 @@ function aplicarVista(name, previousView) {
         state.btnPreview.classList.add(name === 'preview' ? blue : gray);
     }
 
+    if (VISTAS_DE_TRABALHO.includes(name) && state.wsTopBar) state.wsTopBar.classList.remove('hidden');
     applyTabsVisibility();
 
     if (name === 'editor') layoutAllEditors();
