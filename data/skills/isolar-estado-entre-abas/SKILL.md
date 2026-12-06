@@ -262,3 +262,34 @@ antigo mas com sinal agora -> True; limpo -> False.
 Regra geral que fica: **uma marca de estado por area tem de ser escrita com a
 thread ja ligada a essa area, e tem de ter uma data de validade.** Sem validade,
 qualquer queda transforma a marca num cadeado permanente.
+
+## 12. O CARTAO FICA COM 1 FERRAMENTA DE 7 - O ARRAY PARTILHADO POR REFERENCIA (medido 2026-12-06)
+
+Sintoma exato: a rodada de outra area corre inteira, o cartao aparece certo a
+nivel de tempo e de resposta, mas o contador diz **"1 ferramenta"** quando a
+rodada usou sete. O raciocinio e o historico tem as sete; so o cartao nao.
+
+Causa: o cartao nasce com `tools: currentSessionTools` - a **referencia** para o
+array do modulo, nunca uma copia. E o fim de QUALQUER turno (de outra area
+incluida) faz `currentSessionTools = []`, que **re-aponta a variavel para um
+array novo**; o cartao continua a apontar para o antigo. Todos os empurroes
+seguintes vao para o array novo, que o cartao nao ve. O cartao congela no que
+tinha no instante em que o outro turno acabou.
+
+Prova em JS, com o mesmo codigo antes e depois:
+
+```
+ANTES  -> ferramentas no cartao: 1   (a rodada empurrou 4)
+DEPOIS -> ferramentas no cartao: 4
+```
+
+Cura (duas metades, nenhuma serve sozinha):
+1. O cartao passa a ter **array proprio**: `tools: currentSessionTools.slice()`,
+   `thoughts: currentSessionThoughts.slice()`. E cada empurrao vai para os dois
+   lados (`_acrescentarAoTurno`), so quando os arrays sao objetos diferentes.
+2. O empurrao so acontece se o `turn_id` do evento for o do cartao - senao as
+   ferramentas de um turno a decorrer noutra area caem no cartao errado.
+
+Regra geral que fica: **estado acumulado de um cartao nunca e uma referencia para
+uma variavel de modulo reatribuivel.** `slice()` na criacao + empurrar nos dois
+lados; e o `turn_id` como chave de posse, nunca a area ativa.

@@ -358,8 +358,8 @@ function _initCurrentGroupBalloon(titleText, isAnalysis) {
         turnId: state.currentTurnId || '',
         timestamp: timeStr,
         files: [],
-        tools: currentSessionTools,
-        thoughts: currentSessionThoughts,
+        tools: currentSessionTools.slice(),
+        thoughts: currentSessionThoughts.slice(),
         questions: currentSessionQuestions,
         aiResponse: currentSessionAiResponse
     };
@@ -507,9 +507,24 @@ async function tratar_executing(data) {
         lblExecuting.innerHTML = _formatExecutingStatus(text);
     }
 }
+function _acrescentarAoTurno(campo, item, turnId) {
+    if (!currentGroupBalloon || !Array.isArray(currentGroupBalloon[campo])) return;
+    const doMesmoTurno = !turnId || !currentGroupBalloon.turnId || turnId === currentGroupBalloon.turnId;
+    if (!doMesmoTurno) return;
+    if (currentGroupBalloon[campo] === currentSessionTools || currentGroupBalloon[campo] === currentSessionThoughts) return;
+    currentGroupBalloon[campo].push(item);
+}
+
 async function tratar_tool_used_ai_thought(data) {
-    if (data.type === 'tool_used') currentSessionTools.push({ name: data.name, args: data.args });
-    if (data.type === 'ai_thought') currentSessionThoughts.push(data.text);
+    if (data.type === 'tool_used') {
+        const item = { name: data.name, args: data.args };
+        currentSessionTools.push(item);
+        _acrescentarAoTurno('tools', item, data.turn_id);
+    }
+    if (data.type === 'ai_thought') {
+        currentSessionThoughts.push(data.text);
+        _acrescentarAoTurno('thoughts', data.text, data.turn_id);
+    }
     if (!_balaoValido()) {
         _initCurrentGroupBalloon('Analisando...', true);
     }
