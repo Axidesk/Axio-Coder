@@ -258,7 +258,13 @@ function startSSE() {
             window.pendingUserQuestion = null;
         }
         const tratar = HANDLERS[data.type];
-        if (tratar) await tratar(data);
+        if (tratar) {
+            try {
+                await tratar(data);
+            } catch (erroDoHandler) {
+                console.error('[SSE] handler falhou:', data.type, erroDoHandler);
+            }
+        }
         agendarAutosaveDoTurno();
     };
     state.eventSource.onopen = function() {
@@ -318,9 +324,13 @@ document.addEventListener('workspace:mudou', () => {
 
 
 function _areaDoTurnoAtual() {
-    const dono = chatState.areaDoTurnoDoEstado || '';
-    const ativa = typeof window.__axioAreaAtiva === 'function' ? window.__axioAreaAtiva() : '';
-    return { dono, ativa };
+    try {
+        const dono = (state && state.areaDoTurnoDoEstado) || '';
+        const ativa = typeof window.__axioAreaAtiva === 'function' ? window.__axioAreaAtiva() : '';
+        return { dono, ativa };
+    } catch (erroDeArea) {
+        return { dono: '', ativa: '' };
+    }
 }
 
 function _turnoNaAreaVisivel() {
@@ -358,10 +368,20 @@ function _initCurrentGroupBalloon(titleText, isAnalysis) {
     if (isAnalysis) {
         currentGroupBalloon.titleSpan.className = 'text-[11px] text-[var(--text-mutado)] truncate leading-tight pr-6 italic';
     }
-    const naVista = _turnoNaAreaVisivel();
+    let naVista = true;
+    try {
+        naVista = _turnoNaAreaVisivel();
+    } catch (erroDeGuarda) {
+        naVista = true;
+    }
     if (currentLogsWrapper && naVista) {
+        currentLogsWrapper.querySelectorAll('.log-card').forEach(el => el.classList.remove('log-card-active'));
         currentLogsWrapper.insertBefore(card, currentLogsWrapper.firstChild);
     }
+    card.classList.add('log-card-active');
+    window.currentActiveLogGroup = currentGroupBalloon;
+    window.currentGroupBalloon = currentGroupBalloon;
+
     state.currentTurnLogs.push(currentGroupBalloon);
     if (naVista) {
         window.sessionLogsData = window.sessionLogsData || [];
@@ -372,13 +392,7 @@ function _initCurrentGroupBalloon(titleText, isAnalysis) {
             window.__axioGuardarLogNaArea(dono, currentGroupBalloon);
         }
     }
-    window.currentActiveLogGroup = currentGroupBalloon;
-    window.currentGroupBalloon = currentGroupBalloon;
     setLogsLoading(true);
-    if (currentLogsWrapper && naVista) {
-        currentLogsWrapper.querySelectorAll('.log-card').forEach(el => el.classList.remove('log-card-active'));
-    }
-    card.classList.add('log-card-active');
 }
 
 function capturarLogsDaLimite(quantas) {

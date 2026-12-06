@@ -124,3 +124,43 @@ para uma falha numa delas nao impedir as seguintes; (c) o `sair()` arma o mesmo 
 
 Provado no pior caso possivel: pagina carregada SEM preload nenhum (`window.raciocinio` undefined,
 logo 'abrir' nunca chega) -> opacidade 1, barra 38px, sinal verde vivo.
+
+## 8. A GUARDA DE AREA TEM DE FALHAR ABERTA (medido 2026-12-06)
+
+Uma guarda que impede escrita entre areas e uma condicao de seguranca - e uma condicao de
+seguranca que rebenta e pior do que a fuga que ela evita, porque o sintoma passa a ser
+*silencio*: o cartao some e ninguem sabe por que.
+
+O caso real: `_turnoNaAreaVisivel()` lia `chatState.areaDoTurnoDoEstado`, e `chatState` **nao
+existia naquele modulo** (o alias so existe em `workspaces.js`, onde o `state` e importado
+com esse nome). Consequencia em cadeia:
+
+1. `ReferenceError: chatState is not defined` em cada cartao novo;
+2. a excecao caia **entre criar o cartao e inseri-lo** no DOM;
+3. nenhum cartao aparecia enquanto o turno corria, `state.currentTurnLogs` ficava vazio e
+   `saveCurrentTurnSession` saia cedo - o log da sessao gravava **124 bytes**;
+4. `await tratar(data)` propagava a excecao e matava o resto do handler do SSE do turno.
+
+Tres curas, todas necessarias:
+- **referencia certa**: usar o `state` importado no proprio modulo, nunca um alias que existe
+  noutro ficheiro (o ESLint apanha isto, o olho nao);
+- **guarda defensiva**: `try { naVista = _turnoNaAreaVisivel(); } catch { naVista = true; }` -
+  rebentar = mostrar. A pior consequencia passa a ser um cartao a mais (que se ve) em vez de
+  um turno cego (que nao se ve);
+- **insercao primeiro**: o cartao entra no DOM **antes** de qualquer codigo que possa lancar.
+  Listas, area e spinner vem depois; nada disso pode impedir o que ja aconteceu.
+
+E no pipeline: cada handler do SSE dentro de `try/catch` com `console.error`, para um handler
+partido nao calar todos os seguintes nem saltar o autosave do turno.
+
+## 9. COMO ESTE ERRO SE APANHA EM 5 SEGUNDOS
+
+`tool_auditar_codigo(pasta, "javascript")` corre ESLint com `no-undef: error`. Um nome
+inexistente num modulo ES e **exactamente** esta classe de bug, e sai com ficheiro e linha.
+Correr **depois** de editar um modulo JS e antes de dizer que esta pronto. Nao foi corrido
+quando o `chatState` entrou, e o erro viajou duas rodadas ate aparecer como "os cartoes nao
+aparecem".
+
+Prova de que a ferramenta funciona em pasta e nao so em ficheiro: um `_prova_dir/prova.js`
+com `return tambemNaoExiste * 2` devolve
+`2:12 error 'tambemNaoExiste' is not defined no-undef`.
