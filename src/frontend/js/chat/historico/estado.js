@@ -40,6 +40,7 @@ import { state } from '../state.js';
             : (g.titleSpan ? g.titleSpan.textContent.replace(/^\s*\[[^\]]*\]\s*/, '').trim() : '');
         return {
             id: g.id,
+            turnId: g.turnId || '',
             timestamp: g.timestamp,
             title: label,
             name: g.name || '',

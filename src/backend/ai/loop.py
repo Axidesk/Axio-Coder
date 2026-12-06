@@ -8,13 +8,14 @@ import logging
 
 logging.getLogger("google.genai").setLevel(logging.ERROR)
 
-from src.backend.state import (estado, emit_event, set_turn_id, caminho_estado_projeto,
+from src.backend.state import (estado, emit_event, set_turn_id, turn_id_atual, caminho_estado_projeto,
                                consumir_pedido_de_reinicio, chave_do_workspace)
 from src.backend.services.historico_chat import guardar_da_area as guardar_conversa_da_area
 from src.backend.tools.registry import register
 from src.backend.memory.vector import wing_da_pasta, espelhar_notas_existentes, minerar_em_segundo_plano
 from src.backend.services.session import (carregar_checkpoint, emitir_diffs_dos_scripts,
-                                          formatar_checkpoint, salvar_checkpoint)
+                                          formatar_checkpoint, salvar_checkpoint,
+                                          registar_rodada_de_fundo)
 from src.backend.ai.context import ErroContextoExcedido, compactar_historico, contar_tokens, texto_de_ferramentas, medir_contexto, podar_historico_global, truncar_mensagem_historico
 from src.backend.ai.coleta import coletar_contexto
 from src.backend.ai.atrito import registrar_uso_ferramenta, fechar_rodada
@@ -364,6 +365,43 @@ def _guardar_imagem_anexada(bruto, nome):
     except OSError:
         return ""
 
+def _gravar_rodada_de_fundo(prompt_usuario, texto_final, ferramentas, pensamentos, inicio):
+    """Deixa o turno no log da sessao mesmo que o frontend da area nao o veja.
+
+    Uma rodada que corre numa area que nao esta a vista (o despertador a acordar
+    noutro projeto) tem os eventos em fila no frontend e o cartao so nasce quando
+    o utilizador abre aquela area. Sem isto o historico ficava vazio para um
+    trabalho que existiu. Se o frontend acabar por gravar o mesmo turno, a versao
+    dele substitui esta (o turnId e a chave da fusao).
+    """
+    try:
+        turno = str(turn_id_atual() or "")
+        titulo = ""
+        for linha in str(prompt_usuario or "").splitlines():
+            if linha.strip():
+                titulo = linha.strip()
+                break
+        grupo = {
+            "id": "turno-" + (turno or str(int(time.time() * 1000))),
+            "turnId": turno,
+            "timestamp": time.strftime("%H:%M"),
+            "title": titulo[:70],
+            "name": "",
+            "aiResponse": texto_final or "",
+            "salvo": False,
+            "commit": "",
+            "duration": int(max(0.0, time.time() - (inicio or time.time())) * 1000),
+            "tools": [{"name": str(nome), "args": {}} for nome in (ferramentas or [])],
+            "thoughts": [str(t) for t in (pensamentos or [])],
+            "questions": [],
+            "files": [],
+        }
+        return registar_rodada_de_fundo(grupo)
+    except Exception as erro:
+        print(f"[sessao] rodada de fundo nao gravada: {erro}")
+        return False
+
+
 def _executar_chamada(call):
     """Uma chamada de ferramenta: (parte da resposta, imagens, linhas de resumo).
 
@@ -473,6 +511,7 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
     medir_contexto(historico=historico_sessao, tokens_base=_tokens_fixos, fase="execucao")
     
     ferramentas_usadas_rodada = []
+    pensamentos_da_rodada = []
     contador_chamadas_api = 0
     tempo_inicio_rodada = time.time()
     
@@ -539,6 +578,7 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
                             
             if pensamentos:
                 emit_event("ai_thought", text="\n\n".join(pensamentos))
+                pensamentos_da_rodada.extend(pensamentos)
 
             if response.function_calls:
                 historico_sessao.append(response.candidates[0].content)
@@ -624,6 +664,9 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
                 emit_event("ai_response", message=texto_exibicao)
                 emit_event("ai_question", text=prompt_usuario)
                 emitir_diffs_dos_scripts()
+                _gravar_rodada_de_fundo(prompt_usuario, texto_exibicao,
+                                        ferramentas_usadas_rodada,
+                                        pensamentos_da_rodada, tempo_inicio_rodada)
                 emit_event("done", reiniciar=consumir_pedido_de_reinicio())
 
                 if pasta_chats:

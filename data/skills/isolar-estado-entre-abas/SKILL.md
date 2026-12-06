@@ -125,6 +125,37 @@ para uma falha numa delas nao impedir as seguintes; (c) o `sair()` arma o mesmo 
 Provado no pior caso possivel: pagina carregada SEM preload nenhum (`window.raciocinio` undefined,
 logo 'abrir' nunca chega) -> opacidade 1, barra 38px, sinal verde vivo.
 
+## 7b. RODADA QUE CORRE NUMA AREA QUE NAO ESTA A VISTA: QUEM GRAVA O REGISTO
+
+MEDIDO a 2026-12-06. Sintoma: o agente acordou no workspace VENDAS enquanto o
+utilizador trabalhava no coder. Trabalhou (12 chamadas, landing publicada), a
+conversa ficou em `.axio/chats`, a nota de memoria ficou no lugar - e o
+historico dizia "Nenhuma rodada de edicao neste dia", com o log em **124 bytes**.
+
+Causa: o filtro de SSE guarda os eventos da outra area em `pendentes[area]` e
+so os despacha quando o utilizador abre aquela area. O `done` tambem fica na
+fila, e e o handler do `done` que chama `saveCurrentTurnSession`. Sem troca de
+area, ninguem grava nada.
+
+Cura (as duas metades, nao uma):
+
+1. **O motor grava o que ele proprio sabe** no fim do turno:
+   `services/session.registar_rodada_de_fundo(grupo)` escreve o grupo no log da
+   sessao da area (usa o `estado` do workspace, que a thread do turno ja tem
+   ligado) com `turnId` = id do turno. Recusa-se a gravar se aquele `turnId` ja
+   existe - a versao do frontend e mais rica.
+2. **A fusao passa a casar por `turnId`, nao so por `id`**
+   (`fundir_grupos_de_log`). Quando o utilizador abre a area, o frontend grava o
+   mesmo turno com um `id` diferente; sem esta chave o historico mostrava a
+   rodada DUAS vezes. Com ela, a versao do frontend substitui a do motor.
+
+Provado: 1a gravacao grava; 2a do mesmo turno devolve False e o ficheiro
+continua com 1 grupo; a gravacao do frontend (id diferente, mesmo turnId)
+substitui e o titulo passa a ser o dele.
+
+**Regra**: um turno pode correr em qualquer area; o registo NAO pode depender de
+o utilizador estar a olhar. Quem sabe o que aconteceu tem de o escrever sozinho.
+
 ## 8. A GUARDA DE AREA TEM DE FALHAR ABERTA (medido 2026-12-06)
 
 Uma guarda que impede escrita entre areas e uma condicao de seguranca - e uma condicao de

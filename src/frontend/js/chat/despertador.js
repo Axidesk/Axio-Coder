@@ -13,6 +13,8 @@ let _tipo = '';
 let _motivo = '';
 let _areaDoAlarme = '';
 let _pastaDoAlarme = '';
+let _visivel = false;
+let _sincroniaAtrasada = null;
 
 function _areaAtiva() {
     return typeof window.__axioAreaAtiva === 'function' ? window.__axioAreaAtiva() : '';
@@ -75,14 +77,19 @@ function _pararRelogio() {
 }
 
 async function _sincronizar() {
-    if (!_relogio) return;
+    if (!_visivel) return;
     try {
         const resposta = await fetch('/api/despertador');
         const dados = await resposta.json();
-        if (!dados || !dados.ok || !dados.armado) return;
+        if (!dados || !dados.ok) return;
+        if (!dados.armado) {
+            if (dados.estado === 'disparado') return;
+            _esconder();
+            return;
+        }
         const noServidor = Number(dados.falta) || 0;
         const aqui = Math.max(0, _alvo - Date.now() / 1000);
-        if (Math.abs(noServidor - aqui) < TOLERANCIA) return;
+        if (_modo !== 'fixo' && Math.abs(noServidor - aqui) < TOLERANCIA) return;
         _mostrar(dados);
     } catch (erro) {
         return;
@@ -98,6 +105,14 @@ function _vigiarSincronia() {
     });
 }
 
+function _reagendarSincronia(ms) {
+    if (_sincroniaAtrasada) clearTimeout(_sincroniaAtrasada);
+    _sincroniaAtrasada = setTimeout(() => {
+        _sincroniaAtrasada = null;
+        _sincronizar();
+    }, ms);
+}
+
 function _semPrazo(descricao) {
     return String(descricao || '').replace(/\s*\(no maximo [^)]*\)/i, '');
 }
@@ -105,6 +120,7 @@ function _semPrazo(descricao) {
 function _mostrar(dados) {
     const { linha, barra, texto, cancelar } = _elementos();
     if (!barra || !texto) return;
+    _visivel = true;
     if (linha) linha.hidden = false;
     barra.hidden = false;
     barra.title = String((dados && dados.nota) || '');
@@ -142,7 +158,12 @@ function _mostrar(dados) {
 
 function _esconder() {
     const { linha, barra } = _elementos();
+    _visivel = false;
     _pararRelogio();
+    if (_sincroniaAtrasada) {
+        clearTimeout(_sincroniaAtrasada);
+        _sincroniaAtrasada = null;
+    }
     if (barra) barra.hidden = true;
     if (linha) linha.hidden = true;
 }
@@ -169,6 +190,7 @@ export function tratarDespertador(data) {
             window.__axioMarcarTurnoDaArea(data.area, data.proximo_turno || '');
         }
         fetch('/api/despertador/entregue', { method: 'POST' }).catch(() => {});
+        _reagendarSincronia(4000);
         return;
     }
     if (estado === 'cancelado' || estado === 'entregue') {

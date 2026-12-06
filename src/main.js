@@ -1120,7 +1120,10 @@ function alimentarRaciocinio(evento) {
   if (!dono) return;
   if (dono !== raciocinioArea) {
     _guardarEventoDeOutraArea(dono, evento);
-    if (evento.tipo === 'fim') _gravarRaciocinioEmDisco(dono);
+    if (evento.tipo === 'fim') {
+      _gravarRaciocinioEmDisco(dono);
+      if (!raciocinioEmTurno) esconderRaciocinioView();
+    }
     return;
   }
   if (evento.tipo === 'fim') {

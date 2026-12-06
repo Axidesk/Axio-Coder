@@ -355,6 +355,7 @@ function _initCurrentGroupBalloon(titleText, isAnalysis) {
     const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     currentGroupBalloon = {
         id: 'session-' + Date.now(),
+        turnId: state.currentTurnId || '',
         timestamp: timeStr,
         files: [],
         tools: currentSessionTools,

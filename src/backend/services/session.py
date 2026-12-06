@@ -637,35 +637,109 @@ def summary_de_logs(logs):
     return resumo[:160]
 
 def fundir_grupos_de_log(existentes, novos):
-    """Junta grupos de turno por id: o mesmo id e SUBSTITUIDO, nunca repetido.
+    """Junta grupos de turno por id (e por turnId): o mesmo turno e SUBSTITUIDO.
 
     O log deixou de ser escrito num unico ato no fim da rodada - o autosave
     grava o turno enquanto ele corre -, logo a mesma lista chega mais de uma
     vez. Um extend cego punha o mesmo card no historico duas vezes; aqui o grupo
     novo toma o lugar do antigo e um id ja repetido no ficheiro e colapsado na
     primeira posicao.
+
+    O turnId cobre o caso de o MESMO turno chegar por duas estradas: o motor
+    grava-o quando a area nao esta a vista (o frontend nunca recebe os eventos) e
+    o frontend grava-o quando o utilizador abre a area. Os dois ids sao
+    diferentes, o turno e o mesmo - sem esta chave o historico mostrava a rodada
+    duas vezes.
     """
     fusao = []
     posicao = {}
+    posicao_do_turno = {}
     for grupo in existentes or []:
         chave = str((grupo or {}).get("id") or "")
+        turno = str((grupo or {}).get("turnId") or "")
         if not chave:
             fusao.append(grupo)
+            if turno:
+                posicao_do_turno[turno] = len(fusao) - 1
             continue
         if chave in posicao:
             fusao[posicao[chave]] = grupo
             continue
         posicao[chave] = len(fusao)
+        if turno:
+            posicao_do_turno[turno] = len(fusao)
         fusao.append(grupo)
     for grupo in novos or []:
         chave = str((grupo or {}).get("id") or "")
+        turno = str((grupo or {}).get("turnId") or "")
         if chave and chave in posicao:
             fusao[posicao[chave]] = grupo
             continue
+        if turno and turno in posicao_do_turno:
+            fusao[posicao_do_turno[turno]] = grupo
+            continue
         if chave:
             posicao[chave] = len(fusao)
+        if turno:
+            posicao_do_turno[turno] = len(fusao)
         fusao.append(grupo)
     return fusao
+
+
+def registar_rodada_de_fundo(grupo):
+    """Grava no log da sessao da area atual um turno que o frontend nunca viu.
+
+    Uma rodada que corre numa area que nao esta a vista (o despertador a acordar
+    noutro projeto) tem os eventos em fila no frontend e o cartao so nasce quando
+    o utilizador abre aquela area. Ate la o historico nao mostrava nada: o
+    trabalho existia e nao havia registo.
+
+    O motor grava aqui o que ele proprio sabe - ferramentas, pensamentos e
+    resposta. Quando o frontend acabar por gravar o MESMO turno (turnId), a
+    versao dele substitui esta, que e mais pobre.
+    """
+    pasta_raiz = estado.get("pasta_raiz", "")
+    if not pasta_raiz or not isinstance(grupo, dict) or not grupo:
+        return False
+    turno = str(grupo.get("turnId") or "")
+    try:
+        pasta_logs = pasta_session_logs()
+        os.makedirs(pasta_logs, exist_ok=True)
+    except (OSError, Exception):
+        return False
+    sid = estado.get("session_id_atual") or ""
+    if not sid:
+        sid = str(int(time.time() * 1000))
+        estado["session_id_atual"] = sid
+    caminho = os.path.join(pasta_logs, f"sessionlog_{sid}.json")
+    payload = None
+    if os.path.exists(caminho):
+        try:
+            payload = ler_log_sessao(caminho)
+        except Exception:
+            payload = None
+    if not isinstance(payload, dict):
+        ts = int(sid) if str(sid).isdigit() else int(time.time() * 1000)
+        payload = {
+            "timestamp": ts,
+            "datetime": time.strftime("%d/%m/%Y %H:%M:%S", time.localtime(ts / 1000)),
+            "summary": "",
+            "logs": [],
+            "snapshot": estado.get("snapshot_sessao") or {},
+        }
+    existentes = payload.get("logs") or []
+    if turno:
+        for existente in existentes:
+            if str((existente or {}).get("turnId") or "") == turno:
+                return False
+    payload["logs"] = fundir_grupos_de_log(existentes, [grupo])
+    payload["summary"] = payload.get("summary") or summary_de_logs(payload["logs"])
+    try:
+        gravar_log_sessao(caminho, payload)
+    except Exception as e:
+        print(f"[sessao] falhou a gravar a rodada de fundo: {e}")
+        return False
+    return True
 
 def sem_snapshot_nos_grupos(grupos):
     """Tira do turno a COPIA do snapshot do projeto, que fica uma vez no topo.
