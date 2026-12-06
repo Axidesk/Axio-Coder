@@ -884,3 +884,38 @@ O gradiente e SO no R (113->219); o B fica constante em 48-57. **Nao ha azul no 
 Sol a x=64,8% da largura, y=71,8% da altura do ceu (baixo, a direita), nucleo branco
 estourado, halo de 50% com 66x58 px. Nuvens: estratos finos, alongados 3,5:1,
 eixo a ~13 graus da horizontal, 2-3 lencois, sem cumulos.
+
+## 20. NUVENS VOLUMETRICAS: NO NIVEL RENDERIZAM, CRIADAS POR CODIGO NAO (medido 2026-12-06)
+
+A causa das "nuvens que nunca aparecem" ficou isolada, e nao era nenhuma das suspeitas antigas.
+
+**O que se provou, com imagem:**
+- `AVolumetricCloud` + `SkyAtmosphere` + `DirectionalLight(-30)` **colocados no nivel pelo
+  editor** (MCP `add_to_scene_from_class`) desenham um ceu azul com cumulos brancos
+  perfeitos, os do template. A maquina faz, e faz bem.
+- O MESMO actor **criado por codigo no `BeginPlay`** (GameMode/WorldBuilder) **nao desenha
+  nada**: ceu liso, sem uma nuvem, sem um erro no log. Testado em tres variantes: material
+  do motor, MID com parametros, e sem material nenhum (so o default do componente).
+
+**O que NAO era a causa** (cada um testado e descartado sozinho):
+- `r.VolumetricRenderTarget.Mode=2` no `DefaultEngine.ini` -> removido, nada mudou;
+- material/MID -> removido, nada mudou;
+- altitude da camada -> testado 2.4 km, o default, e 1.0 km; nada mudou;
+- escalabilidade -> `BaseScalability.ini` NAO tem uma linha de `VolumetricCloud`;
+- VRAM -> o jogo standalone corre a 90 fps com o editor fechado;
+- sol abaixo do horizonte -> subido de +2.2 para -6, nada mudou.
+
+**A regra que fica:** nuvens volumetricas tem de estar NO NIVEL, carregado com o mapa, e
+nao ser spawnadas em runtime. O caminho certo neste projeto e criar um mapa proprio com o
+ceu padrao do template e apontar `GameDefaultMap` para ele, deixando o builder construir so
+a rua.
+
+**Como olhar para o ceu sem PIE** (que crashou no `CubemapCapture` do SkyLight):
+abrir o editor, `add_to_scene_from_class` dos tres actores, `SetCameraTransform` com
+`pitch 25` (a olhar para cima) e `tool_capturar_print` da janela. 30 segundos, sem arrancar
+o jogo e sem risco de crash.
+
+**O domo texturizado morreu.** `ConstruirDomo()` (esfera `SM_SkySphere` com a foto do video
+colada, escala 40 = raio 1.6 km) era a "textura tosca" e tambem tapava as nuvens, que
+nascem acima dele. Removidos o `ConstruirDomo`, a chamada no `BeginPlay`, o membro
+`DomoDoCeu` e o bloco que o seguia no `Tick`. O ceu passa a ser so atmosfera.
