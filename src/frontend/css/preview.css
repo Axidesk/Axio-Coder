@@ -233,6 +233,10 @@
     cursor: default;
 }
 
+#preview-bar #btn-preview {
+    padding: 0;
+}
+
 .preview-btn-ativo,
 .preview-btn-ativo:hover:not(:disabled) {
     color: var(--oliva);

@@ -167,9 +167,22 @@ export function applyTopBarVisibility() {
     reavaliarBarrasDoEditor();
 }
 
+function posicionarBotaoDoPreview() {
+    const botao = state.btnPreview;
+    const barra = document.getElementById('preview-bar');
+    const casa = document.getElementById('preview-botao-casa');
+    if (!botao || !barra || !casa) return;
+    const emPreview = state.currentView === 'preview';
+    const destino = emPreview ? barra : casa;
+    if (botao.parentElement !== destino) destino.appendChild(botao);
+    botao.classList.toggle('preview-btn', emPreview);
+    botao.title = emPreview ? 'Fechar o preview e voltar ao editor' : 'Preview';
+}
+
 export function applyTabsVisibility() {
     if (state.editorTabs) state.editorTabs.classList.toggle('editor-tabs-visible', state.currentView === 'editor');
     if (state.wsTopBar) state.wsTopBar.classList.toggle('preview-mode', state.currentView === 'preview');
+    posicionarBotaoDoPreview();
 }
 
 export function setTopBarHidden(hidden, manterBarraTerminal) {

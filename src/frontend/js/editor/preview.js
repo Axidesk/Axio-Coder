@@ -3,7 +3,7 @@ import { setView } from './explorer.js';
 import { abreNoViewer, enderecoDoViewer } from './familia_ficheiro.js';
 import { abaAtiva, abrirAbaDeFicheiro, abrirAbaWeb, alternarHistorico, ativarAlvoJaCarregado, definirAoTrocarDeAba, esconderHistorico, marcarPreviewSujo, observarPastaDoProjeto, previewPrecisaRecarregar, sincronizarEndereco } from './preview_abas.js';
 import { caminhoRelativoAoProjeto } from './editor.js';
-import { areaAtiva } from '../area.js';
+import { areaAtiva } from '../js/area.js';
 
 const ESQUEMA_URL = /^[a-z][a-z0-9+.-]*:\/\//i;
 const HOST_SEM_PORTA = /^(localhost|127\.0\.0\.1|\d{1,3}(\.\d{1,3}){3})(:\d+)?([/?#]|$)/i;
