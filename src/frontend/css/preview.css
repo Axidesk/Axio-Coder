@@ -77,6 +77,10 @@
     display: flex;
 }
 
+#ws-top-bar.preview-mode {
+    border-bottom-color: transparent;
+}
+
 #ws-top-bar.preview-mode #editor-tabs,
 #ws-top-bar.preview-mode #btn-create-file,
 #ws-top-bar.preview-mode #btn-tabs-anterior,
