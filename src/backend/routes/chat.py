@@ -165,8 +165,21 @@ def _correr_loop(mensagem, modo, imagens_b64, use_deepseek, turn_id, ai_model="g
     estado["turno_ocupado"] = True
     estado["turno_inicio"] = time.time()
     estado["turno_sinal"] = time.time()
+    inicio = time.time()
     try:
+        emit_event("status", message="A chamar o modelo...", workspace=chave_ws)
         loop_raciocinio_ia(mensagem, modo, imagens_b64, use_deepseek, turn_id, ai_model, multi_agentes)
+    except Exception as erro:
+        falha = f"A rodada nao chegou ao fim: {erro}"
+        try:
+            emit_event("status", message=falha, workspace=chave_ws)
+        except Exception:
+            pass
+        try:
+            from src.backend.ai.loop import _gravar_rodada_de_fundo
+            _gravar_rodada_de_fundo(mensagem, falha, [], [], inicio)
+        except Exception:
+            pass
     finally:
         try:
             estado["turno_ocupado"] = False

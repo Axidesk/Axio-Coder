@@ -6,7 +6,7 @@ from src.backend.ai.context import ErroContextoExcedido, eh_erro_contexto_limite
 from src.backend.ai.gemini import get_gemini_client
 from src.backend.ai.deepseek import get_deepseek_client
 from src.backend.services import creditos
-from src.backend.state import estado
+from src.backend.state import chave_do_workspace, emit_event, estado
 
 
 def gerar_texto(prompt, instrucao, temperatura=0.0, use_deepseek=False):
@@ -358,6 +358,10 @@ def _chamar_com_retry_interno(historico, config, max_tentativas=5, use_deepseek=
                     log_msg = f"[API] Erro de Serviço Interno. ({type(e).__name__}). Tentativa {tentativa + 1}/{max_tentativas}. Aguardando {tempo_espera}s..."
 
                 print(log_msg)
+                try:
+                    emit_event("status", message=log_msg.replace("[API] ", ""), workspace=chave_do_workspace())
+                except Exception:
+                    pass
                 time.sleep(tempo_espera)
                 continue
                 
