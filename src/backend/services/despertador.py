@@ -23,8 +23,9 @@ from datetime import datetime
 from src.backend.config import caminho_data
 from src.backend.services.persistencia import gravar_json_atomico
 from src.backend.services.historico_chat import carregar as carregar_conversa_da_area
-from src.backend.state import (chave_do_workspace, desligar_workspace, emit_event, estado,
-                               ligar_workspace, nomear_workspace)
+from src.backend.state import (CHAVE_DO_PRINCIPAL, chave_do_workspace, desligar_workspace,
+                               emit_event, estado, ligar_workspace, listar_workspaces,
+                               nomear_workspace)
 
 NOME_ARQUIVO = "despertador.json"
 _INTERVALO = 2.0
@@ -541,6 +542,19 @@ def _avisar(texto, area=""):
         emit_event("status", message=texto)
 
 
+def _area_viva(area, pasta):
+    """A chave da area morre quando o Axio reinicia: ao acordar, resolve-la pela pasta."""
+    existentes = {w.get("chave"): w.get("pasta") or "" for w in listar_workspaces()}
+    if area and area in existentes:
+        return area
+    alvo = os.path.normcase(os.path.normpath(pasta or ""))
+    if alvo:
+        for chave, pasta_da_area in existentes.items():
+            if chave and pasta_da_area and os.path.normcase(os.path.normpath(pasta_da_area)) == alvo:
+                return chave
+    return CHAVE_DO_PRINCIPAL
+
+
 def _rodada_na_area(nota, turn_id, use_deepseek, modelo, area="", pasta=""):
     from src.backend.routes.chat import _correr_loop  # import-local: evita ciclo routes.chat <-> services
 
@@ -553,6 +567,12 @@ def _rodada_na_area(nota, turn_id, use_deepseek, modelo, area="", pasta=""):
             estado["historico_chat"] = carregar_conversa_da_area(area or "principal", pasta)
         _correr_loop(nota, "auto", [], use_deepseek, turn_id, modelo, area or "principal")
     except Exception as erro:
+        try:
+            import traceback
+            with open(caminho_data("despertador_erro.txt"), "w", encoding="utf-8") as falha:
+                falha.write(traceback.format_exc())
+        except Exception:
+            pass
         _avisar(f"Despertador: a rodada nao arrancou ({erro}).")
     finally:
         desligar_workspace()
@@ -602,8 +622,9 @@ def _correr_a_rodada(agendamento, nota, turn_id):
     global _rodada_a_caminho
     iniciou = False
     try:
+        area_viva = _area_viva(agendamento.get("area", ""), agendamento.get("pasta", ""))
         iniciou = _arrancar_rodada(nota, turn_id,
-                                   area=agendamento.get("area", ""),
+                                   area=area_viva,
                                    pasta=agendamento.get("pasta", ""))
     except Exception:
         iniciou = False
