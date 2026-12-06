@@ -16,12 +16,14 @@ const SEGUIR_LAYOUT_MS = 140;
 const DURACAO_USO_MS = 2600;
 const DURACAO_AVISO_MS = 8000;
 const ESPERA_ENTRADA_MS = 250;
+const ESPERA_MAXIMA_DE_CARGA_MS = 25000;
 const CAIXA_DE_RECURSO = { direita: 16, topo: 6, largura: 28, altura: 28 };
 const CAMADAS_SEM_TAPAO = new Set(['sliding-panel-container', 'preview-float']);
 
 let entradaEm = 0;
 let limitesEnviados = '';
 let usoPendente = null;
+let relogioDoCarregando = 0;
 
 let ipcRenderer = null;
 try {
@@ -268,8 +270,15 @@ function pintarEstado(estado) {
     if (estado.url) sincronizarEndereco(estado.url, estado.titulo);
     if (state.previewBack) state.previewBack.disabled = !estado.podeVoltar;
     if (state.previewForward) state.previewForward.disabled = !estado.podeAvancar;
-    if (state.previewBar) state.previewBar.classList.toggle('preview-carregando', !!estado.carregando);
+    pintarCarregando(!!estado.carregando && temUrl);
     agendar();
+}
+
+function pintarCarregando(ligado) {
+    if (state.previewBar) state.previewBar.classList.toggle('preview-carregando', !!ligado);
+    clearTimeout(relogioDoCarregando);
+    if (!ligado) return;
+    relogioDoCarregando = setTimeout(() => pintarCarregando(false), ESPERA_MAXIMA_DE_CARGA_MS);
 }
 
 function pintarVazio() {
@@ -395,6 +404,7 @@ async function abrirAba(aba) {
         state.previewLargado = false;
         state.previewUltimoAlvo = '';
         state.previewErroAtivo = false;
+        pintarCarregando(false);
         pintarVazio();
         await invocar('preview:descartar');
         agendar();
@@ -534,6 +544,7 @@ function ligarEventos() {
             }
             state.previewErroAtivo = true;
             state.previewTemPagina = false;
+            pintarCarregando(false);
             if (state.wsStatus) state.wsStatus.textContent = (falha && (falha.descricao || falha.url)) || 'Falha ao carregar.';
             pintarVazio();
             agendar();
