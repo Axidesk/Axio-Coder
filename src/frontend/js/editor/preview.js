@@ -230,13 +230,6 @@ function agendar(duracao) {
     }
 }
 
-function pintarAviso(erro) {
-    if (state.previewErro) state.previewErro.classList.toggle('hidden', !erro);
-    const mostraPagina = state.previewTemPagina && !state.previewLargado;
-    if (state.previewVazio) state.previewVazio.classList.toggle('hidden', !!erro || mostraPagina || state.previewHistoricoAberto);
-    if (erro && state.previewErroTexto) state.previewErroTexto.textContent = erro;
-}
-
 function avisarLarguraDoPreview() {
     window.dispatchEvent(new CustomEvent('axio-preview-largado', {
         detail: { largado: !!state.previewLargado, alvo: state.previewUltimoAlvo }
@@ -246,7 +239,7 @@ function avisarLarguraDoPreview() {
 function largarPreview() {
     if (!state.previewTemPagina || state.previewLargado) return false;
     state.previewLargado = true;
-    pintarAviso(null);
+    pintarVazio();
     agendar();
     avisarLarguraDoPreview();
     return true;
@@ -255,7 +248,7 @@ function largarPreview() {
 function retomarPreview() {
     if (!state.previewLargado) return false;
     state.previewLargado = false;
-    pintarAviso(null);
+    pintarVazio();
     agendar();
     avisarLarguraDoPreview();
     return true;
@@ -267,16 +260,21 @@ function pintarEstado(estado) {
     if (estado.carregando) {
         state.previewErroAtivo = false;
         if (temUrl) state.previewTemPagina = true;
-        pintarAviso(null);
+        pintarVazio();
     } else if (temUrl && !state.previewErroAtivo) {
         state.previewTemPagina = true;
-        pintarAviso(null);
+        pintarVazio();
     }
     if (estado.url) sincronizarEndereco(estado.url, estado.titulo);
     if (state.previewBack) state.previewBack.disabled = !estado.podeVoltar;
     if (state.previewForward) state.previewForward.disabled = !estado.podeAvancar;
     if (state.previewBar) state.previewBar.classList.toggle('preview-carregando', !!estado.carregando);
     agendar();
+}
+
+function pintarVazio() {
+    const mostraPagina = state.previewTemPagina && !state.previewLargado;
+    if (state.previewVazio) state.previewVazio.classList.toggle('hidden', mostraPagina || state.previewHistoricoAberto);
 }
 
 function caixaDoIconeAVista() {
@@ -397,7 +395,7 @@ async function abrirAba(aba) {
         state.previewLargado = false;
         state.previewUltimoAlvo = '';
         state.previewErroAtivo = false;
-        pintarAviso(null);
+        pintarVazio();
         await invocar('preview:descartar');
         agendar();
         return false;
@@ -407,7 +405,7 @@ async function abrirAba(aba) {
 
 async function executarAcao(acao, valor) {
     const resposta = await invocar('preview:acao', acao, valor);
-    if (resposta && resposta.ok === false && resposta.erro && state.previewErroTexto) {
+    if (resposta && resposta.ok === false && resposta.erro && state.wsStatus) {
         state.wsStatus.textContent = resposta.erro;
     }
     return resposta;
@@ -440,17 +438,17 @@ async function alternarFerramentasDoFicheiro() {
 
 async function carregarNaVista(destino) {
     if (!destino) {
-        pintarAviso('Endereço vazio.');
+        pintarVazio();
         agendar();
         return false;
     }
     state.previewErroAtivo = false;
-    pintarAviso(null);
+    pintarVazio();
     const resposta = await invocar('preview:carregar', destino);
     if (!resposta || !resposta.ok) {
         state.previewTemPagina = false;
         state.previewErroAtivo = true;
-        pintarAviso((resposta && resposta.erro) || 'Não foi possível carregar o endereço.');
+        pintarVazio();
         agendar();
         return false;
     }
@@ -497,7 +495,7 @@ function ligarBarra() {
             if (resposta && resposta.ok) {
                 state.previewTemPagina = true;
                 state.previewErroAtivo = false;
-                pintarAviso(null);
+                pintarVazio();
                 agendar(SEGUIR_LAYOUT_MS);
             }
         });
@@ -536,7 +534,8 @@ function ligarEventos() {
             }
             state.previewErroAtivo = true;
             state.previewTemPagina = false;
-            pintarAviso((falha && (falha.descricao || falha.url)) || 'Falha ao carregar.');
+            if (state.wsStatus) state.wsStatus.textContent = (falha && (falha.descricao || falha.url)) || 'Falha ao carregar.';
+            pintarVazio();
             agendar();
         });
     }

@@ -308,6 +308,10 @@
     user-select: none;
 }
 
+.preview-aviso.hidden {
+    display: none;
+}
+
 .preview-aviso-titulo {
     font-family: 'Segoe UI', system-ui, sans-serif;
     font-weight: 200;
@@ -543,14 +547,4 @@
     color: var(--text-mutado);
 }
 
-.preview-aviso-erro .preview-aviso-titulo {
-    font-size: 1.4rem;
-    letter-spacing: 2px;
-    color: var(--perigo);
-}
 
-.preview-aviso-erro .preview-aviso-texto {
-    color: var(--text-suave);
-    letter-spacing: 0;
-    word-break: break-word;
-}
