@@ -692,6 +692,59 @@ Alternativas para hardware fraco: (a) domo com `M_Sky_Panning_Clouds2` — tem
 `Sun height`, `Cloud opacity`, mas **so aparece com a SkyAtmosphere escondida** e
 estoura facil; (b) atmosfera + grade, sem nuvens — foi o que ficou.
 
+## 17d. A VRAM DO WINDOWS: O VS CODE COME 4,5 GB (medido 2026-12-06)
+
+Antes de culpar o motor, MEDIR. O mesmo PC, mesma cena, dois estados:
+
+| estado | VRAM livre | o que acontecia |
+|---|---|---|
+| Axio + VS Code | ~500 MB de 6144 | editor trava no splash; nuvens volumétricas matam o jogo aos 16 s |
+| Axio pelo `.bat`, sem VS Code | **4968 MB** | nuvens volumétricas correm e o jogo sobrevive |
+
+O `tool_info_ambiente` diz a VRAM livre em cada rodada — ler antes de abrir o editor.
+Nao e "fechar o Chrome": e o **VS Code** (Electron + extensoes + renderer de GPU) que
+ocupa o grosso.
+
+## 17f. AS NUVENS VOLUMETRICAS SAO EM QUILOMETROS (o bug que custou meia tarde)
+
+`UVolumetricCloudComponent`, confirmado no header do motor:
+
+```
+/** The altitude at which the cloud layer starts. (kilometers above the ground) */
+float LayerBottomAltitude;
+/** The height of the cloud layer. (kilometers above the layer bottom altitude) */
+float LayerHeight;
+/** The distance from which the tracing will start. (kilometers) */
+float TracingStartDistanceFromCamera;
+```
+
+Escrever `SetLayerBottomAltitude(3000.0f)` = **3000 km de altitude**: as nuvens nascem
+fora de qualquer alcance e o ceu fica limpo sem um erro no log. Valores certos:
+`2.4` (2,4 km) de base, `2.2` de espessura, `TracingStartDistanceFromCamera(0.20)`,
+`TracingMaxDistance(28.0)`.
+
+O material `m_SimpleVolumetricCloud` expoe estes parametros (lidos por
+`GetAllScalarParameterInfo` num MID):
+`Cloud_GlobalCoverage`, `Cloud_GlobalDensity`, `Layout_CloudGlobalScale`,
+`StormClouds`, `Storm_LightningTexScale`; e vetores `Cloud_AlbedoColor`,
+`Storm_AlbedoColor`, `Storm_LightningColor`, `Layout_CloudType`,
+`Layout_WindControls`, `Noise1/2/3_Coordinates`.
+
+**Mesmo com tudo corrigido (base 2,4 km, cobertura 0.82, densidade 0.55, amostras 0.35)
+as nuvens NAO apareceram na imagem** — o jogo corre, o componente esta registado, e o
+ceu fica liso na cor da atmosfera. Nao ficou isolada a causa (suspeitas por ordem:
+`r.VolumetricRenderTarget.Mode=2`, o sol a 2,2 graus a nao iluminar a camada, e a
+necessidade de o componente ser autorado no editor). NAO repetir a tentativa as cegas:
+o proximo passo e abrir o editor UMA vez e ver a camada no viewport.
+
+## 17g. O DOMO `M_Sky_Panning_Clouds2`: os parametros existem, ele nao desenha
+
+O material do Engine tem exatamente o que o video pede — `Zenith Color`, `Horizon color`,
+`Cloud color`, `Sun color`, `Light direction`, `Overall Color` — e o MID criado confirma-os
+no log. Mas o domo (`SM_SkySphere`, escala 40 = 3,2 km) **nao entra no desenho** e, com a
+atmosfera escondida, o ceu fica PRETO. Mesma conclusao da tentativa 3-8 da seccao 18:
+com material criado ou de Engine, o objeto nao aparece. Fica para o editor.
+
 ## 17e. DUAS PEDRAS DO BUILD (medidas hoje)
 
 - **`LiveCodingConsole.exe` segura o build**: "Unable to build while Live Coding is active".
