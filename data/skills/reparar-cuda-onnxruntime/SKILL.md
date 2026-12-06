@@ -31,6 +31,30 @@ O `requirements.txt` (linha 114) ja avisa disto e proibe subir o onnxruntime-gpu
 Normalmente so 3-4 ficheiros .py divergem (de um pip abortado a meio); o .pyd e as DLLs ficam certos.
 A via normal (`pip install "onnxruntime-gpu==1.26.0" --no-deps`) tambem funcionou com o app aberto: o pip renomeia o que esta preso.
 
+## O WHEEL CPU QUE SUBSTITUI O GPU (medido 2026-12-06) - E O `pip uninstall` NAO RESOLVE
+
+SINTOMA: `UserWarning: Specified provider 'CUDAExecutionProvider' is not in available provider names. Available providers: 'AzureExecutionProvider, CPUExecutionProvider'`.
+Desta vez a lista foi HONESTA (nao mentiu) e a versao dizia 1.32.0: o wheel CPU nao afinou o GPU, **substituiu-o** - ficaram `onnxruntime 1.32.0` e `onnxruntime-gpu 1.26.0` registados ao mesmo tempo, no mesmo namespace. Quem puxa o CPU: `chromadb>=1.14.1`, `faster-whisper`, `pymupdf` (sem teto nenhum) e os extras do `mempalace`.
+
+POR QUE O `pip uninstall onnxruntime` NAO SERVE (medido, nao suposto):
+- morre no `onnxruntime_providers_shared.dll` com `PermissionError [WinError 5]` (esta carregado) e, sobretudo, com **`OSError [WinError 17]`**: o pip tenta mover os ficheiros para `%TEMP%` no C: e o site-packages esta no D:, e o Windows nao move entre unidades.
+- o rollback dele foi limpo (namespace inteiro, import OK, zero pastas `~`), mas sai com codigo 2 sem mudar nada.
+
+A VIA QUE FUNCIONOU (3 minutos, sem fechar o Axio):
+1. `pip download onnxruntime-gpu==1.26.0 --no-deps -d <pasta>` + `zipfile.extractall`.
+2. Comparar por tamanho contra site-packages: **52 de 318 divergem**, e os que importam sao `capi/onnxruntime_pybind11_state.pyd` (17,5 vs 23,5 MB) e `capi/onnxruntime.dll` (16,4 vs 22,6 MB). O `providers_cuda.dll` de 340 MB ja estava certo - nao gastar tempo com ele.
+3. Copiar os 52. **So 2 deram PermissionError**, e `os.rename` para `.preso` resolveu-os (o Windows deixa RENOMEAR um ficheiro carregado, nao apagar): o `.pyd` e o `providers_shared.dll`.
+4. **Apagar o `onnxruntime-<versao>.dist-info` do CPU.** Sem este passo o pip continua a achar o CPU instalado e repete a troca na atualizacao seguinte; depois so fica `onnxruntime_gpu-1.26.0.dist-info`. Nada no projeto le `metadata.version("onnxruntime")` - so o modulo (`ort.__version__`), por isso e seguro.
+5. Prova: `ort.__version__` = 1.26.0, providers com CUDA/TensorRT e `aceleracao.provar()` = "inferencia real na GPU".
+
+Os `.preso` nao saem enquanto o processo tiver os handles abertos (~23 MB); desaparecem depois do reinicio.
+
+## O ARRANQUE PASSOU A DIZER O VEREDICTO (2026-12-06, fim do silencio)
+Antes, o `app.py` chamava `iniciar_preparacao()` e `aquecer_em_segundo_plano()` e **nunca olhava para o resultado**: um CPU infiltrado so se descobria por um `UserWarning` em ingles no cmd.
+Agora a tarefa do aquecimento e `_carregar_e_anunciar`, que fixa o veredicto e imprime
+`[gpu] Aceleracao por GPU: SIM - inferencia real na GPU com ...` - e, quando nao ha CUDA, acrescenta a causa e a receita da skill.
+ARMADILHA: chamar `resumo()`/`provar()` de dentro da thread de pre-carga ANTES de fixar `_ESTADO["preparado"]` faz `preparar()` tentar `join` da propria thread (`RuntimeError: cannot join current thread`). Fixar o veredicto primeiro e o que evita isso.
+
 ## AS REGRAS QUE SAEM DAQUI
 1. **NUNCA correr um pip install com varios pacotes enquanto o Axio esta aberto** - um ficheiro preso aborta o lote a meio e leva adiante os que ja desinstalou. Um a um, com `--no-deps`.
 2. Os que tem DLL/.pyd carregados (opencv `cv2.pyd`, onnxruntime, PIL `~il`) falham sempre com o app aberto.

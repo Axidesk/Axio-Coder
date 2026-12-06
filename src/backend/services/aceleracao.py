@@ -91,6 +91,19 @@ def _carregar_cudnn():
     except Exception:
         _ESTADO["falhadas"] = ["falha ao pre-carregar o cuDNN"]
 
+def _carregar_e_anunciar():
+    """Fecho do aquecimento: fixa o veredicto - que o `provar` reusa, sem voltar a esperar
+    pela propria thread - e diz no arranque se a GPU ficou a valer. Sem esta linha a queda
+    para a CPU passa como um warning do onnxruntime que ninguem sabe ler."""
+    _carregar_cudnn()
+    _ESTADO["preparado"] = _veredicto(_ESTADO.get("registadas", 0), _ESTADO.get("falhadas") or [])
+    ok, motivo = provar()
+    print(f"[gpu] Aceleracao por GPU: {'SIM' if ok else 'NAO'} - {motivo}.", flush=True)
+    if not ok and "CUDAExecutionProvider" not in provedores():
+        print("[gpu] o modulo carregado nao tem CUDA: o wheel 'onnxruntime' (CPU) ocupou o "
+              "lugar do 'onnxruntime-gpu'. Receita: data/skills/reparar-cuda-onnxruntime.",
+              flush=True)
+
 
 def iniciar_preparacao():
     """Regista as pastas bin/ do runtime CUDA. Nao carrega DLL nenhuma: e so apontar o
@@ -111,7 +124,7 @@ def aquecer_em_segundo_plano(porta=5000, espera=20.0):
     global _PRE_CARGA
     if _PRE_CARGA is not None or "preparado" in _ESTADO:
         return
-    _PRE_CARGA = depois_do_arranque(porta, _carregar_cudnn, espera=espera, nome="pre-carga-cudnn")
+    _PRE_CARGA = depois_do_arranque(porta, _carregar_e_anunciar, espera=espera, nome="pre-carga-cudnn")
 
 
 def preparar():
