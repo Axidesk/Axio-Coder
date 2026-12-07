@@ -1019,3 +1019,33 @@ atmosfera por omissao, nao de mexer nos coeficientes.
 Com `r.VolumetricFog=1` e `ExponentialHeightFog` com `enable_volumetric_fog`, o fog
 passa a existir; os shafts do proprio sol vivem em `Light Shaft Occlusion`/`Light Shaft
 Bloom` do DirectionalLight.
+
+
+## 27. NUVENS VOLUMETRICAS: O QUE DESENHA E O QUE NAO (medido 2026-12-07)
+
+- `UVolumetricCloudComponent::SetMaterial` aceita `UMaterialInstanceDynamic`. O componente guarda-o
+  em `MaterialLifetimePtr` (TObjectPtr), por isso o MID sobrevive; o `Material` publico e
+  `TSoftObjectPtr` mas nao e o que o render usa.
+- **Uma instancia (MIC) filha do `m_SimpleVolumetricCloud_Inst` NAO DESENHA** — ceu liso, zero erro.
+  Provado duas vezes: MIC asset criado no commandlet e MID criado a partir do material do componente.
+- **O MID a partir do MATERIAL RAIZ desenha**:
+  `/Engine/EngineSky/VolumetricClouds/m_SimpleVolumetricCloud.m_SimpleVolumetricCloud`.
+  E o caminho que funciona. Log util: `[CEU] nuvens: base = material raiz`.
+- Parametros (nomes exatos): escalares `Cloud_GlobalCoverage`, `Cloud_GlobalDensity`,
+  `Layout_CloudGlobalScale`, `StormClouds`, `Storm_LightningTexScale`; vetores `Cloud_AlbedoColor`,
+  `Layout_CloudType`, `Layout_CloudTypeMask`, `Noise1/2/3_Coordinates`, `Storm_AlbedoColor`.
+- `Cloud_GlobalCoverage` 0.85-0.92 com densidade > 1 vira **teto uniforme**: parece "sem nuvens",
+  mas e overcast. Para massas com rasgos, 0.55-0.80 com densidade 0.6-0.9.
+- ITERACAO SEM RECOMPILAR: o C++ le `Saved/nuvens_ajustes.txt`
+  (`cobertura`, `densidade`, `escala`, `albedo_r/g/b`, `mid`). Mudar o txt + relancar = 30 s.
+  Sem isso, cada ajuste custa build 31 s + arranque 40 s.
+- A camera do jogo olha quase na horizontal; a camada a 2.5-11.5 km aparece na faixa alta do quadro.
+
+## 28. O CEU AZUL/ROXO DO POR-DO-SOL: ONDE ESTA O AZUL (medido 2026-12-07)
+
+`SkyAtmosphereComponent.sky_luminance_factor` (LinearColor) tinge TODO o ceu e alimenta o SkyLight
+capturado. Cortar o azul ali e o que mais rende: `(1.0, 0.56, 0.32)`. Somado a
+`sky_and_aerial_perspective_luminance_factor` `(1.0, 0.66, 0.40)` e a um PP `color_gain`
+`(1.30, 0.84, 0.55)`, o ceu passa de roxo a laranja profundo.
+Rayleigh/ Mie acima do fisico NAO resolve (Mie branco so da leitoso); o fisico e
+`rayleigh_scattering_scale = 0.0331` (o default). Subir para 0.052 ja aquece sem lavar.
