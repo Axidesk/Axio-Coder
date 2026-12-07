@@ -1593,3 +1593,59 @@ O que o codigo C++ faz bem e o que o editor tem de fazer:
 
 E POR ISSO que a caminhada e o skate sao um INTERRUPTOR no `skate_ajustes.txt` (`andar=0/1`):
 enquanto nao houver ABP, um clipe so pode correr de cada vez.
+
+
+## 47. POSE PROCEDURAL POR CODIGO: O QUE NAO FUNCIONA (medido 2026-12-07)
+
+OBJETIVO: pôr o manequim em posicao de skatista (agachado, pes na prancha, bracos de
+equilibrio) sem Animation Blueprint.
+
+**O que NAO funciona, e ja custou 4 builds:**
+
+1. `UPoseableMeshComponent` (a classe feita para isto) **nao renderiza** o manequim
+   Mixamo: a malha sai COLAPSADA (um cone de vertices no bone root), e igual antes e
+   depois de `CopyPoseFromSkeletalComponent`. Tentado: asset antes/depois do
+   RegisterComponent, `SetSkinnedAssetAndUpdate`, CopyPose, e escrever os 54 bones
+   por frame. O `GetNumBones()` devolve 54 (do asset) e nao prova nada.
+2. `USkeletalMeshComponent` **nao tem** `SetBoneTransformByName` nem
+   `SetBoneRotationByName` (so a PoseableMesh tem; o grep em
+   `Engine/Source/Runtime/Engine/Classes/Components/*.h` confirma).
+3. `UPoseableMeshComponent::SetBoneTransformByName(name, T, ComponentSpace)` **grava
+   LOCAL** em `BoneSpaceTransforms`; a conversao CS->local usa o CSPose reconstruido do
+   array, o que faz depender da ordem de escrita. Nao e um caminho estavel.
+4. `EBoneSpaces::LocalSpace` existe no enum mas esta **comentado** no header.
+
+**O caminho certo, pela ordem:** Animation Blueprint com **state machine** +
+**Control Rig** (IK dos pes na prancha) — o forum da Epic diz que o IK por bones
+desalinha no blend e que o Control Rig e o sitio fiavel. Para locomotion de mundo
+aberto, **Motion Matching (Pose Search)** e o que a Epic usa (Fortnite) e vem em
+5.7+: exige **base de dados de clipes** (GASP, gratis) — sem clipes nao ha milagre,
+e nenhum clipe de skate vem no motor.
+
+**Regra que fica:** antes de escrever pose procedural, verificar se o componente
+alvo tem a API (`grep SetBone.*ByName` nos headers) e testar com UM bone so, na
+primeira meia hora. Quatro builds foram gastos a afinar valores de uma pose que
+nunca chegou a renderizar.
+
+## 47b. LER OS NOMES DOS BONES SEM ABRIR O EDITOR (economiza um build)
+
+O esqueleto guarda os nomes em texto no `.uasset`. Basta varrer o ficheiro:
+
+```python
+b = pathlib.Path(".../Content/Personagem/man-rigged_Skeleton.uasset").read_bytes()
+for r in re.findall(rb"[ -~]{4,48}", b):
+    s = r.decode("ascii", "ignore")
+    if re.search(r"(Hips|Spine|Leg|Arm|Foot|Head|Toe)", s): print(s)
+```
+
+Resultado do `man-rigged`: rig **Mixamo** (Hips, Spine, Spine1, Spine2, Neck, Head,
+Left/Right Shoulder/Arm/ForeArm/Hand, Left/Right UpLeg/Leg/Foot/ToeBase), 54 bones.
+Isto evitou um compile so para imprimir a lista.
+
+## 47c. O BUILD COM AVISO DE TERCEIROS
+
+`dotnet UnrealBuildTool.dll TesteEditor Win64 Development` compila em ~10-22 s. O
+`Warning: Visual Studio compiler 14.51.36260 is not a preferred version` e do
+proprio UBT (versao de MSVC que ele nao testou), nao do projeto: nao ha o que
+corrigir no codigo. Aviso do NOSSO codigo (ex.: C4457, variavel a esconder o
+parametro) corrige-se sempre.
