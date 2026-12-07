@@ -1371,6 +1371,37 @@ O que moveu o ponteiro, por ordem:
 foi pequeno - manda a luminancia e a cor do sol.
 **ARMADILHA:** `ASkyAtmosphere.h` nao existe; iterar `AActor` e procurar o componente.
 
+## 38b. LUZ DE PREENCHIMENTO QUE NAO MARCA O CHAO: LIGHTING CHANNELS (medido 2026-12-07)
+
+O problema: o spot preso a camara ilumina o personagem em contraluz, mas projeta uma
+mancha retangular no asfalto. Baixar intensidade, aumentar raio ou alargar o cone mexem
+nos DOIS ao mesmo tempo - nao ha valor que ilumine a 4 m e deixe o chao a 30 cm limpo
+(o raio da luz nao muda o valor a uma distancia fixa; so muda onde ela corta).
+
+A cura e separar por CANAL DE ILUMINACAO:
+
+```cpp
+// na luz (so o canal 1)
+Luz->SetLightingChannels(false, true, false);
+
+// nas pecas do personagem (canal 0 + canal 1); ambiente fica so no canal 0
+TArray<UPrimitiveComponent*> Pecas;
+Corpo->GetComponents<UPrimitiveComponent>(Pecas);
+for (UPrimitiveComponent* Peca : Pecas) Peca->SetLightingChannels(true, true, false);
+```
+
+`SetLightingChannels(bool, bool, bool)` existe em `ULightComponent` E em
+`UPrimitiveComponent` (confirmado nos headers 5.8:
+`Runtime/Engine/Classes/Components/LightComponent.h:130` e `PrimitiveComponent.h`).
+
+PROVA POR COR (o A/B que nao deixa duvida): luz verde `(0,1,0)` com os canais ligados ->
+o personagem fica verde inteiro e o asfalto a volta NAO ganha um pixel de verde. A mancha
+quente que resta no chao e o bloom/reflexo do SOL, nao a luz de preenchimento - e isso
+confirma-se pondo `fill_intensidade=0`: a mancha continua.
+
+Numeros que ficaram: `fill_intensidade=16000`, `fill_raio=2000`, `fill_cone=50`,
+`fill_somente_personagem=1` (ler do `Saved/nuvens_ajustes.txt`, aplicado no BeginPlay).
+
 ## 39. O EDITOR ABERTO BLOQUEIA O BUILD (e um UnrealEditor fantasma sobrevive)
 
 `Unable to build while Live Coding is active` mesmo depois de a janela fechar. Sobrevivem
