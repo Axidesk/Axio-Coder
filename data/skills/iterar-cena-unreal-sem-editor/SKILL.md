@@ -1371,6 +1371,35 @@ O que moveu o ponteiro, por ordem:
 foi pequeno - manda a luminancia e a cor do sol.
 **ARMADILHA:** `ASkyAtmosphere.h` nao existe; iterar `AActor` e procurar o componente.
 
+## 38c. A POSE DO SKATISTA: O `pose` E UM INSTANTE DA ANIMACAO, NAO UM ESTADO (medido 2026-12-07)
+
+O `ASkaterPawn` carrega `man-riggedrun` (correr) ou `man-riggedwalk` (`anim=1`) e congela
+`PoseDoCorpo` segundos dessa animacao. Nao ha pose de skate: a pose ESCOLHE-SE.
+
+Medido no mesmo enquadramento, mudando so o `pose` no `Saved/skate_ajustes.txt`:
+
+| pose | resultado |
+|---|---|
+| 0.50 (com `anim=1`, walk) | de pe, quase direito, uma perna a frente - parece quem vai a andar |
+| **0.22 (com `anim=1`)** | **agachado, joelhos fletidos, de lado sobre a prancha - a stance do video** |
+
+Regra: com `anim=1` (walk), o instante 0.20-0.25 e o que da a postura de skate. Com a `run`
+(valor por omissao) nenhum instante serve - as pernas vao longe demais.
+
+O `yaw=-25` poe o corpo de LADO na prancha e o `pitch=38` inclina-o a frente. Os tres juntos
+sao a pose inteira; mudar um sem os outros desalinha.
+
+### O MOVIMENTO (`AnimarCorpo`) E O QUE FAZ O CORPO VIVER
+`ASkaterPawn::AnimarCorpo` corre a cada Tick e compoe tres coisas em cima da pose:
+- **oscilacao** de roll (`corpo_balanco` graus, `corpo_freq` Hz) - o balanco do equilibrio;
+- **peso** que desloca o corpo em Z (`-impulso*5`);
+- **fase de impulso** (`impulso_seg` e `impulso_dur`): um seno que sobe e desce, a imitar o
+  empurrao do pe de tras.
+
+Todos sao lidos do `skate_ajustes.txt`, logo afinar o movimento NAO exige compilar - so matar
+o jogo e relancar (o ficheiro e lido uma vez, no `BeginPlay`, com `static bool Lido`).
+`acel=0` desliga a aceleracao e o balanco nao aparece: sem velocidade nao ha impulso.
+
 ## 38b. LUZ DE PREENCHIMENTO QUE NAO MARCA O CHAO: LIGHTING CHANNELS (medido 2026-12-07)
 
 O problema: o spot preso a camara ilumina o personagem em contraluz, mas projeta uma

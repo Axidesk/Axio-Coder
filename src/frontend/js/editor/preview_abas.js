@@ -582,7 +582,12 @@ export function abrirAbaWeb(url, mesmaAba) {
     if (!alvo) return null;
     const ativa = abaAtiva();
     pedirAlvo(alvo);
-    if (ativa && (mesmaAba || ativa.tipo === 'web')) {
+    const jaAberta = state.previewAbas.find((aba) => mesmaAbaDe(aba, alvo));
+    if (jaAberta) {
+        if (jaAberta.fixada) agendarGravacao();
+        return ativar(jaAberta.id);
+    }
+    if (ativa && !ativa.fixada && (mesmaAba || ativa.tipo === 'web')) {
         ativa.tipo = 'web';
         if (!mesmaChave(alvo, ativa.alvo)) {
             ativa.titulo = '';
@@ -601,6 +606,57 @@ export function abrirAbaWeb(url, mesmaAba) {
 export function novaAba() {
     pedirAlvo(PAGINA_INICIAL);
     return ativar(criar('web', PAGINA_INICIAL).id);
+}
+
+export function listarAbasDoPreview() {
+    return state.previewAbas.map((aba) => ({
+        id: aba.id,
+        tipo: aba.tipo,
+        alvo: aba.alvo,
+        nome: aba.nome,
+        fixada: !!aba.fixada,
+        ativa: aba.id === state.previewAbaAtiva
+    }));
+}
+
+export function limparAbasRepetidas() {
+    const mantidas = [];
+    const remover = [];
+    state.previewAbas.forEach((aba) => {
+        const indice = mantidas.findIndex((outra) => outra.tipo === aba.tipo && mesmaAbaDe(outra, aba.alvo));
+        if (indice === -1) {
+            mantidas.push(aba);
+            return;
+        }
+        const gemea = mantidas[indice];
+        if (gemea.fixada && !aba.fixada) {
+            remover.push(aba);
+            return;
+        }
+        if (aba.fixada && !gemea.fixada) {
+            remover.push(gemea);
+            mantidas[indice] = aba;
+            return;
+        }
+        if (aba.id === state.previewAbaAtiva) {
+            remover.push(gemea);
+            mantidas[indice] = aba;
+            return;
+        }
+        remover.push(aba);
+    });
+    if (!remover.length) return 0;
+    remover.forEach((aba) => {
+        const indice = state.previewAbas.indexOf(aba);
+        if (indice !== -1) state.previewAbas.splice(indice, 1);
+    });
+    if (!state.previewAbas.some((aba) => aba.id === state.previewAbaAtiva)) {
+        const ultima = state.previewAbas[state.previewAbas.length - 1];
+        state.previewAbaAtiva = ultima ? ultima.id : null;
+    }
+    pintar();
+    if (aoTrocarDeAba) aoTrocarDeAba(abaAtiva());
+    return remover.length;
 }
 
 export function fecharAba(id) {
