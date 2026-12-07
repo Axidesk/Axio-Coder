@@ -111,6 +111,7 @@ def _carregar_e_anunciar():
 def iniciar_preparacao():
     """Regista as pastas bin/ do runtime CUDA. Nao carrega DLL nenhuma: e so apontar o
     caminho, por isso cabe no arranque - a carga do cuDNN (1,1 GB) fica para depois."""
+    aplicar_preferencia()
     if "preparado" in _ESTADO or "registadas" in _ESTADO:
         return
     try:
@@ -173,9 +174,15 @@ def _modelo_de_sonda():
 
 
 def esquecer():
-    """Esquece o veredicto e a prova: o interruptor da GPU mudou e a proxima
-    chamada tem de voltar a decidir em vez de repetir a resposta antiga."""
+    """O interruptor mudou: esquece o veredicto e desmonta o que ja estava construido
+    com o modo antigo - a prova, a funcao de embedding e o motor do OCR.
+
+    Sem isto o interruptor so valia para as chamadas NOVAS: a sessao do OCR e a funcao
+    de embedding ficam guardadas em cache de processo e continuam a usar a placa."""
     _ESTADO.pop("prova", None)
+    _ESTADO.pop("modo_embedder", None)
+    aplicar_preferencia()
+    _esquecer_motor_do_ocr()
 
 
 def _permitida():
@@ -185,6 +192,49 @@ def _permitida():
         return gpu_local()
     except Exception:
         return True
+
+
+def modo_atual():
+    return "auto" if _permitida() else "cpu"
+
+
+def aplicar_preferencia():
+    """Leva o interruptor da GPU aos consumidores que NAO passam por `provar`.
+
+    As embeddings que pesquisam a memoria e o codigo sao servidas pelo mempalace, que
+    escolhe o dispositivo por `MEMPALACE_EMBEDDING_DEVICE` (ou por `embedding_device` no
+    config.json, onde vem ausente e resolve para 'auto' - e 'auto' escolhe CUDA). Era
+    por ai que a placa continuava a ser usada com o interruptor desligado.
+
+    Medido a 2026-12-07 com 'cpu' aplicado em runtime: os provedores passam a
+    ['CPUExecutionProvider'], o vetor sai com as mesmas 384 dimensoes - mesmo modelo,
+    mesmos pesos, mesma qualidade - e a unica coisa que muda e o tempo."""
+    modo = modo_atual()
+    os.environ["MEMPALACE_EMBEDDING_DEVICE"] = modo
+    if _ESTADO.get("modo_embedder") != modo:
+        _ESTADO["modo_embedder"] = modo
+        _limpar_cache_de_embeddings()
+    return modo
+
+
+def _limpar_cache_de_embeddings():
+    """O `get_embedding_function` guarda a funcao por (modelo, provedores): sem esvaziar
+    esta cache, trocar o interruptor continua a servir a funcao construida com CUDA."""
+    try:
+        from mempalace import embedding as _emb
+
+        _emb._EF_CACHE.clear()
+    except Exception:
+        pass
+
+
+def _esquecer_motor_do_ocr():
+    try:
+        from src.backend.tools import ocr as _ocr
+
+        _ocr.esquecer_motor()
+    except Exception:
+        pass
 
 
 def provar():

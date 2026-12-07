@@ -20,6 +20,7 @@ DPI_LEITURA = 200
 CONFIANCA_BAIXA = 60
 MAX_TRECHOS = 80
 _motor = None
+_motor_com_gpu = None
 
 
 @register(
@@ -72,18 +73,31 @@ def tool_ler_texto_imagem(caminho_relativo, pagina=1, regiao=""):
     return _relato(caminho_relativo, leitura, largura, altura, deslocamento, bool(regiao))
 
 
+def esquecer_motor():
+    """Descarta o motor para ele ser reconstruido no modo atual.
+
+    O RapidOCR guarda dentro de si a sessao do onnxruntime: com a sessao viva, desligar
+    o interruptor da GPU nao devolvia a placa - continuava tudo a correr la."""
+    global _motor, _motor_com_gpu
+    _motor = None
+    _motor_com_gpu = None
+
+
 def _motor_de_leitura():
-    global _motor
+    global _motor, _motor_com_gpu
+    from rapidocr import RapidOCR
+
+    from src.backend.services.aceleracao import provar
+
+    com_gpu, _ = provar()
+    if _motor is not None and _motor_com_gpu != com_gpu:
+        esquecer_motor()
     if _motor is None:
-        from rapidocr import RapidOCR
-
-        from src.backend.services.aceleracao import provar
-
         parametros = {"Global.log_level": "warning"}
-        com_gpu, _ = provar()
         if com_gpu:
             parametros["EngineConfig.onnxruntime.use_cuda"] = True
         _motor = RapidOCR(params=parametros)
+        _motor_com_gpu = com_gpu
     return _motor
 
 

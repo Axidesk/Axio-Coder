@@ -31,6 +31,67 @@ O `requirements.txt` (linha 114) ja avisa disto e proibe subir o onnxruntime-gpu
 Normalmente so 3-4 ficheiros .py divergem (de um pip abortado a meio); o .pyd e as DLLs ficam certos.
 A via normal (`pip install "onnxruntime-gpu==1.26.0" --no-deps`) tambem funcionou com o app aberto: o pip renomeia o que esta preso.
 
+## O INTERRUPTOR DA GPU TEM DE GOVERNAR OS TRES CONSUMIDORES (medido 2026-12-07)
+
+SINTOMA: o interruptor das Configuracoes esta DESLIGADO e a placa continua a ser usada -
+a VRAM sobe de 1,6 para 4,3 GB quando o agente trabalha, e fica la cravada.
+
+CAUSA: `aceleracao.provar()` respeitava o interruptor, mas ele so governa QUEM O CONSULTA.
+Tres consumidores, tres comportamentos diferentes:
+
+| consumidor | como escolhia o dispositivo | respeitava o interruptor? |
+|---|---|---|
+| OCR (`tools/ocr.py`) | `EngineConfig.onnxruntime.use_cuda` a partir de `provar()` | sim, MAS o motor ficava em cache: trocar o interruptor nao o reconstruia |
+| embeddings (`mempalace`) | `MEMPALACE_EMBEDDING_DEVICE` ou `embedding_device` do config.json | **NAO** - nunca soube do interruptor |
+| prova/visao (`aceleracao.provar`) | `_permitida()` | sim |
+
+A embedding e a que doi: ela corre a **cada turno** (injecao de memoria), abre o contexto
+CUDA e o contexto fica ate o processo morrer. Era o "sobe sozinho para 4,3".
+
+CURA (as tres pecas, todas necessarias):
+1. `aceleracao.aplicar_preferencia()` poe `MEMPALACE_EMBEDDING_DEVICE` a `cpu`/`auto`;
+2. esvaziar `mempalace.embedding._EF_CACHE` - a funcao fica guardada por
+   `(modelo, provedores)`, logo sem isto continua a servir a construida com CUDA;
+3. `aceleracao.esquecer()` (chamado pelo interruptor) tem de descartar tambem o motor do
+   OCR (`ocr.esquecer_motor()`) e reaplicar a preferencia.
+
+PROVA (runtime, sem reiniciar), com o interruptor desligado:
+```
+modo_atual() ........... cpu
+provedores ............. ['CPUExecutionProvider']
+provar() ............... (False, 'desligada nas Configuracoes - tudo corre na CPU')
+```
+e ligando em memoria: `auto` -> `['CUDAExecutionProvider', 'CPUExecutionProvider']`.
+O vetor sai com as **mesmas 384 dimensoes** - mesmo modelo, mesmos pesos: muda o tempo, nao
+a qualidade. Medido: OCR a frio 7,51 s -> a quente 3,62 s na CPU.
+
+## A VRAM DE UM CONTEXTO CUDA NAO SE DEVOLVE EM PROCESSO (medido 2026-12-07)
+
+Duas medicoes, ambas com `nvidia-smi --query-gpu=memory.used`:
+
+1. criar uma sessao CUDA (+113 MB), apagar a sessao e `gc.collect()` -> **a VRAM NAO desce**.
+2. `cudaDeviceReset()` da cudart -> devolve 104 MB (4612 -> 4508) e o CPU continua a
+   funcionar, MAS **o processo MORRE a seguir**: `Fatal Python error: Aborted` durante o
+   garbage collection.
+
+Conclusao dura: **nao ha caminho seguro para libertar a placa dentro do processo que ja
+abriu o contexto**. Quem devolve os GB e um processo novo.
+
+O caminho barato, sem fechar a aplicacao: o Electron **respawna o Flask sozinho** quando ele
+sai (`src/main.js:433` - `flaskProcess.on('exit')` -> `startFlask()` ao fim de 1 s). Matar o
+backend devolve a VRAM e a janela volta sozinha; e o mesmo que o Ctrl+Shift+B faz.
+
+## QUEM SEGURA A VRAM, POR PID (o comando que responde em 2 segundos)
+
+```powershell
+Get-Counter "\GPU Process Memory(*)\Dedicated Usage" |
+  Select-Object -ExpandProperty CounterSamples |
+  Where-Object {$_.CookedValue -gt 50MB} |
+  Sort-Object CookedValue -Descending | Select-Object -First 8 InstanceName,@{n="MB";e={[math]::Round($_.CookedValue/1MB)}}
+```
+`nvidia-smi --query-compute-apps` devolve `[N/A]`/`[Insufficient Permissions]` nesta maquina
+para quase tudo - o contador do Windows nao.
+
 ## O WHEEL CPU QUE SUBSTITUI O GPU (medido 2026-12-06) - E O `pip uninstall` NAO RESOLVE
 
 SINTOMA: `UserWarning: Specified provider 'CUDAExecutionProvider' is not in available provider names. Available providers: 'AzureExecutionProvider, CPUExecutionProvider'`.

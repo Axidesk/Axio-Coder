@@ -49,7 +49,9 @@ def _embedding_do_palace():
     """
     from mempalace.embedding import get_embedding_function
 
-    return get_embedding_function()
+    from src.backend.services.aceleracao import modo_atual
+
+    return get_embedding_function(device=modo_atual())
 
 def _colecao_codigo(create=True):
     """A colecao de codigo e NOSSA: abre pelo cliente do ChromaDB, nao pelo mempalace.
