@@ -1371,6 +1371,33 @@ O que moveu o ponteiro, por ordem:
 foi pequeno - manda a luminancia e a cor do sol.
 **ARMADILHA:** `ASkyAtmosphere.h` nao existe; iterar `AActor` e procurar o componente.
 
+## 44. "FPS A 2 COM A GPU A 100% E 30 W": E VRAM, NAO E O EFEITO (medido 2026-12-07)
+
+SINTOMA: o jogo cai a 2 fps (Frame 900 ms, GPU 890 ms) e o dono diz que "alterna entre 60 e 2".
+O `stat unit` mostra Game 8 ms e GPU 890 ms: o gargalo esta na placa, nao no codigo.
+
+O NUMERO QUE DECIDE: `nvidia-smi` com o jogo ABERTO e FECHADO.
+- fechado: 5471 MiB de 6144 usados (673 livres) - e o ambiente de trabalho, 30 apps.
+- aberto:  5846 MiB usados -> **298 MB livres**.
+- 100% de utilizacao com **30 W** e 1140 MHz (de 2100) e a assinatura de GPU a ESPERAR,
+  nao a calcular: sem VRAM o driver pagina por PCIe a cada quadro.
+
+A ESCADA QUE ISOLA (feita AO VIVO, com `-ExecCmds` ou escrevendo no console):
+1. `r.ScreenPercentage 25` -> 54 fps. **E por-pixel/fill**, nao e o game thread.
+2. `r.VolumetricFog 0` -> 900 ms (nao e a nevoa).
+3. `r.VolumetricCloud 0` -> 900 ms (nao sao as nuvens).
+4. `r.SSR.Quality 0` -> 69 fps. (SSR acrescenta render targets e e o primeiro a estourar a VRAM.)
+5. `r.SSR.Quality 1` -> 2 fps outra vez. Confirma.
+6. `r.ScreenPercentage 60` -> **64 fps / 15,6 ms**, com o ceu e as nuvens todos.
+
+ARMADILHA: `r.SSR.Quality` esta em `[/Script/Engine.RendererSettings]` do DefaultEngine.ini mas
+**a escalabilidade do motor repoe-o no arranque** (e uma cvar de `sg.EffectsQuality`). E por isso
+que mudar o ini "nao pega". O unico caminho que se provou foi `-ExecCmds="r.SSR.Quality 0,..."`
+no arranque (ou `[SystemSettings]`, que ainda assim pode ser sobreposto).
+
+REGRA QUE FICA: neste PC o jogo tem de correr com `r.ScreenPercentage=60`. A 100% nao cabe em
+298 MB livres e desce a 2 fps. Quando o dono fechar apps, pode subir.
+
 ## 38c. A POSE DO SKATISTA: O `pose` E UM INSTANTE DA ANIMACAO, NAO UM ESTADO (medido 2026-12-07)
 
 O `ASkaterPawn` carrega `man-riggedrun` (correr) ou `man-riggedwalk` (`anim=1`) e congela

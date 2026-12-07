@@ -4,6 +4,7 @@ import { ordenarPorChaves, tornarAbasArrastaveis } from './arrastar_abas.js';
 
 const PAGINA_INICIAL = 'https://www.google.com/';
 const MAX_FECHADAS = 8;
+const LIMITE_ABAS_SOLTAS = 3;
 const ABAS_POR_PROJETO = 'axio-abas-do-preview';
 const LARGURA_DO_MENU = 250;
 const ALTURA_DO_MENU = 130;
@@ -598,9 +599,12 @@ export function abrirAbaWeb(url, mesmaAba) {
         if (ativa.fixada) agendarGravacao();
         pintar();
         if (aoTrocarDeAba) aoTrocarDeAba(ativa);
+        limparAbasRepetidas();
         return ativa;
     }
-    return ativar(criar('web', alvo).id);
+    const nova = ativar(criar('web', alvo).id);
+    limparAbasRepetidas();
+    return nova;
 }
 
 export function novaAba() {
@@ -645,6 +649,12 @@ export function limparAbasRepetidas() {
         }
         remover.push(aba);
     });
+    const soltas = mantidas.filter((aba) => !aba.fixada && aba.tipo === 'web');
+    if (soltas.length > LIMITE_ABAS_SOLTAS) {
+        soltas.slice(0, soltas.length - LIMITE_ABAS_SOLTAS).forEach((aba) => {
+            if (aba.id !== state.previewAbaAtiva) remover.push(aba);
+        });
+    }
     if (!remover.length) return 0;
     remover.forEach((aba) => {
         const indice = state.previewAbas.indexOf(aba);
