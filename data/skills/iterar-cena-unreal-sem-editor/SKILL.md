@@ -1324,3 +1324,69 @@ Configuracao que chegou a esses numeros:
 ARMADILHA MEDIDA: subir o sol e compensar na exposicao NAO e neutro. 9000 lux com -2.15
 deu 57,4 no topo (subiu de 48,8) - o bloom do sol cresce com a intensidade. Para baixar a
 luminancia geral, baixar o SOL e nao a exposicao.
+
+## 37. NUVENS: O MID NAO CONTROLA O RENDER (medido 2026-12-07) - E O QUE CONTROLA
+
+O A/B que faltava fazer: **MID parentado na `_Inst` de fabrica**
+(`/Engine/EngineSky/VolumetricClouds/m_SimpleVolumetricCloud_Inst`), nao na raiz
+`m_SimpleVolumetricCloud`.
+
+Resultado, com cobertura=0.02 e densidade=0.05 no MID:
+
+```
+log    [CEU] nuvens: cobertura=0.02 densidade=0.05 mid=1  -> MID criado e atribuido
+imagem: ceu com nuvens cheias, com textura, como se cobertura fosse 0.55
+```
+
+**O componente aceita o MID, o log confirma, e o render IGNORA os parametros.** Nuvem
+volumetrica nao se afina por material em runtime: pela raiz o ceu fica SEM nuvens nenhumas,
+pela instancia fica com as de fabrica.
+
+O QUE MANDA NO RENDER, por componente (`UVolumetricCloudComponent`):
+`SetLayerBottomAltitude` / `SetLayerHeight` (onde estao) e, no sol, `CloudShadowStrength`,
+`CloudShadowOnAtmosphereStrength`, `CloudShadowExtent`, `CloudShadowMapResolutionScale`,
+`CloudScatteredLuminanceScale`. **So a altitude muda a forma visivel**: 1.8 km da um manto
+uniforme, 2.6-4.8 km da massas com volume e recorte. Deixar `mid=0`.
+
+## 38. O AZUL DO CEU: NAO E FALTA DE NUVENS, E O FATOR DE LUMINANCIA (2026-12-07)
+
+Sintoma: ceu laranja chapado do topo ao horizonte. A tentacao e acusar as nuvens.
+
+Medicao do MESMO enquadramento em 5 faixas (R/G/B medios):
+
+```
+faixa   REFERENCIA      ceu "vermelho"     depois da cura
+  0      74/68/72 (-2)   121/61/33 (-88)    96/53/33 (-63)
+  2      93/60/43 (-50)  127/75/28 (-99)    99/55/23 (-76)
+erro medio vs referencia: 25.0 -> 17.5
+```
+
+O que moveu o ponteiro, por ordem:
+1. `SetSkyLuminanceFactor` FRIO `(0.72, 0.90, 1.15)` - era `(1,1,1)`;
+2. cor do SOL menos saturada `(1.00, 0.86, 0.72)` - era `(1.00, 0.55, 0.25)`;
+3. exposicao -1.95.
+
+`SetRayleighScatteringScale` e `SetMieScatteringScale` existem e passaram a ser lidos do
+`nuvens_ajustes.txt` (`atm_rayleigh`, `atm_mie`); com os defaults (0.0331 / 0.004) o ganho
+foi pequeno - manda a luminancia e a cor do sol.
+**ARMADILHA:** `ASkyAtmosphere.h` nao existe; iterar `AActor` e procurar o componente.
+
+## 39. O EDITOR ABERTO BLOQUEIA O BUILD (e um UnrealEditor fantasma sobrevive)
+
+`Unable to build while Live Coding is active` mesmo depois de a janela fechar. Sobrevivem
+**um `UnrealEditor.exe` sem janela** e o `LiveCodingConsole.exe`. Curar com
+`taskkill /PID <pid> /F /T` nos dois e confirmar por `psutil` que nao resta nenhum processo
+com `unreal`/`livecoding` no nome. So entao o `dotnet UnrealBuildTool.dll ...` passa.
+Prova de que o build entrou: `mtime` de `Binaries/Win64/UnrealEditor-Teste.dll`.
+
+## 40. O CONTADOR EXATO DE "4000 ms" E ENGANO
+
+`FPS 2  4000.0 ms` nao e a cena a rebentar: e a janela **sem foco**, com o motor a limitar.
+O mesmo binario, depois de um clique dentro da janela, marca **94 fps / 10.7 ms**.
+Antes de acusar as nuvens, clicar na janela e voltar a ler.
+
+## 41. "-FOTOS" NOS ATALHOS ENCHE A PASTA DE SCREENSHOTS
+
+`-fotos` dispara um `HighResShot` a cada ~2,5 s no `Tick`; com o jogo aberto a pasta
+`Saved/Screenshots/WindowsEditor` cresce sem parar. Fora dos `.bat` que o utilizador abre;
+quando for preciso imagem, passar o argumento a mao e apagar no fim.
