@@ -1415,3 +1415,44 @@ pena insistir no toe/offset: sobe-se o preto do boneco e lavam-se as casas no me
 PARAMETROS NOVOS no `nuvens_ajustes.txt` (lidos por `AjustarNuvens`, sem build):
 `indireta`, `toe`, `slope`. E `FPostProcessSettings` tem `bOverride_IndirectLightingIntensity`,
 `bOverride_FilmToe` e `bOverride_FilmSlope` na 5.8.
+
+## 43. SILHUETA PRETA DO PERSONAGEM: A LUZ DE PREENCHIMENTO (medido 2026-12-07)
+
+O problema: personagem de frente para o sol vira silhueta preta. E fisica - nao ha superficie atras
+dele a rebater luz. Subir o `preto_offset` da pos-processamento levanta TUDO (casas incluido) e lava
+a cena; subir a luz do ceu ilumina os objetos mas nao resolve o corpo contra o sol.
+
+O caminho que funciona: um `USpotLightComponent` preso a camara, a iluminar o que esta a frente.
+
+    LuzDePreenchimento = NewObject<USpotLightComponent>(this);
+    LuzDePreenchimento->SetupAttachment(RootComponent);   // precisa de RootComponent no construtor
+    LuzDePreenchimento->RegisterComponent();
+    LuzDePreenchimento->SetMobility(EComponentMobility::Movable);
+    LuzDePreenchimento->SetCastShadows(false);            // sombras custam fps e nao servem aqui
+    LuzDePreenchimento->SetIntensityUnits(ELightUnits::Candelas);
+
+No `Tick`, seguir a camara:
+    Camera = PC->PlayerCameraManager->GetCameraLocation();
+    Olhar  = PC->PlayerCameraManager->GetCameraRotation();
+    Luz->SetWorldLocation(Camera + Olhar.Vector() * 90 + FVector(0,0,30));
+    Luz->SetWorldRotation(Olhar);
+
+ESCALA MEDIDA (mesma cena, 4 m do personagem):
+    6 000 cd ....... nao se nota (perdido no sol de 6 000 lux)
+    22 000 cd ...... o personagem aparece; halo suave no chao em frente
+    60 000 cd ...... personagem e carro bem visiveis, MAS circulo de holofote no asfalto
+Valor de partida: **22 000 cd, raio 900, cone 50** (inner = 45% do outer).
+O circulo no chao e o preco da luz baixa; para o disfarcar, subir a posicao da luz (Up 150+) e
+apontar ligeiramente para baixo, ou usar cone mais largo com menos intensidade.
+
+ARMADILHA DE MEDICAO: comparar luminancia por regiao fixa entre dois lancamentos NAO serve - a
+camara e a pose mudam e a regiao apanha o sol num deles. Comparar com o formulario do ficheiro
+(`fill_*` em nuvens_ajustes.txt) e olhar para o print e o que decide.
+
+Os valores vivem no `nuvens_ajustes.txt`, lidos no `ConstruirLuzDePreenchimento` do BeginPlay:
+    fill_intensidade=22000
+    fill_raio=900
+    fill_cone=50
+    fill_r=1.00
+    fill_g=0.88
+    fill_b=0.80
