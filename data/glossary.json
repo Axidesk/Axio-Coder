@@ -2657,10 +2657,10 @@
       "descricao": "O #preview-float (index.html) e o botao que surge flutuando quando EU uso o preview e o icone #btn-preview nao esta a vista (barra #ws-top-bar escondida ou colapsada). Nasce no index.html logo acima do #ws-top-bar e e posicionado por preview.js:mostrarAvisoDeUso com a ULTIMA caixa vista do icone (state.previewIconeCaixa, memorizada por memorizarIcone sempre que ele esta dentro do ecra; sem medida nenhuma cai na CAIXA_DE_RECURSO 16/6). Tem o mesmo desenho e o mesmo tamanho do icone real e desliza para cima ao aparecer (transform translateY 14px -> 0). Fica 8s e sai; clicar nele abre a vista do preview. Todo o aviso de uso entra pelo canal 'preview:uso' (o main.js repassa o que a ponte classifica) e e aplicado por marcarUsoDoPreview, que acende o #btn-preview com a classe .preview-em-uso (verde --oliva a pulsar, 2.6s) e, quando a acao E DE AGIR, traz a vista para a frente sozinha.",
       "localizacao": {
         "arquivo": "src/frontend/js/editor/preview.js",
-        "linha": 308,
+        "linha": 317,
         "conferido": [
-          1796594160.171,
-          23759
+          1796594631.728,
+          24151
         ]
       }
     },
@@ -4639,10 +4639,10 @@
       "descricao": "Regista o runtime CUDA do pip e pre-carrega as sub-bibliotecas do cuDNN (que o preload_dlls do onnxruntime nao carrega) e PROVA a GPU com uma inferencia real - a lista de provedores mente, porque sem isto tudo cai para CPU em silencio. Chamado no arranque por app.py e pelo motor do OCR.",
       "localizacao": {
         "arquivo": "src/backend/services/aceleracao.py",
-        "linha": 117,
+        "linha": 133,
         "conferido": [
-          1790793032.969,
-          7962
+          1796599066.736,
+          9045
         ]
       }
     },
@@ -4767,10 +4767,10 @@
       "descricao": "O icone do preview no card de terminal e um INTERRUPTOR, nao so um botao de abrir. Com a pagina a mostra no preview, um clique LARGA-a (largarPreview): a vista nativa deixa de ser mostrada (sincronizar passa a exigir !state.previewLargado) e o #preview-vazio volta a aparecer - a pagina NAO e descarregada, o processo continua a correr, so deixa de ser desenhada (e o Chromium abranda-a por backgroundThrottling). Novo clique RETOMA (retomarPreview) e ela volta sem recarregar. O estado vive em state.previewLargado; qualquer carregamento novo limpa-o. O preview avisa os cards por CustomEvent 'axio-preview-largado' (detail largado + alvo) e terminal_cards.js:_marcarLargura pinta o botao com .term-card-preview-largado e muda o titulo. O evento 'axio-preview-open' ganhou o campo 'alternar' (true quando o clique veio do card que JA tem o processo a correr).",
       "localizacao": {
         "arquivo": "src/frontend/js/editor/preview.js",
-        "linha": 239,
+        "linha": 241,
         "conferido": [
-          1796594160.171,
-          23759
+          1796594631.728,
+          24151
         ]
       }
     },

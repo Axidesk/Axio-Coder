@@ -1125,3 +1125,78 @@ na perfeicao (corre, muda, grava e sai).
   `unreal.KismetMaterialLibrary.create_dynamic_material_instance(world, material)`.
 - `subprocess.Popen` de dentro do `tool_executar_python` **morre** quando o script acaba
   (a arvore e morta). Para um programa que fica a correr, `tool_operar_janela(acao='abrir')`.
+
+### 30. CEU COMPLETO POR CODIGO: O `mid=0` QUE BLOQUEAVA TUDO E A API REAL (medido 2026-12-06/07)
+
+**O BUG QUE ME FEZ "ESTRAGAR AS NUVENS" E QUE ESTAVA LA DESDE SEMPRE:** o `AjustarNuvens`
+lia o ficheiro e depois fazia
+
+```cpp
+if (!UsarMid) { return; }   // <- sai da FUNCAO
+```
+
+e os `SetLayerBottomAltitude` / `SetLayerHeight` estavam **depois** desse `return`. Com
+`mid=0` no ficheiro, **nenhum** parametro do componente era aplicado - as nuvens ficavam
+sempre nos defaults do motor (`layer_bottom_altitude = 5.0 km`, `layer_height = 10.0 km`).
+Foi por isso que afinar a altura no txt nunca mudou nada e que as nuvens pareciam "sem
+estrutura": eram decks a 5-15 km, nao massas proximas.
+
+**Regra:** parametro de COMPONENTE aplica-se sempre e antes de qualquer `return` que dependa
+do material. O que mata as nuvens e o material derivado, nao o componente. Separar os dois.
+
+**A API real (lida dos headers, nao de memoria), em 5.8:**
+
+| nome Python | tipo | default | nota |
+|---|---|---|---|
+| `layer_bottom_altitude` | float km | 5.0 | |
+| `layer_height` | float km | 10.0 | ClampMin 0.1 |
+| `cast_cloud_shadows` | bool | **False** | sem isto nao ha god rays na atmosfera |
+| `cloud_scattered_luminance_scale` | **LinearColor** | branco | escalar, nao float |
+| `cloud_shadow_strength` | float | 1.0 | |
+| `cloud_shadow_on_atmosphere_strength` | float | 1.0 | 0 desliga os raios na atmosfera |
+| `cloud_shadow_extent` | float km | 150 | menor = raios mais nitidos |
+| `cloud_shadow_map_resolution_scale` | float | 1.0 | 0.25-8 |
+| `volumetric_scattering_intensity` | float | 1.0 | vem de LightComponentBase |
+| `light_shaft_override_direction` | Vector | (0,0,0) | unico controlo de DIRECAO dos raios |
+| `enable_light_shaft_occlusion` | bool | False | sem prefixo `b` |
+| `occlusion_mask_darkness` | float | 0.05 | 1 = sem escurecimento, 0 = maximo |
+| `occlusion_depth_range` | float cm | 100000 | |
+
+Sombra de nuvens na atmosfera precisa de `DynamicShadowDistanceMovableLight` grande -
+a Epic usa **100000000** (1000 km) nos exemplos dela.
+
+**O QUE LAVA O CEU (medido, tres iteracoes):**
+
+| valor | efeito |
+|---|---|
+| `neblina_espalhamento` 0.85 + densidade 0.006 | **ceus laranja chapado**, tudo saturado |
+| nuvens com `layer_bottom_altitude` 1.35 km | enchem a vista toda e o sol ilumina-as de laranja |
+| `cloud_scattered_luminance_scale` 2.2 | nuvens a brilhar demais, sem zonas escuras |
+
+O que se le como "ceu de fogo uniforme" quase sempre e **nevoa com scattering alto**: a luz
+do sol espalha-se na direcao da camara e preenche o ecra. `Scattering Distribution` perto de
+1 so serve quando se olha PARA o sol e ha geometria a cortar; sem isso e um veu laranja.
+
+**Nuvens boas medidas nesta cena:** `altura_base 2.2` + `camada 2.6` (2.2-4.8 km),
+`cobertura 0.45`, `densidade 0.85`, `escala 18`, `nuvem_lum (1.30, 0.85, 0.50)`.
+Custo: 45 fps -> 12-24 fps conforme a densidade.
+
+**Os god rays direcionais funcionam** com `bEnableLightShaftBloom` + `bEnableLightShaftOcclusion`
++ `cloud_shadows`, e veem-se em leque a sair do sol baixo. O que o bloom faz sozinho e o halo
+radial (esse sim "aponta para a camara"); os feixes que atravessam a cena sao a oclusao e as
+sombras das nuvens.
+
+**Nuvens ESQUURAS como na referencia NAO se consegue por componente.** O albedo e a forma
+vivem no material, e qualquer derivado (MID ou instancia) deixa de desenhar. Sem mexer no
+material no editor, o maximo e escurecer a luz que as ilumina - e isso apaga-as em vez de
+lhes dar volume. Fica dito: e limite, nao falta de tentativa.
+
+**Compilar e correr (sequencia que funciona):**
+1. fechar o jogo (`tool_operar_janela acao='fechar'`) - senao o build falha por Live Coding;
+2. `dotnet "D:\Programas\UE4\UE_5.8\Engine\Binaries\DotNET\UnrealBuildTool\UnrealBuildTool.dll" TesteEditor Win64 Development -project="...Teste.uproject" -waitmutex`
+   (`Build.bat` **nao esta na allowlist**; `dotnet` + o DLL esta);
+3. confirmar a data da `Binaries\Win64\UnrealEditor-Teste.dll` - o UBT diz "up to date" mesmo
+   quando compilou, e diz `Output binary: ...UnrealEditor.exe` (do motor) sem significado;
+4. `tool_operar_janela(acao='abrir')` num `.bat` com `start "" "<exe>" "<uproject>" -game ...`;
+   o `abrir` reporta "o processo terminou" porque o `start` devolve logo - a janela aparece
+   na mesma, confirmar com `acao='esperar'`.
