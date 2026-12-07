@@ -1200,3 +1200,55 @@ lhes dar volume. Fica dito: e limite, nao falta de tentativa.
 4. `tool_operar_janela(acao='abrir')` num `.bat` com `start "" "<exe>" "<uproject>" -game ...`;
    o `abrir` reporta "o processo terminou" porque o `start` devolve logo - a janela aparece
    na mesma, confirmar com `acao='esperar'`.
+
+## 31. EXPOSICAO E "ACENDER SO OS ESCUROS": O QUE FUNCIONA E O QUE NAO (medido 2026-12-07)
+
+O problema: ceu estourado e uniformemente laranja. O pedido: baixar a exposicao **sem** apagar
+a luz do horizonte, e levantar os pontos escuros (predios, skatista) **sem** subir a exposicao
+global. Tres mecanismos foram medidos na mesma cena, um de cada vez.
+
+**1. Exposicao (o unico global que se deve usar).** Com `AutoExposureMethod = AEM_Manual`, o
+`AutoExposureBias` **e** a exposicao; 1 unidade = 1 stop. Mas o tonemapper ACES comprime: descer
+1,15 stop (0,55 -> -0,60) baixou o topo do ceu de 118 para 74 de luminancia, e so -1,50 chegou
+a 55. Planear ~1,3x mais stops do que a conta linear sugere.
+
+**2. `ColorOffset` (Color Grading > Global > Offset) NAO e "so os pretos".** A documentacao da
+Epic descreve-o como "os pretos", mas na pratica e uma soma em espaco linear aplicada a imagem
+toda: subir de 0,028 para 0,050 levantou TUDO - topo 55->73, horizonte 39->55, chao 27->44.
+Serve para dar um veu quente, nao para acender sombras.
+
+**3. `ColorGainShadows` + `ColorCorrectionShadowsMax` (Color Grading > Shadows > Gain / Shadows
+Max) tambem nao isolam o preto.** O `ShadowsMax` e o limite superior da zona (0,09 por omissao);
+com 0,22 a zona ja apanha os meios-escuros e o ganho lava a cena outra vez (o mesmo teste subiu
+tudo). Abaixo de ~0,18 o efeito e discreto e e o unico que se pode chamar "so nos escuros".
+
+**OS VALORES QUE FICARAM (medidos contra a referencia do video):**
+
+```
+exposicao=-1.50      # era 1.85 - a causa do estouro
+luz_ceu_intensidade=0.40   # era 1.50 - o ambiente laranja que achatava tudo
+preto_offset=0.028
+sombra_ganho=1.20
+sombra_max=0.18
+```
+
+Luminancia por faixa, nosso vs referencia: topo 55 vs 39, meio 62 vs 57, **horizonte 39 vs 38**.
+O horizonte e o numero que importa - e ele que denuncia estouro.
+
+**Estes quatro valores vivem no `Saved/nuvens_ajustes.txt`** (lidos em `AjustarNuvens`, aplicados
+no `APostProcessVolume` por `TActorIterator`). Cada iteracao custa ~40 s: fechar o jogo, editar o
+txt, abrir. Sem build - o build so e preciso quando muda o C++.
+
+**DUAS ARMADILHAS DE MEDICAO, as duas custaram volta:**
+
+- **FPS de janela sem foco mente.** A mesma cena deu 13 fps (76,9 ms) com a janela atras e 108 fps
+  (9,3 ms) depois de `set_focus()` + 12 s. Nunca acusar queda de desempenho sem focar primeiro.
+- **`subprocess.Popen` dentro de `tool_executar_python` morre com o script** (a arvore e morta) -
+  o jogo arranca e desaparece a meio da inicializacao, e o log termina em `LogTurnkeySupport`.
+  Lancar sempre por `tool_operar_janela(acao='abrir')`. Ja estava escrito na seccao 30 e foi
+  repetido na mesma noite.
+
+**Receita de medicao (vale para qualquer cena com referencia):** `pywinauto` captura a janela por
+titulo, `numpy` corta em faixas horizontais e devolve RGB/luminancia/textura (o desvio-padrao de
+cada faixa diz se ha estrutura de nuvem ou ceu chapado). A referencia e medida com o MESMO codigo -
+comparar numeros, nunca o olho sozinho.
