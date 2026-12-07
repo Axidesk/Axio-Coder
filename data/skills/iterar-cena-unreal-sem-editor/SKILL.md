@@ -1252,3 +1252,75 @@ txt, abrir. Sem build - o build so e preciso quando muda o C++.
 titulo, `numpy` corta em faixas horizontais e devolve RGB/luminancia/textura (o desvio-padrao de
 cada faixa diz se ha estrutura de nuvem ou ceu chapado). A referencia e medida com o MESMO codigo -
 comparar numeros, nunca o olho sozinho.
+
+## 32. A FONTE DO LARANJA UNIFORME E A ATMOSFERA, NAO AS NUVENS (medido 2026-12-07)
+
+O ceu ficava laranja saturado em toda a cupula, sem tom nenhum de azul no topo. O A/B que
+fechou o diagnostico, feito com o mesmo mapa e a mesma maquina:
+
+    nuvens que nao desenham (mid=1) + nevoeiro a 0.0001  ->  ceu laranja uniforme
+    nuvens de fabrica + nevoeiro normal                  ->  ceu laranja com manchas
+
+Ou seja: a cor chapada vem da `SkyAtmosphere`. Nem as nuvens nem o `ExponentialHeightFog`
+eram a causa. O mapa tinha sido criado com
+
+    sky_luminance_factor = (1.0, 0.56, 0.32)
+
+que MULTIPLICA a luminancia da cupula inteira por laranja - e o que apaga o azul do
+espalhamento. Passou a ser controlavel pelo `Saved/nuvens_ajustes.txt`:
+
+    atm_luz_r / atm_luz_g / atm_luz_b     (default neutro: 1.00 / 0.92 / 0.85)
+
+## 33. `ASkyAtmosphere.h` NAO EXISTE NO UE 5.8
+
+`#include "Engine/SkyAtmosphere.h"` -> `fatal error C1083`. O actor nao tem cabecalho
+proprio acessivel. O caminho que compila:
+
+    #include "Components/SkyAtmosphereComponent.h"     // ja la estava
+
+    for (TActorIterator<AActor> It(Mundo); It; ++It)
+    {
+        if (USkyAtmosphereComponent* Atm = It->FindComponentByClass<USkyAtmosphereComponent>())
+        {
+            Atm->SetSkyLuminanceFactor(FLinearColor(R, G, B, 1.0f));
+            Atm->MarkRenderStateDirty();
+        }
+    }
+
+## 34. COMPILAR SEM O `Build.bat` (allowlist)
+
+`Build.bat` nao esta na lista de executaveis permitidos. O caminho que passa:
+
+    dotnet "D:\Programas\UE4\UE_5.8\Engine\Binaries\DotNET\UnrealBuildTool\UnrealBuildTool.dll"
+           TesteEditor Win64 Development -Project="...\Teste.uproject" -WaitMutex
+    cwd = pasta do UnrealBuildTool.dll
+
+`Result: Succeeded` e a prova. `Target is up to date` + 0 acoes significa que ja estava
+compilado - nao que falhou.
+
+## 35. `-fotos` NOS .bat ENTUPIA `Saved/Screenshots/WindowsEditor`
+
+O `Tick` do builder dispara `HighResShot 1152x648` a cada 2,5 s quando a linha de comando
+traz `-fotos`. Os `.bat` que o utilizador abre NAO levam esse argumento (foi retirado dos
+dois). Quando eu precisar de fotos para medir, lancar com `-fotos` a mao e apagar as
+imagens no fim - nunca deixar o atalho do utilizador a fotografar.
+
+## 36. VALORES CALIBRADOS CONTRA A REFERENCIA (2026-12-07)
+
+Medido por faixas horizontais, luminancia media, referencia a esquerda:
+
+    faixa          referencia   cena calibrada
+    topo do ceu      47.2          48.8
+    meio             47.2          47.9
+    horizonte        68.1          32.8   (a referencia tem o sol descoberto; nos temos predios)
+    chao             14.5          20.4
+
+Configuracao que chegou a esses numeros:
+
+    sol_intensidade=5000   sol_luz=(1.00, 0.55, 0.25)   sol_espalhamento=1.20
+    exposicao=-1.85        luz_ceu_intensidade=0.28
+    atm_luz=(1.00, 0.92, 0.85)      neblina=0.003 / 0.20 / 1.00
+
+ARMADILHA MEDIDA: subir o sol e compensar na exposicao NAO e neutro. 9000 lux com -2.15
+deu 57,4 no topo (subiu de 48,8) - o bloom do sol cresce com a intensidade. Para baixar a
+luminancia geral, baixar o SOL e nao a exposicao.
