@@ -1543,3 +1543,27 @@ Os valores vivem no `nuvens_ajustes.txt`, lidos no `ConstruirLuzDePreenchimento`
     fill_r=1.00
     fill_g=0.88
     fill_b=0.80
+
+
+## 45. POSICAO NO SKATE x CAMINHADA: UM INTERRUPTOR, NAO DOIS CODIGOS (medido 2026-12-07)
+
+A postura do boneco estava a ser aplicada sempre: `pitch=26` e `yaw=-25` deixavam-no inclinado
+e virado mesmo a caminhar, o que se le como defeito. A inclinacao e do SKATE.
+
+`andar=1` no `skate_ajustes.txt` muda o dono da postura, tudo no `AnimarCorpo`:
+- `PitchBase`/`YawBase` passam a 0 e o `Corpo` fica direito;
+- o balanco cai para 30% (`Balanco` x 0.30) - caminhar nao tem o jogo de quadril do skate;
+- o impulso e o desequilibrio ficam a zero.
+`andar=0` devolve tudo.
+
+DESEQUILIBRIO OCASIONAL sem animacao extra: `pow(0.5 + 0.5*sin(t*0.37*2pi), 8)` da um pulso
+raro (uma vez a cada ~2,7 s) e curto. Somado ao roll com peso 2.2 e ao pitch com peso 4, le-se
+como "quase perdeu o equilibrio" sem precisar de mais um clipe. O pe no chao a equilibrar so
+sai com Animation Blueprint - e trabalho de editor, nao de codigo.
+
+INCLINACAO AO ACELERAR: `corpo_pitch_vel` vezes (velocidade/velocidade_maxima). A 6 da 6 graus
+a velocidade maxima, progressivo.
+
+ARMADILHA DE MEDICAO: `Target is up to date` do UnrealBuildTool nao quer dizer que compilou -
+quer dizer que o binario ja estava atual. O jogador tem de ser FECHADO antes, senao o build
+falha com "Unable to build while Live Coding is active".

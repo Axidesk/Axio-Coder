@@ -87,6 +87,7 @@ const inputVideoKey = document.getElementById('input-video-key');
             aplicarProvedorDeBusca(busca.provedor || 'auto');
             aplicarImagensPremium(!!(dados.imagens || {}).premium);
             aplicarVideosAtivo(!!vd.ativo);
+            aplicarGpuLocal(((dados.gpu || {}).local) !== false);
             atualizarBotaoLimparVertex();
             state.settingsCarregado = true;
             _pintarCreditos();
@@ -349,6 +350,11 @@ const inputVideoKey = document.getElementById('input-video-key');
     export function aplicarVideosAtivo(ativo) {
         state.settingsVideosAtivo = !!ativo;
         aplicarServico('video', state.settingsVideosAtivo);
+    }
+
+    export function aplicarGpuLocal(ativo) {
+        state.settingsGpuLocal = !!ativo;
+        aplicarServico('gpu', state.settingsGpuLocal);
     }
 
     export function atualizarBotaoLimparVertex() {
@@ -967,6 +973,13 @@ const SERVICOS = {
             const chave = inputVideoKey ? inputVideoKey.value.trim() : '';
             return chave ? '' : 'Cole a chave do fal.ai no campo acima antes de ligar o gerador de vídeo.';
         }
+    },
+    gpu: {
+        campo: 'deepseek',
+        estah: () => state.settingsGpuLocal,
+        por: (ligado) => aplicarGpuLocal(ligado),
+        corpo: (ligado) => ({ gpu: { local: ligado } }),
+        falta: () => ''
     }
 };
 

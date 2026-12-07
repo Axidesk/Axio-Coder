@@ -172,10 +172,28 @@ def _modelo_de_sonda():
         return None
 
 
+def esquecer():
+    """Esquece o veredicto e a prova: o interruptor da GPU mudou e a proxima
+    chamada tem de voltar a decidir em vez de repetir a resposta antiga."""
+    _ESTADO.pop("prova", None)
+
+
+def _permitida():
+    try:
+        from src.backend.services.settings import gpu_local
+
+        return gpu_local()
+    except Exception:
+        return True
+
+
 def provar():
     """(ok, motivo): corre uma inferencia REAL na GPU. A lista de provedores nao prova nada,
     porque o onnxruntime cai para CPU em silencio quando uma DLL do cuDNN falta."""
     if "prova" in _ESTADO:
+        return _ESTADO["prova"]
+    if not _permitida():
+        _ESTADO["prova"] = (False, "desligada nas Configuracoes - tudo corre na CPU")
         return _ESTADO["prova"]
     pronto, motivo = preparar()
     if not pronto:

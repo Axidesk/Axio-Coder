@@ -933,6 +933,39 @@ def _texto_do_canvas(dados):
     return "\n".join(linhas)
 
 
+_JS_DAS_ABAS = (
+    "(() => {"
+    " const api = window.__axioAbas;"
+    " if (!api || typeof api.listar !== 'function') return null;"
+    " return api.listar().map((a) => ({ titulo: (a.ativa ? '* ' : '') + (a.nome || a.alvo || '?'), url: a.alvo || '', fixada: !!a.fixada }));"
+    "})()"
+)
+
+
+def _resumo_das_abas():
+    """Quantas abas o preview tem abertas e quais: a memoria que me falta entre rodadas.
+
+    Sem isto eu abro sempre mais uma e a janela enche-se. Lanca sempre - se a ponte falhar,
+    o estado do preview continua a responder como antes."""
+    try:
+        ponte_preview = _Ponte("janela")
+        dados, erro = ponte_preview.pedir(
+            "avaliar", js=_JS_DAS_ABAS, durante=0, intervalo=0, espera=0, tempo=0
+        )
+        if erro or not isinstance(dados, dict) or not dados.get("ok"):
+            return ""
+        abas = dados.get("resultado")
+        if not isinstance(abas, list) or not abas:
+            return "ABAS DO PREVIEW: nenhuma aberta."
+        linhas = [f"ABAS DO PREVIEW: {len(abas)} aberta(s) - reutilize uma delas antes de abrir outra."]
+        for aba in abas:
+            marca = " [fixada]" if aba.get("fixada") else ""
+            linhas.append(f"  - {aba.get('titulo') or '?'}{marca} :: {aba.get('url') or ''}")
+        return "\n".join(linhas)
+    except Exception:
+        return ""
+
+
 def _aviso_de_vista_escondida(tela="preview"):
     """Avisa que a serie esta a correr numa vista escondida, onde o Chromium congela animacoes."""
     ponte_preview = _Ponte(tela)
@@ -1251,7 +1284,9 @@ def tool_observar_preview(acao="estado", seletor="", texto="", regiao="", js="",
         dados, erro = ponte_preview.pedir("estado")
         if erro:
             return f"ERRO: {erro}."
-        return _com_alvo(_texto_do_estado(dados), dados)
+        abas = _resumo_das_abas()
+        texto = _texto_do_estado(dados)
+        return _com_alvo(f"{abas}\n{texto}" if abas else texto, dados)
 
     if pedido == "consola":
         dados, erro = ponte_preview.pedir("consola", nivel=nivel, limite=80)

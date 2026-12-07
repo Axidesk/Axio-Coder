@@ -2717,8 +2717,8 @@
         "arquivo": "src/backend/tools/preview.py",
         "linha": 725,
         "conferido": [
-          1796338345.134,
-          79646
+          1796684494.836,
+          81380
         ]
       }
     },
@@ -2738,8 +2738,8 @@
         "arquivo": "src/backend/tools/preview.py",
         "linha": 320,
         "conferido": [
-          1796338345.134,
-          79646
+          1796684494.836,
+          81380
         ]
       }
     },
@@ -3572,10 +3572,10 @@
       "descricao": "A barra de abas e o campo de endereco do preview passam a mostrar o que a ferramenta carregou na vista: main.js manda 'preview:alvo' com o alvo resolvido e o renderer adota a aba do mesmo alvo (ou cria uma nova), ativa-a e pinta, SEM pedir novo carregamento.",
       "localizacao": {
         "arquivo": "src/frontend/js/editor/preview_abas.js",
-        "linha": 550,
+        "linha": 551,
         "conferido": [
-          1796682104.441,
-          28217
+          1796684038.783,
+          28630
         ]
       }
     },
@@ -4077,10 +4077,10 @@
       "descricao": "Balao que abre no CLIQUE DIREITO de uma aba do preview (#preview-tabs), com Reabrir a aba fechada / Fixar (ou Desafixar) a aba / Fechar aba. Mesmo desenho e mecanismo do #notes-context-menu (classe .balao + .menu-open). Uma aba fixada fica SEMPRE a frente das outras, deixa de mostrar o X (por isso o item \"Fechar aba\") e e gravada em settings.json em preview.abas_fixadas por POST /api/settings/parcial - a rota do merge LEVE (atualizar_settings), que nao derruba os clientes de IA como o POST /api/settings normal faz. No arranque, restaurarAbasFixadas() recria as abas sem as ativar (a pagina so carrega quando se clica). O pin segue a aba quando ela navega.",
       "localizacao": {
         "arquivo": "src/frontend/js/editor/preview_abas.js",
-        "linha": 708,
+        "linha": 718,
         "conferido": [
-          1796682104.441,
-          28217
+          1796684038.783,
+          28630
         ]
       }
     },
@@ -5406,10 +5406,10 @@
       "descricao": "A ponte do preview ganhou um SEGUNDO ALVO: tela='janela' aponta as MESMAS acoes a PROPRIA interface do Axio (mainWindow.webContents) em vez da pagina do visualizador - com isso o mapa, a consola, a rede, o estilo, o print, o avaliar e o quadros passam a funcionar na janela, sem ferramenta nova. A acao 'quadros' mede o desenho a serio por requestAnimationFrame e devolve quadros, fps, intervalo medio/mediano, p95, pior e quantos passaram dos 32 ms: e o que transforma 'parece lento' em numero. O alvo escolhe-se no parametro 'tela' das duas ferramentas; sem ele tudo continua no preview, como antes.",
       "localizacao": {
         "arquivo": "src/backend/tools/preview.py",
-        "linha": 1223,
+        "linha": 1264,
         "conferido": [
-          1796338345.134,
-          79646
+          1796684494.836,
+          81380
         ]
       }
     },
@@ -6952,10 +6952,10 @@
       "descricao": "Poe a pagina na largura pedida (390 = celular, 360 = telefone pequeno, 768 = tablet) antes de medir, para a media query disparar de verdade, e mede o que o browser faz a essa largura. A emulacao e desfeita no fim do pedido.",
       "localizacao": {
         "arquivo": "src/backend/tools/preview.py",
-        "linha": 1223,
+        "linha": 1264,
         "conferido": [
-          1796338345.134,
-          79646
+          1796684494.836,
+          81380
         ]
       }
     },

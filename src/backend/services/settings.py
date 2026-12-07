@@ -28,7 +28,26 @@ DEFAULT_SETTINGS = {
     "git": {"automatico": True, "automatico_escolhido": False},
     "preview": {"abas_fixadas": []},
     "depurador": {"asan": False},
+    "gpu": {"local": True},
 }
+
+def gpu_local():
+    """Liga o OCR, a visao e os embeddings a placa de video.
+
+    Desligado, tudo corre na CPU: mais lento, mas o processo deixa de segurar o
+    contexto CUDA (medido a 2026-12-07: 3,3 GB de VRAM presos durante toda a vida
+    do processo, mesmo ocioso)."""
+    return bool((load_settings().get("gpu") or {}).get("local", True))
+
+def definir_gpu_local(ligado):
+    atualizar_settings({"gpu": {"local": bool(ligado)}})
+    try:
+        from src.backend.services import aceleracao
+
+        aceleracao.esquecer()
+    except Exception:
+        pass
+    return gpu_local()
 
 def _deep_merge(base, extra):
     for chave, valor in (extra or {}).items():

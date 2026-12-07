@@ -492,6 +492,7 @@ export function restaurarAbasGuardadasDoProjeto() {
     const escolhida = state.previewAbas[indice] || state.previewAbas[0];
     state.previewAbaAtiva = escolhida.id;
     pintar();
+    limparAbasRepetidas();
     previewSujo = true;
     return true;
 }
@@ -665,6 +666,7 @@ export function limparAbasRepetidas() {
         state.previewAbaAtiva = ultima ? ultima.id : null;
     }
     pintar();
+    agendarGravacao();
     if (aoTrocarDeAba) aoTrocarDeAba(abaAtiva());
     return remover.length;
 }

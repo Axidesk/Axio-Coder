@@ -74,6 +74,7 @@ export const state = {
     settingsBuscaProvedor: 'auto',
     settingsImagensPremium: false,
     settingsVideosAtivo: false,
+    settingsGpuLocal: true,
     attachedImages: [],
     imageCounter: 1,
     historyPreloadTimer: null,
