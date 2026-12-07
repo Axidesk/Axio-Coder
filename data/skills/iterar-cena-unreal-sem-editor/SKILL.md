@@ -1567,3 +1567,29 @@ a velocidade maxima, progressivo.
 ARMADILHA DE MEDICAO: `Target is up to date` do UnrealBuildTool nao quer dizer que compilou -
 quer dizer que o binario ja estava atual. O jogador tem de ser FECHADO antes, senao o build
 falha com "Unable to build while Live Coding is active".
+
+
+## 46. ANIMACAO DE SKATE: O CAMINHO NAO E "BLEND SPACE" SOZINHO (pesquisado 2026-12-07)
+
+CORRECAO DE RUMO. A ideia inicial ("Animation Blueprint com Blend Space entre duas poses")
+esta incompleta, e duas fontes independentes dizem por que:
+
+1. FORUM OFICIAL DA EPIC (forums.unrealengine.com/t/blend-space-issue-with-ik-bones/238780):
+   as bones de IK FEET desalinham-se durante o blend - ficam "a flutuar" longe do pe real.
+   Reproduzido pelos autores com e sem virtual bones. Conclusao deles: "thinking maybe a
+   control rig is the more appropriate place to do IK in a more reliable way".
+2. EPIC, UNREAL FEST STOCKHOLM 2025 (Control Rig Physics): physics solver + bodies + joints
+   + controls dentro do Control Rig e o caminho para movimento com inercia e colisao reais.
+
+ARQUITETURA QUE INTERESSA para o skatista:
+- CONTROL RIG para o IK dos dois pes NA PRANCHA (o pe nao pode atravessar a tábua nem flutuar);
+- ANIMATION BLUEPRINT com STATE MACHINE (nao blend space de 2 poses) para os estados:
+  deslizar / empurrar / desequilibrar / cair. Cada estado e um clipe;
+- CONTROL RIG PHYSICS (5.7+) quando se quiser o desequilibrio com peso real.
+
+O que o codigo C++ faz bem e o que o editor tem de fazer:
+- FAZ: escolher o clipe, a taxa, o instante, o pitch/yaw base e o balanco do tronco;
+- NAO FAZ: mesclar dois clipes, IK dos pes, transicoes. Isso e ABP/Control Rig.
+
+E POR ISSO que a caminhada e o skate sao um INTERRUPTOR no `skate_ajustes.txt` (`andar=0/1`):
+enquanto nao houver ABP, um clipe so pode correr de cada vez.
