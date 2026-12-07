@@ -1026,11 +1026,10 @@ Bloom` do DirectionalLight.
 - `UVolumetricCloudComponent::SetMaterial` aceita `UMaterialInstanceDynamic`. O componente guarda-o
   em `MaterialLifetimePtr` (TObjectPtr), por isso o MID sobrevive; o `Material` publico e
   `TSoftObjectPtr` mas nao e o que o render usa.
-- **Uma instancia (MIC) filha do `m_SimpleVolumetricCloud_Inst` NAO DESENHA** — ceu liso, zero erro.
-  Provado duas vezes: MIC asset criado no commandlet e MID criado a partir do material do componente.
-- **O MID a partir do MATERIAL RAIZ desenha**:
-  `/Engine/EngineSky/VolumetricClouds/m_SimpleVolumetricCloud.m_SimpleVolumetricCloud`.
-  E o caminho que funciona. Log util: `[CEU] nuvens: base = material raiz`.
+- ~~Uma instancia (MIC) filha do `m_SimpleVolumetricCloud_Inst` NAO DESENHA~~
+  ~~O MID a partir do MATERIAL RAIZ desenha~~
+  **AS DUAS FRASES ACIMA ESTAVAM ERRADAS.** O A/B honesto esta na seccao 29: NENHUM derivado
+  desenha nuvens; so o asset de origem do motor. Log util: `[CEU] nuvens: base = material raiz`.
 - Parametros (nomes exatos): escalares `Cloud_GlobalCoverage`, `Cloud_GlobalDensity`,
   `Layout_CloudGlobalScale`, `StormClouds`, `Storm_LightningTexScale`; vetores `Cloud_AlbedoColor`,
   `Layout_CloudType`, `Layout_CloudTypeMask`, `Noise1/2/3_Coordinates`, `Storm_AlbedoColor`.
@@ -1049,3 +1048,80 @@ capturado. Cortar o azul ali e o que mais rende: `(1.0, 0.56, 0.32)`. Somado a
 `(1.30, 0.84, 0.55)`, o ceu passa de roxo a laranja profundo.
 Rayleigh/ Mie acima do fisico NAO resolve (Mie branco so da leitoso); o fisico e
 `rayleigh_scattering_scale = 0.0331` (o default). Subir para 0.052 ja aquece sem lavar.
+
+## 29. NUVENS: O A/B QUE FECHA A DUVIDA (medido 2026-12-07)
+
+Tres configuracoes, o MESMO motor, o MESMO mapa, so muda o material do componente:
+
+| material no componente | ceu |
+|---|---|
+| MID criado da RAIZ `m_SimpleVolumetricCloud` | liso, ZERO nuvens |
+| MIC asset em `/Game/Materials/MI_NuvensStorm`, pai = a instancia do motor, compilado e gravado | liso, ZERO nuvens |
+| `m_SimpleVolumetricCloud_Inst` (o asset do motor, o que vem de fabrica) | **nuvens aparecem** |
+
+**So o asset de origem do motor desenha nuvens.** Qualquer derivado (MID ou MIC) nao
+desenha, sem um erro no log e sem aviso. Isto invalida a seccao 27, que dizia o contrario:
+aquela conclusao saiu de uma leitura sem A/B e custou uma rodada.
+
+Consequencia pratica: **nao se afina a forma das nuvens pelo material**. O que se pode
+mexer e o componente: `layer_bottom_altitude`, `layer_height`, `view_sample_count_scale`,
+`tracing_max_distance`, `aerial_perspective_*_start_distance` e
+`sky_light_cloud_bottom_occlusion`.
+
+Suspeita por confirmar (proximo passo, nao provado): o MIC nao desenha porque o dominio
+Volume nao compila shader fora da sessao interativa; abrir o editor, compilar o MIC la e
+gravar pode resolver. So dizer "e isso" depois de ver as nuvens com o MIC ligado.
+
+### 29a. `Layout_CloudGlobalScale` a 1 km = ruido fino
+
+O padrao de nuvens repete-se a cada N km. Com `escala=1.00` (o valor que estava no
+`nuvens_ajustes.txt`) o ceu le-se LISO - cada celula tem 1 km e a camada em cima da
+camera parece um gradiente. 8 a 40 km da massas com contorno.
+
+### 29b. Os nomes REAIS dos parametros, lidos do material em runtime
+
+Escalares: `Layout_CloudGlobalScale`, `Cloud_GlobalCoverage`, `Cloud_GlobalDensity`,
+`StormClouds`, `Storm_LightningTexScale`.
+
+Vetores (4 canais): `Cloud_AlbedoColor`, `Layout_CloudType`,
+`Layout_CloudTypeMask`, `Layout_CloudPerTypeScale`, `Layout_GlobalTexturePlacement`,
+`Layout_WindControls`, `Noise_Bias`, `Noise_Strength`, `Noise1_Coordinates`,
+`Noise2_Coordinates`, `Noise3_Coordinates`, `Noise3_MultChannel`,
+`Multiscatter_Controls`, `Phase_Controls`, `Storm_AlbedoColor`, `Storm_LightningColor`,
+`Storm_LightningAnim`, `Storm_LightningClouds`, `Storm_LightningMasks`.
+
+`Noise_Bias` e `Noise_Strength` sao VETORES (um valor por canal de ruido), nao escalares.
+
+### 29c. Light shafts: os nomes que existem e os que nao
+
+| existe | nao existe |
+|---|---|
+| `enable_light_shaft_occlusion` | `light_shaft_occlusion` |
+| `enable_light_shaft_bloom` | `light_shaft_bloom` |
+| `occlusion_mask_darkness` | - |
+| `bloom_scale` | - |
+| `bloom_threshold` | - |
+
+Com `enable_light_shaft_bloom` ligado, `bloom_scale 0.45` e `bloom_threshold 0.10` os
+raios aparecem em leque a partir do disco do sol. Sao MUITO visiveis e custam 0 fps
+(a 29-65 fps nesta cena, sem diferenca mensuravel).
+
+### 29d. A nevoa que come a cena
+
+`fog_density 0.012` com `volumetric_fog_extinction_scale 1.4` transforma tudo num veu
+leitoso: as casas desaparecem e os raios ficam bonitos mas nao se ve nada. `0.004` com
+extincao `1.0` e `volumetric_fog_distance 20000` deixa a rua legivel e mantem os shafts.
+
+### 29e. `-ExecutePythonScript` FECHA o editor
+
+Medido: o processo arranca, corre o script, grava o JSON e sai com `LogExit: Exiting` - em
+~13 s, sem janela. Nao serve para "abrir o editor com um script e continuar a olhar".
+Para deixar o editor aberto, lancar SEM esse argumento. Para mudar o MAPA, o script serve
+na perfeicao (corre, muda, grava e sai).
+
+### 29f. Dois erros de API que custaram chamadas
+
+- `unreal.MaterialInstanceDynamic.create` **nao existe** em Python. O equivalente e
+  `unreal.KismetMaterialLibrary.create_dynamic_material_instance(world, material)`.
+- `subprocess.Popen` de dentro do `tool_executar_python` **morre** quando o script acaba
+  (a arvore e morta). Para um programa que fica a correr, `tool_operar_janela(acao='abrir')`.
