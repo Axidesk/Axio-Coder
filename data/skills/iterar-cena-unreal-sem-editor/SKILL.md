@@ -1390,3 +1390,28 @@ Antes de acusar as nuvens, clicar na janela e voltar a ler.
 `-fotos` dispara um `HighResShot` a cada ~2,5 s no `Tick`; com o jogo aberto a pasta
 `Saved/Screenshots/WindowsEditor` cresce sem parar. Fora dos `.bat` que o utilizador abre;
 quando for preciso imagem, passar o argumento a mao e apagar no fim.
+
+## 42. PERSONAGEM EM CONTRALUZ: O QUE ILUMINA O ENTORNO E O QUE NAO O RESOLVE (medido 2026-12-07)
+
+Pedido: o boneco de frente para o sol saia uma silhueta preta e o entorno (casas) tambem
+estava escuro. Tres alavancas testadas, uma de cada vez, com o jogo relancado entre elas:
+
+| alavanca | valor | efeito medido |
+|---|---|---|
+| `luz_ceu_intensidade` (SkyLight) | 0.45 -> 0.85 | quase nada visivel |
+| idem | 0.85 -> **1.80** | **o entorno clareia** (veem-se as janelas das casas); o ceu nao muda, porque e ele a fonte |
+| `indireta` (IndirectLightingIntensity, Lumen GI) | 1.60 | rebate a luz do asfalto para cima; soma-se bem a luz do ceu |
+| `toe` (FilmToe do tone mapper) | 0.35 | **aquece a cena toda** e lava o contraste - 0.58 e o valor que fica |
+
+Regra: **a luz do ceu ilumina os OBJETOS e nao o ceu** - e por isso a alavanca certa para
+"ver o entorno" sem tocar na paleta do por-do-sol. Subir a exposicao global faz o contrario
+(estoura o horizonte, que e o numero que o utilizador olha primeiro).
+
+O personagem DE FRENTE para o sol continua silhueta, e isso e fisica: nao ha superficie a
+rebater luz atras dele. O que o resolve nao e pos-processamento nenhum - e uma luz de
+preenchimento (fill) presa a camara ou ao pawn, que este projeto ainda nao tem. Nao vale a
+pena insistir no toe/offset: sobe-se o preto do boneco e lavam-se as casas no mesmo gesto.
+
+PARAMETROS NOVOS no `nuvens_ajustes.txt` (lidos por `AjustarNuvens`, sem build):
+`indireta`, `toe`, `slope`. E `FPostProcessSettings` tem `bOverride_IndirectLightingIntensity`,
+`bOverride_FilmToe` e `bOverride_FilmSlope` na 5.8.
