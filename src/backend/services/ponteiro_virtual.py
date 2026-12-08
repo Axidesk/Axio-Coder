@@ -4,10 +4,17 @@ PORQUE ESTE MODULO EXISTE
     tool_operar_janela injecta input a serio: o mouse do pywinauto faz SetCursorPos + mouse_event.
     Isso move o cursor REAL do Windows - enquanto o Axio clica no Bloco de notas, quem esta a
     escrever no Word ve o rato saltar pelo ecra. Este modulo desenha uma seta PROPRIA numa janela
-    overlay que segue o ponto que a automacao vai accionar, e no fim devolve o cursor real
-    exactamente ao pixel onde estava.
+    overlay que segue o ponto que a automacao vai accionar.
 
-COMO O CURSOR REAL E ESCONDIDO (a alternativa escolhida, e porque)
+DOIS MODOS (o pedido do utilizador, 2026-12-08)
+    independente=True (o PADRAO): a seta e do agente e o cursor do utilizador NUNCA e tocado -
+    nem escondido, nem movido, nem reposto. Os dois convivem no ecra e ele pode trabalhar enquanto
+    o Axio age. Nos alvos que recusam input sintetico (canvas, o Slate do Unreal) o cursor e
+    emprestado em volta do clique e devolvido no mesmo instante (emprestar_cursor).
+    independente=False (o modo antigo, mantido para quem precise de silencio total no rato):
+    esconde a seta do sistema durante o gesto e repoe no fim - ver o bloco abaixo.
+
+COMO O CURSOR REAL E ESCONDIDO NO MODO ANTIGO (e porque)
     O Windows nao tem uma chamada segura para esconder o cursor do sistema:
       * ShowCursor(False) mexe apenas no CONTADOR DE VISIBILIDADE DA THREAD que chama. O cursor
         que esta em cima das janelas de OUTROS processos - o caso normal - nao desaparece. E a
@@ -58,14 +65,14 @@ PROVAS (medido neste PC, com o proprio Windows a responder)
       janela escondida a espera do gesto seguinte ainda e uma janela.
 
 O QUE ESTE MODULO NAO FAZ
-    Nao move o cursor real durante o gesto (nem pode: quem o move e o pywinauto) e nao desenha
-    rasto. A sua unica promessa e: o rato de quem trabalha acaba onde comecou, e o que se ve a
-    apontar e uma seta nossa.
+    Nao desenha rasto e nao interfere com o rato de quem trabalha: em modo independente nem o
+    toca, e no modo antigo devolve-o ao pixel onde estava.
 """
 
 from __future__ import annotations
 
 import atexit
+import contextlib
 import ctypes
 import math
 import threading
@@ -73,7 +80,8 @@ import time
 
 from ctypes import wintypes
 
-TAMANHO_SETA = 20
+TAMANHO_SETA = 18
+SM_CYCURSOR = 12
 COR_TRANSPARENTE = "#ff00fe"
 COR_DA_SETA = "#ffffff"
 COR_DO_CONTORNO = "#1a1a1a"
@@ -333,11 +341,33 @@ def _posicionar(hwnd, raiz, x, y):
         return False
 
 
+def _tamanho_do_cursor_do_sistema():
+    """A altura do cursor que o Windows esta mesmo a usar, para a seta nascer do tamanho dele.
+
+    A escala do ecra muda o cursor (100%, 125%, 150%): num 4K a 150% o cursor do sistema tem 48
+    pixeis. Uma seta de tamanho fixo aparece gigante num ecra e invisivel no outro - foi a queixa
+    do utilizador ("o ponteiro aparece mas ta imenso"). GetSystemMetrics(SM_CYCURSOR) devolve o
+    valor do esquema em vigor, que e o unico numero que acompanha a escala do dono.
+    """
+    try:
+        user32, _ = _dlls()
+        if user32 is not None:
+            alto = int(user32.GetSystemMetrics(SM_CYCURSOR))
+            if 8 <= alto <= 128:
+                # O SM_CYCURSOR e a CAIXA do cursor (32 px no esquema classico), com folga
+                # transparente em volta: a seta desenhada ocupa ~66% dela. Usar a caixa inteira
+                # fazia a seta do agente parecer o dobro da do sistema ("ta imenso").
+                return max(10, int(round(alto * 0.66)))
+    except Exception:
+        pass
+    return TAMANHO_SETA
+
+
 class _PainelSeta:
     """A janela overlay, numa thread propria: o Tk tem de ser criado e usado na MESMA thread."""
 
-    def __init__(self, tamanho=TAMANHO_SETA):
-        self.tamanho = max(8, int(tamanho))
+    def __init__(self, tamanho=None):
+        self.tamanho = max(8, int(tamanho if tamanho else _tamanho_do_cursor_do_sistema()))
         self.largura = int(math.ceil(LARGURA_DA_SETA * self.tamanho)) + MARGEM * 2
         self.altura = self.tamanho + MARGEM * 2
         self._trava = threading.Lock()
@@ -506,10 +536,11 @@ class PonteiroVirtual:
     ponteiro decorativo nao pode derrubar o gesto que esta a decorar.
     """
 
-    def __init__(self, tamanho=TAMANHO_SETA, api=None, usar_painel=True):
-        self.tamanho = tamanho
+    def __init__(self, tamanho=None, api=None, usar_painel=True, independente=True):
+        self.tamanho = tamanho or _tamanho_do_cursor_do_sistema()
         self._api = api
         self._usar_painel = bool(usar_painel)
+        self.independente = bool(independente)
         self._posicao = None
         self._ultimo = None
         self._painel = None
@@ -542,11 +573,13 @@ class PonteiroVirtual:
         with _TRAVA:
             self._externo = _ESTADO["usos"] == 0
             if self._externo:
-                _ESTADO["posicao"] = posicao
-                try:
-                    _ESTADO["escondido"] = bool(self.api.esconder_cursor())
-                except Exception:
-                    _ESTADO["escondido"] = False
+                _ESTADO["posicao"] = None if self.independente else posicao
+                _ESTADO["escondido"] = False
+                if not self.independente:
+                    try:
+                        _ESTADO["escondido"] = bool(self.api.esconder_cursor())
+                    except Exception:
+                        _ESTADO["escondido"] = False
                 if self._usar_painel:
                     painel = self._abrir_painel(posicao)
                     _ESTADO["painel"] = painel
@@ -603,7 +636,7 @@ class PonteiroVirtual:
                 pass
         if painel is not None:
             painel.fechar()
-        if externo:
+        if externo and not self.independente:
             if escondido:
                 try:
                     self.api.repor_cursor()
@@ -615,6 +648,30 @@ class PonteiroVirtual:
                 except Exception:
                     pass
         return False
+
+    @contextlib.contextmanager
+    def emprestar_cursor(self):
+        """Cede o cursor do sistema ao gesto pelo tempo MINIMO e devolve-o logo a seguir.
+
+        O ponteiro virtual e independente: a seta do agente desenha-se sem tocar no rato de quem
+        esta a trabalhar. Mas ha alvos que so aceitam input a serio (canvas, o Slate do Unreal):
+        nesses, o clique tem de passar pelo cursor do sistema. Aqui ele e emprestado e devolvido no
+        mesmo instante, em vez de ficar escondido durante todo o gesto - o utilizador ve, no
+        maximo, um piscar de poucos milissegundos.
+        """
+        posicao = None
+        try:
+            posicao = self.api.posicao()
+        except Exception:
+            posicao = None
+        try:
+            yield self
+        finally:
+            if posicao is not None:
+                try:
+                    self.api.mover_real(*posicao)
+                except Exception:
+                    pass
 
     def _abrir_painel(self, posicao):
         painel = _PainelSeta(self.tamanho)

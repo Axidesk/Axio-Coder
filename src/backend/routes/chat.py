@@ -207,16 +207,45 @@ def _correr_loop(mensagem, modo, imagens_b64, use_deepseek, turn_id, ai_model="g
 JANELA_DE_DEDUPLICACAO = 20.0
 MAXIMO_NA_FILA = 30
 MAXIMO_NO_TEXTO = 2000
+# O front generoso: quando a espera de 15 s rebenta, o pedido PODE ter chegado (o
+# abort so mata a espera do lado do browser). Por isso o front reenvia com o MESMO
+# `cliente_id`; guardar o id e o que deixa a segunda tentativa CONFIRMAR a entrega em
+# vez de enfiar o mesmo pedido duas vezes na fila do agente.
+VALIDADE_DO_ID_DO_ENVIO = 120.0
+MAXIMO_DE_ENVIOS_CONHECIDOS = 200
 
 
-def _enfileirar_instrucao(texto, imagens):
+def _registos_de_envio():
+    """O mapa cliente_id -> item da fila, criado a pedido (nao existe em _estado_novo)."""
+    registos = estado.get("instrucoes_por_envio")
+    if not isinstance(registos, dict):
+        registos = {}
+        estado["instrucoes_por_envio"] = registos
+    return registos
+
+
+def _enfileirar_instrucao(texto, imagens, cliente_id=""):
     """Ponho a instrucao na fila sem duplicar o que ja la esta.
 
     Medido a 2026-12-08: um Enter que "nao respondeu" (o front achava o turno livre e
     mandava por /api/chat) era enfileirado a cada toque; o agente recebeu doze copias
     iguais de uma vez. O mesmo texto dentro de 20 segundos e a mesma instrucao.
     Devolve (item, criado): criado=False quando ja estava la.
+
+    `cliente_id` e a marca do ENVIO (nao do texto): o front reenvia com o mesmo id
+    depois de abortar a espera, e e assim que ele fica a saber se a primeira
+    tentativa entrou. Sem isto, um abort de 15 s era lido como falha e o mesmo
+    pedido entrava duas vezes - e o front dizia ao utilizador que nao tinha ido.
     """
+    limpo = (texto or "").strip()[:MAXIMO_NO_TEXTO]
+    quantas = len(imagens or [])
+    registos = _registos_de_envio()
+    agora = time.time()
+    if cliente_id:
+        anterior = registos.get(cliente_id)
+        if (isinstance(anterior, dict)
+                and agora - float(anterior.get("ts") or 0) <= VALIDADE_DO_ID_DO_ENVIO):
+            return anterior["item"], False
     fila = estado.get("instrucoes_ao_vivo")
     if not isinstance(fila, list):
         fila = []
@@ -225,12 +254,10 @@ def _enfileirar_instrucao(texto, imagens):
     if not isinstance(recentes, list):
         recentes = []
         estado["instrucoes_recentes"] = recentes
-    agora = time.time()
     # O corte acontece ANTES da comparacao: o item e guardado cortado, por isso um
     # texto com mais de 2000 caracteres ficava com o original na comparacao e o
     # cortado na fila - a repeticao seguinte parecia outra instrucao e entrava.
-    limpo = (texto or "").strip()[:MAXIMO_NO_TEXTO]
-    quantas = len(imagens or [])
+    # (limpo/quantas/agora sao calculados uma vez, no topo da funcao.)
 
     def _mesma_instrucao(item):
         return ((item.get("texto") or "").strip() == limpo
@@ -255,10 +282,20 @@ def _enfileirar_instrucao(texto, imagens):
         if _mesma_instrucao(item):
             return item, False
 
-    item = {"id": uuid.uuid4().hex[:8], "texto": limpo,
+    item = {"id": uuid.uuid4().hex[:8], "cliente_id": cliente_id, "texto": limpo,
             "hora": time.strftime("%H:%M:%S"), "ts": agora, "imagens": imagens or []}
     fila.append(item)
     recentes.append(item)
+    if cliente_id:
+        registos[cliente_id] = {"item": item, "ts": agora}
+        if len(registos) > MAXIMO_DE_ENVIOS_CONHECIDOS:
+            for chave in [k for k, v in registos.items()
+                          if not isinstance(v, dict)
+                          or agora - float(v.get("ts") or 0) > VALIDADE_DO_ID_DO_ENVIO]:
+                registos.pop(chave, None)
+        if len(registos) > MAXIMO_DE_ENVIOS_CONHECIDOS:
+            for chave in list(registos)[:len(registos) - MAXIMO_DE_ENVIOS_CONHECIDOS]:
+                registos.pop(chave, None)
     # Teto na fila: sem isto, uma fila que ninguem le (rodada morta) crescia sem fim.
     if len(fila) > MAXIMO_NA_FILA:
         del fila[:len(fila) - MAXIMO_NA_FILA]
@@ -334,15 +371,28 @@ def instrucao_ao_vivo():
 
     O agente le esta fila entre duas chamadas ao modelo, na mesma rodada: e o
     canal para o corrigir a meio do trabalho sem ter de esperar que ele acabe.
+
+    CONTRATO DE TEMPO desta rota: responde em milissegundos e nao tem NADA que
+    possa bloquear - sem disco, sem rede, sem emit_event, sem esperar pelo agente
+    e sem lock partilhado com o turno. So escreve em memoria (a fila e o registo
+    do id do envio) e devolve. Medido a 2026-12-08 com um turno a correr no
+    workspace principal ("ocupado": true): 5 a 12 ms por pedido. Qualquer coisa
+    pesada que entre aqui (gravar historico, avisar o front por socket, decodificar
+    imagem, esperar pelo modelo) passa a ser a causa de o front abortar aos 15 s e
+    de a instrucao ser mandada duas vezes.
     """
     data = request.get_json(silent=True) or {}
     texto = (data.get("texto") or "").strip()
+    cliente_id = str(data.get("cliente_id") or "")[:64]
     guardadas = []
     for img in (data.get("imagens") or data.get("images") or [])[:4]:
         if not isinstance(img, dict):
             continue
-        b64 = (img.get("base64") or "").strip()
-        if not b64:
+        # Sem .strip() no base64: o print de um ecra sao megabytes e copiar a
+        # cadeia toda (quatro vezes) so para tirar espacos e trabalho pago no
+        # tempo de resposta. O front ja manda o base64 sem margem.
+        b64 = img.get("base64")
+        if not isinstance(b64, str) or not b64:
             continue
         guardadas.append({
             "base64": b64,
@@ -351,11 +401,11 @@ def instrucao_ao_vivo():
         })
     if not texto and not guardadas:
         return jsonify({"error": "Escreva a instrucao (ou anexe uma imagem) antes de enviar."}), 400
-    fora_de_turno = not estado.get("turno_ocupado")
-    item, criado = _enfileirar_instrucao(texto, guardadas)
+    item, criado = _enfileirar_instrucao(texto, guardadas, cliente_id)
     return jsonify({"status": "guardada", "id": item["id"], "duplicada": not criado,
                     "pendentes": len(estado.get("instrucoes_ao_vivo") or []),
-                    "imagens": len(guardadas), "fora_de_turno": fora_de_turno})
+                    "imagens": len(guardadas),
+                    "fora_de_turno": not estado.get("turno_ocupado")})
 
 
 @chat_bp.route('/api/pedido', methods=['GET'])

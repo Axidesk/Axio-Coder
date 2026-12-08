@@ -161,9 +161,8 @@
     margin: 0;
 }
 .context-popup-agentes {
-    border-top: 1px solid var(--border-suave);
-    padding-top: 10px;
-    margin-top: 10px;
+    padding-top: 0;
+    margin-top: 12px;
 }
 .context-popup-agentes[hidden] {
     display: none;

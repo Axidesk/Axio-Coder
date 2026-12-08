@@ -1,6 +1,8 @@
 """Janelas nativas do Windows: ver e operar qualquer app por UI Automation."""
 
+import contextlib
 import ctypes
+import functools
 import io
 import json
 import os
@@ -108,12 +110,12 @@ def _mouse():
 
 
 def _ponteiro():
-    """A seta que desenha o gesto no ecra, com o rato do utilizador guardado e devolvido.
+    """A seta do agente, desenhada SEM tocar no rato de quem esta a trabalhar.
 
-    O mouse do pywinauto injecta input a serio (SetCursorPos + mouse_event): sem isto, quem esta a
-    trabalhar ao lado ve o rato saltar por cima do ecra e ficar onde o Axio o largou. Com o ponteiro
-    virtual, o gesto e o que se ve a apontar e o cursor real acaba onde comecou - ver o modulo
-    src/backend/services/ponteiro_virtual.py para a alternativa escolhida para o esconder.
+    O ponteiro virtual e independente: a seta aparece e mexe-se no ecra, e o cursor do utilizador
+    continua visivel e no lugar dele o tempo todo - os dois convivem. O cursor do sistema so e
+    emprestado nos alvos que recusam input sintetico (canvas, o Slate do Unreal), e por poucos
+    milissegundos, em volta do clique (ver PonteiroVirtual.emprestar_cursor).
 
     Devolve sempre um context manager utilizavel, mesmo quando nao ha janela overlay (sessao sem
     desktop, Tk indisponivel): nesse caso e inerte e o gesto corre como antes.
@@ -135,6 +137,10 @@ class _SemPonteiro:
 
     def mover(self, x, y):
         return False
+
+    @contextlib.contextmanager
+    def emprestar_cursor(self):
+        yield self
 
 
 def _centro_do_elemento(elemento):
@@ -619,6 +625,50 @@ def _focar(janela):
         "a janela nao ficou em primeiro plano e o gesto ia para a janela que esta em foco"
         " - traga-a para a frente e repita"
     )
+
+
+def _devolver_foco_a(hwnd):
+    """Devolve o foco a janela que o tinha antes do gesto - se ainda existir e nao for a mesma."""
+    if not hwnd:
+        return False
+    try:
+        user32 = ctypes.windll.user32
+        atual = int(user32.GetForegroundWindow() or 0)
+    except Exception:
+        return False
+    if atual == hwnd or not user32.IsWindow(hwnd):
+        return False
+    try:
+        user32.ShowWindow(hwnd, 9)
+        user32.SetForegroundWindow(hwnd)
+        return True
+    except Exception:
+        return False
+
+
+def _devolve_o_foco(fn):
+    """Empresta o foco ao gesto e devolve-o a quem o tinha, no fim.
+
+    O gesto tem de trazer a janela alvo para a frente para o clique e a tecla cairem nela. Sem
+    isto, quem esta a escrever no Word perde o cursor de texto a cada gesto do Axio. O utilizador
+    pediu-o a 2026-12-08: o ponteiro virtual resolveu o rato, e o foco segue a mesma regra - e
+    emprestado durante o gesto e devolvido no instante em que ele acaba, tal como a posicao do
+    cursor.
+    """
+
+    @functools.wraps(fn)
+    def envolvido(*args, **kwargs):
+        anterior = 0
+        try:
+            anterior = int(ctypes.windll.user32.GetForegroundWindow() or 0)
+        except Exception:
+            anterior = 0
+        try:
+            return fn(*args, **kwargs)
+        finally:
+            _devolver_foco_a(anterior)
+
+    return envolvido
 
 
 def _arvore(janela, prazo=None):
@@ -1814,6 +1864,7 @@ def _janela_pronta(janela):
         return True
 
 
+@_devolve_o_foco
 def _clicar(elemento):
     """(metodo, erro): padroes UIA primeiro, gesto so em ultimo recurso."""
     for nome, metodo in (
@@ -1836,8 +1887,9 @@ def _clicar(elemento):
         with _ponteiro() as ponteiro:
             if centro is not None:
                 ponteiro.mover(*centro)
-            elemento.click_input()
-        return "gesto click_input (injeta input: rato do utilizador e rede de seguranca)", ""
+            with ponteiro.emprestar_cursor():
+                elemento.click_input()
+        return "gesto click_input (injeta input; o cursor do utilizador e emprestado e devolvido)", ""
     except Exception as exc:
         return "", f"nao consegui acionar o elemento ({type(exc).__name__}: {exc})"
 
@@ -2009,6 +2061,7 @@ def _arrastar(pontos):
     return f"gesto com {len(pontos) - 1} tracos (um press/move/release por segmento)", ""
 
 
+@_devolve_o_foco
 def _acao_clique_ponto(janela, pedido, botao=""):
     pontos, erro = _pontos_do_pedido(janela, pedido, minimo=2)
     if erro:
@@ -2020,7 +2073,8 @@ def _acao_clique_ponto(janela, pedido, botao=""):
     try:
         with _ponteiro() as ponteiro:
             ponteiro.mover(*pontos[0])
-            _mouse().click(button=nome, coords=pontos[0])
+            with ponteiro.emprestar_cursor():
+                _mouse().click(button=nome, coords=pontos[0])
     except Exception as exc:
         return (
             f"ERRO: nao consegui clicar em {pontos[0]} ({type(exc).__name__}: {exc})."
@@ -2040,6 +2094,7 @@ def _botao_do_clique(botao):
     )
 
 
+@_devolve_o_foco
 def _acao_escrever_ponto(janela, pedido, texto):
     """(texto, erro): clica no ponto e escreve a seguir - a via para as apps que nao declaram controlos nenhuns (jogo, ipchanger, app desenhada a mao), onde nao ha 'alvo' para apontar."""
     pontos, erro = _pontos_do_pedido(janela, pedido, minimo=2)
@@ -2053,7 +2108,8 @@ def _acao_escrever_ponto(janela, pedido, texto):
         # fechar, para nao haver duvida sobre quem tem o foco quando as teclas entram.
         with _ponteiro() as ponteiro:
             ponteiro.mover(*pontos[0])
-            _mouse().click(button="left", coords=pontos[0])
+            with ponteiro.emprestar_cursor():
+                _mouse().click(button="left", coords=pontos[0])
         time.sleep(PAUSA_TRACO * 8)
         _teclado().send_keys(
             _literal(texto), with_spaces=True, with_tabs=True, with_newlines=True
@@ -2069,6 +2125,7 @@ def _acao_escrever_ponto(janela, pedido, texto):
     )
 
 
+@_devolve_o_foco
 def _acao_escrever_em_foco(janela, texto):
     """Escreve sem alvo nem ponto: as teclas vao para a janela que ja tem o foco."""
     erro = _focar(janela)

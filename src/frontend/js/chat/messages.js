@@ -248,6 +248,15 @@ const instrucoesLidas = new Set();
 // nunca uma segunda instrucao. Sem esta trava cada repeticao abria um POST novo.
 const JANELA_ANTI_REPETICAO = 1500;
 const ESPERA_MAXIMA_DA_ENTREGA = 15000;
+// A espera que rebenta NAO prova que o servidor nao recebeu: o abort mata so a
+// espera do lado do browser, e um POST que ja la chegou fica guardado. A segunda
+// tentativa leva o mesmo `cliente_id`, por isso o servidor devolve a instrucao que
+// ja tem (`duplicada: true`) e a entrega passa a estar CONFIRMADA - em vez de o
+// utilizador ver "nao foi confirmada", reenviar, e o agente obedecer duas vezes.
+const ESPERA_DO_REENVIO = 8000;
+// A mesma frase de falha nao se repete: era isto que enchia o chat com a mesma
+// linha quando o utilizador insistia no Enter depois de cada espera perdida.
+const MESMA_FALHA_EM_MS = 45000;
 const MAXIMO_DE_INSTRUCOES_NA_MEMORIA = 200;
 const _enviosRecentes = new Map();
 
@@ -343,6 +352,7 @@ function mostrarInstrucaoEntregue(rotulo, imagens, dados) {
 }
 
 let _ultimaFalhaDaInstrucao = 0;
+let _ultimaFraseDaFalha = '';
 
 function _devolverRascunho(rascunho, imagens) {
     // O campo so recebe o texto de volta se o utilizador ainda nao escreveu nada
@@ -364,9 +374,52 @@ function _avisarFalhaDaInstrucao(mensagem) {
     // fica aberto, a interface inteira deixa de responder (nao abre diretorios,
     // nao grava configuracoes) - foi metade do "travou". Uma linha no chat chega.
     const agora = Date.now();
+    // Ja se disse ISTO ha pouco: repetir a mesma linha nao informa nada e foi o
+    // que fez a frase da entrega aparecer tres vezes seguidas.
+    if (mensagem === _ultimaFraseDaFalha && (agora - _ultimaFalhaDaInstrucao) < MESMA_FALHA_EM_MS) return;
     if (agora - _ultimaFalhaDaInstrucao < 5000) return;
     _ultimaFalhaDaInstrucao = agora;
+    _ultimaFraseDaFalha = mensagem;
     addMessage('system', mensagem);
+}
+
+function _idDoEnvio() {
+    // Marca do ENVIO (nao do texto): e o que deixa a segunda tentativa ser
+    // reconhecida pelo servidor como a mesma entrega.
+    try {
+        if (typeof crypto !== 'undefined' && crypto && typeof crypto.randomUUID === 'function') {
+            return crypto.randomUUID();
+        }
+    } catch (e) { void e; }
+    return 'envio-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+}
+
+async function _postarInstrucao(limpo, imagens, area, idDoEnvio, prazo) {
+    let controlo = null;
+    try { controlo = typeof AbortController === 'function' ? new AbortController() : null; } catch (e) { controlo = null; }
+    // Sem prazo, um POST pendurado ficava para sempre a ocupar uma das ~6
+    // ligacoes por host do browser; ao sexto Enter as navegacoes de pastas e de
+    // configuracoes ficavam em fila atras deles - era a outra metade do "travou".
+    const relogio = controlo ? setTimeout(() => { try { controlo.abort(); } catch (e) { void e; } }, prazo) : null;
+    try {
+        const resposta = await fetch('/api/instrucao', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            __area: area || undefined,
+            signal: controlo ? controlo.signal : undefined,
+            body: JSON.stringify({
+                texto: limpo,
+                cliente_id: idDoEnvio,
+                imagens: imagens.map(img => ({ base64: img.base64, name: img.name, mime: img.mime }))
+            })
+        });
+        const dados = await resposta.json().catch(() => ({}));
+        return { respondeu: true, ok: !!resposta.ok, dados: dados || {}, erro: null };
+    } catch (erro) {
+        return { respondeu: false, ok: false, dados: {}, erro: erro };
+    } finally {
+        if (relogio) clearTimeout(relogio);
+    }
 }
 
 async function enviarInstrucaoAoVivo(texto) {
@@ -380,7 +433,7 @@ async function enviarInstrucaoAoVivo(texto) {
     _marcarEnvio(chave);
 
     // O campo esvazia JA, antes do fetch: o segundo Enter encontra-o vazio e
-    // nao tem o que reenviar. Se a entrega falhar, o rascunho volta ao campo.
+    // nao tem o que reenviar. Se a entrega nao se confirmar, o rascunho volta.
     const rascunho = inputText && typeof inputText.value === 'string' ? inputText.value : limpo;
     if (inputText) {
         inputText.value = '';
@@ -394,44 +447,40 @@ async function enviarInstrucaoAoVivo(texto) {
     }
 
     const area = state.areaDoTurnoDoEstado || (window.__axioAreaAtiva ? window.__axioAreaAtiva() : '');
-    let controlo = null;
-    try { controlo = typeof AbortController === 'function' ? new AbortController() : null; } catch (e) { controlo = null; }
-    // Sem prazo, um POST pendurado ficava para sempre a ocupar uma das ~6
-    // ligacoes por host do browser; ao sexto Enter as navegacoes de pastas e de
-    // configuracoes ficavam em fila atras deles - era a outra metade do "travou".
-    const relogio = controlo ? setTimeout(() => { try { controlo.abort(); } catch (e) { void e; } }, ESPERA_MAXIMA_DA_ENTREGA) : null;
-    try {
-        const resposta = await fetch('/api/instrucao', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            __area: area || undefined,
-            signal: controlo ? controlo.signal : undefined,
-            body: JSON.stringify({
-                texto: limpo,
-                imagens: imagens.map(img => ({ base64: img.base64, name: img.name, mime: img.mime }))
-            })
-        });
-        const dados = await resposta.json().catch(() => ({}));
-        if (!resposta.ok) {
-            _devolverRascunho(rascunho, imagens);
-            _avisarFalhaDaInstrucao(dados.error || 'Nao consegui entregar a instrucao ao agente.');
-            return;
-        }
-        mostrarInstrucaoEntregue(limpo, imagens, {
+    const idDoEnvio = _idDoEnvio();
+    // UM aviso por envio: o sucesso e a falha escrevem na mesma guarda, por isso
+    // um envio nunca deixa duas linhas no chat.
+    let avisado = false;
+    const avisar = (fn) => { if (avisado) return; avisado = true; fn(); };
+
+    let entrega = await _postarInstrucao(limpo, imagens, area, idDoEnvio, ESPERA_MAXIMA_DA_ENTREGA);
+    if (!entrega.respondeu) {
+        // Pode ter chegado: reenviar com o MESMO id faz o servidor responder
+        // "ja tenho esta" em vez de enfileirar outra vez.
+        entrega = await _postarInstrucao(limpo, imagens, area, idDoEnvio, ESPERA_DO_REENVIO);
+    }
+
+    if (entrega.ok) {
+        const dados = entrega.dados || {};
+        avisar(() => mostrarInstrucaoEntregue(limpo, imagens, {
             id: dados.id,
             pendentes: dados.pendentes,
             duplicada: !!dados.duplicada,
-        });
-    } catch (erro) {
-        _devolverRascunho(rascunho, imagens);
-        console.error('Falha ao enviar a instrucao ao vivo:', erro);
-        const semResposta = !!(erro && erro.name === 'AbortError');
-        _avisarFalhaDaInstrucao(semResposta
-            ? 'A entrega da instrucao nao foi confirmada em 15 s; o texto voltou ao campo.'
-            : 'Falha de conexao ao enviar a instrucao; o texto voltou ao campo.');
-    } finally {
-        if (relogio) clearTimeout(relogio);
+        }));
+        return;
     }
+
+    _devolverRascunho(rascunho, imagens);
+    if (entrega.respondeu && entrega.dados && entrega.dados.error) {
+        avisar(() => _avisarFalhaDaInstrucao(entrega.dados.error));
+        return;
+    }
+    if (entrega.erro) console.error('Falha ao enviar a instrucao ao vivo:', entrega.erro);
+    // Duas tentativas sem resposta: nao se SABE se chegou, e dizer "falhou" era
+    // mentira - o servidor pode ter guardado e o agente ja estar a obedecer.
+    avisar(() => _avisarFalhaDaInstrucao(
+        'O servidor nao confirmou o recebimento da instrucao em 15 s. Ela pode ja ter chegado ao agente - confira no chat antes de reenviar; o texto voltou ao campo.'
+    ));
 }
 
 function startSSE() {
@@ -1323,15 +1372,20 @@ function _comporFaixaDeAgentes(faixa) {
     const chaves = [...grupos.keys()];
     const comItens = chaves.filter((k) => grupos.get(k).itens.length > 0);
     const orfaos = chaves.filter((k) => grupos.get(k).itens.length === 0);
-    comItens.forEach((chave, indice) => {
-        if (indice > 0) {
+    // O fio existe so ENTRE duas levas: nasce quando ja ha uma leva desenhada,
+    // nunca antes da primeira (senao aparecia a risca acima do titulo Multi Agentes).
+    let levasDesenhadas = 0;
+    comItens.forEach((chave) => {
+        const grupo = grupos.get(chave);
+        if (levasDesenhadas > 0) {
             const separador = document.createElement('hr');
             separador.className = 'agentes-separador';
             if (chave) separador.dataset.leva = chave;
             faixa.appendChild(separador);
         }
-        grupos.get(chave).itens.forEach((i) => faixa.appendChild(i));
-        grupos.get(chave).resumos.forEach((r) => faixa.appendChild(r));
+        grupo.itens.forEach((i) => faixa.appendChild(i));
+        grupo.resumos.forEach((r) => faixa.appendChild(r));
+        levasDesenhadas += 1;
     });
     orfaos.forEach((chave) => {
         grupos.get(chave).resumos.forEach((r) => faixa.appendChild(r));
