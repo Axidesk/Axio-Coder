@@ -60,7 +60,35 @@ _caminhos_cache = {"raiz": "", "t": 0.0, "valor": {}}
 _indice_lock = threading.Lock()
 _indice_em_andamento = threading.Event()
 
+# As DEPENDENCIAS (o node_modules do projeto e o site-packages do interpretador)
+# so mudam quando se instala um pacote, mas entravam na MESMA varredura dos
+# ficheiros do projeto - e por isso voltavam a ser varridas a cada gravacao de um
+# agente. MEDIDO neste projeto (2026-12-08): projeto sem node_modules 0,047 s
+# (2852 nomes), node_modules 0,678 s (7443), site-packages 0,720 s (18580) - 96%
+# do tempo de reconstrucao do indice era em pastas que nao tinham mudado. Ficam
+# numa cache propria, que so expira por tempo.
+_dependencias_cache = {"chave": (), "t": 0.0, "valor": set()}
+_TTL_DAS_DEPENDENCIAS = 1800.0
+
+# Uma rajada de gravacoes (3+ agentes a escrever) chamava invalidar_indice uma vez
+# POR FICHEIRO, e as duas varreduras pesadas eram refeitas de cada vez: os nomes
+# citados no codigo (ler todos os .py/.js/.ts do projeto, 0,84 s MEDIDOS) e os
+# caminhos por nome (0,36 s). O trabalho de varredura nunca acabava e disputava o
+# GIL com os pedidos da interface. Passam a ser refeitas no maximo de 30 em 30
+# segundos; a lista de nomes do PROJETO (0,047 s) continua a ser refeita sempre,
+# que e a que impede uma nota de citar um ficheiro recem-criado e ser dada como
+# 'REF MORTA'. O atraso maximo de 30 s so afecta um aviso de memoria.
+_INTERVALO_DAS_PESADAS = 30.0
+_ultima_invalidacao_pesada = [0.0]
+
 _EXTENSOES_CODIGO = (".py", ".js", ".ts")
+
+# {caminho: (marca, nomes citados)} do que ja foi lido para o indice de nomes
+# citados no codigo. Sem isto, cada reconstrucao relia TODOS os .py/.js/.ts do
+# projeto (0,84 s MEDIDOS neste projeto) para chegar quase sempre ao mesmo
+# conjunto: a maioria dos ficheiros nao mudou desde a vez anterior. Um stat por
+# ficheiro decide o que reler - o custo passa a ser o dos ficheiros que mudaram.
+_ficheiros_do_codigo_lidos = {}
 
 
 def _assinatura(caminho):
@@ -447,6 +475,43 @@ def _ciclo_manutencao():
         print(f"[memoria] auto-curacao das notas falhou: {e}")
 
 
+def _raizes_das_dependencias(raiz):
+    """As pastas de terceiros que o indice cobre, dentro do projeto aberto.
+
+    O node_modules do projeto e o site-packages do interpretador em uso: as notas
+    citam tambem ficheiros de libs (monaco, xterm, werkzeug) e esses estao vivos.
+    Sao pastas que nao mudam a meio de uma sessao, logo nao pertencem a varredura
+    que corre a cada gravacao.
+    """
+    raizes = []
+    node = os.path.join(raiz, "node_modules")
+    if os.path.isdir(node):
+        raizes.append(node)
+    venv = os.path.dirname(os.path.dirname(sys.executable or ""))
+    site_packages = os.path.join(venv, "Lib", "site-packages")
+    if os.path.isdir(site_packages):
+        raizes.append(site_packages)
+    return tuple(raizes)
+
+
+def _nomes_das_dependencias(raizes):
+    """Nomes das pastas de terceiros, guardados em cache por tempo (ver _TTL_DAS_DEPENDENCIAS)."""
+    chave = tuple(raizes)
+    agora = time.time()
+    with _indice_lock:
+        if _dependencias_cache["chave"] == chave and agora - _dependencias_cache["t"] < _TTL_DAS_DEPENDENCIAS:
+            return _dependencias_cache["valor"]
+    nomes = set()
+    for base in chave:
+        for _pasta, dirs, arquivos in os.walk(base):
+            dirs[:] = [d for d in dirs if d not in _PASTAS_FORA_DO_INDICE]
+            for a in arquivos:
+                nomes.add(a.lower())
+    with _indice_lock:
+        _dependencias_cache.update({"chave": chave, "t": agora, "valor": nomes})
+    return nomes
+
+
 def _coletar_basenames():
     """(nomes, raiz) de tudo o que conta como 'visivel': projeto + deps.
 
@@ -461,19 +526,16 @@ def _coletar_basenames():
     ficheiros de libs (monaco, xterm, werkzeug) e esses estao vivos.
     """
     raiz = estado.get("pasta_raiz") or ""
-    bases = []
-    if raiz and os.path.isdir(raiz):
-        bases.append(raiz)
-    venv = os.path.dirname(os.path.dirname(sys.executable or ""))
-    site_packages = os.path.join(venv, "Lib", "site-packages")
-    if os.path.isdir(site_packages):
-        bases.append(site_packages)
     nomes = set()
-    for base in bases:
-        for _pasta, dirs, arquivos in os.walk(base):
-            dirs[:] = [d for d in dirs if d not in _PASTAS_FORA_DO_INDICE]
+    if raiz and os.path.isdir(raiz):
+        dependencias = _raizes_das_dependencias(raiz)
+        for _pasta, dirs, arquivos in os.walk(raiz):
+            dirs[:] = [d for d in dirs
+                       if d not in _PASTAS_FORA_DO_INDICE
+                       and os.path.join(_pasta, d) not in dependencias]
             for a in arquivos:
                 nomes.add(a.lower())
+        nomes |= _nomes_das_dependencias(dependencias)
     return nomes, raiz
 
 
@@ -492,28 +554,63 @@ def _coletar_nomes_no_codigo():
     if not raiz or not os.path.isdir(raiz):
         return nomes
     excluir = _PASTAS_FORA_DO_INDICE | {"node_modules"}
+    lidos = {}
     for pasta, dirs, arquivos in os.walk(raiz):
         dirs[:] = [d for d in dirs if d not in excluir]
         for a in arquivos:
             if not a.endswith(_EXTENSOES_CODIGO):
                 continue
+            caminho = os.path.join(pasta, a)
             try:
-                with open(os.path.join(pasta, a), "r", encoding="utf-8", errors="ignore") as f:
+                marca = os.stat(caminho)
+            except OSError:
+                continue
+            chave = (marca.st_mtime_ns, marca.st_size)
+            guardado = _ficheiros_do_codigo_lidos.get(caminho)
+            if guardado is not None and guardado[0] == chave:
+                nomes |= guardado[1]
+                lidos[caminho] = guardado
+                continue
+            try:
+                with open(caminho, "r", encoding="utf-8", errors="ignore") as f:
                     texto = f.read()
             except OSError:
                 continue
-            for m in _RE_FICHEIRO.findall(texto):
-                nomes.add(os.path.basename(m.replace("\\", "/")).lower())
+            achados = frozenset(
+                os.path.basename(m.replace("\\", "/")).lower()
+                for m in _RE_FICHEIRO.findall(texto)
+            )
+            nomes |= achados
+            lidos[caminho] = (chave, achados)
+            # Cede o GIL de vez em quando: este laco le ficheiros inteiros e, sem
+            # isto, era um bloco de centenas de milissegundos a frente dos eventos
+            # da interface (a borracha do terminal a demorar a limpar).
+            if len(lidos) % 40 == 0:
+                time.sleep(0.001)
+    _ficheiros_do_codigo_lidos.clear()
+    _ficheiros_do_codigo_lidos.update(lidos)
     return nomes
 
 
+def _precisa_reconstruir(cache, raiz):
+    return (cache["raiz"] != raiz or not cache["valor"]
+            or time.time() - cache["t"] >= _BASENAMES_CACHE_SEGUNDOS)
+
+
 def _construir_indice():
+    """Refaz so o que esta velho: a lista do projeto e barata, a do codigo nao.
+
+    Sem esta separacao, um pedido que so precisava dos nomes do projeto pagava
+    tambem a leitura de todos os .py/.js/.ts (0,84 s) para os nomes citados.
+    """
     try:
         nomes, raiz = _coletar_basenames()
-        citados = _coletar_nomes_no_codigo()
         with _indice_lock:
             _basenames_cache.update({"raiz": raiz, "t": time.time(), "valor": nomes})
-            _codigo_cache.update({"raiz": raiz, "t": time.time(), "valor": citados})
+        if _precisa_reconstruir(_codigo_cache, raiz):
+            citados = _coletar_nomes_no_codigo()
+            with _indice_lock:
+                _codigo_cache.update({"raiz": raiz, "t": time.time(), "valor": citados})
     except Exception:
         pass
     finally:
@@ -551,12 +648,23 @@ def invalidar_indice():
     """Marca os indices de basenames/nomes citados como velhos (TTL expirado).
 
     Chamado sempre que o projeto ganha ou perde ficheiros. Sem isto, um ficheiro
-    criado ha segundos ainda nao esta no indice em cache (que leva ~17s a varrer
-    o site-packages) e uma nota que o cite aparece como 'REF MORTA' - um aviso
-    falso injetado na rodada seguinte.
+    criado ha segundos ainda nao esta no indice em cache e uma nota que o cite
+    aparece como 'REF MORTA' - um aviso falso injetado na rodada seguinte.
+
+    A lista de nomes do PROJETO e refeita sempre (0,047 s MEDIDOS). As duas
+    varreduras pesadas - nomes citados no codigo e caminhos por nome - sao
+    refeitas no maximo de _INTERVALO_DAS_PESADAS em _INTERVALO_DAS_PESADAS
+    segundos: com 3+ agentes a gravar isto era chamado varias vezes por segundo e
+    o indice nunca acabava de ser construido.
     """
-    for cache in (_basenames_cache, _codigo_cache, _caminhos_cache):
-        cache["t"] = 0.0
+    _basenames_cache["t"] = 0.0
+    agora = time.time()
+    with _indice_lock:
+        if agora - _ultima_invalidacao_pesada[0] < _INTERVALO_DAS_PESADAS:
+            return
+        _ultima_invalidacao_pesada[0] = agora
+    _codigo_cache["t"] = 0.0
+    _caminhos_cache["t"] = 0.0
 
 
 registar_aviso_de_mudanca(invalidar_indice)

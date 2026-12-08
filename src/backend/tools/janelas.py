@@ -2178,6 +2178,39 @@ def _teclas_em_passos(tecla):
     return [_normalizar_teclas(passo) for passo in passos]
 
 
+def _trazer_para_frente(hwnd):
+    """Poe a janela em primeiro plano como se fosse um clique dela.
+
+    Medido a 2026-12-08 no Unreal: o SetForegroundWindow sozinho devolve 0 quando quem chama nao
+    tem o foco, e ai o Ctrl+Alt+F11 do Live Coding nao chega a lado nenhum - a tecla vai para a
+    janela que estava a frente. O AttachThreadInput aquece a fila de input das duas threads e o
+    Windows passa a aceitar a troca. Devolve (conseguiu, janela_que_estava_a_frente).
+    """
+    try:
+        u = ctypes.windll.user32
+        k = ctypes.windll.kernel32
+        frente = u.GetForegroundWindow()
+        if frente == hwnd:
+            return True, frente
+        meu = k.GetCurrentThreadId()
+        tid_frente = u.GetWindowThreadProcessId(frente, None)
+        tid_alvo = u.GetWindowThreadProcessId(hwnd, None)
+        ligados = []
+        for tid in (tid_frente, tid_alvo):
+            if tid and tid != meu and u.AttachThreadInput(meu, tid, True):
+                ligados.append(tid)
+        u.ShowWindow(hwnd, 9)
+        u.BringWindowToTop(hwnd)
+        u.SetForegroundWindow(hwnd)
+        time.sleep(0.15)
+        conseguiu = u.GetForegroundWindow() == hwnd
+        for tid in ligados:
+            u.AttachThreadInput(meu, tid, False)
+        return conseguiu, frente
+    except Exception:
+        return False, 0
+
+
 def _teclas_a_janela(janela, tecla, alvo_teclas):
     """Teclas para a JANELA (sem alvo): vao pelo teclado do sistema, com a janela trazida a frente.
 
@@ -2187,20 +2220,14 @@ def _teclas_a_janela(janela, tecla, alvo_teclas):
     """
     hwnd = int(getattr(janela, "handle", 0) or 0)
     aviso_foco = ""
+    foco_anterior = 0
     if hwnd:
-        try:
-            user32 = ctypes.windll.user32
-            if user32.GetForegroundWindow() != hwnd:
-                user32.SetForegroundWindow(hwnd)
-                time.sleep(0.3)
-            if user32.GetForegroundWindow() != hwnd:
-                aviso_foco = (
-                    " ATENCAO: a janela nao ganhou o primeiro plano (o Windows recusa"
-                    " SetForegroundWindow a quem nao tem o foco) - a tecla pode ter ido para a"
-                    " janela que estava a frente."
-                )
-        except Exception:
-            pass
+        conseguiu, foco_anterior = _trazer_para_frente(hwnd)
+        if not conseguiu:
+            aviso_foco = (
+                " ATENCAO: a janela nao ganhou o primeiro plano - a tecla pode ter ido para a"
+                " janela que estava a frente."
+            )
     passos = _teclas_em_passos(tecla)
     try:
         for indice, passo in enumerate(passos):
@@ -2212,6 +2239,12 @@ def _teclas_a_janela(janela, tecla, alvo_teclas):
             f"ERRO: nao consegui enviar as teclas ({type(exc).__name__}: {exc})."
             " As teclas injectam input: o desktop tem de estar desbloqueado."
         )
+    finally:
+        if foco_anterior and foco_anterior != hwnd:
+            try:
+                ctypes.windll.user32.SetForegroundWindow(foco_anterior)
+            except Exception:
+                pass
     return (
         f'Enviei {tecla!r} (injectado como {alvo_teclas!r}) para a janela "{_texto(janela)}"'
         " (a propria janela, sem alvo), pelo teclado do sistema." + aviso_foco +

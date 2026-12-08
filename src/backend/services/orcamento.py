@@ -6,6 +6,7 @@ que o dono audita, dias depois, o que a maquina decidiu gastar.
 """
 
 import json
+import threading
 import time
 import urllib.request
 from datetime import datetime
@@ -158,10 +159,56 @@ def _chave_api():
         return ""
 
 
-def saldo_api(recarregar=False):
+def saldo_api(recarregar=False, esperar=True):
+    """Credito que resta na API, lido do fornecedor (com cache de SALDO_VALIDADE).
+
+    `esperar=False` e para quem esta a SERVIR um ecra: devolve o ultimo valor
+    conhecido e manda a leitura para segundo plano. MEDIDO a 2026-12-08, na janela
+    de Configuracoes: a rota /api/creditos chama isto no caminho do pedido com um
+    timeout de 8 s - com o fornecedor lento (o caso de 3+ agentes a consumir a
+    mesma chave) a janela ficava ate 8 s sem pintar. Ler um saldo nao e razao para
+    segurar a interface; a leitura continua a acontecer, so deixa de ser a frente.
+    """
     if not recarregar and _SALDO_EM_MEMORIA["dados"] is not None:
         if (time.time() - _SALDO_EM_MEMORIA["quando"]) < SALDO_VALIDADE:
             return _SALDO_EM_MEMORIA["dados"]
+    if not esperar:
+        return _saldo_sem_prender_o_pedido()
+    return _saldo_do_fornecedor()
+
+
+_LEITURA_DO_SALDO = {"fio": None}
+_LEITURA_DO_SALDO_LOCK = threading.Lock()
+
+# Quanto um ECRÃ espera pelo fornecedor antes de mostrar o valor anterior. Curto de
+# proposito: o ecra nao e o sitio de esperar por uma API de terceiros.
+ESPERA_MAXIMA_DO_ECRA = 1.2
+
+
+def _saldo_sem_prender_o_pedido():
+    """Le o saldo em segundo plano, esperando o minino: um so fio de cada vez.
+
+    Devolve o valor fresco quando o fornecedor responde dentro de
+    ESPERA_MAXIMA_DO_ECRA e, quando nao responde, o ultimo valor conhecido - a
+    leitura continua ate acabar e o pedido seguinte ja a encontra feita. Sem o
+    registo do fio, cada pedido do ecra abria a SUA leitura e o fornecedor
+    recebia uma rajada de pedidos iguais.
+    """
+    with _LEITURA_DO_SALDO_LOCK:
+        fio = _LEITURA_DO_SALDO.get("fio")
+        if fio is None or not fio.is_alive():
+            fio = threading.Thread(target=_saldo_do_fornecedor, daemon=True, name="saldo-da-api")
+            _LEITURA_DO_SALDO["fio"] = fio
+            fio.start()
+    fio.join(timeout=ESPERA_MAXIMA_DO_ECRA)
+    guardado = _SALDO_EM_MEMORIA["dados"]
+    if guardado is not None:
+        return guardado
+    return {"ok": False, "erro": "A ler o credito da API: o valor aparece no proximo pedido."}
+
+
+def _saldo_do_fornecedor():
+    """O corpo bloqueante de saldo_api: fala com o fornecedor e guarda o resultado."""
     chave = _chave_api()
     if not chave:
         return {"ok": False, "erro": "Sem chave da API nas Configuracoes: nao da para medir o credito."}

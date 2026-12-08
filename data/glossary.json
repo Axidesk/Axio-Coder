@@ -3436,10 +3436,10 @@
       "descricao": "Portao do watcher que decide o que avisar a interface e emissor do SSE files_changed que faz o explorer.js:reloadExplorer redeszenhar a arvore. Antes nao chamava notificar_mudanca_arquivos (a arvore so se atualizava ao navegar de pasta) e filtrava por extensao de texto (um PNG/IFC/DXF largado de fora nem era considerado). A interface espera 250ms e respeita um recuo de 1200ms depois de navegar (scroll.js:scheduleExplorerReload), que agora re-agenda em vez de descartar.",
       "localizacao": {
         "arquivo": "src/backend/services/file_watcher.py",
-        "linha": 97,
+        "linha": 146,
         "conferido": [
-          1796762405.507,
-          10457
+          1796764584.886,
+          13012
         ]
       }
     },

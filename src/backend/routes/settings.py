@@ -19,16 +19,18 @@ settings_bp = Blueprint("settings", __name__)
 
 @settings_bp.route('/api/orcamento/saldo', methods=['GET'])
 def ler_saldo_da_api():
+    """Saldo para o ecra: nunca prende o pedido a espera do fornecedor (ver saldo_api)."""
     try:
-        return jsonify(orcamento.saldo_api())
+        return jsonify(orcamento.saldo_api(esperar=False))
     except Exception as e:
         return jsonify({"ok": False, "erro": str(e)}), 500
 
 
 @settings_bp.route('/api/creditos', methods=['GET'])
 def ler_os_creditos():
+    """Janela de Configuracoes: o saldo vem do cache/segundo plano, nao do caminho do pedido."""
     try:
-        saldo = orcamento.saldo_api()
+        saldo = orcamento.saldo_api(esperar=False)
         return jsonify({
             "ok": True,
             "provedor": "deepseek",

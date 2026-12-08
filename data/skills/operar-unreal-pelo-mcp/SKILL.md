@@ -16,6 +16,45 @@ Estava escrito aqui que mudar C++ obrigava a fechar o editor -> build -> reabrir
    assinatura nova). So corpo de funcao e valores.
 2. Trazer a janela do editor a frente e mandar o atalho:
    `tool_operar_janela(acao='teclas', janela='Unreal Editor', tecla='ctrl+alt+f11')`
+
+**A ARMADILHA QUE CUSTOU 3 RODADAS (medida a 2026-12-08): a tecla so chega se a janela estiver
+em PRIMEIRO PLANO, e o `SetForegroundWindow` sozinho devolve 0 quando quem chama nao tem o foco.**
+O sintoma e mudo: nada acontece, o log nao ganha uma linha e a DLL nao muda. A prova de que o
+atalho chegou e `LogLiveCoding: Display: Starting Live Coding compile` no log do editor.
+
+A cura, ja dentro de `tool_operar_janela(acao='teclas')` (janelas.py:_trazer_para_frente) e que
+funcionou a primeira: AttachThreadInput nas duas threads (a da janela que esta a frente e a do
+alvo), BringWindowToTop, SetForegroundWindow, e no fim devolver o foco a quem o tinha. Medido:
+`frente agora e o Unreal: True` -> `Starting Live Coding compile` -> janela "Teste - Live Coding".
+
+Se mesmo assim nao aparecer, o caminho manual que funciona e olhar para a barra de ferramentas:
+o checkbox "Enable Live Coding" tem de estar ligado (Editor Preferences > General > Live Coding).
+
+**O QUE TAMBEM JA FALHOU (medido a 2026-12-08, para nao repetir):**
+- `SlateInspectorToolset.PressKey("Ctrl+Alt+F11")` devolve `true` e **nao compila** - o evento
+  directo do Slate nao passa pelo keybinding global que o Live Coding escuta. Nem com a viewport
+  focada, nem depois de um `Escape`.
+- `Type` no campo `Cmd` do Output Log devolve `false` e o log diz
+  `Could not focus widget for typing`: o painel esta em **y=1046 DIP numa janela de 864 DIP**, ou
+  seja, fora do ecra. O `Snapshot` lista-o na mesma. Para o trazer para dentro e preciso
+  `Janela > Log de Saida` em janela flutuante (nao tentado).
+- `EditorAppToolset` **nao tem** `execute_console_command` ("Unknown tool").
+- O comando de consola existe e chama-se **`livecoding.compile`** (confirmado em duas fontes
+  independentes: o plugin ULG.nvim usa-o, e a library `LiveCodingOperationLibrary` expoe
+  `Compile`/`IsCompiling`/`IsLiveCodingEnabled`). Se um dia houver um caminho para escrever num
+  campo do Slate, e esse o texto a mandar.
+- `ExecuteConsoleCommand` pelo `ProgrammaticToolset` **nao** e viavel: o Python em sandbox do MCP
+  so deixa `json, math, datetime, copy, re, time` - sem `unreal`.
+
+**O unico caminho provado:** `AttachThreadInput` + `BringWindowToTop` + `SetForegroundWindow` +
+`SendInput` (dentro de `tool_operar_janela(acao='teclas')` desde 2026-12-08), e **funciona uma vez
+por arranque de editor**: depois de a consola "Live Coding" nascer, as tentativas seguintes no mesmo
+editor nao voltam a disparar. Se falhar, fechar-compilar-reabrir e o que resta (35 s de build com o
+editor fechado, medido).
+
+**E o guard do segundo play nao se contorna:** parar e voltar a dar play no MESMO editor derruba-o
+(CubemapCapture da SkyLight). Depois de parar, so fechar e reabrir. Tentar `StartPIE` pelo MCP para
+saltar o guard custa um crash - foi o que aconteceu.
 3. Aparece sozinha a janela **"Teste - Live Coding"** a compilar. Acompanhar com
    `tool_operar_janela(acao='print', janela='Teste - Live Coding')`.
 4. Fim esperado: `Result: Succeeded` e

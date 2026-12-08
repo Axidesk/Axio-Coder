@@ -168,6 +168,19 @@ async function atenderPedido(id) {
     } catch (erro) {
         /* sem rede: a pill volta na proxima busca */
     }
+    await enviarRespostaDoPedido();
+}
+
+async function enviarRespostaDoPedido() {
+    const campo = document.getElementById('input-text');
+    const texto = (campo && campo.value ? campo.value : '').trim();
+    const anexos = (typeof state !== 'undefined' && Array.isArray(state.attachedImages))
+        ? state.attachedImages.slice()
+        : [];
+    if (!texto && !anexos.length) return;
+    if (typeof enviarInstrucaoAoVivo !== 'function') return;
+    if (campo) campo.value = '';
+    await enviarInstrucaoAoVivo(texto);
 }
 
 let _alturaDoRodape = 0;

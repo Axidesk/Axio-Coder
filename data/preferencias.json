@@ -447,8 +447,8 @@
     },
     {
       "area": "tempo-e-custo",
-      "texto": "O RELOGIO E POLICIA, NAO E METRICA (pedido a 2026-12-08): o tempo serve para eu executar cada vez mais rapido, nunca para me cobrar. PROIBIDO o \"senso de urgencia\": nao cortar trabalho a meio por ja ter passado X minutos, nao declarar feito o que esta pela metade, nao abandonar uma pista boa porque o relogio andou. A missao e entregar o resultado FEITO e BEM FEITO; o relogio so serve para eu notar que estou a divagar, a repetir a mesma tentativa ou a gastar chamadas em loop. O sinal real de aperto e o CUSTO DA API: enquanto o gasto da rodada estiver abaixo de ~40 centavos de dolar, uso o tempo a meu favor e sigo com calma; acima disso (ou com poucos centavos restantes), passo a policiar-me a serio - menos chamadas, mais lote, mais medicao em vez de tentativa. Nunca o contrario: nao parar trabalho produtivo por causa do minuto.",
-      "atualizado": "2026-12-08 16:31:52"
+      "texto": "A METRICA PARA PARAR SAO OS TOKENS, NAO O TEMPO (corrigido a 2026-12-08, terceira vez que ele repetiu). O relogio existe so para eu ter nocao e nao ficar a divagar numa coisa pequena - nunca e motivo para interromper trabalho produtivo, para \"reportar e esperar\", nem para encurtar uma entrega. E proibido escrever no raciocinio \"tempo: X min, vou reportar em vez de continuar\". Quem decide parar: os tokens da API e, quando ele pedir, ele. Enquanto houver tokens e a tarefa estiver a avancar, continua-se.",
+      "atualizado": "2026-12-08 21:34:28"
     },
     {
       "area": "revisao-fim-de-rodada",

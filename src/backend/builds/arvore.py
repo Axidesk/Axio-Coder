@@ -249,11 +249,22 @@ def _projeto_por_texto(pasta):
 
 
 def _ficheiros_de_codigo(pasta, pastas_de_build):
-    """Ficheiros de codigo sob a pasta, fora das pastas de build e das escondidas."""
+    """Ficheiros de codigo sob a pasta, fora das pastas de build e das escondidas.
+
+    Ignora a lista canonica PASTAS_IGNORADAS (node_modules, .venv, dist, target...),
+    e nao so as pastas de build do projeto: um projeto CMake com node_modules ao
+    lado era varrido INTEIRO dentro do pedido /api/explorer, e o ficheiro que
+    descreve a arvore passava segundos a fazer stat a dependencias que ele nunca
+    mostra. E a mesma lista que o resto do backend usa - uma so regra de "o que e
+    codigo do projeto".
+    """
     ignorar = {nome.lower() for nome in pastas_de_build}
     achados = []
     for raiz, pastas, ficheiros in os.walk(pasta):
-        pastas[:] = [p for p in pastas if not p.startswith(".") and p.lower() not in ignorar]
+        pastas[:] = [
+            p for p in pastas
+            if not p.startswith(".") and p.lower() not in ignorar and p not in PASTAS_IGNORADAS
+        ]
         for nome in ficheiros:
             if os.path.splitext(nome)[1].lstrip(".").lower() in msbuild.EXTENSOES_DE_CODIGO:
                 achados.append(_relativo(os.path.join(raiz, nome), pasta))
