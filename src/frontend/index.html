@@ -273,11 +273,11 @@
             </button>
             <div class="sidebar-fundo">
             <button id="btn-despertador-icone" class="sidebar-btn despertador-icone" type="button" title="Despertador" aria-expanded="false" hidden>
-                <svg class="despertador-icone-svg" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+                <svg class="despertador-icone-svg" data-despertador="relogio" viewBox="0 0 36 36" fill="none" aria-hidden="true">
                     <circle class="despertador-icone-trilho" cx="18" cy="18" r="15.5"></circle>
                     <circle id="despertador-icone-anel" class="despertador-icone-anel" cx="18" cy="18" r="15.5" pathLength="100" transform="rotate(-90 18 18)"></circle>
-                    <line id="despertador-icone-hora" class="despertador-icone-ponteiro" x1="18" y1="18" x2="18" y2="14" stroke-width="1.6" stroke-linecap="round"></line>
-                    <line id="despertador-icone-minuto" class="despertador-icone-ponteiro" x1="18" y1="18" x2="18" y2="10.6" stroke-width="1.2" stroke-linecap="round"></line>
+                    <line id="despertador-icone-hora" class="despertador-icone-ponteiro" data-despertador="ponteiro-hora" x1="18" y1="18" x2="18" y2="14" stroke-width="1.6" stroke-linecap="round"></line>
+                    <line id="despertador-icone-minuto" class="despertador-icone-ponteiro" data-despertador="ponteiro-minuto" x1="18" y1="18" x2="18" y2="10.6" stroke-width="1.2" stroke-linecap="round"></line>
                 </svg>
             </button>
             <div id="context-usage" class="context-usage">
@@ -345,23 +345,23 @@
                     </div>
 
                     <div id="chat-pills">
-                        <div class="despertador-linha" hidden>
-                            <div id="despertador-barra" class="despertador-barra" hidden>
+                        <div class="despertador-linha" data-despertador="linha" hidden>
+                            <div id="despertador-barra" class="despertador-barra" data-despertador="barra" hidden>
                                 <div class="despertador-topo">
-                                    <span id="despertador-projeto" class="despertador-projeto"></span>
-                                    <span id="despertador-quando" class="despertador-quando"></span>
-                                    <button type="button" id="btn-despertador-cancelar" class="despertador-cancelar" title="Cancelar o despertar agendado">
+                                    <span id="despertador-projeto" class="despertador-projeto" data-despertador="projeto"></span>
+                                    <span id="despertador-quando" class="despertador-quando" data-despertador="quando"></span>
+                                    <button type="button" id="btn-despertador-cancelar" class="despertador-cancelar" data-despertador="cancelar" title="Cancelar o despertar agendado">
                                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                                     </button>
                                 </div>
-                                <div class="despertador-titulo-linha" id="despertador-titulo-linha">
+                                <div class="despertador-titulo-linha" id="despertador-titulo-linha" data-despertador="titulo-linha">
                                     <span class="despertador-ponto" aria-hidden="true"></span>
-                                    <span id="despertador-texto" class="despertador-texto"></span>
+                                    <span id="despertador-texto" class="despertador-texto" data-despertador="texto"></span>
                                 </div>
-                                <div id="despertador-detalhe" class="despertador-detalhe">
+                                <div id="despertador-detalhe" class="despertador-detalhe" data-despertador="detalhe">
                                     <div class="despertador-detalhe-clip">
                                         <div class="despertador-sep"></div>
-                                        <span id="despertador-nota" class="despertador-nota"></span>
+                                        <span id="despertador-nota" class="despertador-nota" data-despertador="nota"></span>
                                     </div>
                                 </div>
                             </div>
@@ -464,6 +464,29 @@
                 <div id="term-log" class="flex-1 min-h-0 relative overflow-hidden"></div>
                 <footer id="term-input-footer" class="absolute bottom-0 left-0 w-[calc(100%-8px)] px-6 pb-8 pt-6 pointer-events-none transition-opacity duration-[var(--dur-7)] z-10">
                     <div id="term-input-footer-inner" class="w-full relative pointer-events-auto transition-opacity duration-[var(--dur-7)]">
+                        <div id="term-pills" class="term-pills">
+                            <div class="despertador-linha" data-despertador="linha" hidden>
+                                <div class="despertador-barra" data-despertador="barra" hidden>
+                                    <div class="despertador-topo">
+                                        <span class="despertador-projeto" data-despertador="projeto"></span>
+                                        <span class="despertador-quando" data-despertador="quando"></span>
+                                        <button type="button" class="despertador-cancelar" data-despertador="cancelar" title="Cancelar o despertar agendado">
+                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                        </button>
+                                    </div>
+                                    <div class="despertador-titulo-linha" data-despertador="titulo-linha">
+                                        <span class="despertador-ponto" aria-hidden="true"></span>
+                                        <span class="despertador-texto" data-despertador="texto"></span>
+                                    </div>
+                                    <div class="despertador-detalhe" data-despertador="detalhe">
+                                        <div class="despertador-detalhe-clip">
+                                            <div class="despertador-sep"></div>
+                                            <span class="despertador-nota" data-despertador="nota"></span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                         <div id="term-venv-popup" class="term-venv-popup">Ambiente virtual não detectado ou inativo.</div>
                         <div id="term-controles" class="term-controles"><div class="term-controles-linha"></div></div>
                         <div id="term-progresso" class="term-progresso"><div class="term-progresso-trilho"><div id="term-progresso-fill" class="term-progresso-fill"></div></div><div id="term-progresso-dica" class="balao term-progresso-dica"></div></div>

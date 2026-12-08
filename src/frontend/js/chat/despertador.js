@@ -35,21 +35,26 @@ function _nomeDoProjeto() {
     return _nomeDaPasta(_pastaDoAlarme);
 }
 
+/* Cada papel existe UMA vez por vista (chat e terminal): a pintura e a mesma
+   para todas as copias, por isso se le por papel e nunca por id. */
+function _todos(papel) {
+    return Array.from(document.querySelectorAll(`[data-despertador="${papel}"]`));
+}
+
 function _elementos() {
     return {
-        linha: document.querySelector('.despertador-linha'),
-        barra: document.getElementById('despertador-barra'),
-        texto: document.getElementById('despertador-texto'),
-        quando: document.getElementById('despertador-quando'),
-        projeto: document.getElementById('despertador-projeto'),
-        cancelar: document.getElementById('btn-despertador-cancelar'),
-        detalhe: document.getElementById('despertador-detalhe'),
-        nota: document.getElementById('despertador-nota'),
-        tituloLinha: document.getElementById('despertador-titulo-linha'),
+        linhas: _todos('linha'),
+        barras: _todos('barra'),
+        textos: _todos('texto'),
+        quandos: _todos('quando'),
+        projetos: _todos('projeto'),
+        cancelares: _todos('cancelar'),
+        detalhes: _todos('detalhe'),
+        notas: _todos('nota'),
+        titulos: _todos('titulo-linha'),
+        relogios: _todos('relogio'),
         icone: document.getElementById('btn-despertador-icone'),
         anel: document.getElementById('despertador-icone-anel'),
-        ponteiroHora: document.getElementById('despertador-icone-hora'),
-        ponteiroMinuto: document.getElementById('despertador-icone-minuto'),
     };
 }
 
@@ -86,12 +91,12 @@ function _textoDaContagem(restante) {
 }
 
 function _pintarContagem() {
-    const { texto, quando } = _elementos();
-    if (!texto) return;
+    const { textos, quandos } = _elementos();
+    if (!textos.length) return;
     const restante = _alvo - Date.now() / 1000;
     const acabou = _modo !== 'decorrido' && restante <= 0;
-    texto.textContent = acabou ? 'a acordar' : _descricao();
-    if (quando) {
+    for (const texto of textos) texto.textContent = acabou ? 'a acordar' : _descricao();
+    for (const quando of quandos) {
         quando.textContent = acabou ? 'a acordar agora' : _textoDaContagem(restante);
         quando.classList.toggle('expirou', acabou);
     }
@@ -103,13 +108,17 @@ function _pintarContagem() {
 }
 
 function _pintarRelogio() {
-    const { ponteiroHora, ponteiroMinuto } = _elementos();
-    if (!ponteiroHora || !ponteiroMinuto) return;
+    const { relogios } = _elementos();
+    if (!relogios.length) return;
     const agora = new Date();
     const minutos = agora.getMinutes() + agora.getSeconds() / 60;
     const horas = (agora.getHours() % 12) + minutos / 60;
-    ponteiroMinuto.style.transform = `rotate(${(minutos * 6).toFixed(2)}deg)`;
-    ponteiroHora.style.transform = `rotate(${(horas * 30).toFixed(2)}deg)`;
+    for (const relogio of relogios) {
+        const ponteiroMinuto = relogio.querySelector('[data-despertador="ponteiro-minuto"]');
+        const ponteiroHora = relogio.querySelector('[data-despertador="ponteiro-hora"]');
+        if (ponteiroMinuto) ponteiroMinuto.style.transform = `rotate(${(minutos * 6).toFixed(2)}deg)`;
+        if (ponteiroHora) ponteiroHora.style.transform = `rotate(${(horas * 30).toFixed(2)}deg)`;
+    }
 }
 
 function _pintarAnel(fracao) {
@@ -120,39 +129,43 @@ function _pintarAnel(fracao) {
 }
 
 function _pintarProjeto() {
-    const { projeto } = _elementos();
-    if (!projeto) return;
+    const { projetos } = _elementos();
+    if (!projetos.length) return;
     const nome = _nomeDoProjeto();
-    projeto.textContent = nome;
-    projeto.hidden = !nome;
+    for (const projeto of projetos) {
+        projeto.textContent = nome;
+        projeto.hidden = !nome;
+    }
 }
 
 function _aplicarPill() {
-    const { linha, barra, icone } = _elementos();
+    const { linhas, barras, icone } = _elementos();
     const aberta = _visivel && _pillAberta;
+    const fecharAgora = () => {
+        for (const barra of barras) {
+            barra.hidden = true;
+            barra.classList.remove('despertador-sai');
+        }
+        for (const linha of linhas) linha.hidden = true;
+    };
     if (_fechandoTimer) {
         clearTimeout(_fechandoTimer);
         _fechandoTimer = null;
     }
     if (aberta) {
-        if (linha) linha.hidden = false;
-        if (barra) {
+        for (const linha of linhas) linha.hidden = false;
+        for (const barra of barras) {
             barra.hidden = false;
             barra.classList.remove('despertador-sai');
         }
-    } else if (barra && !barra.hidden) {
-        barra.classList.add('despertador-sai');
+    } else if (barras.some((barra) => !barra.hidden)) {
+        for (const barra of barras) barra.classList.add('despertador-sai');
         _fechandoTimer = setTimeout(() => {
             _fechandoTimer = null;
-            if (barra) {
-                barra.hidden = true;
-                barra.classList.remove('despertador-sai');
-            }
-            if (linha) linha.hidden = true;
+            fecharAgora();
         }, 150);
     } else {
-        if (linha) linha.hidden = true;
-        if (barra) barra.hidden = true;
+        fecharAgora();
     }
     if (!icone) return;
     icone.hidden = !_visivel;
@@ -169,22 +182,24 @@ function _rotularIcone() {
 }
 
 function _pintarNota() {
-    const { nota, tituloLinha, detalhe } = _elementos();
+    const { notas, titulos, detalhes } = _elementos();
     const conteudo = String(_nota || '').trim();
-    if (nota) nota.textContent = conteudo;
-    if (tituloLinha) {
-        tituloLinha.classList.toggle('despertador-titulo-clicavel', !!conteudo);
-        tituloLinha.setAttribute('aria-expanded', 'false');
+    for (const nota of notas) nota.textContent = conteudo;
+    for (const titulo of titulos) {
+        titulo.classList.toggle('despertador-titulo-clicavel', !!conteudo);
+        titulo.setAttribute('aria-expanded', 'false');
     }
-    if (!conteudo && detalhe) detalhe.classList.remove('aberta');
+    if (!conteudo) {
+        for (const detalhe of detalhes) detalhe.classList.remove('aberta');
+    }
 }
 
 function _alternarDetalhe() {
-    const { detalhe, tituloLinha } = _elementos();
-    if (!detalhe || !_nota) return;
-    const abrir = !detalhe.classList.contains('aberta');
-    detalhe.classList.toggle('aberta', abrir);
-    if (tituloLinha) tituloLinha.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+    const { detalhes, titulos } = _elementos();
+    if (!detalhes.length || !_nota) return;
+    const abrir = !detalhes[0].classList.contains('aberta');
+    for (const detalhe of detalhes) detalhe.classList.toggle('aberta', abrir);
+    for (const titulo of titulos) titulo.setAttribute('aria-expanded', abrir ? 'true' : 'false');
 }
 
 function _alternarPill() {
@@ -240,18 +255,18 @@ function _semPrazo(descricao) {
 }
 
 function _mostrar(dados) {
-    const { barra, texto, quando, cancelar } = _elementos();
-    if (!barra || !texto) return;
+    const { barras, textos, cancelares } = _elementos();
+    if (!barras.length || !textos.length) return;
     _visivel = true;
-    barra.title = 'Despertador';
+    for (const barra of barras) barra.title = 'Despertador';
     _nota = String((dados && dados.nota) || '');
     _pintarNota();
     _areaDoAlarme = String((dados && dados.area) || '');
     _pastaDoAlarme = String((dados && dados.pasta) || '');
-    if (cancelar) {
-        const nome = _nomeDoProjeto();
-        cancelar.title = nome
-            ? `Cancelar o despertar da área ${nome}`
+    const nomeDoAlarme = _nomeDoProjeto();
+    for (const cancelar of cancelares) {
+        cancelar.title = nomeDoAlarme
+            ? `Cancelar o despertar da área ${nomeDoAlarme}`
             : 'Cancelar o despertar agendado';
     }
     _pintarProjeto();
@@ -288,15 +303,15 @@ function _mostrar(dados) {
     _modo = 'fixo';
     _pintarAnel(0);
     _pintarRelogio();
-    texto.textContent = _rotulo;
-    if (quando) quando.textContent = _rotulo;
+    for (const texto of _elementos().textos) texto.textContent = _rotulo;
+    for (const quando of _elementos().quandos) quando.textContent = _rotulo;
     _aplicarPill();
     _rotularIcone();
     _relogio = setInterval(_pintarRelogio, 1000);
 }
 
 function _esconder() {
-    const { linha, barra, detalhe } = _elementos();
+    const { linhas, barras, detalhes } = _elementos();
     _visivel = false;
     _pillAberta = false;
     _pararRelogio();
@@ -304,9 +319,9 @@ function _esconder() {
         clearTimeout(_sincroniaAtrasada);
         _sincroniaAtrasada = null;
     }
-    if (detalhe) detalhe.classList.remove('aberta');
-    if (barra) barra.hidden = true;
-    if (linha) linha.hidden = true;
+    for (const detalhe of detalhes) detalhe.classList.remove('aberta');
+    for (const barra of barras) barra.hidden = true;
+    for (const linha of linhas) linha.hidden = true;
     _aplicarPill();
 }
 
@@ -391,14 +406,16 @@ async function _cancelar() {
 }
 
 export function iniciarDespertador() {
-    const { cancelar, tituloLinha, icone } = _elementos();
-    if (cancelar && cancelar.dataset.ligado !== '1') {
+    const { cancelares, titulos, icone } = _elementos();
+    for (const cancelar of cancelares) {
+        if (cancelar.dataset.ligado === '1') continue;
         cancelar.dataset.ligado = '1';
         cancelar.addEventListener('click', _cancelar);
     }
-    if (tituloLinha && tituloLinha.dataset.ligado !== '1') {
-        tituloLinha.dataset.ligado = '1';
-        tituloLinha.addEventListener('click', _alternarDetalhe);
+    for (const titulo of titulos) {
+        if (titulo.dataset.ligado === '1') continue;
+        titulo.dataset.ligado = '1';
+        titulo.addEventListener('click', _alternarDetalhe);
     }
     if (icone && icone.dataset.ligado !== '1') {
         icone.dataset.ligado = '1';

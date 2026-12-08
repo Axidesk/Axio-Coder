@@ -70,6 +70,23 @@
     opacity: 1;
     transform: translateY(0);
 }
+.term-pills {
+    display: none;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0 4px 8px;
+}
+.term-pills:has(> :not([hidden])) {
+    display: flex;
+}
+#terminal-mode:has(.term-pills > .despertador-linha:not([hidden])) #term-cards {
+    padding-bottom: 168px;
+}
+/* Com a pill do despertador aberta o rodape do terminal nao pode esfumar-se:
+   o xterm.js poe opacity:0 inline no rodape ao rolar o log para tras. */
+#terminal-mode:has(.term-pills > .despertador-linha:not([hidden])) #term-input-footer {
+    opacity: 1 !important;
+}
 #term-cards {
     display: flex;
     flex-direction: column;

@@ -471,6 +471,55 @@ Duas regras que custaram uma rodada inteira a 2026-12-08:
 Ordem certa para mudar C++: fechar o editor -> build -> reabrir -> play. Se o trabalho
 couber no editor (assets, nos, propriedades), NAO se compila nada.
 
+### O ALVO E `TesteEditor`, NAO `Teste` (medido a 2026-12-08, custou 4 ciclos perdidos)
+
+`Build.bat Teste` compila o JOGO e escreve `Teste.target`/`Teste.exe`. O EDITOR corre
+`UnrealEditor-Teste.dll`, que so e reconstruida por:
+
+    "<UE>/Engine/Build/BatchFiles/Build.bat" TesteEditor Win64 Development -Project="<...>.uproject" -WaitMutex
+
+Sintoma do engano: o build diz "Result: Succeeded", o jogo abre, e NADA do que se editou
+aparece - porque o binario carregado continua a ser o antigo. **Antes de acusar o codigo**,
+listar `Binaries/Win64` e comparar a data de `TesteEditor.target` com a hora da edicao.
+So depois de a data avancar e que se olha para o comportamento.
+
+### AJUSTAR SEM RECOMPILAR: F5 RECARREGA OS AJUSTES
+
+`Saved/skate_ajustes.txt` e lido UMA vez. F5 dentro do play chama `EsquecerAjustes()` e
+reaplica yaw/pitch/corpo_z e a camara. Toda a afinacao (camara, pose, offsets) faz-se a
+quente - so o codigo novo exige fechar e compilar. Cuidado: o handler do F5 tambem volta a
+por a animacao, por isso tem de respeitar a chave `anim` (foi corrigido).
+
+### CAMARA DE PERTO PARA CONSEGUIR VER (`camera_perto=1`)
+
+`perto_dist`, `perto_lado`, `perto_alt`, `perto_alvo_z` (relativo ao ator) e `perto_fov`.
+`perto_alvo_z=35` mostra o corpo inteiro com os pes; negativo corta nas pernas. A camara do
+jogo, essa, vive em `SkateCameraDirector.h` e o `Altura` dela estava a **-42** - com valor
+negativo ela fica abaixo do ator e cola ao asfalto (sintoma: "tudo parece gigante e o
+personagem nao aparece"). Positivo = acima.
+
+### MALHA AMASSADA OU FORA DO SITIO - TRES CAUSAS MEDIDAS A 2026-12-08
+
+Tudo isto se le como "o personagem esta invisivel" e nao e invisibilidade nenhuma:
+
+1. **Malha amassada como um lenco** = animacao Mixamo tocada num mesh com proporcoes proprias
+   em `AnimationSingleNode`. O clipe traz TRANSLACAO por osso e o rig de origem tem outra
+   escala, logo o esqueleto comprime. Diagnostico em uma linha: por `anim=0` e olhar a pose de
+   referencia - se o corpo aparecer direito, o culpado e o CLIPE e nao o componente.
+2. **Malha ~90 cm ao lado e abaixo do ator** = compensar o root motion subtraindo
+   `GetBoneLocation(WorldSpace) - GetComponentLocation()` dentro de um `SetRelativeLocation`
+   (que e LOCAL). Misturar mundo com local empurra a malha para fora. Cura documentada:
+   `bForceRootLock = true` + `RootMotionRootLock = ERootMotionRootLock::Zero` no `UAnimSequence`,
+   e posicao relativa fixa (sem compensacao).
+3. **Medir a altura por `GetBoneName(0)`** devolve o QUADRIL, nao o pe. Assentar a pelvis em
+   cima do deck enterra as pernas e o tronco inteiro. Procurar ossos com "Foot"/"Toe" no nome
+   e tirar o MINIMO de Z - e refazer a correcao a cada frame com amortecimento (0.35), nunca
+   uma vez so, porque a pose do mocap muda a altura dos pes.
+
+Antes de mexer, medir: imprimir `Bounds` (tamanho e centro), a localizacao do ator e a do
+componente no MESMO instante. Foi a distancia entre `centro` e `ator` que denunciou tudo
+(93 -> 6.3 quando ficou certo).
+
 ### ENCOSTAR O PERSONAGEM NO CHAO OU NUMA PRANCHA (medido a 2026-12-08)
 
 O defeito "os pes atravessam a prancha" tem tres causas, e so a terceira e a boa.
