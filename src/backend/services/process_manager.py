@@ -45,10 +45,33 @@ def tokenizar_linha(comando):
         pass
     return [p.strip('"').strip("'") for p in cmd.split()]
 
+_shell_caminho_cache = {}
+_shell_caminho_lock = threading.Lock()
+
 def shell_caminho(nome):
+    """O executavel de um shell, procurado no PATH UMA vez por processo.
+
+    `shutil.which` percorre as 79 pastas do PATH (vezes cada extensao do PATHEXT):
+    medido, 45-50 ms a cada chamada, e o /api/env_info responde isto a CADA aviso
+    de ficheiros alterados - com 3+ subagentes a escrever, isso eram varios
+    segundos por segundo de CPU dentro do GIL, atras das rotas leves. O PATH nao
+    muda a meio de uma sessao: memoriza-se o resultado (inclusive o "nao existe").
+    """
     nome = (nome or "").strip().lower()
     if not nome:
         return None
+    if os.sep not in nome and "/" not in nome:
+        with _shell_caminho_lock:
+            memorizado = _shell_caminho_cache.get(nome, "")
+        if memorizado:
+            return memorizado or None
+        achado = _procurar_shell(nome)
+        with _shell_caminho_lock:
+            _shell_caminho_cache[nome] = achado
+        return achado
+    return _procurar_shell(nome)
+
+def _procurar_shell(nome):
     caminho = shutil.which(nome)
     if caminho:
         return caminho

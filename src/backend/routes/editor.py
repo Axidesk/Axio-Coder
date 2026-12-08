@@ -1,9 +1,11 @@
 import os
 import codecs
 import base64
+import threading
+import time
 
 from flask import Blueprint, request, jsonify
-from src.backend.state import estado, MSG_SEM_PASTA
+from src.backend.state import estado, MSG_SEM_PASTA, registar_aviso_de_mudanca
 from src.backend.services.file_service import (
     resolver_caminho,
     resolver_caminho_arquivo,
@@ -56,6 +58,79 @@ def redo():
 
 _ORDEM_DE_ENTRADAS = {"dir": 0}
 
+# A arvore virtual do projeto (o no que o CMake/.vcxproj declara) tem de ser
+# recalculada a cada pedido a raiz: `arvore.entradas_raiz` chama `_nos`, que monta a
+# chave de cache com `_marca` - listdir + mtime de todas as pastas ate 3 niveis. MEDIDO
+# neste projeto, sob 4 ferramentas pesadas a correr: /api/explorer na raiz gastava
+# 2220-3886 ms (contra 34-64 ms sem carga), e cada gravacao de ficheiro provoca um
+# /api/explorer - a interface ficava segundos a abrir uma pasta. Guarda-se o resultado
+# por uma janela curta e o aviso de mudanca do projeto limpa-o, para a arvore continuar
+# a acompanhar o disco.
+_JANELA_DA_ARVORE_MS = 3000
+
+_arvore_cache = {}
+_arvore_lock = threading.Lock()
+_arvore_a_refrescar = set()
+
+def _do_cache_da_arvore(chave, calcular):
+    """Devolve a arvore JA calculada; recalcular passa a correr de fundo.
+
+    O pedido nunca paga a varredura: se o valor guardado esta velho (ou o disco
+    mudou), serve-se o que ha e manda-se um fio recalcular para o pedido seguinte.
+    Sem isto a janela expirava de 3 em 3 segundos e um pedido em cada dez voltava a
+    pagar os 2-4 s da varredura sob carga - medido: medianas de 115-287 ms com
+    picos de 2610 e 4104 ms. O que a arvore virtual descreve e o AGRUPAMENTO do
+    projeto; a lista de ficheiros da pasta continua a vir do disco em cada pedido.
+    """
+    with _arvore_lock:
+        guardado = _arvore_cache.get(chave)
+        fresco = bool(guardado) and not guardado["sujo"] and (
+            time.monotonic() * 1000 - guardado["ts"]) < _JANELA_DA_ARVORE_MS
+    if fresco:
+        return guardado["valor"]
+    if guardado is not None:
+        _recalcular_em_segundo_plano(chave, calcular)
+        return guardado["valor"]
+    valor = calcular()
+    _guardar_na_arvore(chave, valor)
+    return valor
+
+def _guardar_na_arvore(chave, valor):
+    with _arvore_lock:
+        _arvore_cache[chave] = {"ts": time.monotonic() * 1000, "valor": valor, "sujo": False}
+        if len(_arvore_cache) > 32:
+            _arvore_cache.pop(next(iter(_arvore_cache)))
+
+def _recalcular_em_segundo_plano(chave, calcular):
+    """Um so fio por chave: uma rajada de avisos nao pode abrir dez varreduras."""
+    with _arvore_lock:
+        if chave in _arvore_a_refrescar:
+            return
+        _arvore_a_refrescar.add(chave)
+
+    def _correr():
+        try:
+            _guardar_na_arvore(chave, calcular())
+        except Exception:
+            pass
+        finally:
+            with _arvore_lock:
+                _arvore_a_refrescar.discard(chave)
+
+    threading.Thread(target=_correr, name="arvore-do-explorer", daemon=True).start()
+
+def _limpar_cache_da_arvore():
+    """O disco mudou: marca o que esta guardado para ser refeito (sem o deitar fora).
+
+    Marcar em vez de apagar e o que deixa o pedido seguinte ser servido na hora com
+    o valor anterior, e a actualizacao correr atras dele.
+    """
+    with _arvore_lock:
+        for entrada in _arvore_cache.values():
+            entrada["sujo"] = True
+
+registar_aviso_de_mudanca(_limpar_cache_da_arvore)
+
 
 @editor_bp.route('/api/explorer', methods=['GET'])
 def explorer():
@@ -73,8 +148,11 @@ def explorer():
         })
     raiz = estado.get("pasta_raiz", "")
     if arvore.e_no_virtual(caminho_rel):
+        filhos = _do_cache_da_arvore(
+            ("entradas", raiz, caminho_rel), lambda: arvore.entradas(raiz, caminho_rel)
+        )
         return jsonify(_resposta_explorer(
-            raiz, caminho_rel, raiz_abs(), "", True, arvore.entradas(raiz, caminho_rel)
+            raiz, caminho_rel, raiz_abs(), "", True, filhos
         ))
     caminho_alvo, erro = resolver_caminho(caminho_rel, permitir_extra=True)
     if erro:
@@ -96,10 +174,15 @@ def explorer():
     items.sort(key=lambda x: (_ORDEM_DE_ENTRADAS.get(x["tipo"], 1), x["nome"].lower()))
     agrupada = None
     if not caminho_rel:
-        nos = arvore.entradas_raiz(raiz)
+        # Uma varredura da arvore virtual por janela, e nao por pedido (ver _JANELA_DA_ARVORE_MS).
+        # Copia-se o no de topo em cada pedido: o mesmo dict devolvido duas vezes sairia
+        # duas vezes no JSON e qualquer escrita futura num deles contaminava o cache.
+        nos = [dict(no) for no in _do_cache_da_arvore(
+            ("raiz", raiz), lambda: arvore.entradas_raiz(raiz))]
         agrupada = bool(nos)
         if nos:
-            agrupados = arvore.ficheiros_agrupados(raiz)
+            agrupados = _do_cache_da_arvore(
+                ("agrupados", raiz), lambda: arvore.ficheiros_agrupados(raiz))
             items = nos + [i for i in items if i["path"] not in agrupados]
     cwd = caminho_alvo
     relativo, dentro = calcular_posicao_relativa(cwd, raiz_abs())

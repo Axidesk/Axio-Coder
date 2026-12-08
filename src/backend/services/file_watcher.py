@@ -1,5 +1,6 @@
 import os
 import threading
+import time
 
 from src.backend.state import estado, notificar_mudanca_arquivos
 
@@ -36,12 +37,23 @@ ARQUIVOS_IGNORADOS = {"busca.txt"}
 TAMANHO_MAX = 2 * 1024 * 1024
 LIMITE_PRE_CACHE = 2000
 
+INTERVALO_MINIMO_DE_AVISO = 0.7     # segundos entre dois avisos 'files_changed'
+
 _cache = {}
 _vistos = {}
 _pastas_de_projeto = {}
 _lock = threading.Lock()
-_stop_event = None
-_thread = None
+
+# Cada vigia que corre AGORA: [(fio, evento-de-paragem)]. A paragem viaja como
+# ARGUMENTO e nao por uma variavel global: era essa leitura tardia do global que
+# deixava vigias imortais (ver parar_watcher).
+_fios = []
+_fios_lock = threading.Lock()
+
+# Portao de ritmo das notificacoes (ver _avisar_mudanca).
+_aviso_lock = threading.Lock()
+_ultimo_aviso = 0.0
+_aviso_pendente = None
 
 
 def _rel(caminho):
@@ -190,20 +202,61 @@ def _processar(changes):
         if anterior != marca:
             avisar = True
     if avisar:
-        notificar_mudanca_arquivos()
+        _avisar_mudanca()
 
-def _loop(raiz):
+def _emitir_aviso():
+    try:
+        notificar_mudanca_arquivos()
+    except Exception:
+        pass
+
+def _disparar_aviso_pendente():
+    """O ultimo aviso da rajada: sem ele, a ultima gravacao ficava por anunciar."""
+    global _aviso_pendente, _ultimo_aviso
+    with _aviso_lock:
+        _aviso_pendente = None
+        _ultimo_aviso = time.monotonic()
+    _emitir_aviso()
+
+def _avisar_mudanca():
+    """Um 'files_changed' por RAJADA, nunca um por lote nem um por vigia.
+
+    O aviso faz o renderer correr, por cada evento, um /api/env_info + um
+    /api/explorer + a reconciliacao das abas + a recarga da aba aberta e um
+    redesenno da arvore. Medido com 3+ subagentes a escrever: 4,5 avisos por
+    segundo (o dobro do que um vigia so consegue, porque havia vigias a mais) e a
+    interface a demorar segundos a abrir uma pasta. Com o portao de ritmo fica um
+    aviso por rajada, e o ultimo nunca se perde: e agendado, nao descartado.
+    """
+    global _aviso_pendente, _ultimo_aviso
+    with _aviso_lock:
+        agora = time.monotonic()
+        falta = INTERVALO_MINIMO_DE_AVISO - (agora - _ultimo_aviso)
+        if falta <= 0:
+            _ultimo_aviso = agora
+            imediato = True
+        else:
+            imediato = False
+            if _aviso_pendente is None:
+                _aviso_pendente = threading.Timer(falta, _disparar_aviso_pendente)
+                _aviso_pendente.daemon = True
+                _aviso_pendente.start()
+    if imediato:
+        _emitir_aviso()
+
+def _loop(raiz, parar):
+    """O corpo do vigia. 'parar' chega por argumento - nunca lido de um global."""
     try:
         for changes in watch(
             raiz,
             watch_filter=None,
             debounce=800,
             step=50,
-            stop_event=_stop_event,
+            stop_event=parar,
             recursive=True,
             raise_interrupt=False,
         ):
-            if _stop_event is not None and _stop_event.is_set():
+            if parar.is_set():
                 break
             try:
                 _processar(changes)
@@ -213,7 +266,6 @@ def _loop(raiz):
         pass
 
 def iniciar_watcher():
-    global _stop_event, _thread
     if watch is None:
         return
     parar_watcher()
@@ -221,15 +273,30 @@ def iniciar_watcher():
     if not raiz or not os.path.isdir(raiz):
         return
     _preencher_cache(raiz)
-    _stop_event = threading.Event()
-    _thread = threading.Thread(target=_loop, args=(raiz,), daemon=True)
-    _thread.start()
+    parar = threading.Event()
+    fio = threading.Thread(target=_loop, args=(raiz, parar), daemon=True,
+                           name="vigia-de-ficheiros")
+    with _fios_lock:
+        # Um vigia que morreu sozinho nao precisa de ser parado nem contado.
+        _fios[:] = [(t, e) for (t, e) in _fios if t.is_alive()]
+        _fios.append((fio, parar))
+    fio.start()
 
 def parar_watcher():
-    global _stop_event, _thread
-    if _stop_event is not None:
-        _stop_event.set()
-        _stop_event = None
-    if _thread is not None:
-        _thread.join(timeout=2)
-        _thread = None
+    """Para TODOS os vigias lancados, um por um, pelo evento de cada um.
+
+    Antes o evento de paragem vivia num global que o fio lia ja dentro do
+    `watch(...)`: bastava uma troca de projeto/area entre o `start()` e essa
+    leitura para o fio arrancar com `stop_event=None` e ficar imortal - um vigia
+    que ninguem consegue parar, a varrer a arvore e a anunciar mudancas para
+    sempre. MEDIDO com 4 areas abertas: 4 fios `_loop (file_watcher.py:197)` vivos
+    no py-spy dump de um processo onde so devia haver um.
+    """
+    with _fios_lock:
+        pendentes = list(_fios)
+        _fios.clear()
+    for _fio, parar in pendentes:
+        parar.set()
+    for fio, _parar in pendentes:
+        if fio.is_alive():
+            fio.join(timeout=2)

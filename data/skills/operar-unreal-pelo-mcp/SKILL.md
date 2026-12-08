@@ -590,6 +590,36 @@ Para a superficie exacta de uma peca, nao usar bounds (a rotacao infla a caixa):
 um ponto local - `Prancha->GetComponentTransform().TransformPosition(FVector(0,0,50))` no
 topo de um cubo de 100. No caso medido a caixa dava +3 cm de erro.
 
+## POSE DO SKATISTA: MEDIR EM GRAUS, NAO OLHAR PARA PRINT (medido a 2026-12-08)
+
+O utilizador pediu: "vc n consegue medir o play em numeros? ... mandar o comando pro boneco
+correr a cena ja executando os movimentos e isso gerar um log com o grau de movimento dele
+pra comparar com os frames da regua". E o caminho certo - a visao de modelo serve para
+conferir, nao para medir.
+
+O log `[POSE]` (em `ASkaterPawn::AlimentarAnimacao`) imprime 1x por segundo:
+
+    [POSE] yaw_tronco=85.0 ombros_vs_frente=88.2 quadril_vs_frente=178.4 joelho=26.0 braco_tras=18.0
+
+**Como ler estes numeros** (regua: `gerados/unreal/skate_movimento/LEITURA.md`):
+
+| grandeza | alvo | significado |
+|---|---|---|
+| `ombros_vs_frente` | **90** | ombros PERPENDICULARES a rua = corpo de lado, como na referencia |
+| `quadril_vs_frente` | **~180** | pernas AO LONGO do movimento = um pe a frente do outro (stance) |
+| `joelho` | 20-25 | flexao do joelho da referencia |
+| `braco_tras` | 15-20 | bracos um pouco para tras |
+
+Medido, na mesma cena: com `pose_tronco_yaw=62` os ombros davam **111,2** (de frente a mais -
+o boneco parecia "de frente para a rua"); com **85** deram **88,2** e a pose fechou. Ou seja
+~1,3 grau de ombro por grau de `pose_tronco_yaw`.
+
+**O CICLO DE 50 SEGUNDOS (sem compilar, sem F5):** `pose_tronco_yaw`, `pose_joelho`,
+`pose_braco_tras`, `pose_braco_lado`, `pose_braco_w`, `pose_cotovelo`, `pose_joelho_sinal`,
+`pose_braco_sinal` vivem todos no `Saved/skate_ajustes.txt`. O pawn rele o ficheiro sozinho
+(`AJUSTES RECARREGADOS (auto)`), logo editar o ficheiro -> esperar 2 s -> ler o log novo.
+So se muda NOME de chave ou logica e que e preciso build.
+
 ## ANIMBLUEPRINT: A CADEIA QUE FUNCIONA (medido a 2026-12-08)
 
 ### A ARMADILHA-MAE: `set_parent` APAGA o TargetSkeleton
