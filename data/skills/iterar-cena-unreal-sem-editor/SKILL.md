@@ -2331,6 +2331,36 @@ TRES coisas necessarias, todas medidas:
 
 Cada passo e um relancamento de ~40 s, sem compilar — o clipe e regenerado no BeginPlay.
 
+## 67-bis. A PRANCHA ESTAVA ENTERRADA: A ALTURA DA PECA E RELATIVA AO CENTRO DA CAPSULA (medido 2026-12-08)
+
+SINTOMA: o skatista parece andar a pe no asfalto e a prancha nao existe.
+
+CAUSA: as pecas do veiculo usam `SetRelativeLocation(Local * 100)` **relativo ao RootComponent**,
+que e a capsula. Com `AlturaDoCentro=90` e `InitCapsuleSize(30, 88)`, o chao fica em
+**Z relativo = -90**. A prancha estava em `-0.90 m` = exatamente no chao, logo 2 cm de tabua
+centrada em -90 fica INTEIRA abaixo do asfalto. As rodas idem.
+
+GEOMETRIA QUE FUNCIONA (chao em -90, tudo em metros relativos):
+- eixo da roda: -0.865 (raio 3.5 cm -> fundo toca o chao em -0.90)
+- truck: -0.845
+- deck (2,2 cm): -0.820 -> fundo -0.831, topo -0.809
+- grip (0,6 cm): -0.799
+- pes do personagem: `corpo_z = -80` (encosta no topo do grip)
+
+E o `const float` do material: `Madeira` (0.16,0.10,0.07) le-se PRETO com sol rasante.
+O deck tem de ser mais claro (0.34,0.20,0.11) para se ver; o grip e que vai escuro.
+
+## 67-ter. O MOCAP TOCA MAS O PERSONAGEM DESAPARECE (medido 2026-12-08)
+
+`clipe=0` carrega `skate_mocap_mixamo` (9.40 s) e o log confirma "a tocar" — mas o mesh
+sai do enquadramento; a prancha fica sozinha na estrada. Com `clipe=1` (clipe procedural)
+o boneco volta e fica de pe sobre a prancha.
+
+Suspeita principal, ainda NAO provada: translacao do osso raiz no clipe importado (root
+motion) desloca a malha em relacao ao actor. O caminho de cura e reescrever a track do osso
+raiz com o controller (`GetBoneTrackKeys` -> forcar X/Y constantes -> `SetBoneTrackKeys`),
+que ja se provou capaz de gravar. Nao tentar outra coisa antes de medir a translacao do raiz.
+
 ## 68. ANIMACAO REAL: O MOCAI TEM MOCAP DE SKATE GRATUITO (medido 2026-12-08)
 
 A resposta ao "quero movimentos a serio, nao simulacoes" NAO e gerar clipes por codigo — e
