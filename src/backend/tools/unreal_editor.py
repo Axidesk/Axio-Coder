@@ -30,13 +30,74 @@ def _ler_guardado():
         return {}
 
 
-def _gravar_guardado(projeto, editor):
+def _gravar_dados(dados):
     try:
         os.makedirs(DATA_DIR, exist_ok=True)
         with open(ARQUIVO_DO_UNREAL, "w", encoding="utf-8") as arquivo:
-            json.dump({"projeto": projeto, "editor": editor}, arquivo, ensure_ascii=False, indent=2)
+            json.dump(dados, arquivo, ensure_ascii=False, indent=2)
+        return True
     except Exception:
-        pass
+        return False
+
+
+def _gravar_guardado(projeto, editor):
+    """Guarda projeto e editor SEM deitar fora o resto (o play_pid, por exemplo)."""
+    dados = _ler_guardado()
+    dados["projeto"], dados["editor"] = projeto, editor
+    _gravar_dados(dados)
+
+
+def _pids_do_editor():
+    """Os pids dos UnrealEditor.exe vivos, do mais recente para o mais antigo.
+
+    O play acontece no PROCESSO, nao na sessao do MCP: nenhuma resposta do editor
+    distingue um que acabou de abrir de um que ja corre o jogo - so o pid distingue.
+    """
+    try:
+        import psutil
+    except Exception:
+        return []
+    achados = []
+    try:
+        for processo in psutil.process_iter(["name", "pid", "create_time"]):
+            nome = str(processo.info.get("name") or "").lower()
+            if nome not in ("unrealeditor.exe", "unrealeditor"):
+                continue
+            achados.append((processo.info.get("create_time") or 0,
+                            int(processo.info.get("pid") or 0)))
+    except Exception:
+        return []
+    return [pid for _, pid in sorted(achados, reverse=True) if pid]
+
+
+def _guardar_play_pid(pid):
+    """Marca (ou desmarca, com pid 0) o editor que ja levou play."""
+    dados = _ler_guardado()
+    if pid:
+        dados["play_pid"] = int(pid)
+    else:
+        dados.pop("play_pid", None)
+    return _gravar_dados(dados)
+
+
+def _recusa_de_segundo_play():
+    """O aviso quando este editor ja levou play, ou '' quando o play pode passar.
+
+    Medido a 2026-12 no Teste: dois StartPIE no MESMO processo do editor matam o
+    Unreal com EXCEPTION_ACCESS_VIOLATION, e cada queda custou uma rodada inteira
+    (reabrir, recompilar shaders, refazer o nivel). O pid guardado e o que separa
+    'editor novo' de 'editor que ja levou play'.
+    """
+    try:
+        guardado = int(_ler_guardado().get("play_pid") or 0)
+    except (TypeError, ValueError):
+        guardado = 0
+    if not guardado:
+        return ""
+    if guardado not in _pids_do_editor():
+        return ""
+    return (f"Ja foi dado play neste editor (pid {guardado}). Um segundo play derruba o Unreal. "
+            "Use parar+reabrir (acao=abrir) ou Ctrl+Alt+F11.")
 
 
 def _arrumar_janela(janela=""):
@@ -102,6 +163,7 @@ def _abrir(projeto):
     _gravar_guardado(alvo, executavel)
     subprocess.Popen([executavel, alvo], close_fds=True,
                      creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP)
+    _guardar_play_pid(0)
     prazo = time.time() + 210
     while time.time() < prazo:
         try:
@@ -208,7 +270,7 @@ def _erros_do_log(projeto="", filtro="", limite=40):
     "Controla o editor do Unreal: 'abrir' (lanca o projeto guardado e poe a janela em 1920x1080), 'estado', 'play', 'parar', 'olhar' (modelo de visao critica a cena; 'regiao' recorta um detalhe antes de o modelo ver) e 'erros' (le os erros do log do disco). LEIA O MANUAL: tool_manual('tool_editor_do_unreal').",
     {
         "acao": {"tipo": "STRING", "obrig": True,
-                 "desc": "'abrir', 'estado', 'play', 'parar', 'olhar' ou 'erros'."},
+                 "desc": "'abrir', 'estado', 'play', 'parar', 'olhar' ou 'erros'. 'play' recusa um SEGUNDO play no mesmo editor (derruba o Unreal); para repetir, parar+reabrir."},
         "projeto": {"tipo": "STRING", "obrig": False, "padrao": "",
                     "desc": "Com acao='abrir': caminho do .uproject. Vazio usa o ultimo guardado (data/unreal.json)."},
         "pergunta": {"tipo": "STRING", "obrig": False, "padrao": "",
@@ -231,11 +293,19 @@ def tool_editor_do_unreal(acao, projeto="", pergunta="", janela="", filtro="", r
     if escolha in ("estado", "status"):
         return _estado()
     if escolha in ("play", "jogar", "iniciar"):
+        recusa = _recusa_de_segundo_play()
+        if recusa:
+            return recusa
         try:
             cena._chamar(cena.APP, "StartPIE", {"options": {}})
         except Exception as falha:  # noqa: BLE001
             return "ERRO ao dar play: " + str(falha)[:300]
-        return "Play dado no editor.\n" + _estado()
+        pids = _pids_do_editor()
+        if pids:
+            _guardar_play_pid(pids[0])
+        nota = (f" (pid {pids[0]} marcado - um segundo play neste editor derruba-o)"
+                if pids else " (nao achei o processo do editor para marcar o pid)")
+        return "Play dado no editor." + nota + "\n" + _estado()
     if escolha in ("parar", "stop", "pausar"):
         try:
             cena._chamar(cena.APP, "StopPIE", {})

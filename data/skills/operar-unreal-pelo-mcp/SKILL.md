@@ -471,6 +471,31 @@ Duas regras que custaram uma rodada inteira a 2026-12-08:
 Ordem certa para mudar C++: fechar o editor -> build -> reabrir -> play. Se o trabalho
 couber no editor (assets, nos, propriedades), NAO se compila nada.
 
+### O CLIPE: TRES ARMADILHAS QUE JA CUSTARAM UMAS QUANTAS RODADAS (medido a 2026-12-08)
+
+**1. Uma flag de teste SOBRESCREVIA o clipe no `BeginPlay`.** O `SkaterPawn.cpp` tinha
+`if (Ajuste("anim")) CaminhoDaAnimacao = ".../man-riggedwalk"` - ou seja, ligar a animacao
+trocava o clipe para a CAMINHADA. Passou a ser `walk=1` (explicito) e `anim` ficou a significar
+so "tocar". Antes de acusar o rig, LER o `BeginPlay` e confirmar QUAL clipe foi carregado.
+
+**2. `skate_idle` (gerado por codigo) e `skate_mocap_mixamo` deformam a malha.** Sintoma exato:
+os ossos `Foot`/`Toe` dao Z a **-7000..-9000** com o ator a -400, e o render mostra uma FOLHA
+BRANCA gigante em vez do boneco. Nao e a camera nem o assentamento: e o clipe.
+O `man-riggedwalk` (244 KB, importado do Mixamo) e o unico sao - e prova-o em 1 passo.
+
+**3. A leitura do osso mente; a Bounds nao.** Se um clipe estraga as tracks, `GetBoneLocation`
+devolve lixo. Blindagem que resolve (em `AssentarNoChao`):
+
+    const float CentroZ = Corpo->Bounds.Origin.Z;
+    if (!(SolaDoPe < 1e8f) || FMath::Abs(SolaDoPe - CentroZ) > 300.0f)
+        SolaDoPe = Corpo->Bounds.GetBox().Min.Z;   // a bounds nunca estica com a track
+
+Com isso o `vao` fecha em **3.2-3.4** e fica estavel; sem isso andava aos saltos de -7000.
+
+**4. O FBX original vive em `Teste/Raw/`, nao em Content.** E la que se reimporta com a escala
+certa. O clipe do mocai.ai tem as translacoes ~**100x** (cm do Mixamo contra m do man-rigged):
+8500 contra 85. Reimportar com `Import Uniform Scale` ajustado, ou retargetar pelo IK Retargeter.
+
 ### O ALVO E `TesteEditor`, NAO `Teste` (medido a 2026-12-08, custou 4 ciclos perdidos)
 
 `Build.bat Teste` compila o JOGO e escreve `Teste.target`/`Teste.exe`. O EDITOR corre
