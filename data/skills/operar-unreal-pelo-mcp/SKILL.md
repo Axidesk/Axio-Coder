@@ -498,6 +498,20 @@ jogo, essa, vive em `SkateCameraDirector.h` e o `Altura` dela estava a **-42** -
 negativo ela fica abaixo do ator e cola ao asfalto (sintoma: "tudo parece gigante e o
 personagem nao aparece"). Positivo = acima.
 
+### CAMARA DEBAIXO DO ASFALTO (medido a 2026-12-08)
+
+Sintoma: o ceu aparece em baixo e o chao em cima; o personagem "desapareceu". Nao desapareceu -
+e a camara que esta enterrada. Duas causas, as duas no diretor da camara:
+
+1. **Atraso vertical sem limite.** `Velocidade.Z / RigidezPosicao` com o ator movido por
+   `SetActorLocation` (teleporte) da um `GetVelocity()` enorme e a mola puxa a camara metros abaixo.
+   Cura: `FMath::Clamp(..., -40, 40)`.
+2. **O salvamento procurava o chao A PARTIR da camara.** Se ela ja esta debaixo do chao, o trace
+   desce e nao encontra nada - nunca se salva. Cura: ancorar a coluna no Z do DONO
+   (`Inicio = (X, Y, DonoZ + 600)`, `Fim = (X, Y, DonoZ - 2500)`) e, quando o trace falha,
+   usar `DonoZ + DistanciaMinimaDoChao` como piso. Um `PosicaoAtual.Z = AlturaMinima` seco,
+   nao interpolado, porque interpolar de -500 para cima le-se como a camara a subir devagar do inferno.
+
 ### MALHA AMASSADA OU FORA DO SITIO - TRES CAUSAS MEDIDAS A 2026-12-08
 
 Tudo isto se le como "o personagem esta invisivel" e nao e invisibilidade nenhuma:
@@ -508,9 +522,15 @@ Tudo isto se le como "o personagem esta invisivel" e nao e invisibilidade nenhum
    referencia - se o corpo aparecer direito, o culpado e o CLIPE e nao o componente.
 2. **Malha ~90 cm ao lado e abaixo do ator** = compensar o root motion subtraindo
    `GetBoneLocation(WorldSpace) - GetComponentLocation()` dentro de um `SetRelativeLocation`
-   (que e LOCAL). Misturar mundo com local empurra a malha para fora. Cura documentada:
-   `bForceRootLock = true` + `RootMotionRootLock = ERootMotionRootLock::Zero` no `UAnimSequence`,
+   (que e LOCAL). Misturar mundo com local empurra a malha para fora. Cura: `bForceRootLock = true`
    e posicao relativa fixa (sem compensacao).
+   **ATENCAO AO VALOR DO LOCK (corrigido a 2026-12-08, custou 2 ciclos):** `ERootMotionRootLock::Zero`
+   poe o osso raiz na ORIGEM do componente - o `man-rigged` tem a pelvis ~95 cm acima da origem, logo
+   o corpo inteiro desce 95 cm, fica DEBAIXO do asfalto e a rua tapa-o. Le-se exatamente como
+   "o personagem desapareceu" e nao ha nada invisivel: esta enterrado. O valor certo e
+   `ERootMotionRootLock::RefPose`, que mantem a raiz na pose de referencia. Prova: com `Zero` a
+   captura mostra so a prancha; com `RefPose` aparece o corpo todo, `sola - prancha_topo = 1.9 cm`
+   e `dist_centro_ator = 9.4` (sem deriva).
 3. **Medir a altura por `GetBoneName(0)`** devolve o QUADRIL, nao o pe. Assentar a pelvis em
    cima do deck enterra as pernas e o tronco inteiro. Procurar ossos com "Foot"/"Toe" no nome
    e tirar o MINIMO de Z - e refazer a correcao a cada frame com amortecimento (0.35), nunca

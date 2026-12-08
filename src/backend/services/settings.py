@@ -1,7 +1,9 @@
 import json
 import os
 import shutil
+import tempfile
 import threading
+import time
 
 from src.backend.config import caminho_data
 
@@ -78,20 +80,83 @@ def load_settings():
     _deep_merge(dados, persistido)
     return dados
 
+_TENTATIVAS_DE_SUBSTITUICAO = 12
+_ESPERA_TOTAL_SEGUNDOS = 0.5
+
+def _escrever_temporario(texto):
+    """Temporario de nome UNICO ao lado do settings.json.
+
+    O nome era fixo (`settings.json.tmp`): duas escritas em processos
+    diferentes - esta e a do Electron (main.js grava o zoom no mesmo
+    ficheiro) - caiam no mesmo caminho e a segunda apanhava WinError 32.
+    """
+    pasta = os.path.dirname(SETTINGS_PATH) or "."
+    descritor, caminho = tempfile.mkstemp(prefix="settings.", suffix=".tmp", dir=pasta)
+    try:
+        with os.fdopen(descritor, "w", encoding="utf-8") as f:
+            f.write(texto)
+            f.flush()
+            os.fsync(f.fileno())
+    except OSError:
+        try:
+            os.remove(caminho)
+        except OSError:
+            pass
+        raise
+    return caminho
+
 def _gravar_settings(dados):
+    """Grava as configuracoes sem depender de o ficheiro estar livre no instante.
+
+    MEDIDO a 2026-12-08 (o 500 em /api/set_folder): no Windows o os.replace so'
+    passa se ninguem tiver o settings.json aberto - o open() do Python nao
+    partilha a remocao - e o leque de leitores e' largo: gpu_local,
+    pasta_anexada, git_automatico e provedor_de_busca sao chamados a cada
+    pedido, e o processo do Electron le e escreve o mesmo ficheiro. Reproduzido
+    com as funcoes reais: 32 PermissionError (WinError 5 e 32) em 6 segundos de
+    leituras concorrentes. Nada estava errado com os dados - a escrita e' que
+    era refem do instante. Agora: temporario unico, substituicao com novas
+    tentativas e, se todas falharem, escrita por cima (nao atomica, mas o valor
+    nao se perde nem vira 500).
+    """
     os.makedirs(os.path.dirname(SETTINGS_PATH), exist_ok=True)
     if os.path.isfile(SETTINGS_PATH):
         try:
             shutil.copyfile(SETTINGS_PATH, SETTINGS_PATH + ".bak")
         except OSError:
             pass
-    temporario = SETTINGS_PATH + ".tmp"
-    with open(temporario, "w", encoding="utf-8") as f:
-        json.dump(dados, f, ensure_ascii=False, indent=2)
-        f.flush()
-        os.fsync(f.fileno())
-    os.replace(temporario, SETTINGS_PATH)
-    return dados
+    texto = json.dumps(dados, ensure_ascii=False, indent=2)
+    temporario = _escrever_temporario(texto)
+    ultimo_erro = None
+    espera = _ESPERA_TOTAL_SEGUNDOS / _TENTATIVAS_DE_SUBSTITUICAO / 2
+    try:
+        for tentativa in range(_TENTATIVAS_DE_SUBSTITUICAO):
+            try:
+                os.replace(temporario, SETTINGS_PATH)
+                return dados
+            except OSError as erro:
+                ultimo_erro = erro
+                if tentativa + 1 < _TENTATIVAS_DE_SUBSTITUICAO:
+                    time.sleep(espera * (1 + (tentativa % 3)))
+    finally:
+        if os.path.exists(temporario):
+            try:
+                os.remove(temporario)
+            except OSError:
+                pass
+    for tentativa in range(3):
+        try:
+            with open(SETTINGS_PATH, "w", encoding="utf-8") as f:
+                f.write(texto)
+                f.flush()
+                os.fsync(f.fileno())
+            print(f"[settings] substituicao recusada ({ultimo_erro}); gravado por cima")
+            return dados
+        except OSError as erro:
+            ultimo_erro = erro
+            if tentativa < 2:
+                time.sleep(espera)
+    raise ultimo_erro
 
 _TRAVA_DE_GRAVACAO = threading.Lock()
 

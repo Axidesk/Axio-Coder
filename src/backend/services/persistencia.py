@@ -102,15 +102,33 @@ def _publicar_atomicamente(temporario, caminho):
     raise ultimo
 
 
+def _temporarios_em(pasta):
+    """Todos os `.tmp-*` de escrita sob `pasta`, SUBPASTAS incluidas.
+
+    Descer a arvore nao e preciosismo: `data/historico_chat` e uma subpasta de
+    DATA_DIR e grava-se la a cada mensagem, logo e o sitio com mais hipoteses
+    de apanhar uma morte a meio. Olhar so o primeiro nivel deixava esses
+    temporarios para sempre - e o contador anunciado no arranque contava menos
+    do que os que existiam. O custo medido e de 0,01s no DATA_DIR, uma vez por
+    arranque. `followlinks=False` para nao sair da pasta por um atalho.
+    """
+    for pasta_do_ficheiro, _, nomes in os.walk(pasta, followlinks=False):
+        for nome in nomes:
+            if nome.startswith(".tmp-") and nome.endswith(_SUFIXOS_TEMPORARIOS):
+                yield pasta_do_ficheiro, nome
+
+
 def limpar_temporarios_orfaos(pastas, idade_minima=600):
     """Recolhe os `.tmp-*` que uma escrita morta a meio deixou para tras.
 
     `gravar_json_atomico` limpa o seu temporario quando falha, mas essa limpeza
     tambem pode falhar: se o Dropbox/antivirus tiver o proprio temporario
     aberto, o `os.unlink` levanta o mesmo WinError 32 e o `except OSError` do
-    chamador engole-o - o ficheiro fica para sempre. Ninguem le estes nomes,
-    por isso sao lixo puro; sao recolhidos uma vez, no arranque, em vez de
-    ficarem a pedir que o utilizador os apague a mao.
+    chamador engole-o - o ficheiro fica para sempre. E uma morte a forca
+    (taskkill /F da arvore do Flask) nao corre limpeza nenhuma: o temporario
+    fica no disco onde estava a escrita. Ninguem le estes nomes, por isso sao
+    lixo puro; sao recolhidos uma vez, no arranque, em vez de ficarem a pedir
+    que o utilizador os apague a mao.
 
     `idade_minima` (10 min) protege uma escrita em curso de ser apanhada.
     """
@@ -119,10 +137,8 @@ def limpar_temporarios_orfaos(pastas, idade_minima=600):
     for pasta in pastas:
         if not pasta or not os.path.isdir(pasta):
             continue
-        for nome in os.listdir(pasta):
-            if not (nome.startswith(".tmp-") and nome.endswith(_SUFIXOS_TEMPORARIOS)):
-                continue
-            caminho = os.path.join(pasta, nome)
+        for pasta_do_ficheiro, nome in _temporarios_em(pasta):
+            caminho = os.path.join(pasta_do_ficheiro, nome)
             try:
                 if agora - os.path.getmtime(caminho) < idade_minima:
                     continue

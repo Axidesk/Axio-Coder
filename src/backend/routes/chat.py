@@ -53,7 +53,13 @@ def set_folder():
     if pasta:
         pasta_anterior = estado.get("pasta_raiz", "")
         if chave_do_workspace() == CHAVE_DO_PRINCIPAL:
-            atualizar_settings({"projeto": {"ultima_pasta": pasta, "pasta_anexada": True}})
+            try:
+                atualizar_settings({"projeto": {"ultima_pasta": pasta, "pasta_anexada": True}})
+            except OSError as erro:
+                # Gravar a ultima pasta e' utilidade, nao requisito para abrir o
+                # projeto: um settings.json preso por outro leitor (Windows) ja
+                # nao pode impedir o utilizador de abrir a pasta que escolheu.
+                print(f"[projeto] ultima pasta nao gravada em settings: {erro}")
         registar_projeto_aberto(pasta)
         if pasta == pasta_anterior:
             preaquecer_info_projeto(pasta)
@@ -138,7 +144,10 @@ def _limpar_estado_do_projeto():
 @chat_bp.route('/api/desanexar_pasta', methods=['POST'])
 def desanexar_pasta():
     if chave_do_workspace() == CHAVE_DO_PRINCIPAL:
-        atualizar_settings({"projeto": {"pasta_anexada": False}})
+        try:
+            atualizar_settings({"projeto": {"pasta_anexada": False}})
+        except OSError as erro:
+            print(f"[projeto] estado de anexo nao gravado em settings: {erro}")
     if not estado.get("pasta_raiz"):
         return jsonify({"folder": "", "status": "sem_pasta"})
     estado["pasta_raiz"] = ""
