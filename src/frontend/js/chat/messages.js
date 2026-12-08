@@ -97,6 +97,7 @@ export {
   sendMessage,
   startSSE,
   addMessage,
+  enviarInstrucaoAoVivo,
   limparConversa,
   formatMessage,
   formatInline,

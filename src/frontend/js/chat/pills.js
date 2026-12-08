@@ -1,3 +1,6 @@
+import { state } from './state.js';
+import { enviarInstrucaoAoVivo } from './messages.js';
+
 /* A pill do pedido tem de aparecer em QUALQUER vista da janela, acima do input
    que estiver visivel. Para isso ha uma zona .pills-zona por vista - #chat-pills
    (dentro do #chat-mode) e #chat-pills-terminal (acima do #term-input) - e este
@@ -152,6 +155,11 @@ async function buscarPedidos() {
 
 async function atenderPedido(id) {
     const alvo = String(id);
+    // O OK E UMA RESPOSTA: o que esta escrito no #input-text e as imagens
+    // anexadas seguem como instrucao ao vivo para o agente. A pill so fecha
+    // depois de essa entrega sair - antes, o OK marcava o pedido como atendido
+    // e deitava fora o texto e as imagens que o utilizador tinha escrito.
+    await enviarRespostaDoPedido();
     for (const zona of zonasDasPills()) {
         const pill = zona.querySelector(`[data-pedido="${alvo}"]`);
         if (!pill) continue;
@@ -168,18 +176,25 @@ async function atenderPedido(id) {
     } catch (erro) {
         /* sem rede: a pill volta na proxima busca */
     }
-    await enviarRespostaDoPedido();
+}
+
+function textoDoCampo() {
+    const campo = document.getElementById('input-text');
+    return campo && typeof campo.value === 'string' ? campo.value : '';
+}
+
+function anexosDoEstado() {
+    return Array.isArray(state.attachedImages) ? state.attachedImages.slice() : [];
 }
 
 async function enviarRespostaDoPedido() {
-    const campo = document.getElementById('input-text');
-    const texto = (campo && campo.value ? campo.value : '').trim();
-    const anexos = (typeof state !== 'undefined' && Array.isArray(state.attachedImages))
-        ? state.attachedImages.slice()
-        : [];
+    const texto = textoDoCampo().trim();
+    const anexos = anexosDoEstado();
     if (!texto && !anexos.length) return;
-    if (typeof enviarInstrucaoAoVivo !== 'function') return;
-    if (campo) campo.value = '';
+    // Nao se esvazia o campo aqui: quem o limpa (e as imagens) e a propria
+    // enviarInstrucaoAoVivo, que le o texto e os anexos do estado e os devolve
+    // ao rascunho se o servidor recusar. Limpar antes so servia para perder a
+    // resposta quando a trava anti-repeticao a bloqueasse.
     await enviarInstrucaoAoVivo(texto);
 }
 

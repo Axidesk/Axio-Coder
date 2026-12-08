@@ -38,6 +38,37 @@ o checkbox "Enable Live Coding" tem de estar ligado (Editor Preferences > Genera
   `Could not focus widget for typing`: o painel esta em **y=1046 DIP numa janela de 864 DIP**, ou
   seja, fora do ecra. O `Snapshot` lista-o na mesma. Para o trazer para dentro e preciso
   `Janela > Log de Saida` em janela flutuante (nao tentado).
+
+**COMO SE PROVA QUE O LIVE CODING PEGOU (erro meu, medido a 2026-12-08):** `UnrealEditor-Teste.dll`
+**NAO muda de data** - o Live Coding carrega um `UnrealEditor-Teste.patch_0.dll` ao lado e deixa a
+DLL principal intacta. Comparar a data da DLL principal com a do `.cpp` da sempre "nao compilou",
+mesmo quando compilou. As provas certas sao: `LogLiveCoding: Display: Live coding succeeded` no log
+do editor, e/ou a data de `Binaries/Win64/UnrealEditor-Teste.patch_0.dll`.
+
+## PES DO PERSONAGEM NO DECK: ALVO ABSOLUTO, NAO RELATIVO (medido a 2026-12-08)
+
+O IK dos pes comecou por usar a posicao ATUAL do pe:
+`Alvo = (PeMundo.X, PeMundo.Y, topo_do_deck)`. Duas doencas:
+1. os dois pes ficavam no centro do deck (o clipe poe-nos la), e um skatista tem um em cada truck;
+2. somar um offset a posicao atual **foge**, porque no frame seguinte o osso ja esta no effector e
+   o offset empurra outra vez.
+
+A cura e construir o alvo em coordenadas do MUNDO a partir do proprio deck:
+
+```cpp
+const FVector PontoDoDeck = Prancha->GetComponentLocation();
+FVector FrenteDoDeck = Prancha->GetForwardVector(); FrenteDoDeck.Z = 0; FrenteDoDeck.Normalize();
+const FVector LadoDoDeck = FVector::CrossProduct(FVector::UpVector, FrenteDoDeck);
+const FVector AlvoMundo = PontoDoDeck
+    + FrenteDoDeck * AoLongoDoDeck      // +26 a frente, -26 atras (deck de 80: sobra 14 de margem)
+    + LadoDoDeck * PelaLargura          // 0 = eixo do deck
+    + FVector(0, 0, (TopoDoDeck - PontoDoDeck.Z) + AlturaDaSola);
+Effector = DoCorpo.InverseTransformPosition(AlvoMundo);   // o pino do TwoBoneIK e Component Space
+```
+
+Resultado medido: effecctors de `L=(19.7) R=(0.0)` (juntos ao centro) para `L=(-26.1) R=(25.6)`,
+com `vao=3.1` a manter-se. As chaves `ik_pe_frente`, `ik_pe_tras`, `ik_pe_largura` e
+`ik_pe_sinal` no `skate_ajustes.txt` afinam-no sem compilar.
 - `EditorAppToolset` **nao tem** `execute_console_command` ("Unknown tool").
 - O comando de consola existe e chama-se **`livecoding.compile`** (confirmado em duas fontes
   independentes: o plugin ULG.nvim usa-o, e a library `LiveCodingOperationLibrary` expoe
