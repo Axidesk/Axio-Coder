@@ -1930,6 +1930,48 @@ o ficheiro e contar chaves repetidas.
 `frames>0` E `faixas>0` no log. Se `faixas=0`, o controller nao escreveu nada —
 nao e a pose, e a criacao do asset.
 
+## 52. O MCP DO UNREAL: 401 E FALSO NEGATIVO, E O EDITOR FAZ TUDO (medido 2026-12-08)
+
+Tres rodadas perdidas a compilar com `dotnet UnrealBuildTool` quando o editor ja fazia o mesmo
+em segundos. A regra que fica:
+
+1. **NUNCA reportar "MCP pede login / 401".** O servidor so sobe DEPOIS de o editor acabar de
+   abrir (1 a 3 min, ou muito mais na primeira vez com shaders). O caminho medido:
+   `tool_operar_janela(acao='abrir', alvo=<bat que lanca UnrealEditor.exe com o .uproject>)`
+   -> o .bat devolve logo (exit 0) e o editor arranca noutro processo -> esperar -> `tool_mcp`.
+   Um `tool_operar_janela(acao='abrir')` sobre o `.uproject` FALHA ("nao e um aplicativo Win32
+   valido") e sobre o `UnrealEditor.exe` sozinho abre o Project Browser, nao o projeto.
+2. **O MCP tem o catalogo inteiro.** `list_toolsets` no arranque (uma chamada) e
+   `describe_toolset` so do que se vai usar. Ha ControlRigTools, SequencerTools,
+   SequencerControlRigTools (keyar controles por frame), SequencerImportExportTools
+   (`export_anim_sequence` para AnimSequence!), SkeletalMeshTools, ProgrammaticToolset.
+3. **O ProgrammaticToolset executa Python no editor** e chama qualquer ferramenta com
+   `execute_tool(nome, json)`. Permite 10-20 operacoes numa chamada. Modulos permitidos:
+   json, math, datetime, copy, re, time. A ferramenta e `execute_tool_script` com script que
+   define `run() -> dict`; antes, `get_execution_environment` uma vez.
+4. **Nomes do Sequencer confirmados por sondagem com try/except** (cada erro diz
+   "Unknown tool" ou o schema em falta): `create_level_sequence(package_path)`,
+   `add_actors(actors)`, `set_display_rate`, `set_playback_range`, `open_sequence`.
+5. **`find_actors` com `name=""` devolve a lista inteira e CORTA a resposta** do Axio a meio do
+   primeiro item — inutil para listar. Procurar por nome concreto.
+6. Custo: compilar 411 s com a UBA fria e o editor fechado; reabrir o editor ~40 s; relancar o
+   jogo ~15 s. **Afinar por ficheiro de ajustes custa 40 s; compilar custa 7 min.**
+
+## 52b. `anim_tocar=0` CONGELA O CLIPE — E O MEDIDOR DE MOVIMENTO ENGANA
+
+O clipe pode estar perfeito (60 frames, 54 faixas, 2,0 s, gravado=sim) e o boneco parecer uma
+estatua: `anim_tocar=0` faz `SetPlayRate(0)` + `SetPosition(0)` e fica no primeiro quadro.
+Ligar `anim_tocar=1` e `anim_rate=0.7` poe o ciclo a correr SEM RECOMPILAR.
+
+O `capturar_jogo.py` mede a diferenca media entre quadros na IMAGEM INTEIRA. Com o ceu e o cenario
+a dominarem o enquadramento, um ciclo real de pernas da "media 3,5" e o veredicto diz "quase
+parado". **O veredicto automatico e uma pista, nao a prova: a prova e a FOLHA DE CONTACTO.**
+Olhar os 6-8 quadros e comparar as pernas. Medido: media 3,5 com pernas claramente a abrir e
+fechar; media 12,1 quando a amplitude estava em 12 (parecia corrida).
+
+Amplitude: `sk_oscila` multiplica TUDO (joelhos, quadris, bracos). A 12 o boneco corre; a 5
+desliza. `sk_hip_*_y` abre a stance lateral — a 10 parece karate, a 4 fica natural.
+
 ## 51. O EIXO DA FLEXAO E O ROLL — PITCH SO TORCE (medido 2026-12-08)
 
 A causa de semanas de "a animacao nao faz nada". O rig Mixamo deste projeto tem as
