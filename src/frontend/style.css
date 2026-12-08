@@ -102,10 +102,24 @@ textarea::-webkit-scrollbar-track { background: transparent; }
     border-bottom: none;
 }
 .message.ai { 
-    color: var(--text-branco); 
+    color: var(--text-usuario); 
     padding-bottom: 2rem; 
     border-bottom: 1px solid var(--border); 
     text-align: left !important;
+}
+.message.ai strong,
+.message.ai b,
+.message.ai h1,
+.message.ai h2,
+.message.ai h3,
+.message.ai h4,
+.message.ai h5,
+.message.ai h6 {
+    color: var(--text-branco);
+}
+.message.ai .code-block-container code,
+.message.ai .code-block-container pre {
+    color: var(--text-code);
 }
 
 .message.ai:last-child {

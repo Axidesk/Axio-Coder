@@ -434,6 +434,18 @@ def _guardar_imagem_anexada(bruto, nome):
     except OSError:
         return ""
 
+def _rotulo_da_imagem(nome, indice):
+    """Nome curto e estavel do anexo ('imagem 2'), para o modelo e o utilizador falarem da mesma imagem."""
+    base = os.path.basename(str(nome or "")).strip()
+    generico = re.fullmatch(
+        r"(?:image|imagem|blob|screenshot|captura|clipboard|anexo)[\s_.-]*[\d\s:.,-]*(?:\.\w{2,5})?",
+        base,
+        re.IGNORECASE,
+    )
+    if not base or generico:
+        return f"imagem {indice}"
+    return f"imagem {indice} ({base})"
+
 def _gravar_rodada_de_fundo(prompt_usuario, texto_final, ferramentas, pensamentos, inicio):
     """Deixa o turno no log da sessao mesmo que o frontend da area nao o veja.
 
@@ -546,8 +558,9 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
     ferramentas_base, config = config_do_turno(instrucao, modo, use_deepseek, ai_model)
     
     partes_usuario = [types.Part.from_text(text=prompt_usuario)]
-    for img_data in imagens_b64 or []:
+    for indice_img, img_data in enumerate(imagens_b64 or [], 1):
         bruto, nome = _bruto_da_imagem_anexada(img_data)
+        rotulo = _rotulo_da_imagem(nome, indice_img)
         try:
             partes_imagem = partes_da_imagem(bruto) if bruto else []
         except Exception:
@@ -556,20 +569,20 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
             emit_event("status", message=f"Aviso: a imagem '{nome}' nao pode ser lida e foi ignorada.")
             continue
         caminho_anexo = _guardar_imagem_anexada(bruto, nome)
-        etiqueta = f"[Imagem anexada: {nome}]"
+        etiqueta = f"[Imagem anexada: {rotulo}]"
         if caminho_anexo:
-            etiqueta = (f"[Imagem anexada: {nome} | gravada em {caminho_anexo} -"
+            etiqueta = (f"[Imagem anexada: {rotulo} | gravada em {caminho_anexo} -"
                         " use este caminho nas ferramentas de visao e de medida]")
         partes_usuario.append(types.Part.from_text(text=etiqueta))
         if len(partes_imagem) > 1:
             emit_event("status", message=(
-                f"A imagem '{nome}' e grande: segue em {len(partes_imagem)} pedacos, cada um em"
+                f"A imagem '{rotulo}' e grande: segue em {len(partes_imagem)} pedacos, cada um em"
                 " tamanho original, para o texto fino chegar legivel."
             ))
         for indice, (bytes_envio, mime_anexo) in enumerate(partes_imagem, 1):
             if len(partes_imagem) > 1:
                 partes_usuario.append(types.Part.from_text(
-                    text=f"[Parte {indice}/{len(partes_imagem)} da imagem '{nome}': em tamanho original,"
+                    text=f"[Parte {indice}/{len(partes_imagem)} da imagem '{rotulo}': em tamanho original,"
                          " olhe para TODAS antes de concluir]"
                 ))
             partes_usuario.append(types.Part.from_bytes(data=bytes_envio, mime_type=mime_anexo))
