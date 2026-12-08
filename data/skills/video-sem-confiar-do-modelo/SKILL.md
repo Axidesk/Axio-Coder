@@ -53,6 +53,34 @@ com musica. O `small` com GPU so entra quando a medicao manda ou o utilizador pe
 - **Dois videos do mesmo assunto**: comparar folha com folha. Duas descricoes de texto
   do mesmo modelo parecem-se sempre.
 
+## O PROMPT QUE PRODUZ UMA LEITURA UTIL (medido a 2026-12-08)
+
+Um video de referencia para ANIMACAO nao precisa de "descreve o video": precisa de formato fixo,
+senao o modelo devolve prosa bonita sem uma unica direcao de osso. Este prompt (pedido pelo
+utilizador, que o usou no Gemini) devolveu 8 poses com instante de entrada, cada uma com tronco,
+quadril, os dois bracos e os dois pes separados:
+
+> Descreva exatamente e detalhadamente cada detalhe da movimentacao desse personagem nessa animacao.
+>
+> Regras da resposta:
+> 1. Comece com um paragrafo de contexto: camera, personagem, roupa, cenario e o que ele faz em
+>    linhas gerais.
+> 2. Depois uma **Sequencia Cronologica e Biomecanica do Movimento**, em faixas de tempo no formato
+>    `00:01 - 00:02 (nome curto da acao)`. Em cada faixa diga: o que o tronco faz, o que o quadril
+>    faz, o que cada braco faz (esquerdo e direito, separados), o que cada perna e cada pe faz
+>    (qual esta no shape, qual esta no ar ou no chao), e o que a prancha faz (inclinacao, direcao).
+> 3. Depois **Padroes Fisicos e Detalhes de Animacao**: centro de gravidade, contrapeso entre
+>    bracos e tronco, papel dos joelhos como amortecedores, e o que e artefacto de geracao por IA
+>    (a nao copiar).
+> 4. Nada de adjetivos vagos ("bonito", "natural", "fluido"): cada frase tem de nomear um SEGMENTO
+>    DO CORPO e uma DIRECAO.
+> 5. Nao resumir: se houver 8 poses diferentes em 9 segundos, quero as 8, com o instante exato em
+>    que cada uma entra e a que sai.
+
+O produto dessa leitura vive em `gerados/unreal/skate_movimento/LEITURA.md` (padrao a repetir: um
+.md por referencia, com o texto integral em cima e os ESTADOS reduzidos em tabela em baixo - o
+texto diz o que se ve, a tabela diz o que se constroi).
+
 ## O QUE ISTO POUPA
 
 Whisper `small` num video de 4 minutos custa minutos de GPU; a medicao do audio custa

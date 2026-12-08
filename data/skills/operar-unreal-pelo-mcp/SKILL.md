@@ -798,6 +798,34 @@ O `target_skeleton` fica legivel por `abp.get_editor_property('target_skeleton')
 **Os grafos NAO sao legiveis por Python**: `function_graphs`/`ubergraph_pages` respondem
 "Failed to find property". Para o AnimGraph, usar o MCP.
 
+### MAS AS TECLAS DO SISTEMA NAO CHEGAM LA (medido a 2026-12-09)
+`tool_operar_janela(acao='escrever')` + Enter **nao** escreve na caixa do console: as teclas vao
+para a janela em primeiro plano, e com a escala 1,25 do Windows a conta `janela:x,y` que vem do
+`mapa` (que reporta em fisico, 1922x1903) cai no **viewport do jogo** - o resultado foi o pawn a
+receber WASD e a disparar pela rua a 14 m/s. Nao repetir.
+
+O caminho certo e a ferramenta de UI do proprio editor:
+`SlateInspectorToolset.Observe(ref='', maxDepth=40)` -> `Snapshot(ref='w1', maxDepth=40)` ->
+procurar `textbox [...] [ref=tbN]` ao lado do combobox "Cmd" -> `Type(ref='tbN', text='py "..."',
+submit=true)`. Ela foca o widget por ref e nao depende do primeiro plano.
+
+**Porem**: se o painel do Output Log estiver fora do ecra, o `Type` devolve
+`Could not focus widget for typing`. Acontece quando a janela e mais baixa do que o layout gravado
+(aqui: `tb3` a y=1986 numa janela de 864 DIP). Antes de tentar, garantir que o painel esta visivel.
+
+## O CRASH DO CUBEMAP: A CAUSA ERA `bRealTimeCapture` (medido a 2026-12-09)
+O editor morreu ~6 vezes com `EXCEPTION_ACCESS_VIOLATION` e breadcrumb `RDGExecute_RenderThread`,
+sempre no **segundo play** da mesma sessao. O log do crash dizia
+`Texture not valid! UE-23902! Parameter (Normal)` - um material da cena com textura em falta.
+
+O que o disparava era o SkyLight com **captura em tempo real**: `Ceu->bRealTimeCapture = true`
+(SkateWorldBuilder) obriga o motor a renderizar o cubemap da cena inteira continuamente, e cada
+captura passa por aquele material quebrado.
+
+Cura aplicada: `bRealTimeCapture = false` + **uma so** `RecaptureSky()` no fim da construcao.
+Provado: editor reiniciado, play ligado, 20+ segundos de jogo sem crash (antes morria em segundos
+no segundo play). O `MCP StartPIE` tambem **nao** escapa ao problema - ele usa o mesmo caminho.
+
 ### OS TYPE_IDS DO ANIMGRAPH (editor em portugues, sem espacos a meio)
 | peca | type_id |
 |---|---|
