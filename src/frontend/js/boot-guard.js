@@ -249,11 +249,14 @@
             var alvo = ev.target;
             if (alvo && alvo !== window && alvo.tagName) {
                 var src = alvo.src || alvo.href || '';
+                var tag = String(alvo.tagName).toLowerCase();
+                if (/^(data|blob|about):/i.test(src)) return;
+                if (tag !== 'script' && tag !== 'link') return;
                 reportar({
                     tipo: 'browser',
                     ficheiro: src,
                     linha: 0,
-                    mensagem: 'o recurso nao carregou (' + alvo.tagName.toLowerCase() + ')',
+                    mensagem: 'o recurso nao carregou (' + tag + ')',
                     fatal: src.indexOf('.js') !== -1 || src.indexOf('/chat/') !== -1 || src.indexOf('/editor/') !== -1
                 }, false);
                 return;
