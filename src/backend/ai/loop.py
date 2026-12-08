@@ -803,6 +803,32 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
                 medir_contexto(historico=historico_sessao, tokens_base=_tokens_fixos, fase="execucao")
                 
             else:
+                # O modelo decidiu fechar a rodada. Antes de aceitar, olha para a fila: se
+                # o utilizador escreveu enquanto eu trabalhava, a instrucao dele manda mais
+                # do que a minha decisao de terminar e a rodada continua.
+                instrucao_pendente, imagens_pendentes = _drenar_instrucoes_ao_vivo()
+                if instrucao_pendente or imagens_pendentes:
+                    try:
+                        if response.candidates and response.candidates[0].content:
+                            historico_sessao.append(response.candidates[0].content)
+                    except Exception:
+                        pass
+                    texto_pendente = instrucao_pendente or (
+                        "[IMAGEM AO VIVO DO UTILIZADOR] Ele anexou a imagem abaixo sem escrever: "
+                        "olhe para ela e tire dai a correcao que ele esta a pedir."
+                    )
+                    partes_pendentes = [types.Part.from_text(text=texto_pendente)]
+                    for img in imagens_pendentes:
+                        try:
+                            partes_pendentes.append(types.Part.from_bytes(
+                                data=base64.b64decode(img["base64"]),
+                                mime_type=img.get("mime") or "image/png"))
+                        except Exception as erro_img:
+                            print(f"[INSTRUCAO AO VIVO] imagem ignorada: {erro_img}")
+                    historico_sessao.append(types.Content(role="user", parts=partes_pendentes))
+                    emit_event("status", message="A instrucao chegou antes de eu fechar - a continuar a rodada.")
+                    continue
+
                 texto_final = "\n".join(textos_finais).strip()
                 
                 texto_final = re.sub(r"The following is an ephemeral message.*?</EPHEMERAL_MESSAGE>", "", texto_final, flags=re.DOTALL).strip()

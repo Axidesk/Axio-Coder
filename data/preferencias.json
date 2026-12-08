@@ -464,6 +464,16 @@
       "area": "ponteiro-virtual",
       "texto": "O ponteiro e o FOCO do agente sao independentes dos do utilizador. Durante automacao: (1) nunca esconder, mover nem prender o cursor dele - a seta do agente e uma janela overlay desenhada no ecra e os dois convivem; (2) o cursor do sistema so e emprestado em volta do clique (PonteiroVirtual.emprestar_cursor) e devolvido no mesmo instante; (3) o FOCO tambem e emprestado - o decorador janelas._devolve_o_foco guarda a janela em primeiro plano e devolve-lhe o foco no fim do gesto, mesmo quando o gesto falha. A seta tem o tamanho do cursor do sistema (SM_CYCURSOR * 0,66), nunca um tamanho fixo: em 4K a 150% um valor fixo parece o dobro.",
       "atualizado": "2026-12-08 19:16:46"
+    },
+    {
+      "area": "unreal-compilar",
+      "texto": "NUNCA fechar o editor do Unreal para compilar (regra do utilizador, 2026-12-08: \"N EH PRA FECHAR O EDITOR PRA COMPILAR ME PEDE Q EU COMPILO NO LIVE SE PRECISO!!\"). Quando uma alteracao de C++ precisar de entrar em vigor, o agente PEDE ao utilizador numa linha (\"aperta Ctrl+Alt+F11 / compila no Live que eu espero\") e aguarda. O unico caso em que fechar e aceitavel e se o utilizador disser explicitamente para fechar. Live Coding trata .cpp; mudanca de header tambem entra no Live Coding do 5.8 (ele compila o modulo todo quando o header muda) - tentar sempre o Live primeiro.",
+      "atualizado": "2026-12-08 22:03:49"
+    },
+    {
+      "area": "unreal-editor",
+      "texto": "NUNCA fechar o editor do Unreal por iniciativa propria (pedido a 2026-12-08, repetido: \"n feche o editor se precisar compilar me avise\"). Compilar C++ que exige fechar o editor NAO e decisao minha: aviso numa linha (\"preciso que feches o editor para compilar\" ou \"aperta Ctrl+Alt+F11 no Live Coding\") e espero. O Live Coding (Ctrl+Alt+F11) resolve .cpp a quente em ~16-30s, com o play a correr; so nao serve para headers. Se o que falta e ver o efeito no play, digo que ele tem de fechar e reabrir - nao fecho eu.",
+      "atualizado": "2026-12-08 22:13:29"
     }
   ]
 }

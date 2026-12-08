@@ -5,6 +5,41 @@ description: Move, le e edita atores no Unreal Editor pelo MCP oficial da Epic c
 
 # Operar o Unreal Editor pelo MCP
 
+## O `ProgrammaticToolset` FAZ 36 CHAMADAS NUMA SO (medido a 2026-12-08)
+
+Montar 10 nos no AnimGraph custava 30+ chamadas ao MCP. Com o `execute_tool_script`
+foi UMA: o script corre `execute_tool(nome_da_ferramenta, json)` num `run()` e devolve
+um dict. Medido: 36 operacoes (10 create_node + 10 set_properties + 1 break_pins +
+11 connect_pins + compile + save) numa chamada, 3,5 min no total.
+
+```
+{"toolset_name": "editor_toolset.toolsets.programmatic.ProgrammaticToolset",
+ "tool_name": "execute_tool_script",
+ "arguments": {"script": "import json\n\ndef run():\n    ...\n    return {...}"}}
+```
+
+Regras que custaram uma chamada:
+- O `tool_name` do `call_tool` e SEMPRE `execute_tool_script`; o que muda vai em `arguments`.
+- Dentro do script, o nome da ferramenta leva o **toolset completo**:
+  `editor_toolset.toolsets.blueprint.BlueprintTools.create_node`.
+- O `PinID` que vem do `get_node_infos` traz o indice em **`pin_id.index_id`**, e nao em
+  `index_id` no topo do pin (foi o erro que matou um script a meio).
+- `read_graph_dsl` devolve **string vazia** no AnimGraph (o DSL so cobre EventGraph e
+  funcoes). Para o AnimGraph: `find_nodes` + `get_node_infos` + `create_node`.
+
+### O `save_assets` NAO GRAVA EM PLAY MODE
+`Asset does not exist: /Game/Personagem/ABP_Skater` e `The Editor is currently in a play
+mode` - a mensagem engana, o asset existe. **Parar o play primeiro** (`tool_editor_do_unreal(acao='parar')`)
+e usar o caminho COM o sufixo do asset: `/Game/Personagem/ABP_Skater.ABP_Skater`.
+Sem isso tudo o que se montou no grafo morre quando o editor fecha.
+
+### DEDOS: 10 NOS, ROTACAO NO PINO
+Os dedos fecham com 10 `ModifyBone` (Index/Middle/Ring/Pinky/Thumb de cada mao), todos
+`BMM_Additive` + `BCS_ComponentSpace`, com `rotation` pitch -60 no proprio struct do no
+(sem variavel, sem C++). Inserem-se a seguir ao ultimo no da cadeia: quebrar o pino que
+alimenta o `ComponentToLocal`, encadear os 10 e fechar no C2L.
+
+
 Cada `describe_toolset` devolve um schema de varios milhares de caracteres. Descobrir os nomes
 a cada rodada custa contexto e tempo. Esta skill fixa os que servem para 90% do trabalho com atores.
 

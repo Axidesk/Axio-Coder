@@ -879,10 +879,10 @@
       "descricao": "Revisor automatico de saude da memoria: detecta glossario com alvo desaparecido e notas de knowledge que citam ficheiros inexistentes; o bloco de aviso so aparece na injecao quando ha algo a curar",
       "localizacao": {
         "arquivo": "src/backend/memory/manutencao.py",
-        "linha": 844,
+        "linha": 952,
         "conferido": [
-          1796741830.934,
-          46786
+          1796765314.895,
+          51996
         ]
       }
     },
@@ -898,10 +898,10 @@
       "descricao": "Mede TUDO o que entra no contexto do agente (glossario, notas de knowledge, vetor, busca semantica) e devolve veredito LIMPA ou N pontos a curar; exposto como tool_gerenciar_memoria(acao='diagnostico')",
       "localizacao": {
         "arquivo": "src/backend/memory/manutencao.py",
-        "linha": 954,
+        "linha": 1062,
         "conferido": [
-          1796741830.934,
-          46786
+          1796765314.895,
+          51996
         ]
       }
     },
@@ -2801,10 +2801,10 @@
       "descricao": "Ferramenta generica para VER e OPERAR qualquer programa nativo do Windows pela interface (UI Automation, via pywinauto) - uma so ferramenta, zero codigo por programa. Vocabulario igual ao do preview: janelas, mapa, elemento, clicar, escrever, teclas, print. Alvo por '#AutomationId', 'n:<indice do mapa>', 'tipo:Document' ou um trecho do nome. Prefere SEMPRE os padroes UIA (invoke/value/toggle), que nao injectam input e funcionam com o ecra trancado; click_input e type_keys sao ultimo recurso e o retorno diz qual foi usado. Fala com a janela pelo hwnd, onde ela estiver - nao precisa de a embutir no Axio. Onde a arvore acaba (canvas de CAD, viewport 3D, jogo) nao ha alvo por nome.",
       "localizacao": {
         "arquivo": "src/backend/tools/janelas.py",
-        "linha": 2466,
+        "linha": 2499,
         "conferido": [
-          1796757394.414,
-          111438
+          1796765577.597,
+          112726
         ]
       }
     },
@@ -2824,8 +2824,8 @@
         "arquivo": "src/backend/tools/janelas.py",
         "linha": 1219,
         "conferido": [
-          1796757394.414,
-          111438
+          1796765577.597,
+          112726
         ]
       }
     },
@@ -2846,8 +2846,8 @@
         "arquivo": "src/backend/tools/janelas.py",
         "linha": 2151,
         "conferido": [
-          1796757394.414,
-          111438
+          1796765577.597,
+          112726
         ]
       }
     },
@@ -3230,10 +3230,10 @@
       "descricao": "Ao clicar no botao de parar, o texto volta ao campo (resetTurnUI le window.lastUserMessageText) mas as imagens anexadas perdiam-se. O sendMessage guarda `window.lastUserImages` antes de limpar state.attachedImages, e restaurarImagensDoTurno repoe-as e chama renderImagePreviews. E chamada no clique de stop (messages.js:sendMessage), no tratar_cancel e no ramo de erro do POST. A segunda chamada e inofensiva porque o retrato e consumido (posta a null) na primeira.",
       "localizacao": {
         "arquivo": "src/frontend/js/chat/messages.js",
-        "linha": 1217,
+        "linha": 1218,
         "conferido": [
-          1796758088.29,
-          74524
+          1796766845.06,
+          74550
         ]
       }
     },
@@ -3613,8 +3613,8 @@
         "arquivo": "src/backend/tools/janelas.py",
         "linha": 1134,
         "conferido": [
-          1796757394.414,
-          111438
+          1796765577.597,
+          112726
         ]
       }
     },
@@ -5113,8 +5113,8 @@
         "arquivo": "src/backend/builds/arvore.py",
         "linha": 48,
         "conferido": [
-          1796760238.416,
-          15731
+          1796765139.596,
+          16243
         ]
       }
     },
@@ -5143,8 +5143,8 @@
         "arquivo": "src/backend/builds/arvore.py",
         "linha": 75,
         "conferido": [
-          1796760238.416,
-          15731
+          1796765139.596,
+          16243
         ]
       }
     },
@@ -6361,10 +6361,10 @@
       "descricao": "Operar um programa nativo (jogo, cliente, app desenhada a mao) por gestos reais: abrir, arrumar as janelas lado a lado, correr um roteiro de cliques/teclas e olhar para o resultado. Os caracteres especiais do teclado vao escapados e as janelas com o mesmo titulo escolhem-se por '#N'.",
       "localizacao": {
         "arquivo": "src/backend/tools/janelas.py",
-        "linha": 2466,
+        "linha": 2499,
         "conferido": [
-          1796757394.414,
-          111438
+          1796765577.597,
+          112726
         ]
       }
     },
@@ -7207,10 +7207,10 @@
       "descricao": "Numero no centro do anel do contexto: 1 quando so o agente principal roda, 1+N com subagentes vivos. Escondido quando o Multi Agentes esta desligado.",
       "localizacao": {
         "arquivo": "src/frontend/js/chat/messages.js",
-        "linha": 1311,
+        "linha": 1312,
         "conferido": [
-          1796758088.29,
-          74524
+          1796766845.06,
+          74550
         ]
       }
     },
