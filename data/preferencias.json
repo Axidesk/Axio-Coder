@@ -474,6 +474,11 @@
       "area": "unreal-editor",
       "texto": "NUNCA fechar o editor do Unreal por iniciativa propria (pedido a 2026-12-08, repetido: \"n feche o editor se precisar compilar me avise\"). Compilar C++ que exige fechar o editor NAO e decisao minha: aviso numa linha (\"preciso que feches o editor para compilar\" ou \"aperta Ctrl+Alt+F11 no Live Coding\") e espero. O Live Coding (Ctrl+Alt+F11) resolve .cpp a quente em ~16-30s, com o play a correr; so nao serve para headers. Se o que falta e ver o efeito no play, digo que ele tem de fechar e reabrir - nao fecho eu.",
       "atualizado": "2026-12-08 22:13:29"
+    },
+    {
+      "area": "janela-do-unreal",
+      "texto": "NUNCA redimensionar nem reposicionar a janela do Unreal Editor por iniciativa propria (pedido a 2026-12-08: \"pare de redimensionar a janela do unreal, deve ficar no tamanho q eu deixar dimensionada!\"). A janela fica no tamanho e na posicao que o utilizador deixou. O `tool_editor_do_unreal(acao='abrir')` NAO deve mexer-lhe. Para tirar prints de detalhe, usar `regiao` na captura em vez de mexer na janela.",
+      "atualizado": "2026-12-08 22:58:30"
     }
   ]
 }

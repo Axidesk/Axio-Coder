@@ -859,3 +859,41 @@ O input por `IsInputKeyDown` exige a tecla DOWN varios frames; um press+release 
 nao chega. Caminho determinista: um ajuste `pose_teste_frente` / `pose_teste_lado` no
 `skate_ajustes.txt` (relido sozinho) que sobrepoe a entrada quando != 0.
 Medido: `pose_teste_frente=1` -> tronco inclinado a frente e perna de tras esticada, visivel no print.
+
+
+## IDIOMA DO EDITOR TEM DE SER INGLES PARA O MCP (medido a 2026-12-08)
+
+Com o editor em portugues, `create_node` falha sempre:
+`The node could not be created / Animation|SkeletalControls|ModifyBone does not exist`.
+Tentei `ModificarOsso`, `Transformar`, `ModifyBone` - nenhum existe. Os type_id sao TRADUZIDOS
+(`Animation|SkeletalControls|AplicarLimites`, `ControladorAcionadoporOsso`), logo o nome ingles
+nunca casa. **Mudar Editor Preferences > General > Internationalization > Editor Language = English
+e REINICIAR o editor** (a mudanca so entra no arranque).
+
+## O FORMATO DO `graph` NO execute_tool_script
+
+`graph` NAO e `{asset_path, graph_name}` nem um dict livre - e uma referencia `refPath`:
+```python
+g = execute_tool('...BlueprintTools.get_graph',
+                 {'blueprint': {'refPath': '/Game/Personagem/ABP_Skater.ABP_Skater'},
+                  'graph_name': 'AnimGraph'})
+ref = g['returnValue']['refPath']      # '/Game/...:AnimGraph.AnimGraph'
+nos = execute_tool('...find_nodes', {'graph': {'refPath': ref}, 'title': ''})
+```
+`find_nodes` exige `title` (string vazia = todos). O resultado de cada `execute_tool` sai no log
+CRU, por isso um grafo com 20 nos vem truncado: para ver um no especifico, filtrar no
+`type_id_filter`/`title` em vez de tentar devolver tudo pelo `return`.
+
+## OS PES EM "BICOS": E O CLIPE, NAO O ASSENTAMENTO (medido a 2026-12-08)
+
+Com `abp=1` o AnimGraph toca o `man-riggedwalk` e esse clipe tem os pes inclinados (calcanhar no
+ar). Baixar `solado`, mexer em `corpo_z` ou apontar o IK para o deck NAO corrige a rotacao -
+o vao fica em 0.1 e o pe continua em bicos.
+
+O que da pes PLANOS e `abp=0` + `anim=0`: sem AnimBlueprint e sem clipe, a pose de referencia
+do esqueleto tem os pes assentes (medido: `vao=-0.2`, os dois tenis planos no deck).
+Custo: perde-se o tronco/braços que o ABP anima - e o compromisso a decidir com o utilizador.
+
+Para ter as duas coisas (pose do ABP + pes planos) e preciso um `ModifyBone` no `LeftFoot`/
+`RightFoot` com rotacao em X a compensar - nomes dos ossos confirmados no codigo:
+`LeftFoot`, `RightFoot`.
