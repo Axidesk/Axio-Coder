@@ -1972,6 +1972,29 @@ fechar; media 12,1 quando a amplitude estava em 12 (parecia corrida).
 Amplitude: `sk_oscila` multiplica TUDO (joelhos, quadris, bracos). A 12 o boneco corre; a 5
 desliza. `sk_hip_*_y` abre a stance lateral — a 10 parece karate, a 4 fica natural.
 
+## 60-bis. A POSE DE SKATE: TESOURA FRENTE-TRAS, NAO AGACHAMENTO (medido 2026-12-08)
+
+TRES descobertas que sozinhas mudaram a leitura da cena de "a caminhar" para "a deslizar":
+
+1. **As duas pernas NAO vao para a frente por igual.** `sk_hip_l_r=-30` e `sk_hip_r_r=-30` dao
+   uma pose de SENTAR numa cadeira invisivel — e le-se como passada. O skate e uma TESOURA:
+   um pe a frente, outro atras, ao longo do comprimento da prancha.
+   Medido a funcionar: `sk_hip_l_r=-34` (pe da frente) e `sk_hip_r_r=+22` (pe de tras).
+   **Sinais opostos**, nunca o mesmo valor nos dois quadris.
+
+2. **O `yaw` para ver o skatista DE COSTAS e -180, nao -90.** A camara segue-o por -X e o mesh
+   do Mixamo nasce virado para +Y; com -90 ele fica de PERFIL (o dono via "a cara de lado" e
+   nao sabia por que). -180 poe-no de costas para a camara, como no video de referencia.
+
+3. **A stance tem de ser baixa**: `sk_hips_down=30`, `sk_spine=38`, joelhos 42/32. Abaixo disto
+   ele parece estar de pe num autocarro.
+
+Ordem de calibracao que funciona (tudo no `Saved/skate_ajustes.txt`, sem compilar):
+`yaw` (-180) -> `sk_hips_down` (30) -> `sk_hip_l_r`/`sk_hip_r_r` em tesoura -> joelhos -> bracos.
+
+E o ciclo: a oscilacao dos joelhos a `0.12` (era `0.40`) e dos quadris a `0.06` — acima disto
+as pernas alternam e o resultado e sempre uma MARCHA, por muito boa que seja a pose de base.
+
 ## 60. O QUE FAZ UM SKATISTA PARECER QUE ESTA A CAMINHAR (medido 2026-12-08)
 
 TRES causas distintas, e o sintoma e o mesmo ("parece que anda"):
