@@ -70,11 +70,33 @@ def _pids_do_editor():
     return [pid for _, pid in sorted(achados, reverse=True) if pid]
 
 
+def _identidade_do_editor():
+    """O que distingue 'este editor ja levou play' de um editor novo.
+
+    O hwnd vem primeiro porque e o unico que existe sempre: medido a 2026-12-08,
+    o play respondia sem marcar pid nenhum (o `_pids_do_editor` nao via o
+    UnrealEditor.exe) e o guard nunca armava - cada segundo play derrubava o
+    Unreal com EXCEPTION_ACCESS_VIOLATION no CubemapCapture.
+    """
+    try:
+        alvo, _ = janelas._janela("Unreal Editor")
+        if isinstance(alvo, dict):
+            hwnd = int(alvo.get("hwnd") or 0)
+        else:
+            hwnd = int(getattr(alvo, "hwnd", 0) or 0)
+        if hwnd:
+            return f"hwnd:{hwnd}"
+    except Exception:
+        pass
+    pids = _pids_do_editor()
+    return f"pid:{pids[0]}" if pids else ""
+
+
 def _guardar_play_pid(pid):
-    """Marca (ou desmarca, com pid 0) o editor que ja levou play."""
+    """Marca (ou desmarca, com None) o editor que ja levou play."""
     dados = _ler_guardado()
     if pid:
-        dados["play_pid"] = int(pid)
+        dados["play_pid"] = str(pid)
     else:
         dados.pop("play_pid", None)
     return _gravar_dados(dados)
@@ -88,16 +110,15 @@ def _recusa_de_segundo_play():
     (reabrir, recompilar shaders, refazer o nivel). O pid guardado e o que separa
     'editor novo' de 'editor que ja levou play'.
     """
-    try:
-        guardado = int(_ler_guardado().get("play_pid") or 0)
-    except (TypeError, ValueError):
-        guardado = 0
+    guardado = str(_ler_guardado().get("play_pid") or "")
     if not guardado:
         return ""
-    if guardado not in _pids_do_editor():
+    atual = _identidade_do_editor()
+    if not atual or atual != guardado:
         return ""
-    return (f"Ja foi dado play neste editor (pid {guardado}). Um segundo play derruba o Unreal. "
-            "Use parar+reabrir (acao=abrir) ou Ctrl+Alt+F11.")
+    return (f"Ja foi dado play neste editor ({guardado}). Um segundo play derruba o Unreal "
+            "no CubemapCapture da SkyLight. Feche e reabra o editor (acao=abrir) antes de "
+            "voltar a dar play - nao adianta parar e dar play outra vez.")
 
 
 def _arrumar_janela(janela=""):
@@ -300,11 +321,11 @@ def tool_editor_do_unreal(acao, projeto="", pergunta="", janela="", filtro="", r
             cena._chamar(cena.APP, "StartPIE", {"options": {}})
         except Exception as falha:  # noqa: BLE001
             return "ERRO ao dar play: " + str(falha)[:300]
-        pids = _pids_do_editor()
-        if pids:
-            _guardar_play_pid(pids[0])
-        nota = (f" (pid {pids[0]} marcado - um segundo play neste editor derruba-o)"
-                if pids else " (nao achei o processo do editor para marcar o pid)")
+        identidade = _identidade_do_editor()
+        if identidade:
+            _guardar_play_pid(identidade)
+        nota = (f" ({identidade} marcado - um segundo play neste editor derruba-o)"
+                if identidade else " (nao consegui identificar o editor para marcar)")
         return "Play dado no editor." + nota + "\n" + _estado()
     if escolha in ("parar", "stop", "pausar"):
         try:

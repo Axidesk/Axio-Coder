@@ -15,6 +15,8 @@ from src.backend.state import estado, emit_event
 INTERVALO = 4.0
 TERMOS_DE_ERRO = ("crash", "fatal", "assertion", "error", "erro", "parou de responder",
                   "not responding", "exception", "falhou")
+TERMOS_DE_CRASH = ("crash reporter", "crashreportclient", "unreal crash")
+WM_CLOSE = 0x0010
 IGNORAR = ("program manager", "default ime", "msctfime", "experiencia de entrada",
            "barra de tarefas", "nvidia", "axio coder", "axio - agentes", "raciocinio")
 
@@ -37,6 +39,19 @@ def _janelas():
     return achadas
 
 
+def _e_ecra_de_crash(titulo):
+    baixo = (titulo or "").lower()
+    return any(termo in baixo for termo in TERMOS_DE_CRASH)
+
+
+def _fechar_ecra_de_crash(hwnd):
+    try:
+        win32gui.PostMessage(hwnd, WM_CLOSE, 0, 0)
+        return True
+    except Exception:
+        return False
+
+
 def _registar(novas):
     fila = estado.get("avisos_de_janela")
     if not isinstance(fila, list):
@@ -46,7 +61,10 @@ def _registar(novas):
         fila.append(janela)
     del fila[:-12]
     for janela in novas:
-        if janela["urgente"]:
+        if janela.get("fechada_sozinha"):
+            emit_event("status",
+                       message=f"Fechei o ecra de crash '{janela['titulo']}' (sem enviar nada)")
+        elif janela["urgente"]:
             emit_event("status", message=f"Janela nova pede atencao: {janela['titulo']}")
 
 
@@ -64,6 +82,13 @@ def _vigiar():
                         continue
                     baixo = titulo.lower()
                     if any(termo in baixo for termo in IGNORAR):
+                        continue
+                    crash = _e_ecra_de_crash(titulo)
+                    if crash and _fechar_ecra_de_crash(hwnd):
+                        novas.append({"titulo": titulo,
+                                      "urgente": True,
+                                      "fechada_sozinha": True,
+                                      "hora": time.strftime("%H:%M:%S")})
                         continue
                     novas.append({"titulo": titulo,
                                   "urgente": any(termo in baixo for termo in TERMOS_DE_ERRO),

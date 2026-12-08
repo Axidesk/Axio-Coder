@@ -3230,10 +3230,10 @@
       "descricao": "Ao clicar no botao de parar, o texto volta ao campo (resetTurnUI le window.lastUserMessageText) mas as imagens anexadas perdiam-se. O sendMessage guarda `window.lastUserImages` antes de limpar state.attachedImages, e restaurarImagensDoTurno repoe-as e chama renderImagePreviews. E chamada no clique de stop (messages.js:sendMessage), no tratar_cancel e no ramo de erro do POST. A segunda chamada e inofensiva porque o retrato e consumido (posta a null) na primeira.",
       "localizacao": {
         "arquivo": "src/frontend/js/chat/messages.js",
-        "linha": 1200,
+        "linha": 1217,
         "conferido": [
-          1796757275.128,
-          73895
+          1796758088.29,
+          74524
         ]
       }
     },
@@ -5184,8 +5184,8 @@
         "arquivo": "src/frontend/css/editor.css",
         "linha": 359,
         "conferido": [
-          1796245748.851,
-          31833
+          1796758042.217,
+          31861
         ]
       }
     },
@@ -5203,8 +5203,8 @@
         "arquivo": "src/frontend/css/editor.css",
         "linha": 398,
         "conferido": [
-          1796245748.851,
-          31833
+          1796758042.217,
+          31861
         ]
       }
     },
@@ -5241,8 +5241,8 @@
         "arquivo": "src/frontend/css/editor.css",
         "linha": 416,
         "conferido": [
-          1796245748.851,
-          31833
+          1796758042.217,
+          31861
         ]
       }
     },
@@ -5366,8 +5366,8 @@
         "arquivo": "src/frontend/css/editor.css",
         "linha": 342,
         "conferido": [
-          1796245748.851,
-          31833
+          1796758042.217,
+          31861
         ]
       }
     },
@@ -7207,10 +7207,10 @@
       "descricao": "Numero no centro do anel do contexto: 1 quando so o agente principal roda, 1+N com subagentes vivos. Escondido quando o Multi Agentes esta desligado.",
       "localizacao": {
         "arquivo": "src/frontend/js/chat/messages.js",
-        "linha": 1294,
+        "linha": 1311,
         "conferido": [
-          1796757275.128,
-          73895
+          1796758088.29,
+          74524
         ]
       }
     },
