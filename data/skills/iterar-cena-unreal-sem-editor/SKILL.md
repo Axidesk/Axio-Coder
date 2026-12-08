@@ -2280,3 +2280,53 @@ nao temos:
 
 Consequencia: o "balanco solto" das maos que o video mostra nao se obtem no codigo do
 pawn; e ABP (AnimDynamics) ou Physics Asset (PhysicalAnimation). Escolher la, nao aqui.
+
+
+## 65. A REGRA DOS EIXOS NESTE RIG (MIXAMO): PITCH TORCE, ROLL DOBRA — EM TODOS OS OSSOS (medido 2026-12-08)
+
+Descoberta que custou semanas e que agora vale para OSSO A OSSO:
+
+| eixo (FRotator local) | efeito real |
+|---|---|
+| **Pitch** (Y) | torce o osso sobre si mesmo — **invisivel** |
+| **Roll** (X) | **dobra** — e a flexao |
+| **Yaw** (Z) | abre para o lado |
+
+Consequencia pratica: `sk_spine`, `sk_neck`, `sk_head` estavam em Pitch desde o inicio e
+**nunca inclinaram o tronco**. Ao passar para Roll, o corpo inclinou a primeira vez.
+O mesmo se aplica a: joelho, quadril, cotovelo, punho, dedos.
+
+Segunda armadilha, tao importante como a primeira: **o rig e ESPELHADO**. O mesmo angulo
+com o mesmo sinal dobra a mao esquerda e ESTICA a direita. Prova: com `sk_diag_fingers`
+a dar +70 ao lado esquerdo e -70 ao direito, as DUAS maos fecharam em punho.
+Logo: `SinalDaMao = (lado == "Left") ? +1 : -1` em cada osso da mao/dedo.
+Aplicar o mesmo sinal aos dois lados e o que fazia os dedos parecerem rigidos.
+
+## 66. CAMARA DE PERTO PARA JULGAR O CORPO (implementado 2026-12-08)
+
+Sem isto, julgar dedos a 1152x648 e adivinhar: a mao tem ~15 px.
+
+Parametros no `skate_ajustes.txt`: `camera_perto=1`, `perto_dist`, `perto_lado`,
+`perto_alt`, `perto_alvo_z`, `perto_fov`.
+
+TRES coisas necessarias, todas medidas:
+1. **Desligar o diretor da camara** (`Diretor->SetComponentTickEnabled(false)`), senao ele
+   reescreve a posicao em cada frame e a camara de perto nunca aparece. Foi por isso que a
+   primeira tentativa nao mudou nada.
+2. `-ResX/-ResY` do atalho NAO muda a resolucao interna: o que conta e
+   `r.ScreenPercentage`. A 60 a mao tem 15 px; a 100 tem 25. (O frame a 1600x900 morreu no
+   `InitD3DDevice`, nao repetir.)
+3. Para ver a mao, **recortar e ampliar 7x** a partir do print, nunca ler o frame inteiro.
+
+## 67. ORDEM DE CALIBRACAO DA POSE (a que funciona)
+
+1. `yaw` do corpo (-180 = de costas para a camara)
+2. `sk_hips_down` (desce o quadril; e o que da a altura da stance)
+3. `sk_spine` **em Roll** (inclinacao do tronco)
+4. `sk_hip_l_r` / `sk_hip_r_r` (tesoura: um pe a frente, outro atras — sinais OPOSTOS)
+5. `sk_knee_l_r` / `sk_knee_r_r` (flexao; **sinal oposto no lado direito**)
+6. `sk_neck` / `sk_head` em Roll negativo (levantar a cabeca)
+7. `sk_arm_*_r` / `sk_elbow_*` (bracos; lados espelhados)
+8. `sk_finger_r` positivo (22 = mao relaxada, 70 = punho fechado)
+
+Cada passo e um relancamento de ~40 s, sem compilar — o clipe e regenerado no BeginPlay.
