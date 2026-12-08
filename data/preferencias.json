@@ -429,6 +429,11 @@
       "area": "descobertas-em-jogos",
       "texto": "SEMPRE que eu descobrir uma maneira que funciona em construcao de jogos/cenas (Unreal, Blender, qualquer motor), gravar na SKILL do assunto ou melhorar a FERRAMENTA NA MESMA RODADA - sem esperar que ele peca. Pedido explicito a 2026-12-08: \"anota essas coisas na skill quando descobrir a maneira certa... vai sempre anotando e melhorando suas ferramentas, coloca na sua regra como algo obrigatorio\".\nConsequencia pratica: cada ciclo de descoberta fecha com (a) a skill atualizada com o NUMERO medido e o nome exato do parametro, e (b) a ferramenta ajustada quando o atrito veio dela. Descoberta que fica so na conversa perde-se na rodada seguinte.",
       "atualizado": "2026-12-08 14:15:38"
+    },
+    {
+      "area": "cores-medidas",
+      "texto": "Quando ele disser \"usa a mesma cor do X\", MEDIR a cor computada de X na janela a correr (getComputedStyle().color) e usar o valor RGB exato - nunca escolher um cinza/azul a olho nem copiar de memoria. Escala do texto do chat do Axio (medida a 2026-12-08): texto que o utilizador escreve e texto corrido da IA = rgb(136,136,136) = var(--text-usuario) #888888; destaque (negrito, b, h1-h6, cabecalho de tabela) = var(--text-destaque) #a0a0a0 = rgb(160,160,160), so 24 degraus acima do corpo - o #b8b8b8 da primeira tentativa foi rejeitado por \"destacar demais\" (\"deixa um cinza mais escuro mais proximo do texto geral, mas ainda sim deixando destacado\"). NADA de branco puro no corpo do texto do chat; branco (#fff) so em botoes/icones de acao.\n\nVAO ENTRE O FIM DA CONVERSA E O CAMPO/PILLS: 16px (metade do valor nao - dobrado a pedido dele a 2026-12-08, depois de 8px ficar \"proximo demais\" e 56px \"distante demais\"). Vive em src/frontend/js/chat/pills.js:ajustarRodapeDaConversa como `altura + 16` no paddingBottom de #chat-container-left; a margem/padding do ULTIMO bloco e do ULTIMO .message tem de ficar a zero, senao somam ao vao.",
+      "atualizado": "2026-12-08 15:21:17"
     }
   ]
 }
