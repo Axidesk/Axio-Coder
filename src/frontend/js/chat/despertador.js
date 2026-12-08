@@ -5,6 +5,7 @@ const INTERVALO_DE_SINCRONIA = 30000;
 const TOLERANCIA = 60;
 
 let _alvo = 0;
+let _total = 0;
 let _relogio = null;
 let _relogioDeSincronia = null;
 let _modo = 'fixo';
@@ -98,7 +99,8 @@ function _pintarContagem() {
     _pintarProjeto();
     _pintarSegundos();
     if (acabou) _pintarAnel(1);
-    else if (_modo === 'restante') _pintarAnel(1 - (Math.max(0, restante) % 3600) / 3600);
+    else if (_modo === 'restante' && _total > 0) _pintarAnel(1 - Math.max(0, restante) / _total);
+    else _pintarAnel(0);
 }
 
 function _pintarPonteiros() {
@@ -263,6 +265,7 @@ function _mostrar(dados) {
     }
     _pintarProjeto();
     const falta = Number(dados && dados.falta) || 0;
+    const totalDoServidor = Number(dados && dados.total) || 0;
     const decorrido = Number(dados && dados.decorrido) || 0;
     const alvoDoServidor = Number(dados && dados.gatilho && dados.gatilho.alvo_ts) || 0;
     _rotulo = _semPrazo(dados && dados.descricao) || 'agendado';
@@ -273,6 +276,7 @@ function _mostrar(dados) {
         _modo = 'restante';
         const novoAlvo = alvoDoServidor > 0 ? alvoDoServidor : Date.now() / 1000 + falta;
         _alvo = novoAlvo;
+        _total = totalDoServidor > 0 ? totalDoServidor : falta;
         _pintarPonteiros();
         _pintarContagem();
         _aplicarPill();

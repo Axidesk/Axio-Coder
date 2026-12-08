@@ -336,11 +336,59 @@ verticalmente o SkeletalMesh (MetaHuman 5.6+), mas o VALOR tem de sair da origem
 Um forum resolveu exatamente este sintoma com a mesma conclusao: "-88 so funciona se a origem do
 mesh estiver nos pes".
 
-### O QUE NAO SE FAZ POR CODIGO
-`AnimDynamics` (fisica nos bracos, o "peso" do video) vive no AnimGraph de um Animation Blueprint.
-Este projeto usa `AnimationSingleNode` (seta o clipe direto no componente) e nao tem ABP: para
-ter AnimDynamics e preciso criar um ABP com o node e apontar o `Corpo` para ele. Nao ha setter
-em C++ que faca o mesmo.
+### CRIAR UM ANIMBLUEPRINT E UM NODE ANIMDYNAMICS (medido a 2026-12-08)
+
+Isto esteve escrito aqui como impossivel. **E possivel**, e o truque e um so.
+
+**O `asset_type` e a CLASSE-PAI, nao o tipo de asset.** `BlueprintTools.create` com
+`asset_type={"refPath":"/Script/Engine.AnimBlueprint"}` devolve o dialogo
+"Nao e possivel criar um blueprint com base na classe 'AnimBlueprint'". Com a classe-pai
+`{"refPath":"/Script/Engine.AnimInstance"}` a ferramenta escolhe a `AnimBlueprintFactory`
+sozinha e o asset nasce:
+
+```
+toolset_name: editor_toolset.toolsets.blueprint.BlueprintTools
+tool_name:    create
+arguments:    {"folder_path":"/Game/Personagem","asset_name":"ABP_Skater",
+               "asset_type":{"refPath":"/Script/Engine.AnimInstance"}}
+-> {"refPath":"/Game/Personagem/ABP_Skater.ABP_Skater"}
+```
+
+Um ABP recem-criado tem dois grafos (`list_graphs`): `...:AnimGraph` e `...:EventGraph`.
+
+**O nome do node AnimDynamics vem TRADUZIDO no editor em portugues**: `Animation|Dynamics|Dinamicadeanimacao`
+(há tambem `Animation|Dynamics|RigidBody` e `RigidBodyWithControl`). Achar por
+`find_node_types` com filtro `Dynamics`, nunca por "AnimDynamics" - esse filtro devolve so
+funcoes K2 de casting e nao o node.
+
+```
+tool_name: create_node
+arguments: {"graph":{"refPath":"...:AnimGraph"},
+            "type_id":"Animation|Dynamics|Dinamicadeanimacao","pos":{"x":300,"y":0}}
+-> {"refPath":"...:AnimGraph.AnimGraphNode_AnimDynamics_0"}
+```
+
+Os pinos, lidos com `get_node_infos` e nao adivinhados:
+
+| node | entrada | saida |
+|---|---|---|
+| `AnimGraphNode_Root_0` | `Result` (Pose Link) | - |
+| `AnimGraphNode_AnimDynamics_0` | `ComponentPose` (Component Space Pose Link), `Alpha`, `ExternalForce` | `Pose` (**Component Space** Pose Link) |
+
+**Ligacao direta NAO cola**: `Could not connect pin Pose to Result. The pins may be
+incompatible types.` Um `Component Space Pose` nao entra num `Pose` local - falta o node de
+conversao (Component To Local) entre os dois. Resolver isso e o resto do trabalho: criar esse
+node no AnimGraph e fechar a cadeia AnimSequence -> AnimDynamics -> ConvertToLocal -> Root.
+
+**O sandbox do `ProgrammaticToolset` NAO deixa importar `unreal`.** `get_execution_environment`
+devolve a lista fechada: `json, math, datetime, copy, re, time`. O `execute_tool_script` serve
+para ORQUESTRAR ferramentas registadas (via `execute_tool(nome, json)`), nunca para correr
+Python da Unreal. Quem quiser `unreal.AssetToolsHelpers` tem de o pedir a uma ferramenta
+registada - e a `BlueprintTools.create` e a que existe.
+
+**O nome da ferramenta nao leva o toolset quando se chama por `call_tool`:**
+`tool_name: "get_execution_environment"`, e o caminho completo vai em `toolset_name`. Mandar o
+caminho completo no `tool_name` devolve `Unknown tool`.
 
 ### VER A CENA: os olhos certos
 `tool_editor_do_unreal(acao='olhar')` manda ao modelo de visao o print da JANELA inteira - quando
@@ -348,3 +396,77 @@ o personagem ocupa 5% de uma janela 2280x1620 o modelo responde com "flutua 10-1
 flutuando como para enterrado. Para julgar geometria fina, `tool_capturar_print` com `regiao`
 recortada em volta do alvo, e decidir pelo que os OLHOS veem, nao pelo texto do modelo. O Gemini
 serve para composicao e animacao; para saber se um pe toca o deck, o recorte e a medicao valem mais.
+
+### FECHAR A CADEIA DO ANIMGRAPH (medido a 2026-12-08, o passo que faltava)
+
+Os type_ids que fecham a cadeia, todos achados por `find_node_types` (o editor esta em
+portugues, por isso nao se procura por "LocalToComponent"):
+
+| peca | type_id |
+|---|---|
+| reprodutor da animacao | `Animation|Sequences|Reprodutordesequência` |
+| local -> componente | `Animação|Converterespaços|LocalparaComponente` |
+| anim dynamics | `Animation|Dynamics|Dinâmicadeanimação` |
+| componente -> local | `Animação|Converterespaços|ComponenteparaLocal` |
+| saida | `Misc.|PosedeSaída` (o `AnimGraphNode_Root_0`, NAO e criavel - ja existe) |
+
+Cadeia que cola, com os nomes de pino lidos (nunca adivinhados):
+
+```
+SequencePlayer.Pose -> LocalToComponent.LocalPose
+LocalToComponent.ComponentPose -> AnimDynamics.ComponentPose
+AnimDynamics.Pose -> ComponentToLocal.ComponentPose
+ComponentToLocal.Pose -> Root.Result
+```
+
+`connect_pins` recebe `{"output_pin":{...},"input_pin":{...}}` onde cada pino e
+`{"direction":"EGPD_Output"|"EGPD_Input","index_id":<n>,"node":{"refPath":"..."}}`.
+Devolve `{"returnValue":null}` mesmo quando liga - confirmar com `get_node_infos` e ver
+`connected_pins` preenchido, nunca pela resposta.
+
+### AS TRES ARMADILHAS DE ARGUMENTO do ObjectTools/AssetTools (custaram 3 chamadas)
+
+| ferramenta | argumento ERRADO | argumento CERTO |
+|---|---|---|
+| `ObjectTools.list_properties` | `object` | `instance` |
+| `ObjectTools.set_properties` | `properties` (objeto) | `values` (**string** com o JSON) |
+| `AssetTools.save_assets` | `save_asset` (nao existe) | `save_assets` + `asset_paths` |
+
+`set_properties` com `values` em string:
+`"{\"node\": {\"sequence\": {\"refPath\": \"/Game/.../skate.skate\"}, \"bLoopAnimation\": true}}"`.
+O `node` e o wrapper do struct do anim node. Devolve `true` quando aplica.
+
+**Salvar e OBRIGATORIO e nao e automatico.** `compile_blueprint` compila e o asset continua
+so em memoria: o `.uasset` NAO aparece no disco. Medido - o ABP criado numa sessao
+desapareceu quando o editor fechou, porque nunca foi salvo. A ultima chamada de qualquer
+asset novo e sempre `AssetTools.save_assets(asset_paths=["/Game/Pasta/Nome"])` - o caminho
+SEM o sufixo `.Nome`, e o retorno `true` e o que se confirma no disco pelo tamanho do ficheiro.
+
+### REGRA DO UTILIZADOR (2026-12-08): EDITAR PELO EDITOR, VER PELO PLAY
+
+Pedido explicito: "se o play funcionou anota na skill pra vc editar por la!!! melhor q ta
+compilando toda hora!!!! deixa como regra".
+
+**Tudo o que for ASSET - nos de grafo, propriedades, materiais, atores, animacao - faz-se
+pelo MCP e ve-se com `acao='play'`. NAO se compila C++ para isso.** Compilar custa fechar o
+editor (~35 s), build (~31 s) e reabrir, e mata a leitura das instrucoes ao vivo.
+
+So se toca em C++ quando o que falta e **codigo do jogo**: uma classe nova, uma formula, um
+comportamento que nao existe em asset nenhum. E quando for mesmo preciso, o ciclo e:
+fechar -> build em `segundo_plano` -> sondar com `esperar=25` -> reabrir -> play.
+
+### COMPILAR: NUNCA com o editor aberto, NUNCA em modo que bloqueia
+
+Duas regras que custaram uma rodada inteira a 2026-12-08:
+
+1. **O `dotnet UnrealBuildTool` exige o editor FECHADO** - a `UnrealEditor-Teste.dll` esta
+   carregada e o build nao a substitui. Ja estava escrito nesta skill e foi ignorado.
+2. **`tool_executar_processo(modo='aguardar', timeout=240)` corta a leitura das instrucoes
+   ao vivo.** O loop so drena a fila do utilizador entre chamadas ao modelo; um processo
+   que corre 4 minutos deixa-o surdo o tempo todo - e foi exatamente o que aconteceu
+   ("vc fica ocioso e n recebe minhas instrucoes"). Build longo vai em
+   `modo='segundo_plano'` e depois `tool_listar_processos(pid=..., esperar=20)` em
+   chamadas curtas, para o modelo voltar a ser chamado entre elas.
+
+Ordem certa para mudar C++: fechar o editor -> build -> reabrir -> play. Se o trabalho
+couber no editor (assets, nos, propriedades), NAO se compila nada.

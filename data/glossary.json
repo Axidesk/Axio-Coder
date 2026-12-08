@@ -1087,10 +1087,10 @@
       "descricao": "Rota que fixa a pasta de projeto na sessao e a grava para o arranque seguinte: chama `atualizar_settings({\"projeto\": {\"ultima_pasta\": pasta}})` (settings.json, sem reset dos clientes de IA). No frontend, `restaurarPastaSelecionada` (js/chat/files.js) le \"ultima_pasta\" de GET /api/env_info e reabre sozinha no arranque; o dialogo nativo recebe a pasta em uso como `defaultPath` (ipcMain 'select-folder', src/main.js). A rota NAO escreve na barra de estado (nao emite \"Diretorio carregado\"): quem escreve e o frontend, em `abrirPasta(folderPath, recarregando)`, que mostra \"Carregando diretorio...\" e depois \"Diretorio carregado.\" ou \"Diretorio recarregado.\" conforme venha da escolha do utilizador ou do restauro do arranque. `restaurarPastaSelecionada` deduplica a dupla chamada do arranque (renderer ao ligar + onopen do SSE) com a promise em `restauracaoEmCurso`, para nao sairem dois POST /api/set_folder nem dois avisos seguidos.",
       "localizacao": {
         "arquivo": "src/backend/routes/chat.py",
-        "linha": 44,
+        "linha": 45,
         "conferido": [
-          1796744686.67,
-          15627
+          1796745790.08,
+          15796
         ]
       }
     },
@@ -2801,10 +2801,10 @@
       "descricao": "Ferramenta generica para VER e OPERAR qualquer programa nativo do Windows pela interface (UI Automation, via pywinauto) - uma so ferramenta, zero codigo por programa. Vocabulario igual ao do preview: janelas, mapa, elemento, clicar, escrever, teclas, print. Alvo por '#AutomationId', 'n:<indice do mapa>', 'tipo:Document' ou um trecho do nome. Prefere SEMPRE os padroes UIA (invoke/value/toggle), que nao injectam input e funcionam com o ecra trancado; click_input e type_keys sao ultimo recurso e o retorno diz qual foi usado. Fala com a janela pelo hwnd, onde ela estiver - nao precisa de a embutir no Axio. Onde a arvore acaba (canvas de CAD, viewport 3D, jogo) nao ha alvo por nome.",
       "localizacao": {
         "arquivo": "src/backend/tools/janelas.py",
-        "linha": 2217,
+        "linha": 2346,
         "conferido": [
-          1795927057.428,
-          101616
+          1796745467.823,
+          106974
         ]
       }
     },
@@ -2822,10 +2822,10 @@
       "descricao": "Lanca um programa nativo pelo nome (ex: 'notepad', 'mspaint') ou pelo caminho completo, e devolve a janela dele ja com as contagens. Resolve pelo PATH e pelos App Paths do registo; NAO passa pela allowlist de _validar_comando_processo, que governa compilacao e nao abrir apps GUI.",
       "localizacao": {
         "arquivo": "src/backend/tools/janelas.py",
-        "linha": 1119,
+        "linha": 1120,
         "conferido": [
-          1795927057.428,
-          101616
+          1796745467.823,
+          106974
         ]
       }
     },
@@ -2844,10 +2844,10 @@
       "descricao": "Gesto de rato por coordenadas do ECRÁ: um press/move/release por segmento, com 20ms de pausa entre eventos. A pausa e obrigatoria para as ferramentas de FORMA (Oval, Retangulo) pegarem no arrasto; sem ela a app desenha so a reta entre o press e o release.",
       "localizacao": {
         "arquivo": "src/backend/tools/janelas.py",
-        "linha": 1902,
+        "linha": 2031,
         "conferido": [
-          1795927057.428,
-          101616
+          1796745467.823,
+          106974
         ]
       }
     },
@@ -3230,10 +3230,10 @@
       "descricao": "Ao clicar no botao de parar, o texto volta ao campo (resetTurnUI le window.lastUserMessageText) mas as imagens anexadas perdiam-se. O sendMessage guarda `window.lastUserImages` antes de limpar state.attachedImages, e restaurarImagensDoTurno repoe-as e chama renderImagePreviews. E chamada no clique de stop (messages.js:sendMessage), no tratar_cancel e no ramo de erro do POST. A segunda chamada e inofensiva porque o retrato e consumido (posta a null) na primeira.",
       "localizacao": {
         "arquivo": "src/frontend/js/chat/messages.js",
-        "linha": 961,
+        "linha": 987,
         "conferido": [
-          1796744691.285,
-          60739
+          1796745801.921,
+          61755
         ]
       }
     },
@@ -3611,10 +3611,10 @@
       "descricao": "tool_operar_janela com acao='print' e 'janela' = trecho do titulo (ex: 'Axio Coder'): a resolucao da janela e pelo _janela() (hwnd ou texto do titulo) e a captura e pelo _acao_print -> _capturar_janela, que usa janela.capture_as_image() (composicao do sistema, do pywinauto) e o ImageGrab so como ultimo recurso - ou seja, funciona mesmo com a janela TAPADA, ao contrario do tool_capturar_print, que fotografa o ecra e so ve o que esta a vista. O 'regiao' deste print e RELATIVO a janela (crop no bitmap dela), nao coordenadas do ecra. NAO reimplementar resolucao de janelas por win32gui.",
       "localizacao": {
         "arquivo": "src/backend/tools/janelas.py",
-        "linha": 1042,
+        "linha": 1043,
         "conferido": [
-          1795927057.428,
-          101616
+          1796745467.823,
+          106974
         ]
       }
     },
@@ -4571,8 +4571,8 @@
         "arquivo": "src/backend/tools/ocr.py",
         "linha": 52,
         "conferido": [
-          1796687595.481,
-          8036
+          1796745290.398,
+          9394
         ]
       }
     },
@@ -6361,10 +6361,10 @@
       "descricao": "Operar um programa nativo (jogo, cliente, app desenhada a mao) por gestos reais: abrir, arrumar as janelas lado a lado, correr um roteiro de cliques/teclas e olhar para o resultado. Os caracteres especiais do teclado vao escapados e as janelas com o mesmo titulo escolhem-se por '#N'.",
       "localizacao": {
         "arquivo": "src/backend/tools/janelas.py",
-        "linha": 2217,
+        "linha": 2346,
         "conferido": [
-          1795927057.428,
-          101616
+          1796745467.823,
+          106974
         ]
       }
     },
@@ -6666,10 +6666,10 @@
       "descricao": "Tira a linha do resumo do que fica a vista no chat e guarda-a para o contexto da rodada seguinte.",
       "localizacao": {
         "arquivo": "src/backend/ai/loop.py",
-        "linha": 379,
+        "linha": 382,
         "conferido": [
-          1796744652.142,
-          37965
+          1796745793.705,
+          38071
         ]
       }
     },
@@ -7207,10 +7207,10 @@
       "descricao": "Numero no centro do anel do contexto: 1 quando so o agente principal roda, 1+N com subagentes vivos. Escondido quando o Multi Agentes esta desligado.",
       "localizacao": {
         "arquivo": "src/frontend/js/chat/messages.js",
-        "linha": 1055,
+        "linha": 1081,
         "conferido": [
-          1796744691.285,
-          60739
+          1796745801.921,
+          61755
         ]
       }
     },

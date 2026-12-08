@@ -364,8 +364,14 @@ def retrato():
             falta = max(0, int(float(gatilho["limite_ts"]) - _agora()))
     criado = float(agendamento.get("criado_ts") or 0)
     decorrido = max(0, int(_agora() - criado)) if (criado and estado_atual in ("armado", "disparado")) else 0
+    total = 0
+    if estado_atual == "armado" and criado > 0:
+        alvo = _alvo_de(gatilho) if gatilho.get("tipo") == "tempo" else float(gatilho.get("limite_ts") or 0)
+        if alvo > 0:
+            total = max(1, int(alvo - criado))
     return {
         "armado": estado_atual == "armado",
+        "total": total,
         "estado": estado_atual,
         "id": agendamento.get("id", ""),
         "area": agendamento.get("area", ""),
