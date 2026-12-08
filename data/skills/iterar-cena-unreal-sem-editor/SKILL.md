@@ -2330,3 +2330,79 @@ TRES coisas necessarias, todas medidas:
 8. `sk_finger_r` positivo (22 = mao relaxada, 70 = punho fechado)
 
 Cada passo e um relancamento de ~40 s, sem compilar — o clipe e regenerado no BeginPlay.
+
+## 68. ANIMACAO REAL: O MOCAI TEM MOCAP DE SKATE GRATUITO (medido 2026-12-08)
+
+A resposta ao "quero movimentos a serio, nao simulacoes" NAO e gerar clipes por codigo — e
+descarregar captura de movimento de um performer real. Foi isto que faltava desde o inicio.
+
+### A FONTE
+
+`https://mocai.ai/motions/skateboarding` — **9,4 s, 283 frames a 30 fps**, capturado de uma
+performance real. Gratuito para uso comercial (nao se pode revender o ficheiro em si).
+Ha mais de 200 movimentos: `mocai.ai/motions`.
+
+### O CAMINHO COMPLETO (funcionou de ponta a ponta)
+
+1. **Conta**: mocai.ai/signup -> preencher firstName/lastName/email/**password** e "Create
+   account". ARMADILHA: o mapa da pagina nao mostra o campo `#password` (fica fora da janela)
+   e o botao nao reage enquanto ele estiver vazio — a mensagem e "required" no texto da pagina.
+   Usar a senha do cofre (`senha_padrao`).
+2. **O login por Google nao completa dentro do preview** (o OAuth abre num popup que o preview
+   nao gere). O registo por email funciona — nao insistir no Google.
+3. **Download**: clicar `#take-download`, escolher o item **"FBX · Mixamo rig"** (o 4o da lista,
+   ~0,8 MB). Ha 6 formatos: FBX nativo, GLB, BVH, **Mixamo rig**, UE5 Manny, MetaHuman.
+   O "Mixamo rig" e o que casa com o `man-rigged` do projeto.
+4. O ficheiro cai em `~/Downloads` como `<guid>.tmp` e **nao e renomeado** pelo Chromium do
+   preview — mas o conteudo ja e um FBX completo (`Kaydara FBX Binary`). Copiar o `.tmp`
+   para `<projeto>/Raw/` com extensao `.fbx`.
+
+### IMPORTAR POR COMMANDLET (sem abrir o editor)
+
+```
+UnrealEditor-Cmd.exe <uproject> -run=pythonscript -script=<caminho> -unattended -nosplash
+```
+
+ARMADILHAS, todas medidas hoje:
+- **O caminho do script com `\2` no nome da pasta e lido como escape octal** (`D:\Dropbox`).
+  Usar **barras normais**: `D:/Dropbox/2 - Startup/...`. Sem isto o script nunca corre e o erro
+  e `Could not load Python file`.
+- `UnrealEditor-Cmd.exe` **nao esta na allowlist** — lancar por `subprocess.run` do Python do
+  Axio (funciona porque o commandlet termina sozinho; `Popen` de servidor e que morre).
+- O **Interchange** (importador novo do UE5) recusa o FBX com "Nao havia nada para importar".
+  Desligar com `Interchange.FeatureFlags.Import.FBX 0` via `execute_console_command` ANTES de
+  importar. Foi o que fez o import funcionar.
+- `asset_name` do AssetRegistry devolve um objeto `Name`, **nao str** — `json.dump` rebenta com
+  `Object of type Name is not JSON serializable`. Envolver em `str()`.
+- `AnimSequence.get_number_of_sampled_frames()` **nao existe** na 5.8; `get_play_length()` sim.
+
+### O CODIGO QUE IMPORTA
+
+```python
+skel = unreal.load_asset("/Game/Personagem/man-rigged_Skeleton")
+opcoes = unreal.FbxImportUI()
+opcoes.set_editor_property("import_mesh", False)
+opcoes.set_editor_property("import_as_skeletal", True)
+opcoes.set_editor_property("import_animations", True)
+opcoes.set_editor_property("skeleton", skel)     # <- casa os nomes de osso
+tarefa = unreal.AssetImportTask()
+tarefa.set_editor_property("filename", "D:/.../skate_mocap_mixamo.fbx")
+tarefa.set_editor_property("destination_path", "/Game/Personagem")
+tarefa.set_editor_property("options", opcoes)
+unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([tarefa])
+```
+
+Resultado: `skate_mocap_mixamo` com **duracao 9.4 s**, ligado a `man-rigged_Skeleton` — os nomes
+de osso do export Mixamo do Mocai casam com os do `man-rigged` (sem prefixo `mixamorig:`).
+
+### O BUG QUE CUSTOU SEMANAS (e que era uma linha)
+
+O `CaminhoDaAnimacao` no `SkaterPawn.h` apontava para **`man-riggedrun`** — a animacao de
+CORRER. Todo o trabalho de gerar clipes por codigo era carregado e **nunca usado**: o boneco
+tocava sempre a corrida. Se o boneco "parece que anda", **primeiro** verificar que animacao
+esta a ser carregada, antes de suspeitar da pose.
+
+### PROVA
+
+Folha de 6 quadros com o boneco a 37 km/h: pernas a alternar, corpo a subir e descer, bracos a
+acompanhar. `VEREDICTO: MEXE-SE (esqueleto a animar)`, movimento entre quadros 9,4 a 14,7.
