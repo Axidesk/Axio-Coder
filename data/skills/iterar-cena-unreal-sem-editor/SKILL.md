@@ -2222,3 +2222,61 @@ clara) e mede SO ali:
 
 Regra: **a prova da animacao mede-se no corpo, nunca no ecra todo.** O veredicto do
 script (`PARADO` / `quase parado` / `MEXE-SE`) e sobre o recorte.
+
+## 62. AS MAOS: O RIG TEM 30 OSSOS DE DEDO E O CLIPE NUNCA LHES TOCOU (medido 2026-12-08)
+
+SINTOMA: "as maos nao tem ossos, estao artificiais, a palma virada para tras".
+NAO era falta de ossos. Lido do proprio `.uasset` (strings ASCII, sem abrir o editor):
+
+```
+man-rigged_Skeleton.uasset -> 55 nomes de osso, entre eles:
+  LeftHandIndex1/2/3  Middle1/2/3  Ring1/2/3  Pinky1/2/3  Thumb1/2/3   (x2 maos)
+```
+
+O QUE FALTAVA: o `TMap<FString,FRotator> Deltas` do `GerarClipeDeSkate` cobria 20 ossos
+(tronco, pernas, braços, antebraços, ombros) e punha `LeftHand`/`RightHand` a ZERO.
+Nenhum dedo existia no mapa, logo nunca recebia chave — ficavam na pose de repouso.
+
+A PROVA (log do arranque, antes/depois):
+```
+antes   ~20 ossos animados de 54
+agora    50 ossos animados de 54   <- os 30 dedos + punhos entraram
+```
+
+COMO SE ESCREVE: o nome Mixamo e `<Lado>Hand<Dedo><Segmento>` (`LeftHandIndex1`). O
+`EndsWith` do lookup NAO apanha estes por `LeftHand` — tem de se registar o nome exato.
+Peso por segmento para a curva parecer mao e nao garra: `1.00 / 1.15 / 0.80`.
+
+PARAMETROS (todos no `skate_ajustes.txt`, sem compilar): `sk_wrist_p/y/r`, `sk_finger_p/y/r`,
+`sk_diag_fingers`.
+
+MODO DIAGNOSTICO (`sk_diag_fingers=1`): poe um eixo diferente em cada dedo no mesmo quadro
+(Index->Pitch, Middle->Yaw, Ring->Roll, Pinky->Roll negativo, 70 graus). Um unico arranque
+diz qual eixo dobra, como se fez com o joelho na seccao 51.
+
+## 63. NAO SE VE UM DEDO A 1152x648 — E O HD REBENTA NO ARRANQUE (medido 2026-12-08)
+
+A 1152x648 com `r.ScreenPercentage 60` a mao tem ~15 px: qualquer medicao de dedo e
+palpite, e foi assim que sairam falsos positivos.
+
+TENTATIVA QUE FALHOU: lancar a 1600x900 para medir. O processo morre no `InitD3DDevice`
+(logo depois do `RHI Adapter Info`, sem linha de erro util). Nao insistir nisto: a janela
+`-game` nesta maquina so arranca estavel na resolucao do atalho.
+
+CAMINHO QUE FALTA PROVAR: camera de perto (2 m) com o corpo a encher o quadro, ou o
+viewport do editor em Persona. Sem uma destas, **nao afirmar que a mao ficou certa.**
+
+## 64. O QUE O MOTOR OFERECE PARA "FISICA" NOS BRAÇOS (pesquisa oficial 2026-12-08)
+
+Duas mecanismos, ambos documentados pela Epic, ambos com o mesmo pre-requisito que ainda
+nao temos:
+
+- **PhysicalAnimationComponent** (`physics-components-in-unreal-engine`): aplica simulacao
+  POR CIMA da animacao, por cadeia de ossos (`SetAllBodiesBelowSimulatePhysics` +
+  `SetAllBodiesBelowPhysicsBlendWeight`). Precisa de **Physics Asset** com os bodies.
+- **AnimDynamics** (`animation-blueprint-animdynamics`): solver leve no AnimGraph, sem
+  Physics Asset, com springs lineares/angulares e limites. Precisa de **Animation
+  Blueprint** — nao ha caminho por componente puro.
+
+Consequencia: o "balanco solto" das maos que o video mostra nao se obtem no codigo do
+pawn; e ABP (AnimDynamics) ou Physics Asset (PhysicalAnimation). Escolher la, nao aqui.
