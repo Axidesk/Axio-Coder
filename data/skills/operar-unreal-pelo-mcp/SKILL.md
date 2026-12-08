@@ -870,6 +870,40 @@ Tentei `ModificarOsso`, `Transformar`, `ModifyBone` - nenhum existe. Os type_id 
 nunca casa. **Mudar Editor Preferences > General > Internationalization > Editor Language = English
 e REINICIAR o editor** (a mudanca so entra no arranque).
 
+## O FILTRO DE TITULO MENTE: `find_nodes(title='TwoBone')` DA 0 COM OS NOS NO GRAFO (medido a 2026-12-08)
+
+O editor esta em portugues, e `find_nodes` filtra pelo **titulo traduzido** do no, nao pelo
+`type_id`. Consequencia medida: `find_nodes(title='TwoBone')` devolveu `[]` e eu conclui que o
+grafo nao tinha IK - mas os dois nos existiam, ligados e a funcionar
+(`AnimGraphNode_TwoBoneIK_0` = `Bone:LeftFoot`, `AnimGraphNode_TwoBoneIK_1` = `Bone:RightFoot`).
+O `create_node` seguinte criou `_2` e `_3`, ou seja duplicados mortos que tive de apagar.
+
+**Nunca decidir "o no nao existe" por `find_nodes(title=...)`.** Caminhos que dizem a verdade:
+- `find_node_types(type_id_filter='IK')` - o `type_id` e SEMPRE em ingles
+  (`Animation|SkeletalControls|TwoBoneIK`), mesmo com o editor traduzido;
+- `get_node_infos(nodes=[...])` sobre um refPath conhecido - devolve `input_pins` com
+  `connected_pins`, que e a unica prova de que o no esta **ligado**;
+- o sufixo do refPath (`AnimGraphNode_<Classe>_<n>`) tambem e em ingles: `_0` e `_1` ja existirem
+  e o sinal de que ha dois nos daquela classe.
+
+### Assinaturas que custaram 3 chamadas
+```
+find_node_types   {"graph":{refPath}, "type_id_filter":"IK", "context_pins":[]}
+get_node_infos    {"nodes":[{refPath},{refPath}]}          # "nodes" no plural, array
+delete_node       {"node":{refPath}}                       # devolve null e apaga
+get_properties    {"instance":{refPath}, "properties":["..."]}   # "instance", nao "object"
+```
+`get_properties` sobre um `AnimGraphNode_*` **nao le** `Node.<X>`: os nomes dessas propriedades
+tem de ser descobertos (nao tentei ainda um caminho que funcione).
+
+### O IK esta ligado mas NAO segura o pe (aberto a 2026-12-08)
+Prova de que nao segura: baixar `corpo_z` de -70 para -88 fez os PES descerem com o corpo
+(o malho saiu de cima da prancha) em vez de os joelhos dobrarem. O valor do efector acompanhou
+(`Z` passou de -5,8 para +11,7), ou seja o C++ recalcula bem; quem nao esta a consumir e o no.
+Suspeita principal: `EffectorLocationSpace` do no (se estiver em World e o C++ manda coordenadas
+de componente, o alvo cai longe). **Ate isso ser confirmado, NAO usar `corpo_z` para dobrar o
+joelho** - baixar o corpo tira o boneco da prancha.
+
 ## O FORMATO DO `graph` NO execute_tool_script
 
 `graph` NAO e `{asset_path, graph_name}` nem um dict livre - e uma referencia `refPath`:
@@ -884,16 +918,28 @@ nos = execute_tool('...find_nodes', {'graph': {'refPath': ref}, 'title': ''})
 CRU, por isso um grafo com 20 nos vem truncado: para ver um no especifico, filtrar no
 `type_id_filter`/`title` em vez de tentar devolver tudo pelo `return`.
 
-## OS PES EM "BICOS": E O CLIPE, NAO O ASSENTAMENTO (medido a 2026-12-08)
+## `abp`/`anim`/`walk` SO SAO LIDOS NO `BeginPlay` - MUDAR NO FICHEIRO NAO FAZ NADA (medido a 2026-12-08)
 
-Com `abp=1` o AnimGraph toca o `man-riggedwalk` e esse clipe tem os pes inclinados (calcanhar no
-ar). Baixar `solado`, mexer em `corpo_z` ou apontar o IK para o deck NAO corrige a rotacao -
-o vao fica em 0.1 e o pe continua em bicos.
+Isto custou uma sessao inteira e uma conclusao ERRADA, que fica aqui corrigida.
 
-O que da pes PLANOS e `abp=0` + `anim=0`: sem AnimBlueprint e sem clipe, a pose de referencia
-do esqueleto tem os pes assentes (medido: `vao=-0.2`, os dois tenis planos no deck).
-Custo: perde-se o tronco/braços que o ABP anima - e o compromisso a decidir com o utilizador.
+O `ConstruirPersonagem()` corre UMA vez, no `BeginPlay`, e e la que le `abp`, `anim` e `walk`.
+O `Ajustes()` recarrega o ficheiro a cada 2 s, mas essas tres flags ja nao sao relidas. Resultado:
+mudar `abp=1` no `skate_ajustes.txt` com o play a correr **nao liga nada** - e como o log dizia
+`personagem man-rigged SEM animacao - pose de referencia`, eu via a pose de referencia e
+concluia "o ABP estraga os pes". O ABP nunca esteve ligado nessa sessao.
 
-Para ter as duas coisas (pose do ABP + pes planos) e preciso um `ModifyBone` no `LeftFoot`/
-`RightFoot` com rotacao em X a compensar - nomes dos ossos confirmados no codigo:
-`LeftFoot`, `RightFoot`.
+**Consequencia para diagnosticar**: antes de acusar o clipe, o ABP ou o rig, procurar no log a
+linha de arranque do personagem:
+- `com ABP ...` -> o AnimBlueprint esta a correr;
+- `SEM animacao - pose de referencia` -> nao ha AnimInstance, logo **tudo o que o C++ escreve
+  em `AnimSkater` cai no vazio** (o `AnimSkater` e nulo e a funcao regressa antes de escrever).
+
+**Correcao aplicada (2026-12-08)**: o `AlimentarAnimacao` compara o modo desejado com o modo atual
+e troca-o a quente (`SetAnimationMode` + `SetAnimInstanceClass`), com log
+`[SKATE] ABP ligado a quente`. A partir daqui `abp` no ficheiro passa a valer em 2 s, sem play novo
+e sem reiniciar o editor. Se a troca falhar, sai `[SKATE] sem USkaterAnimInstance (classe=... modo=...)`
+- o que significa que o ABP pai nao e `USkaterAnimInstance` ou o asset nao carregou.
+
+**Armadilha irma, no `ConstruirPersonagem`**: o bloco da luz do skatista estava DEPOIS de dois
+`return true` (o do ABP e o do `anim=0`), por isso a luz nunca era criada nesses dois casos. Foi
+movido para antes dos returns.
