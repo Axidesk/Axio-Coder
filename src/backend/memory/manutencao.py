@@ -831,6 +831,16 @@ def _notas_anteriores_a_restauro(notas, acusadas=None):
     return avisos
 
 
+def _ao_alcance(caminho):
+    """So se avisa do que esta na pasta aberta: alvo de outro projeto nao e curavel agora."""
+    raiz = estado.get("pasta_raiz") or ""
+    if not raiz:
+        return False
+    alvo = os.path.normcase(os.path.abspath(caminho))
+    base = os.path.normcase(os.path.abspath(raiz))
+    return alvo == base or alvo.startswith(base + os.sep)
+
+
 def pendencias_de_memoria(intervalo=INTERVALO_PENDENCIAS):
     """O que exige JUIZO: o sistema AVISA, o agente cura (regra 24).
 
@@ -855,7 +865,8 @@ def pendencias_de_memoria(intervalo=INTERVALO_PENDENCIAS):
             if not loc.get("ausente"):
                 continue
             arquivo = loc.get("arquivo", "")
-            if not caminho_do_arquivo(arquivo):
+            caminho = caminho_do_arquivo(arquivo)
+            if not caminho or not _ao_alcance(caminho):
                 continue
             linhas.append(f'glossario: "{t.get("termo", "")}" -> {t.get("identificador", "")} '
                           f'({arquivo}) - alvo nao encontrado no ficheiro')

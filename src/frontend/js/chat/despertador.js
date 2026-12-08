@@ -15,6 +15,8 @@ let _nota = '';
 let _areaDoAlarme = '';
 let _pastaDoAlarme = '';
 let _visivel = false;
+let _pillAberta = false;
+let _duracao = 0;
 let _sincroniaAtrasada = null;
 
 function _areaAtiva() {
@@ -37,12 +39,15 @@ function _elementos() {
         linha: document.querySelector('.despertador-linha'),
         barra: document.getElementById('despertador-barra'),
         texto: document.getElementById('despertador-texto'),
-        tempo: document.getElementById('despertador-tempo'),
+        quando: document.getElementById('despertador-quando'),
         cancelar: document.getElementById('btn-despertador-cancelar'),
         detalhe: document.getElementById('despertador-detalhe'),
         nota: document.getElementById('despertador-nota'),
-        botaoDetalhe: document.getElementById('btn-despertador-detalhe'),
         tituloLinha: document.getElementById('despertador-titulo-linha'),
+        icone: document.getElementById('btn-despertador-icone'),
+        anel: document.getElementById('despertador-icone-anel'),
+        ponteiroHora: document.getElementById('despertador-icone-hora'),
+        ponteiroMinuto: document.getElementById('despertador-icone-minuto'),
     };
 }
 
@@ -63,42 +68,89 @@ function _descricao() {
     return _rotulo;
 }
 
+function _horaCurta(ts) {
+    const d = new Date(ts * 1000);
+    return `${String(d.getHours()).padStart(2, '0')}h${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
 function _textoDaContagem(restante) {
-    if (_modo === 'decorrido') return `há ${_humano(Date.now() / 1000 - _alvo)}`;
-    if (_motivo) return `volto em ${_humano(restante)}`;
-    return `faltam ${_humano(restante)}`;
+    if (_modo === 'decorrido') return `acordei às ${_horaCurta(_alvo)} (há ${_humano(Date.now() / 1000 - _alvo)})`;
+    return `volto às ${_horaCurta(_alvo)} (${_humano(restante)})`;
 }
 
 function _pintarContagem() {
-    const { texto, tempo } = _elementos();
+    const { texto, quando } = _elementos();
     if (!texto) return;
     const restante = _alvo - Date.now() / 1000;
     const acabou = _modo !== 'decorrido' && restante <= 0;
     texto.textContent = acabou ? 'a acordar' : _descricao() + _sufixoDeOutraArea();
-    if (tempo) {
-        tempo.textContent = acabou ? '…' : _textoDaContagem(restante);
-        tempo.classList.toggle('expirou', acabou);
+    if (quando) {
+        quando.textContent = acabou ? 'a acordar agora' : _textoDaContagem(restante);
+        quando.classList.toggle('expirou', acabou);
     }
+    if (acabou) _pintarAnel(1);
+    else if (_duracao > 0) _pintarAnel(1 - Math.max(0, restante) / _duracao);
+}
+
+function _pintarPonteiros() {
+    const { ponteiroHora, ponteiroMinuto } = _elementos();
+    if (!ponteiroHora || !ponteiroMinuto || _modo !== 'restante') return;
+    const d = new Date(_alvo * 1000);
+    const minutos = d.getMinutes() + d.getSeconds() / 60;
+    const horas = (d.getHours() % 12) + minutos / 60;
+    ponteiroMinuto.setAttribute('transform', `rotate(${(minutos * 6).toFixed(2)} 18 18)`);
+    ponteiroHora.setAttribute('transform', `rotate(${(horas * 30).toFixed(2)} 18 18)`);
+}
+
+function _pintarAnel(fracao) {
+    const { anel } = _elementos();
+    if (!anel) return;
+    const limite = Math.max(0, Math.min(1, fracao));
+    anel.style.strokeDashoffset = String(100 - limite * 100);
+}
+
+function _aplicarPill() {
+    const { linha, barra, icone } = _elementos();
+    const aberta = _visivel && _pillAberta;
+    if (linha) linha.hidden = !aberta;
+    if (barra) barra.hidden = !aberta;
+    if (!icone) return;
+    icone.hidden = !_visivel;
+    icone.classList.toggle('despertador-icone-aceso', aberta);
+    icone.setAttribute('aria-expanded', aberta ? 'true' : 'false');
+}
+
+function _rotularIcone() {
+    const { icone } = _elementos();
+    if (!icone) return;
+    if (_modo === 'restante') icone.title = `Despertador — volto às ${_horaCurta(_alvo)}`;
+    else if (_modo === 'decorrido') icone.title = `Despertador — acordei às ${_horaCurta(_alvo)}`;
+    else icone.title = 'Despertador';
 }
 
 function _pintarNota() {
-    const { nota, botaoDetalhe, detalhe } = _elementos();
+    const { nota, tituloLinha, detalhe } = _elementos();
     const conteudo = String(_nota || '').trim();
     if (nota) nota.textContent = conteudo;
-    if (botaoDetalhe) botaoDetalhe.hidden = !conteudo;
+    if (tituloLinha) {
+        tituloLinha.classList.toggle('despertador-titulo-clicavel', !!conteudo);
+        tituloLinha.setAttribute('aria-expanded', 'false');
+    }
     if (!conteudo && detalhe) detalhe.classList.remove('aberta');
-    if (!conteudo && botaoDetalhe) botaoDetalhe.classList.remove('active');
 }
 
 function _alternarDetalhe() {
-    const { detalhe, botaoDetalhe } = _elementos();
+    const { detalhe, tituloLinha } = _elementos();
     if (!detalhe || !_nota) return;
     const abrir = !detalhe.classList.contains('aberta');
     detalhe.classList.toggle('aberta', abrir);
-    if (botaoDetalhe) {
-        botaoDetalhe.classList.toggle('active', abrir);
-        botaoDetalhe.setAttribute('aria-expanded', abrir ? 'true' : 'false');
-    }
+    if (tituloLinha) tituloLinha.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+}
+
+function _alternarPill() {
+    if (!_visivel) return;
+    _pillAberta = !_pillAberta;
+    _aplicarPill();
 }
 
 function _pararRelogio() {
@@ -148,11 +200,9 @@ function _semPrazo(descricao) {
 }
 
 function _mostrar(dados) {
-    const { linha, barra, texto, tempo, cancelar } = _elementos();
+    const { barra, texto, quando, cancelar } = _elementos();
     if (!barra || !texto) return;
     _visivel = true;
-    if (linha) linha.hidden = false;
-    barra.hidden = false;
     barra.title = 'Despertador';
     _nota = String((dados && dados.nota) || '');
     _pintarNota();
@@ -172,35 +222,50 @@ function _mostrar(dados) {
     _pararRelogio();
     if (falta > 0) {
         _modo = 'restante';
-        _alvo = Date.now() / 1000 + falta;
+        const novoAlvo = Date.now() / 1000 + falta;
+        if (_duracao <= 0 || Math.abs(novoAlvo - _alvo) > TOLERANCIA) _duracao = falta;
+        _alvo = novoAlvo;
+        _pintarPonteiros();
         _pintarContagem();
+        _aplicarPill();
+        _rotularIcone();
         _relogio = setInterval(_pintarContagem, 1000);
         return;
     }
     if (decorrido > 0) {
         _modo = 'decorrido';
+        _duracao = 0;
         _alvo = Date.now() / 1000 - decorrido;
+        _pintarAnel(1);
         _pintarContagem();
+        _aplicarPill();
+        _rotularIcone();
         _relogio = setInterval(_pintarContagem, 1000);
         return;
     }
     _modo = 'fixo';
+    _duracao = 0;
+    _pintarAnel(0);
     texto.textContent = _rotulo + _sufixoDeOutraArea();
-    if (tempo) tempo.textContent = '';
+    if (quando) quando.textContent = _rotulo;
+    _aplicarPill();
+    _rotularIcone();
 }
 
 function _esconder() {
-    const { linha, barra, detalhe, botaoDetalhe } = _elementos();
+    const { linha, barra, detalhe } = _elementos();
     _visivel = false;
+    _pillAberta = false;
+    _duracao = 0;
     _pararRelogio();
     if (_sincroniaAtrasada) {
         clearTimeout(_sincroniaAtrasada);
         _sincroniaAtrasada = null;
     }
     if (detalhe) detalhe.classList.remove('aberta');
-    if (botaoDetalhe) botaoDetalhe.classList.remove('active');
     if (barra) barra.hidden = true;
     if (linha) linha.hidden = true;
+    _aplicarPill();
 }
 
 
@@ -218,6 +283,7 @@ export function tratarDespertador(data) {
         return;
     }
     if (estado === 'disparado') {
+        _pillAberta = true;
         _mostrar({ descricao: 'acordei agora', area: data.area, pasta: data.pasta });
         if (!data.area || data.area === _areaAtiva()) {
             _adotarTurno(data.proximo_turno || '');
@@ -234,8 +300,7 @@ export function tratarDespertador(data) {
 }
 
 export async function cancelarDespertador() {
-    const { barra } = _elementos();
-    if (!barra || barra.hidden) return false;
+    if (!_visivel) return false;
     const minha = _areaAtiva();
     if (_areaDoAlarme && _areaDoAlarme !== minha) return false;
     _pararRelogio();
@@ -258,6 +323,7 @@ async function _carregar() {
             return;
         }
         if (dados.estado === 'disparado') {
+            _pillAberta = true;
             _mostrar({ descricao: 'acordei agora' });
             fetch('/api/despertador/entregue', { method: 'POST' }).catch(() => {});
             return;
@@ -283,21 +349,18 @@ async function _cancelar() {
 }
 
 export function iniciarDespertador() {
-    const { cancelar, botaoDetalhe, tituloLinha } = _elementos();
+    const { cancelar, tituloLinha, icone } = _elementos();
     if (cancelar && cancelar.dataset.ligado !== '1') {
         cancelar.dataset.ligado = '1';
         cancelar.addEventListener('click', _cancelar);
     }
-    if (botaoDetalhe && botaoDetalhe.dataset.ligado !== '1') {
-        botaoDetalhe.dataset.ligado = '1';
-        botaoDetalhe.addEventListener('click', (e) => {
-            e.stopPropagation();
-            _alternarDetalhe();
-        });
-    }
     if (tituloLinha && tituloLinha.dataset.ligado !== '1') {
         tituloLinha.dataset.ligado = '1';
         tituloLinha.addEventListener('click', _alternarDetalhe);
+    }
+    if (icone && icone.dataset.ligado !== '1') {
+        icone.dataset.ligado = '1';
+        icone.addEventListener('click', _alternarPill);
     }
     _vigiarSincronia();
     _carregar();

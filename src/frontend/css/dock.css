@@ -576,27 +576,28 @@
 .despertador-topo {
     display: flex;
     align-items: center;
-    justify-content: flex-end;
-    gap: 4px;
+    justify-content: space-between;
+    gap: 8px;
     min-height: 18px;
+}
+.despertador-quando {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-mutado, #8a8a99);
 }
 .despertador-titulo-linha {
     display: flex;
     align-items: center;
     gap: 8px;
     min-width: 0;
+}
+.despertador-titulo-clicavel {
     cursor: pointer;
-}
-.despertador-info {
-    width: 18px;
-    height: 18px;
-    padding: 0;
-    background: transparent;
-    font-family: Georgia, serif;
-    line-height: 1;
-}
-.despertador-info[hidden] {
-    display: none;
 }
 .despertador-detalhe {
     display: grid;
@@ -645,14 +646,44 @@
     flex: 1 1 auto;
     min-width: 0;
 }
-.despertador-tempo {
-    font-variant-numeric: tabular-nums;
-    color: var(--text-mutado, #8a8a99);
-    font-size: 0.72rem;
-    flex-shrink: 0;
-}
-.despertador-tempo.expirou {
+.despertador-quando.expirou {
     opacity: 0.6;
+}
+.despertador-icone {
+    padding: 0;
+}
+.despertador-icone[hidden] {
+    display: none;
+}
+.despertador-icone-svg {
+    display: block;
+    width: 28px;
+    height: 28px;
+    transform-origin: center;
+    transition: transform var(--dur-7) var(--ease-fluid, ease);
+}
+.despertador-icone:hover .despertador-icone-svg {
+    transform: scale(0.92);
+}
+.despertador-icone-trilho {
+    fill: none;
+    stroke: var(--bg-hover);
+    stroke-width: 2;
+}
+.despertador-icone-anel {
+    fill: none;
+    stroke: var(--oliva);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    transition: stroke-dashoffset 1000ms linear;
+}
+.despertador-icone-aceso {
+    color: var(--oliva);
+}
+.despertador-icone-aceso .despertador-icone-anel {
+    filter: drop-shadow(0 0 3px var(--oliva-glow));
 }
 .despertador-cancelar {
     display: inline-flex;
