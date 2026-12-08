@@ -63,6 +63,7 @@ function pintarPills() {
     const vivos = new Set(pedidos.map((p) => p.id));
 
     for (const filho of Array.from(pai.children)) {
+        if (filho.dataset.pedido === undefined) continue;
         if (!vivos.has(filho.dataset.pedido)) {
             filho.remove();
         }
@@ -75,7 +76,9 @@ function pintarPills() {
         pai.append(elementoDoPedido(pedido));
     }
 
-    const presentes = Array.from(pai.children).map((el) => el.dataset.pedido);
+    const presentes = Array.from(pai.children)
+        .map((el) => el.dataset.pedido)
+        .filter((id) => id !== undefined);
     const desejados = ordenados.map((p) => p.id);
     if (presentes.join('|') !== desejados.join('|')) {
         for (const id of desejados) {

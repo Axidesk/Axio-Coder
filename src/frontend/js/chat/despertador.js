@@ -36,6 +36,7 @@ function _elementos() {
         linha: document.querySelector('.despertador-linha'),
         barra: document.getElementById('despertador-barra'),
         texto: document.getElementById('despertador-texto'),
+        tempo: document.getElementById('despertador-tempo'),
         cancelar: document.getElementById('btn-despertador-cancelar'),
     };
 }
@@ -52,23 +53,27 @@ function _humano(segundos) {
     return `${dias} d`;
 }
 
+function _descricao() {
+    if (_modo === 'restante' && _motivo) return _motivo;
+    return _rotulo;
+}
+
 function _textoDaContagem(restante) {
-    if (_modo === 'decorrido') {
-        return `${_rotulo} · ha ${_humano(Date.now() / 1000 - _alvo)}`;
-    }
-    if (_motivo) return `${_motivo} · volto em ${_humano(restante)}`;
-    return _tipo === 'tempo'
-        ? `agendado para ${_humano(restante)}`
-        : `${_rotulo} · faltam ${_humano(restante)}`;
+    if (_modo === 'decorrido') return `há ${_humano(Date.now() / 1000 - _alvo)}`;
+    if (_motivo) return `volto em ${_humano(restante)}`;
+    return `faltam ${_humano(restante)}`;
 }
 
 function _pintarContagem() {
-    const { texto } = _elementos();
+    const { texto, tempo } = _elementos();
     if (!texto) return;
     const restante = _alvo - Date.now() / 1000;
-    texto.textContent = (_modo === 'decorrido' || restante > 0
-        ? _textoDaContagem(restante)
-        : 'a acordar…') + _sufixoDeOutraArea();
+    const acabou = _modo !== 'decorrido' && restante <= 0;
+    texto.textContent = acabou ? 'a acordar' : _descricao() + _sufixoDeOutraArea();
+    if (tempo) {
+        tempo.textContent = acabou ? '…' : _textoDaContagem(restante);
+        tempo.classList.toggle('expirou', acabou);
+    }
 }
 
 function _pararRelogio() {
@@ -118,7 +123,7 @@ function _semPrazo(descricao) {
 }
 
 function _mostrar(dados) {
-    const { linha, barra, texto, cancelar } = _elementos();
+    const { linha, barra, texto, tempo, cancelar } = _elementos();
     if (!barra || !texto) return;
     _visivel = true;
     if (linha) linha.hidden = false;
@@ -154,6 +159,7 @@ function _mostrar(dados) {
     }
     _modo = 'fixo';
     texto.textContent = _rotulo + _sufixoDeOutraArea();
+    if (tempo) tempo.textContent = '';
 }
 
 function _esconder() {
