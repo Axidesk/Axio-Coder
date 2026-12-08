@@ -35,3 +35,18 @@ https://www.electronjs.org/docs/latest/api/debugger - no evento `detach`: "This 
 
 ## O QUE NAO ESTA PROVADO
 A medicao da janela REAL - so depois do reinicio. E a acao `print` na janela: `Page.captureScreenshot` num webContents que ja tem o DevTools aberto pelo utilizador pode nao ser o caminho (nesse caso o depurador esta desligado e a mensagem di-lo).
+
+## QUANDO OS QUADROS ESTAO BONS E A INTERFACE CONTINUA LENTA: E O SERVIDOR (medido 2026-12-08)
+Sintoma do utilizador: "com multiagentes a correr a interface fica com delay - os diretorios nao navegam, as configuracoes nao atualizam".
+
+A ordem que resolveu, em 4 passos e sem adivinhar:
+1. `py-spy dump --pid <pid do python>` (o pacote `py-spy` le a pilha de um processo vivo sem o parar). Foi ele que mostrou 16 threads `process_request_thread` todas dentro de `builds/arvore.py` em `getmtime`.
+2. Medir o processo pelo topo: CPU total (`Get-Process python | % CPU`) a **350%** diz "e CPU, nao e espera". Locks nao saturam CPU - **nao culpar um lock sem esta prova**. O `memoria_lock` (state.py) fica segundos/minutos em `mine_convos`, mas so trava indexacao e busca semantica; `/api/instrucao` e o explorador nao passam por ele.
+3. Cronometrar o endpoint suspeito com o servidor vivo: `GET /api/explorer?path=` deu **5551 ms** e `/api/workspaces` **322 ms** (devia ser <10 ms) - a saturacao transborda para os vizinhos.
+4. A/B na funcao culpada, no mesmo processo, sem reiniciar: esvaziar o filtro de pastas e medir outra vez.
+
+**A causa**: `_pastas_ate` (builds/arvore.py) descia `PROFUNDIDADE_DA_MARCA=3` niveis por TUDO, incluindo `node_modules` - 568 pastas, **473 delas dentro de node_modules** - e a seguir `_marca` fazia `os.stat` a cada uma. No Windows, com antivirus, cada stat custa ~1 ms: 748 ms por chamada **em cache frio**, multiplicado por pedidos concorrentes = os 5,5 s.
+
+**A cura (1 linha de filtro)**: saltar `PASTAS_IGNORADAS` de `src/backend/tools/projeto_comum.py` dentro do walk. Medido no mesmo instante: `_marca` 748 ms -> **78 ms**, `_pastas_ate` 568 -> 90 pastas, 0 dentro de node_modules, e a reconstrucao completa da raiz (entradas_raiz + ficheiros_agrupados) em **150 ms**.
+
+**Regra derivada**: qualquer varredura recursiva que corra no caminho de um pedido HTTP tem de usar a lista canonica `PASTAS_IGNORADAS` (tools/projeto_comum.py). Uma copia local da lista diverge em silencio; importar a canonica e o que mantem explorador, busca e indice a concordar.

@@ -62,7 +62,13 @@ def _perguntar_ao_modelo(dados, tipo, pergunta, modelo):
     ultimo = ""
     for nome in ordem:
         try:
-            resposta = cliente.models.generate_content(model=nome, contents=partes)
+            resposta = cliente.models.generate_content(
+                model=nome,
+                contents=partes,
+                config=types.GenerateContentConfig(
+                    automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True)
+                ),
+            )
         except Exception as falha:  # noqa: BLE001 - a cadeia cobre qualquer falha do provedor
             ultimo = f"{type(falha).__name__}: {str(falha)[:200]}"
             if "UNAVAILABLE" in str(falha) or "overloaded" in str(falha).lower():

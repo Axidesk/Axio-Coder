@@ -213,7 +213,10 @@ def resumir_com_llm(texto, use_deepseek=False):
         resp = get_gemini_client().models.generate_content(
             model='gemini-3.1-pro-preview-customtools', #gemini-3.8-flash (compute use)
             contents=[types.Content(role="user", parts=[types.Part.from_text(text=prompt)])],
-            config=types.GenerateContentConfig(temperature=0.2),
+            config=types.GenerateContentConfig(
+                temperature=0.2,
+                automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
+            ),
         )
         return (resp.text or "").strip() or None
     except Exception:

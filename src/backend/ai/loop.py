@@ -224,6 +224,12 @@ def _drenar_instrucoes_ao_vivo():
         if imagens:
             bloco += (f"\nEle anexou tambem {len(imagens)} imagem(ns) nesta instrucao: sao as partes "
                       "seguintes desta mensagem - OLHE para elas antes de continuar.")
+        vivas = subagentes.levas_vivas()
+        if vivas:
+            bloco += (f"\nHa {vivas} leva(s) de subagentes a trabalhar com o pedido ANTERIOR. Esta "
+                      "instrucao e do utilizador e manda mais do que eles: se a contradiz, NAO "
+                      "reconvoques os agentes com o pedido antigo - diz ao utilizador o que fica "
+                      "sem efeito e segue o pedido novo tu mesmo.")
         partes.append(bloco)
     elif imagens:
         partes.append(

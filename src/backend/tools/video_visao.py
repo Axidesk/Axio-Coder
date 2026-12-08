@@ -348,7 +348,13 @@ def _gemini_video(caminho, pergunta):
     ultima = ""
     for modelo in MODELOS_GEMINI:
         try:
-            resposta = cliente.models.generate_content(model=modelo, contents=partes)
+            resposta = cliente.models.generate_content(
+                model=modelo,
+                contents=partes,
+                config=types.GenerateContentConfig(
+                    automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True)
+                ),
+            )
         except Exception as falha:
             ultima = f"{type(falha).__name__}: {falha}"
             if "UNAVAILABLE" in str(falha) or "overloaded" in str(falha).lower():

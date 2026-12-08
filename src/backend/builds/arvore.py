@@ -15,6 +15,7 @@ Nada aqui toca no disco: sao caminhos virtuais com o prefixo `@arvore`, resolvid
 import os
 
 from src.backend.builds import cmake_api, detetar, msbuild
+from src.backend.tools.projeto_comum import PASTAS_IGNORADAS
 
 PREFIXO = "@arvore"
 MAX_FICHEIROS = 3000
@@ -430,7 +431,9 @@ def _pastas_ate(pasta, profundidade):
                 seguinte.extend(
                     os.path.join(pai, nome)
                     for nome in os.listdir(pai)
-                    if not nome.startswith(".") and os.path.isdir(os.path.join(pai, nome))
+                    if not nome.startswith(".")
+                    and nome not in PASTAS_IGNORADAS
+                    and os.path.isdir(os.path.join(pai, nome))
                 )
             except OSError:
                 continue

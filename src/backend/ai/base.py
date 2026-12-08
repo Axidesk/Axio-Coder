@@ -333,6 +333,8 @@ def _chamar_com_retry_interno(historico, config, max_tentativas=5, use_deepseek=
 
                 if config is None:
                     config = types.GenerateContentConfig()
+
+                config.automatic_function_calling = types.AutomaticFunctionCallingConfig(disable=True)
                 
                 config.http_options = types.HttpOptions(timeout=300000)
 
