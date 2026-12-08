@@ -942,10 +942,10 @@
       "descricao": "Gate que diz se a pasta de projeto aberta E a raiz do proprio Axio (compara pasta_raiz com APP_ROOT em normcase). O bloco injetado e _bloco_modo_projeto (ai/instructions.py). Em MODO OUTRO PROJETO as ferramentas do agente (src/backend, src/frontend, data) ficam fora do alcance de escrita e a regra 26 suspende-se: nao se edita codigo do Axio nem se promete melhoria. O atrito NAO se perde: o radar continua a medir e o que ele apanha, mais as linhas 'AUTO-MELHORIA (adiada): ...' que eu escrevo na resposta, vai para o caderno LEGIVEL APP_ROOT/gerados/coder/auto-melhoria/pendentes.md (ai/atrito.py:_registar_no_caderno, gravado no fim da rodada por fechar_rodada(texto_final) via _anotar_melhorias). O caderno e injetado ao abrir a pasta do Axio e depois fica uma linha por rodada ate ficar vazio (_bloco_pendentes); ao_abrir_projeto reabre a janela quando a pasta muda sem reiniciar o backend. O projeto do utilizador nao recebe ficheiro nenhum.",
       "localizacao": {
         "arquivo": "src/backend/state.py",
-        "linha": 426,
+        "linha": 427,
         "conferido": [
-          1796592950.779,
-          14315
+          1796736004.017,
+          14350
         ]
       }
     },
@@ -1089,8 +1089,8 @@
         "arquivo": "src/backend/routes/chat.py",
         "linha": 43,
         "conferido": [
-          1796590493.358,
-          12001
+          1796736004.116,
+          12941
         ]
       }
     },
@@ -3230,10 +3230,10 @@
       "descricao": "Ao clicar no botao de parar, o texto volta ao campo (resetTurnUI le window.lastUserMessageText) mas as imagens anexadas perdiam-se. O sendMessage guarda `window.lastUserImages` antes de limpar state.attachedImages, e restaurarImagensDoTurno repoe-as e chama renderImagePreviews. E chamada no clique de stop (messages.js:sendMessage), no tratar_cancel e no ramo de erro do POST. A segunda chamada e inofensiva porque o retrato e consumido (posta a null) na primeira.",
       "localizacao": {
         "arquivo": "src/frontend/js/chat/messages.js",
-        "linha": 873,
+        "linha": 909,
         "conferido": [
-          1796591310.093,
-          56595
+          1796736040.634,
+          58388
         ]
       }
     },
@@ -4965,10 +4965,10 @@
       "descricao": "Popup de sim/nao reutilizavel, ao lado do showAlert do qual herda o desenho (#confirm-popup no index.html, aberto por opacity). ui.js:showConfirm(mensagem, rotulo, aoConfirmar) escreve a pergunta, o texto do botao de confirmar e guarda o callback; ui.js:confirmarEscolha corre o callback DEPOIS de fechar (nunca durante, para o popup nao ficar preso se o callback falhar) e ui.js:fecharConfirmPopup limpa a escolha pendente. Os botoes sao ligados em renderer.js junto dos outros modais e #confirm-popup entrou na lista de hit(clickedOnModal) do clique-fora. Quem o usa hoje: git_panel.js:pintarBotaoEnvio, com a pergunta montada a partir de descricaoDoEnvio (a MESMA do tooltip do aviao) e o botao 'Enviar'. NAO confundir com #fs-confirm-popup (editor.js:openFsConfirm), que e do sistema de ficheiros e tem o botao fixo 'Excluir' - sao dois dialogos de confirmacao no projeto, candidatos a fusao num so.",
       "localizacao": {
         "arquivo": "src/frontend/js/chat/ui.js",
-        "linha": 503,
+        "linha": 506,
         "conferido": [
-          1796341671.347,
-          24064
+          1796736040.781,
+          24188
         ]
       }
     },
@@ -6666,10 +6666,10 @@
       "descricao": "Tira a linha do resumo do que fica a vista no chat e guarda-a para o contexto da rodada seguinte.",
       "localizacao": {
         "arquivo": "src/backend/ai/loop.py",
-        "linha": 290,
+        "linha": 318,
         "conferido": [
-          1796587509.401,
-          32619
+          1796736014.362,
+          34118
         ]
       }
     },
@@ -7207,10 +7207,10 @@
       "descricao": "Numero no centro do anel do contexto: 1 quando so o agente principal roda, 1+N com subagentes vivos. Escondido quando o Multi Agentes esta desligado.",
       "localizacao": {
         "arquivo": "src/frontend/js/chat/messages.js",
-        "linha": 967,
+        "linha": 1003,
         "conferido": [
-          1796591310.093,
-          56595
+          1796736040.634,
+          58388
         ]
       }
     },

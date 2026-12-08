@@ -93,7 +93,9 @@ from src.backend.tools import (
     trash,
     undo,
     unreal_cena,
+    unreal_editor,
     vision,
+    visao_modelo,
 )
 from src.backend.tools import bootstrap, code_index, pacotes, web
 from src.backend.tools.registry import build_function_declarations, dispatch, register
