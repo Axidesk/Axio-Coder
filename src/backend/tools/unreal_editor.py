@@ -16,8 +16,7 @@ from src.backend.tools.visao_modelo import _perguntar_ao_modelo
 ARQUIVO_DO_UNREAL = os.path.join(DATA_DIR, "unreal.json")
 PASTAS_COMUNS = ("D:\\Programas\\UE4", "C:\\Programas\\UE4", "C:\\Program Files\\Epic Games",
                  "D:\\Epic Games", "C:\\Epic Games", "D:\\UE5", "C:\\UE5")
-LARGURA_DO_EDITOR = 1920
-ALTURA_DO_EDITOR = 1080
+
 
 
 def _ler_guardado():
@@ -121,19 +120,6 @@ def _recusa_de_segundo_play():
             "voltar a dar play - nao adianta parar e dar play outra vez.")
 
 
-def _arrumar_janela(janela=""):
-    """Poe a janela do editor em pelo menos Full HD.
-
-    Medido a 2026-12-08: os prints saiam 946x675 porque a janela estava pequena, e a
-    esse tamanho o detalhe que se quer julgar (um pe em cima da prancha) desaparece -
-    foi o que deu falso positivo de "esta encostado" quando nao estava.
-    """
-    alvo, erro = janelas._janela(janela or "Unreal Editor")
-    if alvo is None:
-        return "Janela do editor nao encontrada para arrumar (" + (erro or "") + ")."
-    return janelas._acao_mover(alvo, f"0,0,{LARGURA_DO_EDITOR},{ALTURA_DO_EDITOR}")
-
-
 def _achar_editor():
     """O UnrealEditor.exe: o que ja guardei, o que o registo do Windows diz, ou o que houver nas pastas comuns."""
     guardado = (_ler_guardado().get("editor") or "")
@@ -189,8 +175,7 @@ def _abrir(projeto):
     while time.time() < prazo:
         try:
             cena._chamar(cena.APP, "IsPIERunning", {})
-            return (f"Editor aberto e a responder ao MCP.\nprojeto: {alvo}\n{_estado()}\n"
-                    + _arrumar_janela())
+            return f"Editor aberto e a responder ao MCP.\nprojeto: {alvo}\n{_estado()}"
         except Exception:
             time.sleep(4)
     return (f"Editor lancado para '{alvo}' ({executavel}), mas o MCP ainda nao responde "
@@ -288,7 +273,7 @@ def _erros_do_log(projeto="", filtro="", limite=40):
 
 @register(
     "tool_editor_do_unreal",
-    "Controla o editor do Unreal: 'abrir' (lanca o projeto guardado e poe a janela em 1920x1080), 'estado', 'play', 'parar', 'olhar' (modelo de visao critica a cena; 'regiao' recorta um detalhe antes de o modelo ver) e 'erros' (le os erros do log do disco). LEIA O MANUAL: tool_manual('tool_editor_do_unreal').",
+    "Controla o editor do Unreal: 'abrir' (lanca o projeto guardado SEM tocar no tamanho nem na posicao da janela), 'estado', 'play', 'parar', 'olhar' (modelo de visao critica a cena; 'regiao' recorta um detalhe antes de o modelo ver) e 'erros' (le os erros do log do disco). LEIA O MANUAL: tool_manual('tool_editor_do_unreal').",
     {
         "acao": {"tipo": "STRING", "obrig": True,
                  "desc": "'abrir', 'estado', 'play', 'parar', 'olhar' ou 'erros'. 'play' recusa um SEGUNDO play no mesmo editor (derruba o Unreal); para repetir, parar+reabrir."},
