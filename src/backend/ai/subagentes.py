@@ -10,6 +10,8 @@ nao pedida ao modelo; e os recursos unicos do programa (terminal, preview,
 janelas, git, MCP) nunca entram no conjunto de um subagente.
 """
 
+import contextvars
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
@@ -21,8 +23,9 @@ from src.backend.ai.paralelo import disponivel_para_subagente
 from src.backend.ai.turno import (config_do_turno, extrair_pensamentos_e_textos,
                                   partes_das_imagens, separar_imagem_do_resultado)
 from src.backend.services import cena
-from src.backend.state import (desligar_workspace, emit_event, ligar_workspace,
-                               chave_do_workspace, set_turn_id, turn_id_atual)
+from src.backend.state import (desligar_workspace, emit_event, estado,
+                               ligar_workspace, chave_do_workspace, set_turn_id,
+                               turn_id_atual)
 from src.backend.tools.registry import dispatch, tool_names
 
 TETO_DE_AGENTES = 4
@@ -72,6 +75,75 @@ def executar(tarefas, modo="auto", use_deepseek=False, ai_model="gemini", trabal
                 })
     return {"ok": True, "resultados": resultados, "cortadas": cortadas,
             "tarefas": len(validas), "simultaneos": quantos}
+
+
+def arrancar(tarefas, modo="auto", use_deepseek=False, ai_model="gemini",
+             trabalhadores=None, objetivo=""):
+    """Lanca a leva em segundo plano e devolve ja a lista de nomes.
+
+    A chamada bloqueante deixava o agente principal parado a olhar para os
+    subagentes enquanto eles corriam - tempo em que podia estar a trabalhar. Agora
+    o resumo deles cai na fila de instrucoes ao vivo e ele le-o entre duas
+    chamadas ao modelo, como qualquer recado do utilizador.
+
+    Devolve None quando nao ha tarefa valida: quem chama responde o erro normal.
+    """
+    validas = [t for t in (tarefas or [])
+               if isinstance(t, dict) and str(t.get("instrucao") or "").strip()]
+    if not validas:
+        return None
+    # O contexto tem de viajar para a thread: a chave do workspace e o turn_id sao
+    # ContextVar e nascem vazios numa thread nova - sem isto a leva escrevia no
+    # workspace errado (ou em nenhum) e a telemetria perdia o turno.
+    contexto = contextvars.copy_context()
+    fio = threading.Thread(
+        target=contexto.run,
+        args=(_correr_e_entregar, list(validas), modo, use_deepseek, ai_model,
+              trabalhadores, objetivo),
+        name="leva-de-agentes",
+        daemon=True,
+    )
+    fio.start()
+    return [_nome(t) for t in validas[:TETO_DE_TAREFAS]]
+
+
+def _correr_e_entregar(tarefas, modo, use_deepseek, ai_model, trabalhadores, objetivo):
+    """Corre a leva inteira e deixa o resultado na fila do agente principal."""
+    try:
+        resultado = executar(tarefas, modo, use_deepseek, ai_model, trabalhadores)
+    except Exception as erro:
+        resultado = {"ok": False, "resultados": [],
+                     "erro": f"a leva rebentou: {type(erro).__name__}: {erro}"}
+    _entregar_ao_pai(resultado, objetivo)
+
+
+def _entregar_ao_pai(resultado, objetivo=""):
+    """Poe o resumo da leva na fila que o loop drena a cada chamada ao modelo.
+
+    O item leva origem='agentes' para o loop o apresentar como resultado dos
+    subagentes, e nao como instrucao do utilizador - sao coisas diferentes e o
+    check da instrucao ao vivo nao pode acender por causa disto.
+    """
+    corpo = descrever(resultado)
+    if objetivo:
+        corpo = f"Objetivo do conjunto: {objetivo}\n\n{corpo}"
+    fila = estado.get("instrucoes_ao_vivo")
+    if not isinstance(fila, list):
+        fila = []
+        estado["instrucoes_ao_vivo"] = fila
+    fila.append({
+        "id": "",
+        "texto": corpo,
+        "hora": time.strftime("%H:%M:%S"),
+        "ts": time.time(),
+        "imagens": [],
+        "origem": "agentes",
+    })
+    try:
+        emit_event("agentes_entregues", quantos=len(resultado.get("resultados") or []),
+                   resumo=corpo[:600])
+    except Exception:
+        pass
 
 
 def _quantos_trabalhadores(pedido, total):

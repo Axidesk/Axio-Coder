@@ -1,6 +1,14 @@
 # tool_agentes
 
-Divide um trabalho em subagentes que correm **ao mesmo tempo**.
+Divide um trabalho em subagentes que correm **ao mesmo tempo e em segundo plano**.
+
+A chamada devolve no instante em que a leva arranca. **Nao ficas parado a espera**: o
+resumo de cada agente cai na fila de instrucoes ao vivo e chega-te entre duas chamadas
+ao modelo, como qualquer recado do utilizador. Segue o teu trabalho; le quando chegar.
+
+Podes chamar **varias vezes na mesma rodada** - uma leva por cada trabalho novo que
+apareca. Cada leva fica separada no painel do contexto por um fio horizontal, com o
+resumo dela por baixo.
 
 ## Quando usar
 
@@ -112,9 +120,13 @@ tempo. Em tarefa trivial a diferenca e ruido - o raciocinio ja era curto.
 
 ## O que fazer com o resultado
 
-O resultado e um bloco por agente. Le-os e decide: juntar, corrigir, ou pedir uma
-segunda vaga com o que ficou pendente. Nao copies o resumo para a resposta final -
-o utilizador quer a conclusao, nao o relatorio de cada agente.
+Chega-te um bloco `[RESULTADO DOS SUBAGENTES]` na fila ao vivo, com um bloco por
+agente. Le, **confere contra o disco** (resumo sem prova e palpite com boa letra) e
+aplica o que faltar. Se ficou trabalho, lanca uma segunda leva - nao precisas de
+esperar pela rodada seguinte.
+
+Nao copies o resumo para a resposta final: o utilizador quer a conclusao, nao o
+relatorio de cada agente.
 
 ## Provado
 

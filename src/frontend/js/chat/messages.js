@@ -213,7 +213,7 @@ async function sendMessage() {
                 state.isGenerating = false;
                 resetSendButton();
                 setLogsLoading(false);
-                mostrarInstrucaoEntregue(text, [], respostaJson.pendentes || 1);
+                mostrarInstrucaoEntregue(text, [], { id: respostaJson.id, pendentes: respostaJson.pendentes || 1, duplicada: !!respostaJson.duplicada });
                 return;
             }
             if (!response.ok) {
@@ -242,13 +242,70 @@ async function sendMessage() {
 const instrucoesPendentes = [];
 const instrucoesLidas = new Set();
 
+// Um Enter = uma chamada = uma entrada.
+// A janela e curta de proposito: o mesmo texto a chegar outra vez dentro dela e
+// tecla repetida (Enter premido, auto-repeat do teclado, duplo clique no botao),
+// nunca uma segunda instrucao. Sem esta trava cada repeticao abria um POST novo.
+const JANELA_ANTI_REPETICAO = 1500;
+const ESPERA_MAXIMA_DA_ENTREGA = 15000;
+const MAXIMO_DE_INSTRUCOES_NA_MEMORIA = 200;
+const _enviosRecentes = new Map();
+
+function _chaveDaInstrucao(texto, imagens) {
+    return (texto || '') + ' ' + ((imagens && imagens.length) || 0);
+}
+
+function _repeticaoDoEnter(chave) {
+    const antes = _enviosRecentes.get(chave);
+    if (!antes) return false;
+    return (Date.now() - antes) < JANELA_ANTI_REPETICAO;
+}
+
+function _marcarEnvio(chave) {
+    const agora = Date.now();
+    _enviosRecentes.set(chave, agora);
+    if (_enviosRecentes.size <= 8) return;
+    for (const [outra, quando] of Array.from(_enviosRecentes.entries())) {
+        if (agora - quando > JANELA_ANTI_REPETICAO) _enviosRecentes.delete(outra);
+    }
+}
+
+function _mensagemDaInstrucao(id) {
+    if (!id) return null;
+    const alvo = String(id);
+    for (let i = instrucoesPendentes.length - 1; i >= 0; i -= 1) {
+        const msg = instrucoesPendentes[i];
+        if (msg && msg.dataset && msg.dataset.instrucaoId === alvo) return msg;
+    }
+    return null;
+}
+
+function _piscarInstrucao(msg) {
+    if (!msg || !msg.style) return;
+    const antes = msg.style.outline;
+    const antesDoOffset = msg.style.outlineOffset;
+    msg.style.outline = '2px solid var(--azul-acao, #5b9dd9)';
+    msg.style.outlineOffset = '2px';
+    setTimeout(() => {
+        msg.style.outline = antes;
+        msg.style.outlineOffset = antesDoOffset;
+    }, 700);
+}
+
 function _acenderCheck(msg) {
     const check = msg && msg.querySelector ? msg.querySelector('.instrucao-check') : null;
     if (check) check.classList.add('lido');
 }
 
 function mostrarInstrucaoEntregue(rotulo, imagens, dados) {
-    const info = dados || {};
+    const info = (dados && typeof dados === 'object') ? dados : { pendentes: Number(dados) || 1 };
+    if (info.duplicada && info.id) {
+        const jaMostrada = _mensagemDaInstrucao(info.id);
+        if (jaMostrada) {
+            _piscarInstrucao(jaMostrada);
+            return jaMostrada;
+        }
+    }
     const extras = Number(info.pendentes) > 1 ? ` +${Number(info.pendentes) - 1} à espera` : '';
     const msg = addMessage('system', `Instrução ao vivo entregue ao agente${extras}:`);
     if (!msg || !msg.classList) return;
@@ -285,17 +342,70 @@ function mostrarInstrucaoEntregue(rotulo, imagens, dados) {
     }
 }
 
+let _ultimaFalhaDaInstrucao = 0;
+
+function _devolverRascunho(rascunho, imagens) {
+    // O campo so recebe o texto de volta se o utilizador ainda nao escreveu nada
+    // de novo - devolver por cima do que ele esta a escrever seria pior.
+    if (inputText && !(inputText.value || '').trim()) {
+        inputText.value = rascunho || '';
+        inputText.style.height = 'auto';
+        try { inputText.dispatchEvent(new Event('input')); } catch (e) { void e; }
+    }
+    if (imagens && imagens.length && (!state.attachedImages || state.attachedImages.length === 0)) {
+        state.attachedImages = imagens.slice();
+        state.imageCounter = state.attachedImages.length + 1;
+        try { renderImagePreviews(); } catch (e) { void e; }
+    }
+}
+
+function _avisarFalhaDaInstrucao(mensagem) {
+    // Nada de showAlert aqui: aquele popup e um modal com pointer-events e, se
+    // fica aberto, a interface inteira deixa de responder (nao abre diretorios,
+    // nao grava configuracoes) - foi metade do "travou". Uma linha no chat chega.
+    const agora = Date.now();
+    if (agora - _ultimaFalhaDaInstrucao < 5000) return;
+    _ultimaFalhaDaInstrucao = agora;
+    addMessage('system', mensagem);
+}
+
 async function enviarInstrucaoAoVivo(texto) {
     let limpo = (texto || '').trim();
     if (limpo.length > 500 && !limpo.includes(' ')) limpo = '';
     const imagens = state.attachedImages.slice();
     if (!limpo && imagens.length === 0) return;
+
+    const chave = _chaveDaInstrucao(limpo, imagens);
+    if (_repeticaoDoEnter(chave)) return;
+    _marcarEnvio(chave);
+
+    // O campo esvazia JA, antes do fetch: o segundo Enter encontra-o vazio e
+    // nao tem o que reenviar. Se a entrega falhar, o rascunho volta ao campo.
+    const rascunho = inputText && typeof inputText.value === 'string' ? inputText.value : limpo;
+    if (inputText) {
+        inputText.value = '';
+        inputText.style.height = 'auto';
+    }
+    if (typeof esconderChip === 'function') esconderChip();
+    if (imagens.length) {
+        state.attachedImages = [];
+        state.imageCounter = 1;
+        try { renderImagePreviews(); } catch (e) { void e; }
+    }
+
     const area = state.areaDoTurnoDoEstado || (window.__axioAreaAtiva ? window.__axioAreaAtiva() : '');
+    let controlo = null;
+    try { controlo = typeof AbortController === 'function' ? new AbortController() : null; } catch (e) { controlo = null; }
+    // Sem prazo, um POST pendurado ficava para sempre a ocupar uma das ~6
+    // ligacoes por host do browser; ao sexto Enter as navegacoes de pastas e de
+    // configuracoes ficavam em fila atras deles - era a outra metade do "travou".
+    const relogio = controlo ? setTimeout(() => { try { controlo.abort(); } catch (e) { void e; } }, ESPERA_MAXIMA_DA_ENTREGA) : null;
     try {
         const resposta = await fetch('/api/instrucao', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             __area: area || undefined,
+            signal: controlo ? controlo.signal : undefined,
             body: JSON.stringify({
                 texto: limpo,
                 imagens: imagens.map(img => ({ base64: img.base64, name: img.name, mime: img.mime }))
@@ -303,19 +413,24 @@ async function enviarInstrucaoAoVivo(texto) {
         });
         const dados = await resposta.json().catch(() => ({}));
         if (!resposta.ok) {
-            showAlert(dados.error || 'Nao consegui entregar a instrucao ao agente.');
+            _devolverRascunho(rascunho, imagens);
+            _avisarFalhaDaInstrucao(dados.error || 'Nao consegui entregar a instrucao ao agente.');
             return;
         }
-        inputText.value = '';
-        inputText.style.height = 'auto';
-        mostrarInstrucaoEntregue(limpo, imagens, dados);
-        if (imagens.length) {
-            state.attachedImages = [];
-            renderImagePreviews();
-        }
+        mostrarInstrucaoEntregue(limpo, imagens, {
+            id: dados.id,
+            pendentes: dados.pendentes,
+            duplicada: !!dados.duplicada,
+        });
     } catch (erro) {
+        _devolverRascunho(rascunho, imagens);
         console.error('Falha ao enviar a instrucao ao vivo:', erro);
-        showAlert('Falha de conexao ao enviar a instrucao.');
+        const semResposta = !!(erro && erro.name === 'AbortError');
+        _avisarFalhaDaInstrucao(semResposta
+            ? 'A entrega da instrucao nao foi confirmada em 15 s; o texto voltou ao campo.'
+            : 'Falha de conexao ao enviar a instrucao; o texto voltou ao campo.');
+    } finally {
+        if (relogio) clearTimeout(relogio);
     }
 }
 
@@ -638,6 +753,10 @@ async function tratar_instrucao_lida(data) {
     if (ids.length) {
         for (const id of ids) {
             instrucoesLidas.add(id);
+            while (instrucoesLidas.size > MAXIMO_DE_INSTRUCOES_NA_MEMORIA) {
+                const maisAntigo = instrucoesLidas.values().next().value;
+                instrucoesLidas.delete(maisAntigo);
+            }
             const pos = instrucoesPendentes.findIndex((m) => m && m.dataset && m.dataset.instrucaoId === id);
             if (pos < 0) continue;
             _acenderCheck(instrucoesPendentes[pos]);
@@ -1143,25 +1262,38 @@ if (_btnMultiAgentes) {
 }
 _sincronizarSecaoDeAgentes();
 
-function _resumirLevaDeAgentes(faixa) {
-    const itens = [...faixa.querySelectorAll('.agente-item')];
+function _itensDaLuva(faixa, leva) {
+    const todos = [...faixa.querySelectorAll('.agente-item')];
+    if (!leva) return todos.filter((i) => !i.dataset.leva);
+    return todos.filter((i) => i.dataset.leva === leva);
+}
+
+function _resumoDaLuva(faixa, leva) {
+    const resumos = [...faixa.querySelectorAll('.agentes-resumo')];
+    if (!leva) return resumos.find((r) => !r.dataset.leva) || null;
+    return resumos.find((r) => r.dataset.leva === leva) || null;
+}
+
+function _resumirLevaDeAgentes(faixa, leva) {
+    const itens = _itensDaLuva(faixa, leva);
     if (!itens.length) return;
     const vivos = itens.filter((i) => i.dataset.estado !== 'concluiu' && i.dataset.estado !== 'falhou');
     if (vivos.length) {
-        const resumo = faixa.querySelector('.agentes-resumo');
-        if (resumo) resumo.remove();
+        const resumoVivo = _resumoDaLuva(faixa, leva);
+        if (resumoVivo) resumoVivo.remove();
         return;
     }
     const falharam = itens.filter((i) => i.dataset.estado === 'falhou').length;
     const segundos = window._agentesInicio
         ? ((performance.now() - window._agentesInicio) / 1000).toFixed(1)
         : '';
-    let resumo = faixa.querySelector('.agentes-resumo');
+    let resumo = _resumoDaLuva(faixa, leva);
     if (!resumo) {
         resumo = document.createElement('span');
         resumo.className = 'agentes-resumo';
         faixa.appendChild(resumo);
     }
+    if (leva) resumo.dataset.leva = leva;
     const quantos = itens.length === 1 ? '1 agente' : `${itens.length} agentes`;
     let texto = segundos ? `${quantos} · ${segundos}s` : quantos;
     if (falharam) texto += ` · ${falharam} falhou${falharam === 1 ? '' : 'ram'}`;
@@ -1176,8 +1308,15 @@ function tratar_agente(data) {
 
     const leva = String(data.turn_id || data.leva || '');
     if (leva && leva !== window._agentesLeva) {
+        const anterior = window._agentesLeva;
+        if (anterior) _resumirLevaDeAgentes(faixa, anterior);
+        if (faixa.querySelectorAll('.agente-item').length > 0) {
+            const separador = document.createElement('hr');
+            separador.className = 'agentes-separador';
+            separador.dataset.leva = leva;
+            faixa.appendChild(separador);
+        }
         window._agentesLeva = leva;
-        faixa.innerHTML = '';
         window._agentesInicio = performance.now();
     } else if (!leva && estado === 'a comecar') {
         const antigos = [...faixa.querySelectorAll('.agente-item')];
@@ -1190,11 +1329,12 @@ function tratar_agente(data) {
         }
     }
 
-    let item = faixa.querySelector(`.agente-item[data-agente="${CSS.escape(nome)}"]`);
+    let item = _itensDaLuva(faixa, leva).find((i) => i.dataset.agente === nome);
     if (!item) {
         item = document.createElement('span');
         item.className = 'agente-item';
         item.dataset.agente = nome;
+        if (leva) item.dataset.leva = leva;
         item.innerHTML = '<span class="agente-ponto" aria-hidden="true"></span>'
             + '<span class="agente-nome"></span>'
             + '<span class="agente-acao"></span>'
@@ -1214,8 +1354,16 @@ function tratar_agente(data) {
     if (data.modelo) item.querySelector('.agente-modelo').textContent = data.modelo;
 
     faixa.hidden = false;
-    _resumirLevaDeAgentes(faixa);
+    _resumirLevaDeAgentes(faixa, leva || window._agentesLeva || '');
     _sincronizarSecaoDeAgentes();
+}
+
+async function tratar_agentes_entregues(data) {
+    const quantos = Number(data && data.quantos) || 0;
+    const rotulo = quantos === 1
+        ? '1 agente entregou o resumo'
+        : `${quantos} agentes entregaram o resumo`;
+    addMessage('system', `${rotulo} - ja esta na fila, leio entre duas chamadas.`);
 }
 
 function _estadoDosAgentes() {
@@ -1244,6 +1392,7 @@ window.__axioEstadoDosAgentes = { ler: _estadoDosAgentes, por: _aplicarEstadoDos
 const HANDLERS = {
     status: tratar_status,
     agente: tratar_agente,
+    agentes_entregues: tratar_agentes_entregues,
     executing: tratar_executing,
     tool_used: tratar_tool_used_ai_thought,
     ai_thought: tratar_tool_used_ai_thought,

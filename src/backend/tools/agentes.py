@@ -10,9 +10,9 @@ from src.backend.tools.registry import register
 
 @register(
     "tool_agentes",
-    "Divide um trabalho em subagentes que correm ao mesmo tempo, cada um com contexto e "
-    "ferramentas proprios, e devolve o resumo de cada um. Use quando as partes forem "
-    "independentes e valerem o custo de varias conversas. LEIA O MANUAL: tool_manual('tool_agentes')",
+    "Divide um trabalho em subagentes que correm em SEGUNDO PLANO: devolve ja o recibo e o "
+    "resumo de cada um cai na fila ao vivo, para ler entre duas chamadas - nao esperes por "
+    "eles. Podes chamar varias vezes na mesma rodada. LEIA O MANUAL: tool_manual('tool_agentes')",
     {
         "tarefas": {
             "tipo": "STRING",
@@ -51,18 +51,25 @@ def tool_agentes(tarefas, objetivo="", trabalhadores=None):
         pass
 
     modelo = estado.get("modelo_do_turno") or {}
-    resultado = subagentes.executar(
+    nomes = subagentes.arrancar(
         lista,
         modo=modelo.get("modo", "auto"),
         use_deepseek=bool(modelo.get("use_deepseek")),
         ai_model=modelo.get("ai_model", "gemini"),
         trabalhadores=trabalhadores,
+        objetivo=objetivo,
     )
-    corpo = subagentes.descrever(resultado)
+    if not nomes:
+        return "ERRO: nenhuma tarefa valida - cada item precisa de 'instrucao'."
 
-    if objetivo:
-        return f"Objetivo do conjunto: {objetivo}\n\n{corpo}"
-    return corpo
+    quantos = len(nomes)
+    return (
+        f"{quantos} agente(s) a correr em segundo plano: {', '.join(nomes)}.\n"
+        "NAO fiques a espera deles: continua ja o teu trabalho. O resumo de cada um cai na "
+        "fila de instrucoes ao vivo e chega-te entre duas chamadas ao modelo, como qualquer "
+        "recado do utilizador - por isso segue o que estavas a fazer e trata-o quando chegar.\n"
+        "Podes lancar mais levas na mesma rodada se aparecer trabalho novo para eles."
+    )
 
 
 def _lista_de_tarefas(tarefas):

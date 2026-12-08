@@ -183,11 +183,16 @@ def _drenar_instrucoes_ao_vivo():
     if not fila:
         return "", []
     textos = []
+    dos_agentes = []
     imagens = []
     lidas = []
     for item in list(fila):
         if isinstance(item, dict):
             texto = item.get("texto") or ""
+            if item.get("origem") == "agentes":
+                if texto.strip():
+                    dos_agentes.append(texto.strip())
+                continue
             if item.get("id"):
                 lidas.append(str(item["id"]))
             for img in (item.get("imagens") or []):
@@ -199,9 +204,17 @@ def _drenar_instrucoes_ao_vivo():
         if texto:
             textos.append(texto)
     estado["instrucoes_ao_vivo"] = []
-    if not textos and not imagens:
+    if not textos and not imagens and not dos_agentes:
         return "", []
-    emit_event("instrucao_lida", textos=textos, ids=lidas, imagens=len(imagens))
+    if textos or imagens:
+        emit_event("instrucao_lida", textos=textos, ids=lidas, imagens=len(imagens))
+    partes = []
+    if dos_agentes:
+        partes.append(
+            "[RESULTADO DOS SUBAGENTES] A leva que lancaste em segundo plano terminou. "
+            "Isto NAO e uma instrucao do utilizador: e o relatorio deles.\n"
+            + "\n\n".join(dos_agentes)
+        )
     if textos:
         bloco = (
             "[INSTRUCAO AO VIVO DO UTILIZADOR] Ele escreveu isto no campo do chat ENQUANTO voce "
@@ -211,15 +224,23 @@ def _drenar_instrucoes_ao_vivo():
         if imagens:
             bloco += (f"\nEle anexou tambem {len(imagens)} imagem(ns) nesta instrucao: sao as partes "
                       "seguintes desta mensagem - OLHE para elas antes de continuar.")
-    else:
-        bloco = (
+        partes.append(bloco)
+    elif imagens:
+        partes.append(
             "[IMAGEM AO VIVO DO UTILIZADOR] Ele anexou a imagem abaixo no campo do chat ENQUANTO voce "
             "trabalhava e nao escreveu texto: olhe para ela e tire dai a correcao que ele esta a pedir."
         )
-    return bloco + (
-        "\nAjuste o rumo AGORA, na mesma rodada, e siga trabalhando: nao pare para perguntar "
-        "nem recomece a rodada do zero."
-    ), imagens
+    if textos or imagens:
+        partes.append(
+            "Ajuste o rumo AGORA, na mesma rodada, e siga trabalhando: nao pare para perguntar "
+            "nem recomece a rodada do zero."
+        )
+    elif dos_agentes:
+        partes.append(
+            "Confere o que eles entregaram contra o disco (um resumo sem prova e palpite) e aplica "
+            "o que faltar. Depois retoma o trabalho onde estavas."
+        )
+    return "\n\n".join(partes), imagens
 
 def _podar_instrucoes_vencidas():
     """Mantem a fila para a rodada seguinte, sem herdar recados de horas atras.
@@ -258,6 +279,48 @@ def _drenar_avisos_de_janela():
     return ("[JANELAS NOVAS NA MAQUINA DO UTILIZADOR] Apareceram enquanto voce trabalhava - olhe "
             "para elas antes de continuar:\n" + "\n".join(linhas)
             + "\nSe for aviso de crash ou erro, trate-o (leia, feche, corrija a causa) antes de seguir.")
+
+
+def _rotulo_do_mcp(args):
+    """'mcp: <servidor>' - QUAL servidor foi acionado.
+
+    tool_mcp e UMA ferramenta para todos os MCPs (o servidor viaja no argumento), entao
+    o status util nao e 'mcp', e o nome do servidor: Blender, Unreal, Gmail.
+    """
+    servidor = str(args.get("servidor") or "").strip()
+    return f"mcp: {servidor}" if servidor else "mcp"
+
+
+def _rotulo_da_skill(args):
+    """'skill: <nome>' quando a chamada cai dentro de data/skills/<nome>/, senao ''.
+
+    Uma skill nao se regista como ferramenta: acionar uma e abrir a receita dela
+    (SKILL.md) ou um script ao lado, e o caminho e o unico sinal que a chamada traz.
+    """
+    alvo = str(args.get("caminho_relativo") or "").replace("\\", "/")
+    partes = [p for p in alvo.split("/") if p not in ("", ".")]
+    for indice, parte in enumerate(partes[:-1]):
+        if parte.lower() == "skills":
+            return f"skill: {partes[indice + 1]}"
+    return ""
+
+
+def _mensagem_do_acionamento(nome_func, args):
+    """Frase do status da ferramenta generica: MCP, skill ou o nome da propria tool.
+
+    A raiz do projeto NAO se anuncia: 'em "raiz do projeto"' entrava em toda a chamada
+    que nao mexe em ficheiro nenhum e nao dizia nada a quem le a barra.
+    """
+    if nome_func == "tool_mcp":
+        return f"Axio acionou {_rotulo_do_mcp(args)}..."
+    rotulo = _rotulo_da_skill(args)
+    if rotulo:
+        return f"Axio acionou {rotulo}..."
+    nome_limpo = nome_func.replace("tool_", "")
+    alvo = str(args.get("caminho_relativo") or "").strip()
+    if not alvo or alvo in (".", "./", "raiz do projeto"):
+        return f"Axio acionou {nome_limpo}..."
+    return f"Axio acionou {nome_limpo} em '{alvo}'..."
 
 
 def _emitir_status_da_ferramenta(nome_func, args):
@@ -299,10 +362,7 @@ def _emitir_status_da_ferramenta(nome_func, args):
     elif nome_func == "tool_computador":
         emit_event("status", message="Uso do computador: controlando o navegador...")
     else:
-        alvo = args.get("caminho_relativo", "raiz do projeto")
-        nome_limpo = nome_func.replace("tool_", "")
-        msg_acao = f"Axio acionou {nome_limpo} em '{alvo}'..."
-        emit_event("status", message=msg_acao)
+        emit_event("status", message=_mensagem_do_acionamento(nome_func, args))
 
 def _registar_resumo_da_ferramenta(nome_func, args_dict, ferramentas_usadas_rodada):
     """Acrescenta ao resumo da rodada a ferramenta usada (e o trecho, se houver)."""
@@ -657,7 +717,10 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
                     except Exception as erro_img:
                         print(f"[INSTRUCAO AO VIVO] imagem ignorada: {erro_img}")
                 historico_sessao.append(types.Content(role="user", parts=partes_vivas))
-                emit_event("status", message="Instrucao ao vivo recebida - a ajustar o rumo.")
+                if instrucao_viva.startswith("[RESULTADO DOS SUBAGENTES]"):
+                    emit_event("status", message="Resultado dos agentes recebido - a conferir.")
+                else:
+                    emit_event("status", message="Instrucao ao vivo recebida - a ajustar o rumo.")
             historico_sessao.append(types.Content(role="user", parts=[types.Part.from_text(text=texto_aviso)]))
             if contador_chamadas_api == 1:
                 emit_event("status", message="Enviando...")

@@ -539,6 +539,13 @@
     white-space: nowrap;
     padding-top: 1px;
 }
+.agentes-separador {
+    width: 100%;
+    height: 0;
+    margin: 3px 0 2px;
+    border: 0;
+    border-top: 1px solid var(--border-suave);
+}
 .term-input-box {
     animation: none;
 }
