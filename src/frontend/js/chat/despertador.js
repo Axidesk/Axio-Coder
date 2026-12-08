@@ -28,10 +28,10 @@ function _nomeDaPasta(caminho) {
     return partes.length ? partes[partes.length - 1] : '';
 }
 
-function _sufixoDoProjeto() {
+function _nomeDoProjeto() {
     if (!_areaDoAlarme || !_pastaDoAlarme) return '';
     if (_areaAtiva() === _areaDoAlarme) return '';
-    return ' | ' + _nomeDaPasta(_pastaDoAlarme);
+    return _nomeDaPasta(_pastaDoAlarme);
 }
 
 function _elementos() {
@@ -40,6 +40,7 @@ function _elementos() {
         barra: document.getElementById('despertador-barra'),
         texto: document.getElementById('despertador-texto'),
         quando: document.getElementById('despertador-quando'),
+        projeto: document.getElementById('despertador-projeto'),
         cancelar: document.getElementById('btn-despertador-cancelar'),
         detalhe: document.getElementById('despertador-detalhe'),
         nota: document.getElementById('despertador-nota'),
@@ -91,9 +92,10 @@ function _pintarContagem() {
     const acabou = _modo !== 'decorrido' && restante <= 0;
     texto.textContent = acabou ? 'a acordar' : _descricao();
     if (quando) {
-        quando.textContent = acabou ? 'a acordar agora' : _textoDaContagem(restante) + _sufixoDoProjeto();
+        quando.textContent = acabou ? 'a acordar agora' : _textoDaContagem(restante);
         quando.classList.toggle('expirou', acabou);
     }
+    _pintarProjeto();
     _pintarSegundos();
     if (acabou) _pintarAnel(1);
     else if (_modo === 'restante') _pintarAnel(1 - (Math.max(0, restante) % 3600) / 3600);
@@ -122,6 +124,14 @@ function _pintarAnel(fracao) {
     if (!anel) return;
     const limite = Math.max(0, Math.min(1, fracao));
     anel.style.strokeDashoffset = String(100 - limite * 100);
+}
+
+function _pintarProjeto() {
+    const { projeto } = _elementos();
+    if (!projeto) return;
+    const nome = _nomeDoProjeto();
+    projeto.textContent = nome;
+    projeto.hidden = !nome;
 }
 
 function _aplicarPill() {
@@ -246,11 +256,12 @@ function _mostrar(dados) {
     _areaDoAlarme = String((dados && dados.area) || '');
     _pastaDoAlarme = String((dados && dados.pasta) || '');
     if (cancelar) {
-        const sufixo = _sufixoDoProjeto();
-        cancelar.title = sufixo
-            ? `Cancelar o despertar da área ${sufixo.replace(' | ', '')}`
+        const nome = _nomeDoProjeto();
+        cancelar.title = nome
+            ? `Cancelar o despertar da área ${nome}`
             : 'Cancelar o despertar agendado';
     }
+    _pintarProjeto();
     const falta = Number(dados && dados.falta) || 0;
     const decorrido = Number(dados && dados.decorrido) || 0;
     const alvoDoServidor = Number(dados && dados.gatilho && dados.gatilho.alvo_ts) || 0;
@@ -282,7 +293,7 @@ function _mostrar(dados) {
     _modo = 'fixo';
     _pintarAnel(0);
     texto.textContent = _rotulo;
-    if (quando) quando.textContent = _rotulo + _sufixoDoProjeto();
+    if (quando) quando.textContent = _rotulo;
     _aplicarPill();
     _rotularIcone();
 }

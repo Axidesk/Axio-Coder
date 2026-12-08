@@ -206,6 +206,16 @@ async function sendMessage() {
                 __area: state.areaDoTurnoDoEstado || undefined,
                 body: JSON.stringify(payload)
             });
+            const respostaJson = await response.json().catch(() => ({}));
+            if (response.ok && respostaJson && respostaJson.ao_vivo) {
+                if (msgDiv && msgDiv.parentNode) msgDiv.parentNode.removeChild(msgDiv);
+                window.pendingUserQuestion = null;
+                state.isGenerating = false;
+                resetSendButton();
+                setLogsLoading(false);
+                mostrarInstrucaoEntregue(text, [], respostaJson.pendentes || 1);
+                return;
+            }
             if (!response.ok) {
                 const errData = await response.json().catch(() => ({}));
                 if (msgDiv && msgDiv.parentNode) msgDiv.parentNode.removeChild(msgDiv);
@@ -231,6 +241,36 @@ async function sendMessage() {
     }
 const instrucoesPendentes = [];
 
+function mostrarInstrucaoEntregue(rotulo, imagens, pendentes) {
+    const msg = addMessage('system', `Instrução ao vivo entregue ao agente (${pendentes || 1} na fila):`);
+    if (!msg || !msg.classList) return;
+    msg.classList.add('msg-instrucao-viva');
+    const check = document.createElement('span');
+    check.className = 'instrucao-check';
+    check.title = 'O agente leu esta instrução';
+    check.textContent = '✓';
+    msg.appendChild(check);
+    const corpo = document.createElement('div');
+    corpo.className = 'instrucao-corpo';
+    const contagem = imagens && imagens.length ? ` + ${imagens.length} imagem(ns)` : '';
+    corpo.textContent = `→ ${rotulo || '(imagem)'}${contagem}`;
+    msg.appendChild(corpo);
+    instrucoesPendentes.push(msg);
+    if (imagens && imagens.length && msg.appendChild) {
+        const faixa = document.createElement('div');
+        faixa.className = 'flex flex-wrap gap-2 mt-2';
+        imagens.forEach(img => {
+            const node = document.createElement('img');
+            node.src = img.dataUrl;
+            node.className = 'max-w-[180px] max-h-32 rounded-lg shadow-md cursor-pointer hover:opacity-90 transition-opacity';
+            node.title = img.name;
+            node.onclick = () => window.expandImage(img.dataUrl);
+            faixa.appendChild(node);
+        });
+        msg.appendChild(faixa);
+    }
+}
+
 async function enviarInstrucaoAoVivo(texto) {
     let limpo = (texto || '').trim();
     if (limpo.length > 500 && !limpo.includes(' ')) limpo = '';
@@ -254,35 +294,7 @@ async function enviarInstrucaoAoVivo(texto) {
         }
         inputText.value = '';
         inputText.style.height = 'auto';
-        const rotulo = limpo || '(imagem)';
-        const saida = imagens.length ? ` + ${imagens.length} imagem(ns)` : '';
-        const msg = addMessage('system', `Instrução ao vivo entregue ao agente (${dados.pendentes || 1} na fila):`);
-        if (msg && msg.classList) {
-            msg.classList.add('msg-instrucao-viva');
-            const check = document.createElement('span');
-            check.className = 'instrucao-check';
-            check.title = 'O agente leu esta instrução';
-            check.textContent = '✓';
-            msg.appendChild(check);
-            const corpo = document.createElement('div');
-            corpo.className = 'instrucao-corpo';
-            corpo.textContent = `→ ${rotulo}${saida}`;
-            msg.appendChild(corpo);
-            instrucoesPendentes.push(msg);
-        }
-        if (imagens.length && msg && msg.appendChild) {
-            const faixa = document.createElement('div');
-            faixa.className = 'flex flex-wrap gap-2 mt-2';
-            imagens.forEach(img => {
-                const node = document.createElement('img');
-                node.src = img.dataUrl;
-                node.className = 'max-w-[180px] max-h-32 rounded-lg shadow-md cursor-pointer hover:opacity-90 transition-opacity';
-                node.title = img.name;
-                node.onclick = () => window.expandImage(img.dataUrl);
-                faixa.appendChild(node);
-            });
-            msg.appendChild(faixa);
-        }
+        mostrarInstrucaoEntregue(limpo, imagens, dados.pendentes || 1);
         if (imagens.length) {
             state.attachedImages = [];
             renderImagePreviews();

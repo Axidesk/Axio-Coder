@@ -128,6 +128,10 @@ body.rc-recolhido #rc-contador {
         color var(--dur-3) var(--ease-fluid);
 }
 
+body.rc-recolhido #rc-recolher {
+    margin-left: auto;
+}
+
 body.rc-recolhido #rc-largo {
     display: none;
     opacity: 0;

@@ -218,6 +218,26 @@ def _drenar_instrucoes_ao_vivo():
         "nem recomece a rodada do zero."
     ), imagens
 
+def _podar_instrucoes_vencidas():
+    """Mantem a fila para a rodada seguinte, sem herdar recados de horas atras.
+
+    Uma instrucao escrita fora de turno espera aqui em vez de ser recusada: o
+    utilizador escreveu quando a rodada ja tinha acabado (o reinicio da janela
+    deixa o front a achar que ainda corre) e perder o texto dele e pior do que
+    entrega-lo no arranque seguinte. Passados 30 minutos ja nao e correcao a
+    meio do trabalho, e lixo.
+    """
+    fila = estado.get("instrucoes_ao_vivo")
+    if not isinstance(fila, list):
+        estado["instrucoes_ao_vivo"] = []
+        return
+    agora = time.time()
+    estado["instrucoes_ao_vivo"] = [
+        item for item in fila
+        if isinstance(item, dict) and (agora - float(item.get("ts") or agora)) < 1800
+    ]
+
+
 def _drenar_avisos_de_janela():
     """Janelas que apareceram sozinhas na maquina enquanto eu trabalhava.
 
@@ -525,7 +545,7 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
     estado["indice_antes_do_script"] = None
     estado["multi_agentes"] = bool(multi_agentes)
     estado["modelo_do_turno"] = {"modo": modo, "use_deepseek": bool(use_deepseek), "ai_model": ai_model}
-    estado["instrucoes_ao_vivo"] = []
+    _podar_instrucoes_vencidas()
 
     emit_event("status", message="Coletando memória...")
 

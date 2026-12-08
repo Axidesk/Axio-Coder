@@ -580,8 +580,24 @@
     gap: 8px;
     min-height: 18px;
 }
-.despertador-quando {
+.despertador-projeto {
     flex: 1 1 auto;
+    min-width: 0;
+    padding-left: 16px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-mutado, #8a8a99);
+}
+.despertador-projeto[hidden] {
+    display: none;
+}
+.despertador-quando {
+    flex: 0 0 auto;
+    margin-left: auto;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;

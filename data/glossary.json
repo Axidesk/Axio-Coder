@@ -1686,10 +1686,10 @@
       "descricao": "Diff de duas colunas do retrato (Codigo Substituido): cada lado tem a sua rolagem horizontal e o scrollLeft das duas anda junto por files.js:sincronizarColunasDiff (listener em CAPTURE no contentor, porque o evento scroll nao borbulha; instalado nos contentores da doc e do historico). Sem a rolagem, a linha longa (ja sem quebra, como no Monaco) pintava 328px por cima da coluna vizinha. Medido: coluna de 279 com scrollWidth 608 e barra de 8px.",
       "localizacao": {
         "arquivo": "src/frontend/style.css",
-        "linha": 244,
+        "linha": 254,
         "conferido": [
-          1796744019.564,
-          15857
+          1796744262.932,
+          16032
         ]
       }
     },
@@ -4238,8 +4238,8 @@
         "arquivo": "src/frontend/js/raciocinio.js",
         "linha": 100,
         "conferido": [
-          1796499654.442,
-          8974
+          1796744332.838,
+          9012
         ]
       }
     },

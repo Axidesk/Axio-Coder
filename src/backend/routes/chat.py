@@ -210,6 +210,25 @@ def chat():
     if estado.get("etiquetando"):
         return jsonify({"error": "Aguarde a conclusao da etiquetagem do projeto."}), 409
 
+    if estado.get("turno_ocupado"):
+        fila = estado.get("instrucoes_ao_vivo")
+        if not isinstance(fila, list):
+            fila = []
+            estado["instrucoes_ao_vivo"] = fila
+        guardadas = []
+        for img in (imagens_b64 or [])[:4]:
+            if not isinstance(img, dict):
+                continue
+            b64 = (img.get("base64") or "").strip()
+            if not b64 and img.get("dataUrl"):
+                b64 = str(img["dataUrl"]).split(",", 1)[-1]
+            if b64:
+                guardadas.append({"base64": b64, "mime": img.get("mime") or "image/png",
+                                  "nome": img.get("name") or img.get("nome") or ""})
+        fila.append({"texto": (mensagem or "")[:2000], "hora": time.strftime("%H:%M:%S"),
+                     "ts": time.time(), "imagens": guardadas})
+        return jsonify({"status": "guardada", "ao_vivo": True, "pendentes": len(fila)})
+
     s = load_settings()
     if use_deepseek:
         if not (s.get("deepseek") or {}).get("api_key", "").strip():
@@ -259,14 +278,19 @@ def instrucao_ao_vivo():
         })
     if not texto and not guardadas:
         return jsonify({"error": "Escreva a instrucao (ou anexe uma imagem) antes de enviar."}), 400
-    if not estado.get("turno_ocupado"):
-        return jsonify({"error": "Nenhuma rodada em curso: envie como mensagem normal."}), 409
     fila = estado.get("instrucoes_ao_vivo")
     if not isinstance(fila, list):
         fila = []
         estado["instrucoes_ao_vivo"] = fila
-    fila.append({"texto": texto[:2000], "hora": time.strftime("%H:%M:%S"), "imagens": guardadas})
-    return jsonify({"status": "guardada", "pendentes": len(fila), "imagens": len(guardadas)})
+    fora_de_turno = not estado.get("turno_ocupado")
+    fila.append({
+        "texto": texto[:2000],
+        "hora": time.strftime("%H:%M:%S"),
+        "ts": time.time(),
+        "imagens": guardadas,
+    })
+    return jsonify({"status": "guardada", "pendentes": len(fila),
+                    "imagens": len(guardadas), "fora_de_turno": fora_de_turno})
 
 
 @chat_bp.route('/api/pedido', methods=['GET'])
