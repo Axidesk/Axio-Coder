@@ -11,6 +11,7 @@ let _modo = 'fixo';
 let _rotulo = '';
 let _tipo = '';
 let _motivo = '';
+let _nota = '';
 let _areaDoAlarme = '';
 let _pastaDoAlarme = '';
 let _visivel = false;
@@ -38,6 +39,10 @@ function _elementos() {
         texto: document.getElementById('despertador-texto'),
         tempo: document.getElementById('despertador-tempo'),
         cancelar: document.getElementById('btn-despertador-cancelar'),
+        detalhe: document.getElementById('despertador-detalhe'),
+        nota: document.getElementById('despertador-nota'),
+        botaoDetalhe: document.getElementById('btn-despertador-detalhe'),
+        tituloLinha: document.getElementById('despertador-titulo-linha'),
     };
 }
 
@@ -73,6 +78,26 @@ function _pintarContagem() {
     if (tempo) {
         tempo.textContent = acabou ? '…' : _textoDaContagem(restante);
         tempo.classList.toggle('expirou', acabou);
+    }
+}
+
+function _pintarNota() {
+    const { nota, botaoDetalhe, detalhe } = _elementos();
+    const conteudo = String(_nota || '').trim();
+    if (nota) nota.textContent = conteudo;
+    if (botaoDetalhe) botaoDetalhe.hidden = !conteudo;
+    if (!conteudo && detalhe) detalhe.classList.remove('aberta');
+    if (!conteudo && botaoDetalhe) botaoDetalhe.classList.remove('active');
+}
+
+function _alternarDetalhe() {
+    const { detalhe, botaoDetalhe } = _elementos();
+    if (!detalhe || !_nota) return;
+    const abrir = !detalhe.classList.contains('aberta');
+    detalhe.classList.toggle('aberta', abrir);
+    if (botaoDetalhe) {
+        botaoDetalhe.classList.toggle('active', abrir);
+        botaoDetalhe.setAttribute('aria-expanded', abrir ? 'true' : 'false');
     }
 }
 
@@ -128,7 +153,9 @@ function _mostrar(dados) {
     _visivel = true;
     if (linha) linha.hidden = false;
     barra.hidden = false;
-    barra.title = String((dados && dados.nota) || '');
+    barra.title = 'Despertador';
+    _nota = String((dados && dados.nota) || '');
+    _pintarNota();
     _areaDoAlarme = String((dados && dados.area) || '');
     _pastaDoAlarme = String((dados && dados.pasta) || '');
     if (cancelar) {
@@ -163,13 +190,15 @@ function _mostrar(dados) {
 }
 
 function _esconder() {
-    const { linha, barra } = _elementos();
+    const { linha, barra, detalhe, botaoDetalhe } = _elementos();
     _visivel = false;
     _pararRelogio();
     if (_sincroniaAtrasada) {
         clearTimeout(_sincroniaAtrasada);
         _sincroniaAtrasada = null;
     }
+    if (detalhe) detalhe.classList.remove('aberta');
+    if (botaoDetalhe) botaoDetalhe.classList.remove('active');
     if (barra) barra.hidden = true;
     if (linha) linha.hidden = true;
 }
@@ -254,10 +283,21 @@ async function _cancelar() {
 }
 
 export function iniciarDespertador() {
-    const { cancelar } = _elementos();
+    const { cancelar, botaoDetalhe, tituloLinha } = _elementos();
     if (cancelar && cancelar.dataset.ligado !== '1') {
         cancelar.dataset.ligado = '1';
         cancelar.addEventListener('click', _cancelar);
+    }
+    if (botaoDetalhe && botaoDetalhe.dataset.ligado !== '1') {
+        botaoDetalhe.dataset.ligado = '1';
+        botaoDetalhe.addEventListener('click', (e) => {
+            e.stopPropagation();
+            _alternarDetalhe();
+        });
+    }
+    if (tituloLinha && tituloLinha.dataset.ligado !== '1') {
+        tituloLinha.dataset.ligado = '1';
+        tituloLinha.addEventListener('click', _alternarDetalhe);
     }
     _vigiarSincronia();
     _carregar();
