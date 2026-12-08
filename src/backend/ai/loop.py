@@ -184,9 +184,12 @@ def _drenar_instrucoes_ao_vivo():
         return "", []
     textos = []
     imagens = []
+    lidas = []
     for item in list(fila):
         if isinstance(item, dict):
             texto = item.get("texto") or ""
+            if item.get("id"):
+                lidas.append(str(item["id"]))
             for img in (item.get("imagens") or []):
                 if isinstance(img, dict) and img.get("base64"):
                     imagens.append(img)
@@ -198,7 +201,7 @@ def _drenar_instrucoes_ao_vivo():
     estado["instrucoes_ao_vivo"] = []
     if not textos and not imagens:
         return "", []
-    emit_event("instrucao_lida", textos=textos, imagens=len(imagens))
+    emit_event("instrucao_lida", textos=textos, ids=lidas, imagens=len(imagens))
     if textos:
         bloco = (
             "[INSTRUCAO AO VIVO DO UTILIZADOR] Ele escreveu isto no campo do chat ENQUANTO voce "

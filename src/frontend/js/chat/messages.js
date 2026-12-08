@@ -240,11 +240,20 @@ async function sendMessage() {
         }
     }
 const instrucoesPendentes = [];
+const instrucoesLidas = new Set();
 
-function mostrarInstrucaoEntregue(rotulo, imagens, pendentes) {
-    const msg = addMessage('system', `Instrução ao vivo entregue ao agente (${pendentes || 1} na fila):`);
+function _acenderCheck(msg) {
+    const check = msg && msg.querySelector ? msg.querySelector('.instrucao-check') : null;
+    if (check) check.classList.add('lido');
+}
+
+function mostrarInstrucaoEntregue(rotulo, imagens, dados) {
+    const info = dados || {};
+    const extras = Number(info.pendentes) > 1 ? ` +${Number(info.pendentes) - 1} à espera` : '';
+    const msg = addMessage('system', `Instrução ao vivo entregue ao agente${extras}:`);
     if (!msg || !msg.classList) return;
     msg.classList.add('msg-instrucao-viva');
+    if (info.id) msg.dataset.instrucaoId = String(info.id);
     const check = document.createElement('span');
     check.className = 'instrucao-check';
     check.title = 'O agente leu esta instrução';
@@ -255,7 +264,12 @@ function mostrarInstrucaoEntregue(rotulo, imagens, pendentes) {
     const contagem = imagens && imagens.length ? ` + ${imagens.length} imagem(ns)` : '';
     corpo.textContent = `→ ${rotulo || '(imagem)'}${contagem}`;
     msg.appendChild(corpo);
-    instrucoesPendentes.push(msg);
+    if (info.id && instrucoesLidas.has(String(info.id))) {
+        check.classList.add('lido');
+    } else {
+        instrucoesPendentes.push(msg);
+        if (instrucoesPendentes.length > 40) instrucoesPendentes.splice(0, instrucoesPendentes.length - 40);
+    }
     if (imagens && imagens.length && msg.appendChild) {
         const faixa = document.createElement('div');
         faixa.className = 'flex flex-wrap gap-2 mt-2';
@@ -294,7 +308,7 @@ async function enviarInstrucaoAoVivo(texto) {
         }
         inputText.value = '';
         inputText.style.height = 'auto';
-        mostrarInstrucaoEntregue(limpo, imagens, dados.pendentes || 1);
+        mostrarInstrucaoEntregue(limpo, imagens, dados);
         if (imagens.length) {
             state.attachedImages = [];
             renderImagePreviews();
@@ -575,11 +589,23 @@ async function tratar_error(data) {
     addMessage('system', data.message || 'Erro na resposta da IA.');
 }
 async function tratar_instrucao_lida(data) {
-    const textos = Array.isArray(data.textos) ? data.textos : [];
-    if (!textos.length) return;
-    const alvo = instrucoesPendentes.shift();
-    const check = alvo && alvo.querySelector ? alvo.querySelector('.instrucao-check') : null;
-    if (check) check.classList.add('lido');
+    const ids = Array.isArray(data.ids) ? data.ids.filter(Boolean).map(String) : [];
+    if (ids.length) {
+        for (const id of ids) {
+            instrucoesLidas.add(id);
+            const pos = instrucoesPendentes.findIndex((m) => m && m.dataset && m.dataset.instrucaoId === id);
+            if (pos < 0) continue;
+            _acenderCheck(instrucoesPendentes[pos]);
+            instrucoesPendentes.splice(pos, 1);
+        }
+        return;
+    }
+    const quantos = Math.max(1, Array.isArray(data.textos) ? data.textos.length : 0);
+    for (let n = 0; n < quantos; n++) {
+        const alvo = instrucoesPendentes.shift();
+        if (!alvo) break;
+        _acenderCheck(alvo);
+    }
 }
 async function tratar_executing(data) {
     if (!state.isGenerating) {

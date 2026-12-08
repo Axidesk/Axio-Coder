@@ -2,6 +2,7 @@ import os
 import time
 import threading
 import queue
+import uuid
 
 from flask import Blueprint, request, jsonify, Response
 
@@ -225,9 +226,11 @@ def chat():
             if b64:
                 guardadas.append({"base64": b64, "mime": img.get("mime") or "image/png",
                                   "nome": img.get("name") or img.get("nome") or ""})
-        fila.append({"texto": (mensagem or "")[:2000], "hora": time.strftime("%H:%M:%S"),
+        fila.append({"id": uuid.uuid4().hex[:8], "texto": (mensagem or "")[:2000],
+                     "hora": time.strftime("%H:%M:%S"),
                      "ts": time.time(), "imagens": guardadas})
-        return jsonify({"status": "guardada", "ao_vivo": True, "pendentes": len(fila)})
+        return jsonify({"status": "guardada", "ao_vivo": True,
+                        "id": fila[-1]["id"], "pendentes": len(fila)})
 
     s = load_settings()
     if use_deepseek:
@@ -284,12 +287,13 @@ def instrucao_ao_vivo():
         estado["instrucoes_ao_vivo"] = fila
     fora_de_turno = not estado.get("turno_ocupado")
     fila.append({
+        "id": uuid.uuid4().hex[:8],
         "texto": texto[:2000],
         "hora": time.strftime("%H:%M:%S"),
         "ts": time.time(),
         "imagens": guardadas,
     })
-    return jsonify({"status": "guardada", "pendentes": len(fila),
+    return jsonify({"status": "guardada", "id": fila[-1]["id"], "pendentes": len(fila),
                     "imagens": len(guardadas), "fora_de_turno": fora_de_turno})
 
 
