@@ -1300,22 +1300,54 @@ function _resumirLevaDeAgentes(faixa, leva) {
     resumo.textContent = texto;
 }
 
+function _gruposDaLuva(faixa) {
+    const grupos = new Map();
+    [...faixa.childNodes].forEach((el) => {
+        if (!el || !el.classList) return;
+        const item = el.classList.contains('agente-item');
+        const resumo = el.classList.contains('agentes-resumo');
+        if (!item && !resumo) return;
+        const chave = el.dataset ? (el.dataset.leva || '') : '';
+        if (!grupos.has(chave)) grupos.set(chave, { itens: [], resumos: [] });
+        const grupo = grupos.get(chave);
+        if (item) grupo.itens.push(el);
+        else grupo.resumos.push(el);
+    });
+    return grupos;
+}
+
+function _comporFaixaDeAgentes(faixa) {
+    if (!faixa) return;
+    [...faixa.querySelectorAll('.agentes-separador')].forEach((s) => s.remove());
+    const grupos = _gruposDaLuva(faixa);
+    const chaves = [...grupos.keys()];
+    const comItens = chaves.filter((k) => grupos.get(k).itens.length > 0);
+    const orfaos = chaves.filter((k) => grupos.get(k).itens.length === 0);
+    comItens.forEach((chave, indice) => {
+        if (indice > 0) {
+            const separador = document.createElement('hr');
+            separador.className = 'agentes-separador';
+            if (chave) separador.dataset.leva = chave;
+            faixa.appendChild(separador);
+        }
+        grupos.get(chave).itens.forEach((i) => faixa.appendChild(i));
+        grupos.get(chave).resumos.forEach((r) => faixa.appendChild(r));
+    });
+    orfaos.forEach((chave) => {
+        grupos.get(chave).resumos.forEach((r) => faixa.appendChild(r));
+    });
+}
+
 function tratar_agente(data) {
     const faixa = document.getElementById('agentes-faixa');
     if (!faixa) return;
     const nome = String(data.nome || 'agente');
     const estado = String(data.estado || '');
 
-    const leva = String(data.turn_id || data.leva || '');
+    const leva = String(data.leva || data.turn_id || '');
     if (leva && leva !== window._agentesLeva) {
         const anterior = window._agentesLeva;
         if (anterior) _resumirLevaDeAgentes(faixa, anterior);
-        if (faixa.querySelectorAll('.agente-item').length > 0) {
-            const separador = document.createElement('hr');
-            separador.className = 'agentes-separador';
-            separador.dataset.leva = leva;
-            faixa.appendChild(separador);
-        }
         window._agentesLeva = leva;
         window._agentesInicio = performance.now();
     } else if (!leva && estado === 'a comecar') {
@@ -1355,6 +1387,7 @@ function tratar_agente(data) {
 
     faixa.hidden = false;
     _resumirLevaDeAgentes(faixa, leva || window._agentesLeva || '');
+    _comporFaixaDeAgentes(faixa);
     _sincronizarSecaoDeAgentes();
 }
 
@@ -1384,6 +1417,7 @@ function _aplicarEstadoDosAgentes(foto) {
     faixa.hidden = dados.escondida !== false;
     window._agentesLeva = dados.leva || '';
     window._agentesInicio = dados.inicio || 0;
+    _comporFaixaDeAgentes(faixa);
     _sincronizarSecaoDeAgentes();
 }
 

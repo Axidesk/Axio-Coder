@@ -5,10 +5,27 @@ planilha responde a outra pergunta: quanto cada pasta ja queimou. O custo sai do
 tokens que a propria resposta traz, cobrados pela tabela oficial da DeepSeek
 (api-docs.deepseek.com/quick_start/pricing), com a hora do pedido a decidir entre
 pico e fora de pico - no pico a tabela cobra o dobro.
+
+A chave de cada linha e o NOME da pasta de projeto (a ultima parte do caminho),
+nunca o caminho absoluto: o mesmo projeto aberto por outro caminho - outra
+unidade, outro lugar do Dropbox, a pasta copiada - continuava a ser um projeto
+novo, a nascer com zero, e o acumulado ficava orfao debaixo da chave antiga. As
+chaves antigas (que eram caminhos) sao MIGRADAS para o nome e somadas, em vez de
+descartadas: um registo antigo nunca desaparece por o projeto mudar de sitio.
+
+Duas regras de ouro do ficheiro, porque ja custaram um contador inteiro:
+- o ficheiro NUNCA e reescrito a partir de uma leitura que falhou. Se o JSON nao
+  se deixar ler (antivirus, Dropbox, ficheiro a meio), a gravacao e abortada e
+  nada se perde, em vez de se publicar so o projeto do momento por cima de todos;
+- ler-modificar-gravar corre dentro de um lock: duas rodadas em paralelo (os
+  subagentes chamam a API ao mesmo tempo) somavam a partir do mesmo retrato e um
+  dos gastos era atropelado pelo outro.
 """
 
 import json
 import os
+import threading
+import time
 from datetime import datetime, timezone
 
 from src.backend.config import caminho_data
@@ -16,6 +33,12 @@ from src.backend.services.persistencia import gravar_json_atomico
 from src.backend.state import estado
 
 NOME_ARQUIVO = "creditos.json"
+
+SEM_PASTA = "sem-pasta"
+
+_TENTATIVAS_DE_LEITURA = 4
+
+_escrita_lock = threading.Lock()
 
 _PRECOS = {
     "deepseek-flash": {
@@ -35,17 +58,50 @@ def _caminho():
     return caminho_data(NOME_ARQUIVO)
 
 
+def _caminho_da_copia():
+    return _caminho() + ".bak"
+
+
+def _ler_com_estado():
+    """(dados, legivel). `legivel` False = o ficheiro existe mas nao se leu.
+
+    A diferenca e o que impede um contador de ser zerado: um ficheiro ausente
+    (primeira vez) da {}, mas um ficheiro PRESENTE e ilegivel nao pode dar {} -
+    quem gravasse a seguir publicava so a linha do momento e apagava as outras.
+    """
+    caminho = _caminho()
+    for tentativa in range(_TENTATIVAS_DE_LEITURA):
+        try:
+            with open(caminho, "r", encoding="utf-8") as arquivo:
+                dados = json.load(arquivo)
+        except FileNotFoundError:
+            return {}, True
+        except OSError:
+            time.sleep(0.05 * (tentativa + 1))
+            continue
+        except ValueError:
+            time.sleep(0.05 * (tentativa + 1))
+            continue
+        if isinstance(dados, dict):
+            return dados, True
+        return {}, False
+    return {}, False
+
+
 def _ler():
-    try:
-        with open(_caminho(), "r", encoding="utf-8") as arquivo:
-            dados = json.load(arquivo)
-        return dados if isinstance(dados, dict) else {}
-    except (OSError, ValueError):
-        return {}
+    return _ler_com_estado()[0]
 
 
 def _gravar(dados):
-    gravar_json_atomico(_caminho(), dados or {})
+    """Grava a planilha guardando a versao anterior em `.bak` antes de trocar."""
+    caminho = _caminho()
+    anterior, legivel = _ler_com_estado()
+    if legivel and anterior.get("projetos"):
+        try:
+            gravar_json_atomico(_caminho_da_copia(), anterior)
+        except OSError:
+            pass
+    gravar_json_atomico(caminho, dados or {})
 
 
 def _projetos(dados=None):
@@ -94,13 +150,78 @@ def _tokens_da_resposta(resposta):
     return hit, miss, saida
 
 
+def _chave_do_nome(nome):
+    """A chave ESTAVEL de um projeto: o nome da pasta, normalizado.
+
+    Nao leva o caminho. E o caminho que muda - outra unidade, a pasta arrastada
+    para outro sitio, o projeto aberto atraves de um atalho - e cada caminho novo
+    fazia nascer uma linha nova a zero, com o acumulado preso na antiga.
+    """
+    return os.path.normcase(str(nome or "").strip()) or SEM_PASTA
+
+
+def _parece_caminho(chave):
+    texto = str(chave or "")
+    return "/" in texto or "\\" in texto or ":" in texto
+
+
 def _chave_do_projeto():
+    """(chave estavel, nome, caminho absoluto) do projeto aberto agora."""
     raiz = str(estado.get("pasta_raiz") or "").strip()
     if not raiz:
-        return "sem-pasta", "sem pasta"
-    absoluto = os.path.normpath(os.path.abspath(raiz))
-    nome = os.path.basename(absoluto) or absoluto
-    return os.path.normcase(absoluto), nome
+        return SEM_PASTA, "sem pasta", ""
+    absoluto = os.path.abspath(raiz)
+    nome = os.path.basename(os.path.normpath(absoluto)) or os.path.normpath(absoluto)
+    return _chave_do_nome(nome), nome, absoluto
+
+
+def _somar(primeira, segunda):
+    """Duas linhas do mesmo projeto numa so: valores somados, data mais recente."""
+    linha = {}
+    for origem in (primeira, segunda):
+        for campo, valor in (origem or {}).items():
+            if campo in ("valor", "entrada", "saida", "atualizado", "nome", "caminho"):
+                continue
+            linha[campo] = valor
+    linha["nome"] = segunda.get("nome") or primeira.get("nome") or ""
+    linha["valor"] = round(float(primeira.get("valor") or 0) + float(segunda.get("valor") or 0), 6)
+    linha["entrada"] = int(primeira.get("entrada") or 0) + int(segunda.get("entrada") or 0)
+    linha["saida"] = int(primeira.get("saida") or 0) + int(segunda.get("saida") or 0)
+    linha["atualizado"] = max(str(primeira.get("atualizado") or ""), str(segunda.get("atualizado") or ""))
+    linha["caminho"] = segunda.get("caminho") or primeira.get("caminho") or ""
+    return linha
+
+
+def _migrar(projetos):
+    """Traz as chaves antigas (caminhos) para o nome do projeto, somando.
+
+    Devolve (projetos migrados, houve_mudanca). Nenhum registo e descartado: o
+    que estava debaixo de `d:\\...\\vendas\\vendas` passa para `vendas` e, se ja
+    houver la um `vendas`, os dois somam-se em vez de um apagar o outro.
+    """
+    migrados = {}
+    alterado = False
+    for chave, linha in (projetos or {}).items():
+        if not isinstance(linha, dict):
+            alterado = True
+            continue
+        nome = str(linha.get("nome") or "").strip()
+        destino = str(chave)
+        if _parece_caminho(chave):
+            if not nome:
+                nome = os.path.basename(os.path.normpath(str(chave)))
+            destino = _chave_do_nome(nome)
+            alterado = alterado or destino != chave
+        if not nome:
+            nome = destino
+        limpa = {campo: valor for campo, valor in linha.items()}
+        limpa["nome"] = nome
+        limpa["valor"] = round(float(linha.get("valor") or 0), 6)
+        limpa["entrada"] = int(linha.get("entrada") or 0)
+        limpa["saida"] = int(linha.get("saida") or 0)
+        limpa["atualizado"] = linha.get("atualizado") or ""
+        migrados[destino] = _somar(migrados[destino], limpa) if destino in migrados else limpa
+    return migrados, alterado
 
 
 def registar(resposta, modelo):
@@ -113,18 +234,22 @@ def registar(resposta, modelo):
         valor = custo(modelo, hit, miss, saida)
         if valor <= 0:
             return None
-        chave, nome = _chave_do_projeto()
-        dados = _ler()
-        projetos = _projetos(dados)
-        linha = projetos.get(chave) or {"nome": nome, "valor": 0.0, "entrada": 0, "saida": 0}
-        linha["nome"] = nome
-        linha["valor"] = round(float(linha.get("valor") or 0) + valor, 6)
-        linha["entrada"] = int(linha.get("entrada") or 0) + hit + miss
-        linha["saida"] = int(linha.get("saida") or 0) + saida
-        linha["atualizado"] = _agora()
-        projetos[chave] = linha
-        dados["projetos"] = projetos
-        _gravar(dados)
+        chave, nome, caminho = _chave_do_projeto()
+        with _escrita_lock:
+            dados, legivel = _ler_com_estado()
+            if not legivel:
+                return None
+            projetos, _ = _migrar(_projetos(dados))
+            linha = projetos.get(chave) or {"nome": nome, "valor": 0.0, "entrada": 0, "saida": 0}
+            linha["nome"] = nome
+            linha["caminho"] = caminho
+            linha["valor"] = round(float(linha.get("valor") or 0) + valor, 6)
+            linha["entrada"] = int(linha.get("entrada") or 0) + hit + miss
+            linha["saida"] = int(linha.get("saida") or 0) + saida
+            linha["atualizado"] = _agora()
+            projetos[chave] = linha
+            dados["projetos"] = projetos
+            _gravar(dados)
         return linha
     except Exception:
         return None
@@ -132,13 +257,15 @@ def registar(resposta, modelo):
 
 def listar():
     """As linhas da planilha, da que mais gastou para a que menos gastou."""
+    projetos, _ = _migrar(_projetos())
     linhas = []
-    for chave, linha in _projetos().items():
+    for chave, linha in projetos.items():
         if not isinstance(linha, dict):
             continue
         linhas.append({
             "chave": chave,
             "nome": linha.get("nome") or chave,
+            "caminho": linha.get("caminho") or "",
             "valor": round(float(linha.get("valor") or 0), 6),
             "entrada": int(linha.get("entrada") or 0),
             "saida": int(linha.get("saida") or 0),
@@ -154,17 +281,20 @@ def total():
 
 def apagar(chave):
     """Apaga a linha da planilha. O projeto no disco nao e tocado."""
-    dados = _ler()
-    projetos = _projetos(dados)
     alvo = str(chave or "")
-    removida = False
-    for existente in list(projetos.keys()):
-        linha = projetos[existente] if isinstance(projetos[existente], dict) else {}
-        if existente == alvo or linha.get("nome") == alvo:
-            projetos.pop(existente, None)
-            removida = True
-    if not removida:
-        return {"ok": False, "erro": f"Nao ha linha para '{alvo}'."}
-    dados["projetos"] = projetos
-    _gravar(dados)
+    with _escrita_lock:
+        dados, legivel = _ler_com_estado()
+        if not legivel:
+            return {"ok": False, "erro": "A planilha de creditos nao se deixou ler; nada foi apagado."}
+        projetos, _ = _migrar(_projetos(dados))
+        removida = False
+        for existente in list(projetos.keys()):
+            linha = projetos[existente] if isinstance(projetos[existente], dict) else {}
+            if existente == alvo or linha.get("nome") == alvo:
+                projetos.pop(existente, None)
+                removida = True
+        if not removida:
+            return {"ok": False, "erro": f"Nao ha linha para '{alvo}'."}
+        dados["projetos"] = projetos
+        _gravar(dados)
     return {"ok": True, "chave": alvo}

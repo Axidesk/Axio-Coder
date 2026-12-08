@@ -63,11 +63,14 @@ def tool_agentes(tarefas, objetivo="", trabalhadores=None):
         return "ERRO: nenhuma tarefa valida - cada item precisa de 'instrucao'."
 
     quantos = len(nomes)
+    vivas = subagentes.levas_vivas()
     return (
         f"{quantos} agente(s) a correr em segundo plano: {', '.join(nomes)}.\n"
         "NAO fiques a espera deles: continua ja o teu trabalho. O resumo de cada um cai na "
         "fila de instrucoes ao vivo e chega-te entre duas chamadas ao modelo, como qualquer "
         "recado do utilizador - por isso segue o que estavas a fazer e trata-o quando chegar.\n"
+        f"Ha {vivas} leva(s) a correr ao todo. Podes fechar a rodada sem medo: se eles acabarem "
+        "depois disso, o resumo entra na fila e uma rodada nova abre-se sozinha para o ler.\n"
         "Podes lancar mais levas na mesma rodada se aparecer trabalho novo para eles."
     )
 

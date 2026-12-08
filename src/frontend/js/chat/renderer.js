@@ -568,6 +568,7 @@ import './busca_chat.js';
     inputText.addEventListener('input', resizeChatInput);
 
     inputText.addEventListener('keydown', function(e) {
+        if (e.repeat) return;
         if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault();
             sendMessage();

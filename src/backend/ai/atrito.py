@@ -155,8 +155,12 @@ def _ler_pendentes():
     try:
         with open(caminho, "r", encoding="utf-8") as f:
             for linha in f:
-                m = _LINHA_PENDENTE.match(linha.strip())
+                crua = linha.strip()
+                m = _LINHA_PENDENTE.match(crua)
                 if not m:
+                    if crua and not crua.startswith("#"):
+                        itens.append({"chave": f"livre:{crua[:120].lower()}", "projeto": "",
+                                      "vezes": 1, "facto": crua[:LIMITE_DO_FACTO], "livre": True})
                     continue
                 normal = _normalizar_facto(m.group(3))
                 if not normal:
@@ -181,7 +185,11 @@ def _gravar_pendentes(itens):
         for p in itens:
             vezes = int(p.get("vezes") or 1)
             contagem = f"(x{vezes}) " if vezes > 1 else ""
-            linhas.append(f"- [{p.get('projeto') or '?'}] {contagem}{p.get('facto', '')}\n")
+            if p.get("livre"):
+                crua = p.get("facto", "")
+                linhas.append((crua if crua.lstrip().startswith("-") else f"- {crua}") + "\n")
+            else:
+                linhas.append(f"- [{p.get('projeto') or '?'}] {contagem}{p.get('facto', '')}\n")
         temporario = caminho + ".tmp"
         with open(temporario, "w", encoding="utf-8") as f:
             f.write("".join(linhas))

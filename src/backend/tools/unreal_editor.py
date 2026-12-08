@@ -9,13 +9,15 @@ import winreg
 from src.backend.config import DATA_DIR
 from src.backend.services import cena
 from src.backend.state import emit_event
-from src.backend.tools import vision
+from src.backend.tools import janelas, vision
 from src.backend.tools.registry import register
 from src.backend.tools.visao_modelo import _perguntar_ao_modelo
 
 ARQUIVO_DO_UNREAL = os.path.join(DATA_DIR, "unreal.json")
 PASTAS_COMUNS = ("D:\\Programas\\UE4", "C:\\Programas\\UE4", "C:\\Program Files\\Epic Games",
                  "D:\\Epic Games", "C:\\Epic Games", "D:\\UE5", "C:\\UE5")
+LARGURA_DO_EDITOR = 1920
+ALTURA_DO_EDITOR = 1080
 
 
 def _ler_guardado():
@@ -35,6 +37,19 @@ def _gravar_guardado(projeto, editor):
             json.dump({"projeto": projeto, "editor": editor}, arquivo, ensure_ascii=False, indent=2)
     except Exception:
         pass
+
+
+def _arrumar_janela(janela=""):
+    """Poe a janela do editor em pelo menos Full HD.
+
+    Medido a 2026-12-08: os prints saiam 946x675 porque a janela estava pequena, e a
+    esse tamanho o detalhe que se quer julgar (um pe em cima da prancha) desaparece -
+    foi o que deu falso positivo de "esta encostado" quando nao estava.
+    """
+    alvo, erro = janelas._janela(janela or "Unreal Editor")
+    if alvo is None:
+        return "Janela do editor nao encontrada para arrumar (" + (erro or "") + ")."
+    return janelas._acao_mover(alvo, f"0,0,{LARGURA_DO_EDITOR},{ALTURA_DO_EDITOR}")
 
 
 def _achar_editor():
@@ -91,7 +106,8 @@ def _abrir(projeto):
     while time.time() < prazo:
         try:
             cena._chamar(cena.APP, "IsPIERunning", {})
-            return f"Editor aberto e a responder ao MCP.\nprojeto: {alvo}\n{_estado()}"
+            return (f"Editor aberto e a responder ao MCP.\nprojeto: {alvo}\n{_estado()}\n"
+                    + _arrumar_janela())
         except Exception:
             time.sleep(4)
     return (f"Editor lancado para '{alvo}' ({executavel}), mas o MCP ainda nao responde "
@@ -104,8 +120,8 @@ PERGUNTA_DA_CENA = (
 )
 
 
-def _captura(janela):
-    resultado = vision._print_de_janela(janela or "Unreal Editor", "")
+def _captura(janela, regiao=""):
+    resultado = vision._print_de_janela(janela or "Unreal Editor", regiao)
     if not isinstance(resultado, dict):
         return None, "nao consegui capturar o editor"
     codificado = (resultado.get("imagem") or {}).get("base64") or ""
@@ -189,7 +205,7 @@ def _erros_do_log(projeto="", filtro="", limite=40):
 
 @register(
     "tool_editor_do_unreal",
-    "Controla o editor do Unreal: 'abrir' (lanca o projeto guardado), 'estado', 'play', 'parar', 'olhar' (modelo de visao critica a cena) e 'erros' (le os erros do log do editor do disco, sem ninguem copiar). LEIA O MANUAL: tool_manual('tool_editor_do_unreal').",
+    "Controla o editor do Unreal: 'abrir' (lanca o projeto guardado e poe a janela em 1920x1080), 'estado', 'play', 'parar', 'olhar' (modelo de visao critica a cena; 'regiao' recorta um detalhe antes de o modelo ver) e 'erros' (le os erros do log do disco). LEIA O MANUAL: tool_manual('tool_editor_do_unreal').",
     {
         "acao": {"tipo": "STRING", "obrig": True,
                  "desc": "'abrir', 'estado', 'play', 'parar', 'olhar' ou 'erros'."},
@@ -201,9 +217,11 @@ def _erros_do_log(projeto="", filtro="", limite=40):
                    "desc": "Titulo da janela do editor quando ha mais de um projeto aberto (ex: 'Teste'). Vazio procura 'Unreal Editor'."},
         "filtro": {"tipo": "STRING", "obrig": False, "padrao": "",
                    "desc": "Com acao='erros': mostra so as linhas que contenham este termo (ex: 'ABP', 'socket', 'Skater')."},
+        "regiao": {"tipo": "STRING", "obrig": False, "padrao": "",
+                   "desc": "Com acao='olhar': recorta 'x,y,largura,altura' do print antes de o modelo ver - o caminho para julgar um detalhe (um pe, uma aresta) que a janela inteira esconde."},
     },
 )
-def tool_editor_do_unreal(acao, projeto="", pergunta="", janela="", filtro=""):
+def tool_editor_do_unreal(acao, projeto="", pergunta="", janela="", filtro="", regiao=""):
     escolha = str(acao or "").strip().lower()
     emit_event("executing", function=f"Unreal: {escolha}")
     if escolha in ("abrir", "open"):
@@ -225,7 +243,7 @@ def tool_editor_do_unreal(acao, projeto="", pergunta="", janela="", filtro=""):
             return "ERRO ao parar: " + str(falha)[:300]
         return "Play parado no editor.\n" + _estado()
     if escolha in ("olhar", "ver", "analisar"):
-        dados, erro = _captura(janela)
+        dados, erro = _captura(janela, regiao)
         if dados is None:
             return "ERRO: " + erro
         texto, falha = _perguntar_ao_modelo(dados, "image/png",

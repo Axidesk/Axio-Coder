@@ -19,7 +19,7 @@ from src.backend.services.session import (carregar_checkpoint, emitir_diffs_dos_
 from src.backend.ai.context import ErroContextoExcedido, compactar_historico, contar_tokens, texto_de_ferramentas, medir_contexto, podar_historico_global, truncar_mensagem_historico
 from src.backend.ai.coleta import coletar_contexto
 from src.backend.ai.atrito import registrar_uso_ferramenta, fechar_rodada
-from src.backend.ai import paralelo
+from src.backend.ai import paralelo, subagentes
 from src.backend.ai.base import chamar_api_com_retry, mensagem_amigavel_de_erro
 from src.backend.ai.turno import (config_do_turno, extrair_pensamentos_e_textos,
                                   partes_das_imagens, separar_imagem_do_resultado)
@@ -602,6 +602,13 @@ def _executar_chamada(call):
 
 def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepseek=False, turn_id=None, ai_model="gemini", multi_agentes=False):
     set_turn_id(turn_id)
+    # Uma rodada pedida pelo UTILIZADOR recomeca a cadeia de entregas automaticas; uma
+    # rodada que nos proprios abrimos para ler o resumo dos subagentes nao (senao a
+    # cadeia nunca acabava e um agente podia abrir rodadas sem fim).
+    try:
+        subagentes.registar_inicio_de_rodada()
+    except Exception:
+        pass
     texto_da_rodada = ""
     estado["bloquear_edicao"] = (modo == "semi")
     estado["urls_navegadas_turno"] = set()
@@ -881,3 +888,13 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
     guardar_conversa_da_area(chave_do_workspace(), estado.get("pasta_raiz", ""),
                              estado.get("historico_chat") or [])
     fechar_rodada(texto_da_rodada)
+    # O turno NAO fecha por cima de quem ainda trabalha: com levas de subagentes vivas o
+    # resumo delas chega depois desta rodada, e o aviso prepara o utilizador para a
+    # rodada que se abre sozinha quando acabarem (subagentes.fechar_turno tambem garante
+    # que uma entrega ja na fila e lida por alguem, em vez de morrer com o turno).
+    try:
+        aviso_das_levas = subagentes.fechar_turno()
+    except Exception:
+        aviso_das_levas = ""
+    if aviso_das_levas:
+        emit_event("status", message=aviso_das_levas)

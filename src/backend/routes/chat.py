@@ -195,6 +195,69 @@ def _correr_loop(mensagem, modo, imagens_b64, use_deepseek, turn_id, ai_model="g
             desligar_workspace()
 
 
+JANELA_DE_DEDUPLICACAO = 20.0
+MAXIMO_NA_FILA = 30
+MAXIMO_NO_TEXTO = 2000
+
+
+def _enfileirar_instrucao(texto, imagens):
+    """Ponho a instrucao na fila sem duplicar o que ja la esta.
+
+    Medido a 2026-12-08: um Enter que "nao respondeu" (o front achava o turno livre e
+    mandava por /api/chat) era enfileirado a cada toque; o agente recebeu doze copias
+    iguais de uma vez. O mesmo texto dentro de 20 segundos e a mesma instrucao.
+    Devolve (item, criado): criado=False quando ja estava la.
+    """
+    fila = estado.get("instrucoes_ao_vivo")
+    if not isinstance(fila, list):
+        fila = []
+        estado["instrucoes_ao_vivo"] = fila
+    recentes = estado.get("instrucoes_recentes")
+    if not isinstance(recentes, list):
+        recentes = []
+        estado["instrucoes_recentes"] = recentes
+    agora = time.time()
+    # O corte acontece ANTES da comparacao: o item e guardado cortado, por isso um
+    # texto com mais de 2000 caracteres ficava com o original na comparacao e o
+    # cortado na fila - a repeticao seguinte parecia outra instrucao e entrava.
+    limpo = (texto or "").strip()[:MAXIMO_NO_TEXTO]
+    quantas = len(imagens or [])
+
+    def _mesma_instrucao(item):
+        return ((item.get("texto") or "").strip() == limpo
+                and len(item.get("imagens") or []) == quantas)
+
+    for item in fila:
+        if not isinstance(item, dict):
+            continue
+        if agora - float(item.get("ts") or 0) > JANELA_DE_DEDUPLICACAO:
+            continue
+        if _mesma_instrucao(item):
+            return item, False
+
+    # A fila esvazia no instante em que o agente a le (_drenar_instrucoes_ao_vivo),
+    # por isso comparar so contra a fila deixava passar o pior caso: o segundo Enter
+    # chegava 0,2 s depois da leitura, entrava como instrucao nova e o agente obedecia
+    # duas vezes ao mesmo pedido. A memoria curta cobre essa janela.
+    for item in list(recentes):
+        if not isinstance(item, dict) or agora - float(item.get("ts") or 0) > JANELA_DE_DEDUPLICACAO:
+            recentes.remove(item)
+            continue
+        if _mesma_instrucao(item):
+            return item, False
+
+    item = {"id": uuid.uuid4().hex[:8], "texto": limpo,
+            "hora": time.strftime("%H:%M:%S"), "ts": agora, "imagens": imagens or []}
+    fila.append(item)
+    recentes.append(item)
+    # Teto na fila: sem isto, uma fila que ninguem le (rodada morta) crescia sem fim.
+    if len(fila) > MAXIMO_NA_FILA:
+        del fila[:len(fila) - MAXIMO_NA_FILA]
+    if len(recentes) > 60:
+        del recentes[:len(recentes) - 60]
+    return item, True
+
+
 @chat_bp.route('/api/chat', methods=['POST'])
 def chat():
     data = request.json
@@ -226,11 +289,9 @@ def chat():
             if b64:
                 guardadas.append({"base64": b64, "mime": img.get("mime") or "image/png",
                                   "nome": img.get("name") or img.get("nome") or ""})
-        fila.append({"id": uuid.uuid4().hex[:8], "texto": (mensagem or "")[:2000],
-                     "hora": time.strftime("%H:%M:%S"),
-                     "ts": time.time(), "imagens": guardadas})
-        return jsonify({"status": "guardada", "ao_vivo": True,
-                        "id": fila[-1]["id"], "pendentes": len(fila)})
+        item, criado = _enfileirar_instrucao(mensagem, guardadas)
+        return jsonify({"status": "guardada", "ao_vivo": True, "duplicada": not criado,
+                        "id": item["id"], "pendentes": len(fila)})
 
     s = load_settings()
     if use_deepseek:
@@ -281,19 +342,10 @@ def instrucao_ao_vivo():
         })
     if not texto and not guardadas:
         return jsonify({"error": "Escreva a instrucao (ou anexe uma imagem) antes de enviar."}), 400
-    fila = estado.get("instrucoes_ao_vivo")
-    if not isinstance(fila, list):
-        fila = []
-        estado["instrucoes_ao_vivo"] = fila
     fora_de_turno = not estado.get("turno_ocupado")
-    fila.append({
-        "id": uuid.uuid4().hex[:8],
-        "texto": texto[:2000],
-        "hora": time.strftime("%H:%M:%S"),
-        "ts": time.time(),
-        "imagens": guardadas,
-    })
-    return jsonify({"status": "guardada", "id": fila[-1]["id"], "pendentes": len(fila),
+    item, criado = _enfileirar_instrucao(texto, guardadas)
+    return jsonify({"status": "guardada", "id": item["id"], "duplicada": not criado,
+                    "pendentes": len(estado.get("instrucoes_ao_vivo") or []),
                     "imagens": len(guardadas), "fora_de_turno": fora_de_turno})
 
 
@@ -318,10 +370,7 @@ def atender_pedido_ao_vivo():
     pedido = fechar_pedido((data.get("id") or "").strip())
     if not pedido:
         return jsonify({"error": "Pedido nao encontrado."}), 404
-    fila = estado.get("instrucoes_ao_vivo")
-    if isinstance(fila, list):
-        fila.append({"texto": f"[utilizador atendeu o pedido] {pedido.get('texto', '')}",
-                     "hora": time.strftime("%H:%M:%S"), "imagens": []})
+    _enfileirar_instrucao(f"[utilizador atendeu o pedido] {pedido.get('texto', '')}", [])
     return jsonify({"status": "atendido", "id": pedido["id"]})
 
 

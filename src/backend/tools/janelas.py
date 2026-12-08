@@ -15,6 +15,7 @@ from PIL import Image, ImageDraw, ImageGrab
 
 from src.backend.services import cofre, executaveis
 from src.backend.services.imagem import codificar_para_envio, retangulo_da_regiao
+from src.backend.services.ponteiro_virtual import PonteiroVirtual
 from src.backend.services.process_manager import tokenizar_linha
 from src.backend.state import emit_event
 from src.backend.tools.registry import register
@@ -104,6 +105,45 @@ def _mouse():
         from pywinauto import mouse
         _RATO = mouse
     return _RATO
+
+
+def _ponteiro():
+    """A seta que desenha o gesto no ecra, com o rato do utilizador guardado e devolvido.
+
+    O mouse do pywinauto injecta input a serio (SetCursorPos + mouse_event): sem isto, quem esta a
+    trabalhar ao lado ve o rato saltar por cima do ecra e ficar onde o Axio o largou. Com o ponteiro
+    virtual, o gesto e o que se ve a apontar e o cursor real acaba onde comecou - ver o modulo
+    src/backend/services/ponteiro_virtual.py para a alternativa escolhida para o esconder.
+
+    Devolve sempre um context manager utilizavel, mesmo quando nao ha janela overlay (sessao sem
+    desktop, Tk indisponivel): nesse caso e inerte e o gesto corre como antes.
+    """
+    try:
+        return PonteiroVirtual()
+    except Exception:
+        return _SemPonteiro()
+
+
+class _SemPonteiro:
+    """Ponteiro de recurso: sem janela e sem cursor guardado, para o gesto nunca depender dele."""
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, tipo, erro, rasto):
+        return False
+
+    def mover(self, x, y):
+        return False
+
+
+def _centro_do_elemento(elemento):
+    """(x, y) do centro do controlo, no ecra - o ponto onde o ponteiro virtual o aponta."""
+    try:
+        caixa = elemento.rectangle()
+    except Exception:
+        return None
+    return int((caixa.left + caixa.right) / 2), int((caixa.top + caixa.bottom) / 2)
 
 
 def _teclado():
@@ -350,6 +390,7 @@ def _janelas_do_pid(pid):
 
 AREA_MINIMA_DE_JANELA = 1600
 AREA_MINIMA_DE_AVISO = 4000
+LARGURA_MINIMA_DE_DETALHE = 1200
 LIMITE_JANELAS_AVULSAS = 12
 
 
@@ -1083,6 +1124,14 @@ def _acao_print(janela, regiao, alvo="", grelha=0, ampliar=1):
         return f"ERRO: a imagem da janela saiu com {imagem.size[0]}x{imagem.size[1]} px e nao a consegui codificar ({exc})."
     base64_img, mime, _ = codificar_para_envio(buffer.getvalue())
     largura, altura = imagem.size
+    recado_tamanho = ""
+    if largura < LARGURA_MINIMA_DE_DETALHE and not recorte:
+        recado_tamanho = (
+            f" ATENCAO: a janela so da {largura} px de largura - para julgar um detalhe"
+            " (um pe, uma aresta, um encaixe) isto esconde exactamente o que se quer ver."
+            " Peca 'regiao' da zona que interessa (sai em tamanho original), 'ampliar' 2 ou 3,"
+            " ou ponha a janela maior com acao='mover'."
+        )
     recado_grelha = (
         f" A cada {int(grelha)} px vai uma linha com o valor da coordenada 'janela:x,y' daquele"
         " ponto: leia a posicao na imagem e passe-a ao gesto tal e qual, sem somar deslocamentos."
@@ -1092,7 +1141,7 @@ def _acao_print(janela, regiao, alvo="", grelha=0, ampliar=1):
     return {
         "texto": (
             f'Print da janela "{_texto(janela)}": {largura}x{altura} px, por {metodo}.{recado_do_alvo}{recado_frente}'
-            f"{_aviso_de_nao_estar_a_frente(janela)}{recado_grelha}{recado_zoom}"
+            f"{_aviso_de_nao_estar_a_frente(janela)}{recado_tamanho}{recado_grelha}{recado_zoom}"
             " A imagem segue com esta resposta - olhe para ela antes de concluir."
             " ATENCAO: numa janela TRANSPARENTE (Electron/app com o fundo ainda por pintar, canvas a carregar) "
             "a composicao do sistema mostra o que esta ATRAS dela - se a imagem nao bater com o que se esperava "
@@ -1783,7 +1832,11 @@ def _clicar(elemento):
             continue
     try:
         elemento.set_focus()
-        elemento.click_input()
+        centro = _centro_do_elemento(elemento)
+        with _ponteiro() as ponteiro:
+            if centro is not None:
+                ponteiro.mover(*centro)
+            elemento.click_input()
         return "gesto click_input (injeta input: rato do utilizador e rede de seguranca)", ""
     except Exception as exc:
         return "", f"nao consegui acionar o elemento ({type(exc).__name__}: {exc})"
@@ -1935,20 +1988,24 @@ def _interpolar(origem, destino, passos=8):
 def _arrastar(pontos):
     """(metodo, erro): um press/move/release por segmento, com pausa entre os eventos - as apps que desenham a reta entre o press e o release ignoram os movimentos do meio, e as ferramentas de forma so pegam no arrasto se ele durar."""
     rato = _mouse()
-    try:
-        for origem, destino in zip(pontos, pontos[1:]):
-            rato.move(coords=origem)
-            time.sleep(PAUSA_TRACO)
-            rato.press(button="left", coords=origem)
-            time.sleep(PAUSA_TRACO)
-            for ponto in _interpolar(origem, destino):
-                rato.move(coords=ponto)
+    with _ponteiro() as ponteiro:
+        try:
+            for origem, destino in zip(pontos, pontos[1:]):
+                ponteiro.mover(*origem)
+                rato.move(coords=origem)
                 time.sleep(PAUSA_TRACO)
-            time.sleep(PAUSA_TRACO)
-            rato.release(button="left", coords=destino)
-            time.sleep(PAUSA_TRACO)
-    except Exception as exc:
-        return "", f"{type(exc).__name__}: {exc}"
+                rato.press(button="left", coords=origem)
+                time.sleep(PAUSA_TRACO)
+                for ponto in _interpolar(origem, destino):
+                    ponteiro.mover(*ponto)
+                    rato.move(coords=ponto)
+                    time.sleep(PAUSA_TRACO)
+                time.sleep(PAUSA_TRACO)
+                ponteiro.mover(*destino)
+                rato.release(button="left", coords=destino)
+                time.sleep(PAUSA_TRACO)
+        except Exception as exc:
+            return "", f"{type(exc).__name__}: {exc}"
     return f"gesto com {len(pontos) - 1} tracos (um press/move/release por segmento)", ""
 
 
@@ -1961,7 +2018,9 @@ def _acao_clique_ponto(janela, pedido, botao=""):
         return "ERRO: " + erro
     nome = _botao_do_clique(botao)
     try:
-        _mouse().click(button=nome, coords=pontos[0])
+        with _ponteiro() as ponteiro:
+            ponteiro.mover(*pontos[0])
+            _mouse().click(button=nome, coords=pontos[0])
     except Exception as exc:
         return (
             f"ERRO: nao consegui clicar em {pontos[0]} ({type(exc).__name__}: {exc})."
@@ -1990,7 +2049,11 @@ def _acao_escrever_ponto(janela, pedido, texto):
     if erro:
         return "ERRO: " + erro
     try:
-        _mouse().click(button="left", coords=pontos[0])
+        # O clique leva o ponteiro virtual; o teclado escreve DEPOIS de a janela do ponteiro
+        # fechar, para nao haver duvida sobre quem tem o foco quando as teclas entram.
+        with _ponteiro() as ponteiro:
+            ponteiro.mover(*pontos[0])
+            _mouse().click(button="left", coords=pontos[0])
         time.sleep(PAUSA_TRACO * 8)
         _teclado().send_keys(
             _literal(texto), with_spaces=True, with_tabs=True, with_newlines=True

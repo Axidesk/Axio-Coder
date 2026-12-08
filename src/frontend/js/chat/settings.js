@@ -149,6 +149,13 @@ const inputVideoKey = document.getElementById('input-video-key');
 
     const SVG_PASTA = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>';
 
+    // Um projeto que gastou $0,003 aparecia como "$0.00" - indistinguivel de um
+    // contador zerado. Abaixo de um centavo mostram-se quatro casas.
+    function _formatarValorDeCredito(valor) {
+        const numero = Number(valor) || 0;
+        return numero > 0 && numero < 0.01 ? numero.toFixed(4) : numero.toFixed(2);
+    }
+
     function _montarListaDeGastos(linhas, alvo) {
         alvo.innerHTML = '';
         if (!linhas.length) {
@@ -165,11 +172,11 @@ const inputVideoKey = document.getElementById('input-video-key');
             const nome = document.createElement('span');
             nome.className = 'creditos-nome';
             nome.textContent = `\\${linha.nome}`;
-            nome.title = `${linha.chave}\n${linha.entrada} tokens de entrada, ${linha.saida} de saída\natualizado ${linha.atualizado}`;
+            nome.title = `${linha.caminho || linha.chave}\n${linha.entrada} tokens de entrada, ${linha.saida} de saída\natualizado ${linha.atualizado}`;
 
             const valor = document.createElement('span');
             valor.className = 'creditos-valor';
-            valor.textContent = `$${Number(linha.valor).toFixed(2)}`;
+            valor.textContent = `$${_formatarValorDeCredito(linha.valor)}`;
 
             const apagar = document.createElement('button');
             apagar.type = 'button';
@@ -242,7 +249,7 @@ const inputVideoKey = document.getElementById('input-video-key');
     }
 
     function _pedirApagarLinha(linha) {
-        const texto = `Apagar o contador de \\${linha.nome} ($${Number(linha.valor).toFixed(2)})? A pasta e os arquivos não são tocados.`;
+        const texto = `Apagar o contador de \\${linha.nome} ($${_formatarValorDeCredito(linha.valor)})? A pasta e os arquivos não são tocados.`;
         showConfirm(texto, 'Apagar', () => _apagarLinhaDeCredito(linha));
     }
 

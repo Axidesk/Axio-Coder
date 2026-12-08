@@ -505,6 +505,10 @@
     gap: 6px;
     min-width: 0;
     max-width: 100%;
+    /* O unico fio da faixa e o .agentes-separador: o item nunca desenha linha. */
+    border: 0;
+    border-top: 0;
+    border-bottom: 0;
 }
 .agente-ponto {
     width: 7px;

@@ -32,9 +32,88 @@ TETO_DE_AGENTES = 4
 TETO_DE_TAREFAS = 16
 LIMITE_DE_PASSOS = 60
 TETO_DO_RESUMO = 3500
+ESPERA_PELO_TURNO = 600.0        # quanto tempo a leva espera o turno em curso largar a fila
+TETO_DE_RODADAS_DE_ENTREGA = 6   # rodadas seguidas que a cadeia de entregas pode abrir sozinha
+
+# Registo das levas em curso - a unica resposta a "ainda ha agentes a trabalhar?".
+# Sem ele o turno fechava sem saber que ficava trabalho a correr: o resumo da leva caia
+# na fila de um turno que ja nao existia (o unico dreno e o do while do loop, entao o
+# item so era lido se o utilizador escrevesse outra vez, e o podador apagava-o aos 30 min).
+_trava_das_levas = threading.Lock()
+_levas_em_curso = {}
+_rodadas_de_entrega = 0
 
 
-def executar(tarefas, modo="auto", use_deepseek=False, ai_model="gemini", trabalhadores=None):
+def levas_vivas():
+    """Quantas levas de subagentes estao a correr AGORA - o estado que o fecho consulta."""
+    with _trava_das_levas:
+        return len(_levas_em_curso)
+
+
+def retrato_das_levas():
+    """As levas vivas, com agentes e tempo decorrido: o que o fecho do turno diz ao utilizador."""
+    agora = time.time()
+    with _trava_das_levas:
+        return [{"leva": leva,
+                 "segundos": round(agora - float(dados.get("inicio") or agora), 1),
+                 "objetivo": dados.get("objetivo") or "",
+                 "agentes": list(dados.get("agentes") or [])}
+                for leva, dados in _levas_em_curso.items()]
+
+
+def _registar_leva(leva, tarefas, objetivo):
+    with _trava_das_levas:
+        _levas_em_curso[leva] = {"inicio": time.time(), "objetivo": objetivo or "",
+                                 "agentes": [_nome(t) for t in tarefas[:TETO_DE_TAREFAS]]}
+
+
+def _desregistar_leva(leva):
+    with _trava_das_levas:
+        _levas_em_curso.pop(leva, None)
+
+
+def registar_inicio_de_rodada():
+    """Um turno arrancou (chamado do loop): so o pedido do UTILIZADOR recomeca a cadeia.
+
+    A cadeia de entregas (`_rodadas_de_entrega`) existe para uma leva que se entrega a
+    si propria nao abrir rodadas sem fim. Uma rodada que nos abrimos traz a marca
+    `rodada_de_entrega` e nao a recomeca; a que o utilizador pede recomeca-a.
+    """
+    global _rodadas_de_entrega
+    if estado.get("rodada_de_entrega"):
+        estado["rodada_de_entrega"] = False
+        return False
+    with _trava_das_levas:
+        _rodadas_de_entrega = 0
+    return True
+
+
+def fechar_turno():
+    """Fecho do turno: diz o que fica a correr e nao deixa o resumo das levas cair.
+
+    Chamado do ponto unico de saida do loop (loop.py). Trata duas coisas:
+      - ha levas vivas: o resumo delas chega DEPOIS deste turno, e o aviso devolvido
+        prepara o utilizador para a rodada que se abre sozinha quando elas acabarem;
+      - ha entregas na fila por ler (a leva entregou durante a ultima chamada ao modelo,
+        ou seja depois do dreno): fica um fio a abrir a rodada que as le assim que este
+        turno largar a marca de ocupado.
+    Devolve o texto do aviso ("" quando nao ha nada pendente).
+    """
+    vivas = retrato_das_levas()
+    por_ler = _entregas_por_ler()
+    if not vivas and not por_ler:
+        return ""
+    if por_ler:
+        _em_fio_proprio(_garantir_que_a_entrega_e_lida, por_ler[-1], nome="entrega-pos-fecho")
+    if vivas:
+        quem = ", ".join(a for leva in vivas for a in (leva["agentes"] or [])) or "agentes"
+        return (f"{len(vivas)} leva(s) de subagentes ainda a correr ({quem}): o resumo delas chega "
+                "numa rodada nova que se abre sozinha quando terminarem.")
+    return ""
+
+
+def executar(tarefas, modo="auto", use_deepseek=False, ai_model="gemini", trabalhadores=None,
+             leva=None):
     """Corre as tarefas numa fila, com tantos trabalhadores quantos o maestro decidir.
 
     O numero de agentes ao mesmo tempo e escolha de quem chama ('trabalhadores'),
@@ -53,7 +132,7 @@ def executar(tarefas, modo="auto", use_deepseek=False, ai_model="gemini", trabal
 
     chave = chave_do_workspace()
     turno = turn_id_atual()
-    leva = f"{time.time():.0f}"
+    leva = leva or f"{time.time():.0f}"
 
     try:
         cena.aquecer_a_cena()
@@ -92,6 +171,11 @@ def arrancar(tarefas, modo="auto", use_deepseek=False, ai_model="gemini",
                if isinstance(t, dict) and str(t.get("instrucao") or "").strip()]
     if not validas:
         return None
+    leva = f"{time.time() * 1000:.0f}"
+    nomes = [_nome(t) for t in validas[:TETO_DE_TAREFAS]]
+    # O registo acontece ANTES de a thread nascer: quem perguntar "ainda ha agentes a
+    # trabalhar?" no instante seguinte ao recibo tem de ouvir a verdade.
+    _registar_leva(leva, validas, objetivo)
     # O contexto tem de viajar para a thread: a chave do workspace e o turn_id sao
     # ContextVar e nascem vazios numa thread nova - sem isto a leva escrevia no
     # workspace errado (ou em nenhum) e a telemetria perdia o turno.
@@ -99,22 +183,147 @@ def arrancar(tarefas, modo="auto", use_deepseek=False, ai_model="gemini",
     fio = threading.Thread(
         target=contexto.run,
         args=(_correr_e_entregar, list(validas), modo, use_deepseek, ai_model,
-              trabalhadores, objetivo),
-        name="leva-de-agentes",
+              trabalhadores, objetivo, leva),
+        name=f"leva-de-agentes-{leva}",
         daemon=True,
     )
-    fio.start()
-    return [_nome(t) for t in validas[:TETO_DE_TAREFAS]]
-
-
-def _correr_e_entregar(tarefas, modo, use_deepseek, ai_model, trabalhadores, objetivo):
-    """Corre a leva inteira e deixa o resultado na fila do agente principal."""
     try:
-        resultado = executar(tarefas, modo, use_deepseek, ai_model, trabalhadores)
+        fio.start()
+    except Exception:
+        _desregistar_leva(leva)
+        raise
+    return nomes
+
+
+def _correr_e_entregar(tarefas, modo, use_deepseek, ai_model, trabalhadores, objetivo, leva=None):
+    """Corre a leva inteira, entrega o resultado na fila e garante que ele e lido."""
+    item = None
+    try:
+        try:
+            resultado = executar(tarefas, modo, use_deepseek, ai_model, trabalhadores, leva=leva)
+        except Exception as erro:
+            resultado = {"ok": False, "resultados": [],
+                         "erro": f"a leva rebentou: {type(erro).__name__}: {erro}"}
+        item = _entregar_ao_pai(resultado, objetivo)
+    finally:
+        # Sai do registo ANTES de esperar: o fecho do turno ja nao conta esta leva como
+        # viva, e o que falta fazer aqui e so esperar que o turno a leia (ou abrir a
+        # rodada que a le, quando ele ja fechou).
+        _desregistar_leva(leva)
+    _garantir_que_a_entrega_e_lida(item)
+
+
+def _em_fio_proprio(funcao, *args, nome="entrega-de-agentes"):
+    """Corre a funcao noutro fio com o MESMO workspace - sem isto ela cai no principal."""
+    contexto = contextvars.copy_context()
+    fio = threading.Thread(target=contexto.run, args=(funcao, *args), name=nome, daemon=True)
+    fio.start()
+    return fio
+
+
+def _a_fila_tem(item):
+    """O item ainda esta na fila? Comparado por identidade: o texto pode repetir-se."""
+    fila = estado.get("instrucoes_ao_vivo")
+    if not isinstance(fila, list):
+        return False
+    return any(algo is item for algo in fila)
+
+
+def _entregas_por_ler():
+    """Resumos de levas que estao na fila e que ninguem leu ainda."""
+    fila = estado.get("instrucoes_ao_vivo")
+    if not isinstance(fila, list):
+        return []
+    return [algo for algo in fila if isinstance(algo, dict) and algo.get("origem") == "agentes"]
+
+
+def _garantir_que_a_entrega_e_lida(item):
+    """A leva entregou depois do ultimo dreno? Entao a rodada que le o resumo abre-se aqui.
+
+    O unico dreno da fila e o do loop (loop.py, dentro do while do turno). Uma leva que
+    entrega depois desse ponto - o turno ja acabou, ou a entrega caiu durante a ultima
+    chamada ao modelo - deixava o resumo na fila ate o utilizador escrever outra vez.
+    Aqui espera-se que o turno em curso o leia (sai-se mal o item sai da fila); se ele
+    fechar sem o ler, abre-se a rodada que o le. Quem espera e este fio, que ja nao tem
+    trabalho nenhum: o turno nunca fica preso a espera de um subagente.
+    """
+    if not isinstance(item, dict):
+        return None
+    prazo = time.time() + ESPERA_PELO_TURNO
+    while time.time() < prazo:
+        if not _a_fila_tem(item):
+            return None                     # o turno em curso leu-o: nada a fazer
+        if not estado.get("turno_ocupado"):
+            return _arrancar_rodada_da_entrega()
+        time.sleep(0.4)
+    return None
+
+
+def _pedido_da_entrega():
+    """O pedido da rodada que nos abrimos: curto, porque o relatorio vem no bloco seguinte."""
+    return (
+        "[A leva de subagentes que lancaste em segundo plano terminou DEPOIS de a rodada anterior "
+        "fechar. O relatorio deles chega no bloco seguinte, lido da fila ao vivo, e e TEU: confere "
+        "contra o disco o que eles dizem ter feito (um resumo sem prova e palpite), aplica o que "
+        "faltar e responde ao utilizador o que interessa do resultado. Nao repitas trabalho que ja "
+        "esteja feito nem recomeces a tarefa do zero.]"
+    )
+
+
+def _arrancar_rodada_da_entrega():
+    """Abre a rodada que le o resumo deixado na fila por um turno ja fechado.
+
+    Nao inventa canal: o item ja esta em `instrucoes_ao_vivo` com origem='agentes' e o
+    dreno do loop injeta-o como [RESULTADO DOS SUBAGENTES]. Falta so um turno a correr -
+    e o turno e reservado aqui, antes de a thread nascer, para nao nascerem dois.
+    """
+    global _rodadas_de_entrega
+    with _trava_das_levas:
+        if estado.get("turno_ocupado"):
+            return None                     # ha um turno a caminho: e ele que le a fila
+        if _rodadas_de_entrega >= TETO_DE_RODADAS_DE_ENTREGA:
+            emit_event("status", message=(
+                f"Resumo de subagentes na fila, mas ja abri {_rodadas_de_entrega} rodadas seguidas "
+                "para o ler - paro aqui para nao andar em circulo. Diz-me o que fazer com ele."))
+            return None
+        estado["turno_ocupado"] = True
+        estado["turno_inicio"] = time.time()
+        estado["turno_sinal"] = time.time()
+        estado["rodada_de_entrega"] = True
+        _rodadas_de_entrega += 1
+    modelo = dict(estado.get("modelo_do_turno") or {})
+    try:
+        emit_event("status", message=("A rodada anterior fechou com um resumo de subagentes por ler - "
+                                      "a abrir a rodada que o le."))
+        _em_fio_proprio(_rodada_da_entrega, modelo, chave_do_workspace(), nome="rodada-da-entrega")
     except Exception as erro:
-        resultado = {"ok": False, "resultados": [],
-                     "erro": f"a leva rebentou: {type(erro).__name__}: {erro}"}
-    _entregar_ao_pai(resultado, objetivo)
+        estado["turno_ocupado"] = False
+        estado["rodada_de_entrega"] = False
+        emit_event("status", message=f"Nao consegui abrir a rodada do resumo dos subagentes: {erro}")
+        return None
+    return "aberta"
+
+
+def _rodada_da_entrega(modelo, chave):
+    """Corre a rodada automatica: e o mesmo loop do turno, com o pedido da entrega."""
+    from src.backend.routes.chat import _correr_loop   # import-local: routes.chat importa este modulo
+    try:
+        _correr_loop(_pedido_da_entrega(), "auto", [], bool(modelo.get("use_deepseek")),
+                     f"leva-{int(time.time() * 1000)}", modelo.get("ai_model") or "gemini",
+                     chave, bool(estado.get("multi_agentes")))
+    except Exception as erro:
+        emit_event("status", message=f"A rodada que ia ler o resumo dos subagentes falhou: {erro}")
+    finally:
+        # O _correr_loop larga a area no finally dele: sem voltar a prender esta thread,
+        # estas escritas caíam no workspace principal e a marca ficava la.
+        try:
+            ligar_workspace(chave)
+            estado["rodada_de_entrega"] = False
+            estado["turno_ocupado"] = False
+            estado["turno_inicio"] = 0.0
+            estado["turno_sinal"] = 0.0
+        except Exception:
+            pass
 
 
 def _entregar_ao_pai(resultado, objetivo=""):
@@ -127,23 +336,28 @@ def _entregar_ao_pai(resultado, objetivo=""):
     corpo = descrever(resultado)
     if objetivo:
         corpo = f"Objetivo do conjunto: {objetivo}\n\n{corpo}"
-    fila = estado.get("instrucoes_ao_vivo")
-    if not isinstance(fila, list):
-        fila = []
-        estado["instrucoes_ao_vivo"] = fila
-    fila.append({
+    item = {
         "id": "",
         "texto": corpo,
         "hora": time.strftime("%H:%M:%S"),
         "ts": time.time(),
         "imagens": [],
         "origem": "agentes",
-    })
+    }
+    # Duas levas entregam quase ao mesmo tempo: sem a trava, uma escrevia a fila que a
+    # outra tinha acabado de criar e o resumo de uma delas desaparecia.
+    with _trava_das_levas:
+        fila = estado.get("instrucoes_ao_vivo")
+        if not isinstance(fila, list):
+            fila = []
+            estado["instrucoes_ao_vivo"] = fila
+        fila.append(item)
     try:
         emit_event("agentes_entregues", quantos=len(resultado.get("resultados") or []),
                    resumo=corpo[:600])
     except Exception:
         pass
+    return item
 
 
 def _quantos_trabalhadores(pedido, total):
