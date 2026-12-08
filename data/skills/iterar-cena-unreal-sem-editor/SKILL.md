@@ -1929,3 +1929,85 @@ o ficheiro e contar chaves repetidas.
 
 `frames>0` E `faixas>0` no log. Se `faixas=0`, o controller nao escreveu nada —
 nao e a pose, e a criacao do asset.
+
+## 51. O EIXO DA FLEXAO E O ROLL — PITCH SO TORCE (medido 2026-12-08)
+
+A causa de semanas de "a animacao nao faz nada". O rig Mixamo deste projeto tem as
+bones a apontar para **-Y no espaco local** (medido: `LeftLeg` location = (0, -0.363, 0)).
+Com a bone em -Y:
+
+| eixo | rotacao sobre | efeito real |
+|---|---|---|
+| **Roll** | X local | **flexao** (dobra o joelho, levanta a perna) |
+| Pitch | Y local = o proprio osso | **torcao** — invisivel |
+| Yaw | Z local | abre para o lado (abducao) |
+
+O A/B que prova, numa unica corrida: joelho esquerdo `sk_knee_l_p=-60` (Pitch) e
+joelho direito `sk_knee_r_r=-60` (Roll), com o resto a zero. Resultado na imagem:
+**perna esquerda reta, perna direita fletida e levantada.** Um so frame mata a duvida.
+
+Regra: em qualquer bone que aponte para -Y, `sk_*_p` nao faz nada visivel. A pose
+tem de usar `sk_*_r`. O sinal positivo do Roll baixa o quadril (agachamento); o
+negativo levanta a perna.
+
+## 52. O CICLO DE AJUSTE DE POSE SEM COMPILAR (medido 2026-12-08)
+
+`GerarClipeDeSkate` le o `Saved/skate_ajustes.txt` no `BeginPlay`. Logo:
+
+    editar skate_ajustes.txt -> fechar o jogo -> relancar -> capturar
+
+**~50 segundos por iteracao, sem build nenhum.** Foi assim que se calibraram varias
+poses na mesma rodada. O build so e preciso quando se muda o CODIGO (por exemplo,
+uma chave do ficheiro que nao estava a ser lida).
+
+Armadilha que custou varias rodadas: o ficheiro tinha `sk_knee_l_y=-60` mas o codigo
+lia `sk_knee_l` (sem sufixo), que nao existe -> valor 0 -> joelho nunca dobrava. Ao
+acrescentar uma chave `_p/_y/_r`, confirmar que o `Ajuste()` do C++ usa o nome EXATO.
+
+## 53. O CONTROL RIG PELO MCP: O CAMINHO DO EDITOR (medido 2026-12-08)
+
+O MCP oficial da Epic expoe `animation_toolset.toolsets.controlrig.ControlRigTools`
+com o que resolve o problema de raiz:
+
+```
+create(path="/Game/Personagem/CR_Skate")
+import_bones_from_asset(control_rig, skeletal_mesh="/Game/Personagem/man-rigged")
+set_local_transform(control_rig, item={"type":"Bone","name":"LeftLeg"},
+                    transform={"rotation":{...}}, initial=True)
+get_local_transform(...)   # le a pose de repouso, para nao adivinhar
+```
+
+`import_bones_from_asset` devolve os **54 nomes de bones** do rig (Hips, LeftUpLeg,
+LeftLeg, LeftFoot, LeftToeBase, Spine/01/02, LeftShoulder, LeftArm, LeftForeArm, ...).
+E a lista autoritativa — nao e preciso abrir o `.uasset` a procura de nomes.
+
+O `initial=True` grava a transformacao como pose de SETUP do rig. O asset CR_Skate
+foi gravado em `/Game/Personagem/CR_Skate` e fica pronto para animar.
+
+## 54. O QUE O MCP DO UNREAL OFERECE PARA ISTO (mapa rapido)
+
+Descoberto por sonda em script (ver abaixo), sem gastar chamadas a adivinhar:
+
+| ferramenta | para que |
+|---|---|
+| `EditorAppToolset.OpenEditorForAsset(assetPath)` | abre o asset no editor |
+| `EditorAppToolset.GetSelectedAssets` | o que esta selecionado |
+| `EditorAppToolset.CaptureViewport(captureTransform)` | fotografia o viewport |
+| `ProgrammaticToolset.execute_tool_script` | **corre Python dentro do editor** e chama qualquer tool |
+
+O `execute_tool_script` e o multiplicador: um script com `run()` faz 20 chamadas numa
+so ida. Os modulos permitidos sao so `json, math, datetime, copy, re, time` — nao ha
+`unreal` nem `os`.
+
+**Sonda de nomes de ferramentas sem gastar contexto** (executada dentro do script):
+chamar com `{}` e apanhar a excepcao; `Unknown tool X` = nao existe; qualquer outra
+mensagem = existe e pede argumentos. Assim mapearam-se 14 nomes em 2 segundos.
+
+## 55. FECHAR O EDITOR SEM PERDER O TRABALHO
+
+`tool_operar_janela(acao='fechar')` no editor devolve "continua aberta" quando ha
+alteracoes por gravar: aparece um dialogo **"Salvar conteudo"**. Ele e um bloqueio real
+— enquanto estiver aberto, o build nao arranca e o MCP pode nao responder.
+Clicar em **"Salvar itens selecionados"** (coordenada `janela:403,625` numa janela
+808x665) grava o asset e fecha. NUNCA "Nao salvar" quando o asset e trabalho desta
+rodada.
