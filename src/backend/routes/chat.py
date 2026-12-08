@@ -234,6 +234,27 @@ def cancel():
     estado["cancel_requested"] = True
     return jsonify({"status": "cancelled"})
 
+
+@chat_bp.route('/api/instrucao', methods=['POST'])
+def instrucao_ao_vivo():
+    """Guarda o que o utilizador escreve ENQUANTO a rodada corre.
+
+    O agente le esta fila entre duas chamadas ao modelo, na mesma rodada: e o
+    canal para o corrigir a meio do trabalho sem ter de esperar que ele acabe.
+    """
+    data = request.get_json(silent=True) or {}
+    texto = (data.get("texto") or "").strip()
+    if not texto:
+        return jsonify({"error": "Escreva a instrucao antes de enviar."}), 400
+    if not estado.get("turno_ocupado"):
+        return jsonify({"error": "Nenhuma rodada em curso: envie como mensagem normal."}), 409
+    fila = estado.get("instrucoes_ao_vivo")
+    if not isinstance(fila, list):
+        fila = []
+        estado["instrucoes_ao_vivo"] = fila
+    fila.append({"texto": texto[:2000], "hora": time.strftime("%H:%M:%S")})
+    return jsonify({"status": "guardada", "pendentes": len(fila)})
+
 @chat_bp.route('/api/clear_context', methods=['POST'])
 def clear_context():
     estado["historico_chat"] = []

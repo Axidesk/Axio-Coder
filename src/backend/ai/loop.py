@@ -168,6 +168,34 @@ def _relogio_do_prompt():
         _DIAS_DA_SEMANA[agora.tm_wday],
     )
 
+def _drenar_instrucoes_ao_vivo():
+    """Tira da fila o que o utilizador escreveu enquanto a rodada corria.
+
+    Devolve o texto a injetar como mensagem dele, ou "" quando a fila esta
+    vazia. E o canal de correcao a meio do trabalho: o agente le entre duas
+    chamadas ao modelo, na mesma rodada, sem esperar a resposta acabar.
+    """
+    fila = estado.get("instrucoes_ao_vivo") or []
+    if not fila:
+        return ""
+    textos = []
+    for item in list(fila):
+        texto = item.get("texto") if isinstance(item, dict) else str(item)
+        texto = (texto or "").strip()
+        if texto:
+            textos.append(texto)
+    estado["instrucoes_ao_vivo"] = []
+    if not textos:
+        return ""
+    emit_event("instrucao_lida", textos=textos)
+    return (
+        "[INSTRUCAO AO VIVO DO UTILIZADOR] Ele escreveu isto no campo do chat ENQUANTO voce "
+        "trabalhava e pediu que fosse lido e obedecido de imediato:\n"
+        + "\n".join(f"- {t}" for t in textos)
+        + "\nAjuste o rumo AGORA, na mesma rodada, e siga trabalhando: nao pare para perguntar "
+        "nem recomece a rodada do zero."
+    )
+
 def _emitir_status_da_ferramenta(nome_func, args):
     """Emite no status o que a ferramenta despachada esta a fazer."""
     if nome_func == "tool_executar_comando":
@@ -444,6 +472,7 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
     estado["indice_antes_do_script"] = None
     estado["multi_agentes"] = bool(multi_agentes)
     estado["modelo_do_turno"] = {"modo": modo, "use_deepseek": bool(use_deepseek), "ai_model": ai_model}
+    estado["instrucoes_ao_vivo"] = []
 
     emit_event("status", message="Coletando memória...")
 
@@ -537,6 +566,10 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
             plano_pendente = _formatar_plano_pendente()
             if plano_pendente:
                 texto_aviso += "\n\n" + plano_pendente
+            instrucao_viva = _drenar_instrucoes_ao_vivo()
+            if instrucao_viva:
+                historico_sessao.append(types.Content(role="user", parts=[types.Part.from_text(text=instrucao_viva)]))
+                emit_event("status", message="Instrucao ao vivo recebida - a ajustar o rumo.")
             historico_sessao.append(types.Content(role="user", parts=[types.Part.from_text(text=texto_aviso)]))
             if contador_chamadas_api == 1:
                 emit_event("status", message="Enviando...")

@@ -40,6 +40,7 @@ def _estado_novo():
         "etiquetando": False,
         "etiquetando_progresso": "",
         "traducao": {"estado": "livre", "texto": "", "erro": ""},
+        "instrucoes_ao_vivo": [],
     }
 
 

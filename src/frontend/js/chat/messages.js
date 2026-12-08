@@ -113,6 +113,11 @@ export { renderImagePreviews, addImage } from './attach.js';
     
 async function sendMessage() {
         if (state.isGenerating) {
+            const instrucao = (inputText && inputText.value ? inputText.value : '').trim();
+            if (instrucao) {
+                await enviarInstrucaoAoVivo(instrucao);
+                return;
+            }
 
             resetTurnUI();
             restaurarImagensDoTurno();
@@ -224,6 +229,32 @@ async function sendMessage() {
             setLogsLoading(false);
         }
     }
+async function enviarInstrucaoAoVivo(texto) {
+    let limpo = (texto || '').trim();
+    if (limpo.length > 500 && !limpo.includes(' ')) limpo = '';
+    if (!limpo) return;
+    const area = state.areaDoTurnoDoEstado || (window.__axioAreaAtiva ? window.__axioAreaAtiva() : '');
+    try {
+        const resposta = await fetch('/api/instrucao', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            __area: area || undefined,
+            body: JSON.stringify({ texto: limpo })
+        });
+        const dados = await resposta.json().catch(() => ({}));
+        if (!resposta.ok) {
+            showAlert(dados.error || 'Nao consegui entregar a instrucao ao agente.');
+            return;
+        }
+        inputText.value = '';
+        inputText.style.height = 'auto';
+        addMessage('system', `Instrução ao vivo entregue ao agente (${dados.pendentes || 1} na fila): ${limpo}`);
+    } catch (erro) {
+        console.error('Falha ao enviar a instrucao ao vivo:', erro);
+        showAlert('Falha de conexao ao enviar a instrucao.');
+    }
+}
+
 function startSSE() {
     const anterior = state.eventSource;
     const viva = anterior && anterior.readyState !== EventSource.CLOSED;
@@ -492,6 +523,11 @@ async function tratar_error(data) {
 
     await tratar_status(data);
     addMessage('system', data.message || 'Erro na resposta da IA.');
+}
+async function tratar_instrucao_lida(data) {
+    const textos = Array.isArray(data.textos) ? data.textos : [];
+    if (!textos.length) return;
+    addMessage('system', `O agente leu a instrução ao vivo: ${textos.join(' | ')}`);
 }
 async function tratar_executing(data) {
     if (!state.isGenerating) {
@@ -1105,6 +1141,7 @@ const HANDLERS = {
     cancel: tratar_cancel,
     done: tratar_done,
     error: tratar_error,
+    instrucao_lida: tratar_instrucao_lida,
     despertador: tratarDespertador,
 };
 
@@ -1255,6 +1292,9 @@ window.__axioEstadoDoTurno = { ler: estadoDoTurno, por: aplicarEstadoDoTurno };
         if (btnSend) {
             btnSend.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><rect x="3" y="3" width="14" height="14" rx="2" /></svg>`;
             btnSend.classList.remove('opacity-50', 'cursor-default');
+        }
+        if (inputText && !inputText.disabled) {
+            inputText.placeholder = 'Instrução ao vivo: escreva e dê Enter (o agente lê a meio da execução)';
         }
     }
 
