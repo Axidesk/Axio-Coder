@@ -27,6 +27,7 @@
     --text-branco: #ffffff;
     --text-branco-suave: rgba(255, 255, 255, 0.5);
     --text-usuario: #888888;
+    --text-destaque: #b8b8b8;
     --text-claro: #d1d5db;
     --text-label: #eee;
     --text-placeholder: #777;
@@ -100,6 +101,11 @@ textarea::-webkit-scrollbar-track { background: transparent; }
 
 .message.user:last-child {
     border-bottom: none;
+    padding-bottom: 0;
+}
+
+.message:last-child {
+    margin-bottom: 0;
 }
 .message.ai { 
     color: var(--text-usuario); 
@@ -115,7 +121,7 @@ textarea::-webkit-scrollbar-track { background: transparent; }
 .message.ai h4,
 .message.ai h5,
 .message.ai h6 {
-    color: var(--text-branco);
+    color: var(--text-destaque);
 }
 .message.ai .code-block-container code,
 .message.ai .code-block-container pre {
@@ -176,7 +182,7 @@ textarea:focus { outline: none; }
 }
 .md-table th {
     background: var(--bg-hover);
-    color: var(--text-branco);
+    color: var(--text-destaque);
     font-weight: 600;
     white-space: nowrap;
 }

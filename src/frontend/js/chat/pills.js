@@ -128,7 +128,7 @@ function ajustarRodapeDaConversa() {
     const conversa = document.getElementById('chat-container-left');
     if (!rodape || !conversa) return;
     const altura = Math.ceil(rodape.getBoundingClientRect().height);
-    conversa.style.paddingBottom = `${Math.max(96, altura)}px`;
+    conversa.style.paddingBottom = `${Math.max(96, altura + 8)}px`;
 }
 
 function seguirAlturaDoRodape() {
