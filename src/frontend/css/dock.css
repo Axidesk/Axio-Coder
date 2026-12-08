@@ -724,9 +724,13 @@
     filter: drop-shadow(0 0 3px var(--oliva-glow));
 }
 .despertador-icone-ponteiro {
+    stroke: var(--text-mutado);
     transform-box: view-box;
     transform-origin: 50% 50%;
-    transition: transform 900ms linear;
+    transition: transform 900ms linear, stroke var(--dur-3) var(--ease-fluid, ease);
+}
+.despertador-icone-aceso .despertador-icone-ponteiro {
+    stroke: var(--oliva);
 }
 .despertador-icone-aceso {
     color: var(--oliva);
@@ -746,7 +750,7 @@
     background: transparent;
     color: var(--text-mutado);
     cursor: pointer;
-    transition: background var(--dur-2) var(--ease-fluid), color var(--dur-2) var(--ease-fluid);
+    transition: background var(--dur-3) var(--ease-fluid), color var(--dur-3) var(--ease-fluid);
 }
 .despertador-cancelar svg {
     width: 14px;
