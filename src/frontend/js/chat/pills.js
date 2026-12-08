@@ -85,6 +85,7 @@ function pintarPills() {
     }
 
     atualizarTemposDasPills();
+    ajustarRodapeDaConversa();
 }
 
 async function buscarPedidos() {
@@ -119,9 +120,27 @@ async function atenderPedido(id) {
     }
 }
 
+function ajustarRodapeDaConversa() {
+    const rodape = document.getElementById('input-footer');
+    const conversa = document.getElementById('chat-container-left');
+    if (!rodape || !conversa) return;
+    const altura = Math.ceil(rodape.getBoundingClientRect().height);
+    conversa.style.paddingBottom = `${Math.max(112, altura)}px`;
+}
+
+function seguirAlturaDoRodape() {
+    const rodape = document.getElementById('input-footer');
+    if (!rodape || typeof ResizeObserver === 'undefined') return;
+    const vigia = new ResizeObserver(ajustarRodapeDaConversa);
+    vigia.observe(rodape);
+    window.addEventListener('resize', ajustarRodapeDaConversa);
+    ajustarRodapeDaConversa();
+}
+
 function iniciarPills() {
     if (temporizadorBusca) return;
     buscarPedidos();
+    seguirAlturaDoRodape();
     temporizadorBusca = setInterval(buscarPedidos, INTERVALO_BUSCA);
     temporizadorRelogio = setInterval(atualizarTemposDasPills, INTERVALO_RELOGIO);
 }
