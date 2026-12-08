@@ -170,12 +170,19 @@ async function atenderPedido(id) {
     }
 }
 
+let _alturaDoRodape = 0;
+
 function ajustarRodapeDaConversa() {
     const rodape = document.getElementById('input-footer');
     const conversa = document.getElementById('chat-container-left');
     if (!rodape || !conversa) return;
     const altura = Math.ceil(rodape.getBoundingClientRect().height);
-    conversa.style.paddingBottom = `${Math.max(96, altura + 16)}px`;
+    const alvo = Math.max(96, altura + 16);
+    if (alvo === _alturaDoRodape) return;
+    _alturaDoRodape = alvo;
+    const seguia = conversa.scrollHeight - conversa.scrollTop - conversa.clientHeight <= 80;
+    conversa.style.paddingBottom = `${alvo}px`;
+    if (seguia) conversa.scrollTop = conversa.scrollHeight;
 }
 
 function seguirAlturaDoRodape() {

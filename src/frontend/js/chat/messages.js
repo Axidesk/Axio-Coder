@@ -247,13 +247,13 @@ const instrucoesLidas = new Set();
 // tecla repetida (Enter premido, auto-repeat do teclado, duplo clique no botao),
 // nunca uma segunda instrucao. Sem esta trava cada repeticao abria um POST novo.
 const JANELA_ANTI_REPETICAO = 1500;
-const ESPERA_MAXIMA_DA_ENTREGA = 15000;
+const ESPERA_MAXIMA_DA_ENTREGA = 30000;
 // A espera que rebenta NAO prova que o servidor nao recebeu: o abort mata so a
 // espera do lado do browser, e um POST que ja la chegou fica guardado. A segunda
 // tentativa leva o mesmo `cliente_id`, por isso o servidor devolve a instrucao que
 // ja tem (`duplicada: true`) e a entrega passa a estar CONFIRMADA - em vez de o
 // utilizador ver "nao foi confirmada", reenviar, e o agente obedecer duas vezes.
-const ESPERA_DO_REENVIO = 8000;
+const ESPERA_DO_REENVIO = 20000;
 // A mesma frase de falha nao se repete: era isto que enchia o chat com a mesma
 // linha quando o utilizador insistia no Enter depois de cada espera perdida.
 const MESMA_FALHA_EM_MS = 45000;
@@ -289,6 +289,19 @@ function _mensagemDaInstrucao(id) {
     return null;
 }
 
+const MARGEM_DO_FUNDO = 80;
+
+function _noFundo(container) {
+    if (!container) return true;
+    return container.scrollHeight - container.scrollTop - container.clientHeight <= MARGEM_DO_FUNDO;
+}
+
+function _reporRolagem(container, seguia, topoAnterior) {
+    if (!container) return;
+    if (seguia) container.scrollTop = container.scrollHeight;
+    else container.scrollTop = topoAnterior;
+}
+
 function _piscarInstrucao(msg) {
     if (!msg || !msg.style) return;
     const antes = msg.style.outline;
@@ -316,6 +329,8 @@ function mostrarInstrucaoEntregue(rotulo, imagens, dados) {
         }
     }
     const extras = Number(info.pendentes) > 1 ? ` +${Number(info.pendentes) - 1} à espera` : '';
+    const seguia = _noFundo(chatContainerRight);
+    const topoAnterior = chatContainerRight ? chatContainerRight.scrollTop : 0;
     const msg = addMessage('system', `Instrução ao vivo entregue ao agente${extras}:`);
     if (!msg || !msg.classList) return;
     msg.classList.add('msg-instrucao-viva');
@@ -349,6 +364,7 @@ function mostrarInstrucaoEntregue(rotulo, imagens, dados) {
         });
         msg.appendChild(faixa);
     }
+    _reporRolagem(chatContainerRight, seguia, topoAnterior);
 }
 
 let _ultimaFalhaDaInstrucao = 0;
@@ -470,16 +486,17 @@ async function enviarInstrucaoAoVivo(texto) {
         return;
     }
 
-    _devolverRascunho(rascunho, imagens);
     if (entrega.respondeu && entrega.dados && entrega.dados.error) {
+        _devolverRascunho(rascunho, imagens);
         avisar(() => _avisarFalhaDaInstrucao(entrega.dados.error));
         return;
     }
     if (entrega.erro) console.error('Falha ao enviar a instrucao ao vivo:', entrega.erro);
-    // Duas tentativas sem resposta: nao se SABE se chegou, e dizer "falhou" era
-    // mentira - o servidor pode ter guardado e o agente ja estar a obedecer.
+    // Sem resposta nas duas tentativas o texto NAO volta ao campo: o servidor
+    // pode ter guardado, e devolver o rascunho convidava a reenviar - era isso
+    // que enchia o chat de copias e repetia este aviso.
     avisar(() => _avisarFalhaDaInstrucao(
-        'O servidor nao confirmou o recebimento da instrucao em 15 s. Ela pode ja ter chegado ao agente - confira no chat antes de reenviar; o texto voltou ao campo.'
+        'O servidor nao confirmou o recebimento desta instrucao. Ela pode ja ter chegado ao agente: NAO reenvie, e siga trabalhando.'
     ));
 }
 

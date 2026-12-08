@@ -106,16 +106,15 @@ import { alternarCamadaNotas, criarNota, traduzirNota } from './projeto_notas.js
 import './menu_conversa.js';
 import './busca_chat.js';
 
+    let rodapeEscondido = false;
     chatContainerLeft.addEventListener('scroll', () => {
         const currentScrollTop = chatContainerLeft.scrollTop;
-        const isScrolledUp = chatContainerLeft.scrollHeight - currentScrollTop - chatContainerLeft.clientHeight > 50;
-        if (currentScrollTop > state.lastScrollTop || !isScrolledUp) {
-            inputFooter.style.opacity = '1';
-            inputFooterInner.style.pointerEvents = 'auto';
-        } else {
-            inputFooter.style.opacity = '0';
-            inputFooterInner.style.pointerEvents = 'none';
-        }
+        const distanciaDoFundo = chatContainerLeft.scrollHeight - currentScrollTop - chatContainerLeft.clientHeight;
+        if (currentScrollTop < state.lastScrollTop - 4 && distanciaDoFundo > 120) rodapeEscondido = true;
+        else if (distanciaDoFundo < 24) rodapeEscondido = false;
+        const opacidade = rodapeEscondido ? '0' : '1';
+        if (inputFooter.style.opacity !== opacidade) inputFooter.style.opacity = opacidade;
+        inputFooterInner.style.pointerEvents = rodapeEscondido ? 'none' : 'auto';
         state.lastScrollTop = currentScrollTop;
     });
     

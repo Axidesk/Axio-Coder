@@ -985,6 +985,7 @@ body.theme-espacial #editor-view { background: var(--bg-panel); }
 #log-list-container {
     transform: translateZ(0);
     backface-visibility: hidden;
+    overflow-anchor: none;
 }
 #chat-inner-left > .conversa-saindo,
 #chat-inner-right > .conversa-saindo {
