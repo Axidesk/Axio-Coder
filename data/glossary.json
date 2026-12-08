@@ -1501,10 +1501,10 @@
       "descricao": "Painel de diagnostico do arranque (o elemento e o #boot-diag, com CSS .diag-painel em src/frontend/css/diagnostico.css), pintado por src/frontend/js/boot-guard.js quando um modulo da interface nao carrega - em ES modules um import que nao resolve derruba o modulo inteiro em silencio. Mostra ficheiro:linha, o simbolo em falta, o modulo culpado e o motivo, e tem botao que copia o diagnostico. O script e CLASSICO de proposito (nao e um modulo) para sobreviver a modulos mortos; consulta GET /api/diagnostico_frontend, que le os imports reais do disco. O mesmo aviso aparece no #lbl-status, clicavel para reabrir o painel. Acesso manual na consola do browser: window.AxioDiagnostico.texto().",
       "localizacao": {
         "arquivo": "src/frontend/js/boot-guard.js",
-        "linha": 271,
+        "linha": 274,
         "conferido": [
-          1789500521.191,
-          10839
+          1796768711.107,
+          11007
         ]
       }
     },

@@ -1,9 +1,11 @@
+import os
 import sys
 import time
 
 from src.backend.ai.atrito import bloco_atrito
 from src.backend.memory.glossary import load_glossary
 from src.backend.memory.manutencao import agendar_manutencao, pendencias_de_memoria
+from src.backend.services import materiais
 from src.backend.services import preferencias
 from src.backend.services import mcp as servico_mcp
 from src.backend.tools.pacotes import bloco_dependencias
@@ -247,6 +249,80 @@ DIRETRIZ_CREDENCIAIS = (
     "==============================\n\n"
 )
 
+
+
+PLANO_TITULO_TETO = 52
+PLANOS_A_VISTA = 3
+
+
+def _resumo_do_plano(caminho):
+    """Uma linha por plano: fase atual e tarefas feitas. Corpo e objetivo ficam no ficheiro.
+
+    Le SO os titulos de fase e as caixas. Devolve "" quando o ficheiro nao tem
+    fases reconheciveis ou quando TODAS as fases ja estao concluidas.
+    """
+    fases = []
+    try:
+        with open(caminho, encoding="utf-8") as f:
+            for linha in f:
+                limpa = linha.strip()
+                if limpa.startswith("## "):
+                    partes = limpa[3:].split(" · ")
+                    fases.append({"titulo": partes[0].strip()[:PLANO_TITULO_TETO],
+                                  "feitas": 0, "total": 0})
+                elif limpa.startswith("- [x]"):
+                    fases[-1]["feitas"] += 1
+                    fases[-1]["total"] += 1
+                elif limpa.startswith("- [ ]"):
+                    fases[-1]["total"] += 1
+    except OSError:
+        return ""
+    if not fases:
+        return ""
+    feitas = sum(f["feitas"] for f in fases)
+    total = sum(f["total"] for f in fases)
+    atual = next((f for f in fases if f["feitas"] < f["total"]), None)
+    if atual is None:
+        return ""
+    linha = (
+        f"- {materiais.rotulo_de_material(caminho)} · {feitas}/{total} tarefas · "
+        f"fase atual: {atual['titulo']}"
+    )
+    if atual["total"]:
+        linha += f" ({atual['feitas']}/{atual['total']})"
+    return linha + "\n"
+
+
+def _bloco_plano():
+    """Ponteiro CURTO para os planos que existem em gerados/<projeto>/planos/.
+
+    O plano inteiro nunca entra aqui: isso repetiria em cada rodada texto que ja esta
+    no disco e que so interessa quando se vai decidir o passo seguinte. O que entra e
+    o mapa (ficheiro, fase atual, estado das fases) e a ordem de o LER quando for hora.
+    Sem planos, o bloco e "" e nao polui nada.
+    """
+    from src.backend.state import estado
+
+    if estado.get("plano_atual"):
+        return ""
+    pasta = os.path.join(materiais.raiz_do_material(), "planos")
+    try:
+        caminhos = [os.path.join(pasta, n) for n in os.listdir(pasta) if n.lower().endswith(".md")]
+    except OSError:
+        return ""
+    caminhos.sort(key=lambda c: os.path.getmtime(c), reverse=True)
+    resumos = [r for r in (_resumo_do_plano(c) for c in caminhos[:PLANOS_A_VISTA]) if r]
+    if not resumos:
+        return ""
+    return (
+        "=== PLANO EM ANDAMENTO (mapa, nao e pedido) ===\n"
+        + "".join(resumos)
+        + "Antes de decidir o proximo passo deste assunto, LEIA o ficheiro com "
+          "tool_ler_arquivo: ele tem o corpo de cada fase e as decisoes ja tomadas. Nao recomece "
+          "o plano de zero nem o repita na resposta - atualize-o com tool_atualizar_plano "
+          "quando fechar uma tarefa.\n"
+          "==============================\n"
+    )
 
 
 _PENDENCIAS_TTL = 600.0
@@ -679,6 +755,7 @@ def build_system_instructions(modo, contexto_memoria, contexto_ai_memory, bloco_
     glossario = _formatar_glossario(mensagem_usuario)
     bloco_preferencias = preferencias.bloco()
     bloco_pendencias = _bloco_pendencias()
+    bloco_plano = _bloco_plano()
     bloco_deps = bloco_dependencias()
     bloco_procs = bloco_processos()
     bloco_atrito_rodada = bloco_atrito()
@@ -973,6 +1050,7 @@ def build_system_instructions(modo, contexto_memoria, contexto_ai_memory, bloco_
         f"{bloco_modo}"
         f"{bloco_sessao}"
         f"{bloco_pendencias}"
+        f"{bloco_plano}"
         f"{bloco_deps}"
         f"{bloco_procs}"
         f"{bloco_atrito_rodada}"

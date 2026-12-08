@@ -896,6 +896,24 @@ get_properties    {"instance":{refPath}, "properties":["..."]}   # "instance", n
 `get_properties` sobre um `AnimGraphNode_*` **nao le** `Node.<X>`: os nomes dessas propriedades
 tem de ser descobertos (nao tentei ainda um caminho que funcione).
 
+### LER E ESCREVER PROPRIEDADES DE UM NO DO ANIMGRAPH (medido a 2026-12-09)
+`get_properties` nao le `Node.<X>` (falha "could not be read"), mas **`list_properties` le**:
+```
+list_properties  {"instance": {refPath}}          # "instance", NAO "object"
+set_properties   {"instance": {refPath}, "values": "<JSON em STRING>"}
+save_assets      {"asset_paths": ["/Game/..."]}    # lista de strings, NAO refPath
+```
+O `values` e **string** com o JSON la dentro: `"{\"node\": {\"effectorLocationSpace\": \"BCS_ComponentSpace\"}}"`.
+O `node` aceita sub-propriedades (foi assim que se poe o Space, o boneToModify, etc.).
+
+### PORQUE O IK NAO SEGURAVA O PE: O ESPACO DO EFECTOR
+O C++ calcula o alvo com `Corpo->GetComponentTransform().InverseTransformPosition(...)` = **Component
+Space**. Os dois `AnimGraphNode_TwoBoneIK` estavam noutro espaco, logo o alvo caia noutro sitio e o no
+ficava inerte (o pe descia com o corpo em vez de dobrar o joelho).
+Cura: `effectorLocationSpace` e `jointTargetLocationSpace` = `BCS_ComponentSpace` nos dois nos, depois
+`compile_blueprint` + `save_assets`. Prova: com `corpo_z=-120` os joelhos dobraram e os pes ficaram no
+deck (antes afundavam com o corpo).
+
 ### O IK esta ligado mas NAO segura o pe (aberto a 2026-12-08)
 Prova de que nao segura: baixar `corpo_z` de -70 para -88 fez os PES descerem com o corpo
 (o malho saiu de cima da prancha) em vez de os joelhos dobrarem. O valor do efector acompanhou
