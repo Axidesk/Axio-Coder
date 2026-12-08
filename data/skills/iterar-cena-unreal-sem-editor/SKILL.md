@@ -1972,6 +1972,62 @@ fechar; media 12,1 quando a amplitude estava em 12 (parecia corrida).
 Amplitude: `sk_oscila` multiplica TUDO (joelhos, quadris, bracos). A 12 o boneco corre; a 5
 desliza. `sk_hip_*_y` abre a stance lateral — a 10 parece karate, a 4 fica natural.
 
+## 50b. LIVE CODING: NAO E PRECISO FECHAR O EDITOR PARA MUDAR UM `.cpp` (verificado 2026-12-08)
+
+FONTE OFICIAL (dev.epicgames.com, Live Coding): recompila e injeta os binarios com o
+editor ABERTO, inclusive durante PIE. Atalho **Ctrl+Alt+F11**. Ha tambem o botao Compile
+na barra do Level Editor.
+
+| mudanca | Live Coding | fechar e compilar |
+|---|---|---|
+| codigo dentro de uma funcao existente | **sim** | tambem |
+| UPROPERTY/UFUNCTION novo | nao fiavel | sim |
+| classe/struct/enum novo | **nao** | sim |
+| membro de classe novo | nao fiavel | sim |
+| Build.cs / Target.cs / .uplugin | **nao** | sim |
+
+CONSEQUENCIA PARA MIM: mudanca so de `.cpp` (valores, formulas, um `static` local) NAO
+precisa de fechar nada — poupa o ciclo de 2 min de build + relancar.
+
+**A ARMADILHA QUE MEDI:** o atalho nao dispara quando a tecla e injetada de fora. Tres
+tentativas com `tool_operar_janela(acao='teclas', tecla='CTRL+ALT+F11')` — depois de mover a
+janela, depois de clicar dentro dela — e o log NUNCA teve uma linha de patch, e a pasta
+`%LOCALAPPDATA%\UnrealEngine\Common\LiveCoding` nem existe. O Windows recusa SetForegroundWindow
+a quem nao tem o foco, e o atalho vai para a janela que esta a frente. **A prova de que nao
+funcionou e o log**, nunca o "enviei a tecla".
+Caminho que sobra para mim: `dotnet UnrealBuildTool.dll TesteEditor Win64 Development` com o
+editor fechado (~15 s a quente, 126 s com a UBA fria). Se a mudanca for de header, e o unico
+caminho de qualquer forma.
+
+## 50c. INCLINAR NA CURVA — O QUE O EPIC ENSINA E COMO SE FAZ (2026-12-08)
+
+FONTE: tutorial oficial da comunidade Epic "Unreal engine Skateboarding Tutorial" (CodeLikeMe),
+Parte 3 e Parte 4. Nas palavras do autor: a inclinacao na curva faz-se **modificando as rotacoes
+dos ossos dentro do Animation Blueprint em vez de criar animacoes diferentes**, porque o
+personagem tanto pode estar em cima da prancha como a empurrar — assim a inclinacao acontece
+em qualquer acao. E na Parte 4: **com a velocidade a subir, o quadril desce e o tronco inclina-se
+para a frente**; ao abrandar, volta a uma postura mais erecta.
+
+Isto responde ao "e animacao ou mecanica?": **e mecanica (procedural)**, nao um clipe por curva.
+
+O QUE DA PARA FAZER SEM ABP, so rodando o componente do corpo (o que ficou feito e medido):
+```
+AlvoDaCurva = InclinacaoAtual * clamp(Velocidade / inclina_vel, 0, 1)
+CurvaSuave  = FInterpTo(CurvaSuave, AlvoDaCurva, Delta, inclina_suave)
+Roll  += CurvaSuave * inclina_max          (a curva inclina o corpo)
+Yaw   += -CurvaSuave * inclina_max * inclina_ombro   (os ombros abrem para dentro)
+Pitch += |CurvaSuave| * inclina_frente     (a curva baixa ligeiramente o tronco)
+```
+Chaves: `inclina_max=18`, `inclina_suave=5`, `inclina_vel=3`, `inclina_ombro=0.35`,
+`inclina_frente=6`. Tudo no `Saved/skate_ajustes.txt`, sem compilar.
+
+MEDIDO (frames do jogo, 1152x648): corpo erecto -> inclina ao carregar em D -> volta ao soltar.
+O que a versao por componente NAO faz: os bracos acompanharem por si (isso e osso, e e ABP).
+
+Para medir isto NAO tente adivinhar a coluna do boneco por brilho (apanhei uma palmeira duas
+vezes). Recorte uma caixa FIXA do centro do ecra — a camara segue por tras, o skatista esta
+sempre na mesma zona: `x 36%-66%`, `y 22%-86%`, ampliado 3x.
+
 ## 51. O EIXO DA FLEXAO E O ROLL — PITCH SO TORCE (medido 2026-12-08)
 
 A causa de semanas de "a animacao nao faz nada". O rig Mixamo deste projeto tem as
