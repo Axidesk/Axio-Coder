@@ -143,7 +143,8 @@ function despejar() {
         registo.appendChild(evento.tipo === 'ferramenta' ? linhaDaFerramenta(evento) : linhaDoPensamento(evento));
         passos += 1;
     }
-    contador.textContent = passos === 1 ? '1 passo' : passos + ' passos';
+    contador.textContent = String(passos);
+    contador.title = passos === 1 ? '1 passo' : passos + ' passos';
     if (colado) colarAoFundo();
 }
 

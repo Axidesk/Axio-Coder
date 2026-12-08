@@ -27,7 +27,7 @@
     --text-branco: #ffffff;
     --text-branco-suave: rgba(255, 255, 255, 0.5);
     --text-usuario: #888888;
-    --text-destaque: #8c8c8c;
+    --text-destaque: #8a8a8a;
     --text-claro: #d1d5db;
     --text-label: #eee;
     --text-placeholder: #777;
@@ -114,7 +114,10 @@ textarea::-webkit-scrollbar-track { background: transparent; }
     text-align: left !important;
 }
 .message.ai strong,
-.message.ai b,
+.message.ai b {
+    color: var(--text-destaque);
+    font-weight: 600;
+}
 .message.ai h1,
 .message.ai h2,
 .message.ai h3,

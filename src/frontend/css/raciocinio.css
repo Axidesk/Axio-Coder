@@ -53,6 +53,11 @@ body.rc-embutido #rc-janela {
     transition: opacity var(--rc-cruzar) var(--ease-fluid);
 }
 
+body:not(.rc-recolhido) #rc-barra {
+    gap: 4px;
+    padding: 0 6px 0 10px;
+}
+
 #rc-sinal {
     width: 7px;
     height: 7px;
@@ -68,6 +73,7 @@ body.rc-embutido #rc-janela {
 }
 
 #rc-titulo {
+    flex: 0 0 auto;
     font-size: 11px;
     letter-spacing: 0.09em;
     text-transform: uppercase;
@@ -89,6 +95,7 @@ body.rc-embutido #rc-janela {
 }
 
 body.rc-recolhido #rc-contador {
+    display: none;
     opacity: 0;
     visibility: hidden;
     width: 0;
@@ -122,6 +129,7 @@ body.rc-recolhido #rc-contador {
 }
 
 body.rc-recolhido #rc-largo {
+    display: none;
     opacity: 0;
     visibility: hidden;
     width: 0;
