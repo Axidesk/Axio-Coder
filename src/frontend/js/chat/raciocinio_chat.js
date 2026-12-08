@@ -5,6 +5,9 @@ const ALTURA_ABERTA = 200;
 const ALTURA_LARGA = 540;
 const LIMITE_DA_FILA = 400;
 const LIMITE_DE_EVENTOS = 600;
+const BASE_DA_CAIXA = 16;
+const FOLGA_DA_CAIXA = 12;
+const TETO_DA_CAIXA = 0.72;
 
 let caixa = null;
 let quadro = null;
@@ -114,7 +117,20 @@ function pegar() {
     }
     lado = quadro.contentWindow;
     window.addEventListener('message', receber);
+    window.addEventListener('resize', ajustarEspacoAbaixo);
     return true;
+}
+
+function ajustarEspacoAbaixo() {
+    const conversa = document.getElementById('chat-container-right');
+    if (!conversa || !caixa || !vista) return;
+    if (!visivel) {
+        conversa.style.paddingBottom = '';
+        return;
+    }
+    const alvo = parseFloat(caixa.style.height) || ALTURA_DA_BARRA;
+    const altura = Math.min(alvo, vista.clientHeight * TETO_DA_CAIXA);
+    conversa.style.paddingBottom = `${Math.ceil(altura + BASE_DA_CAIXA + FOLGA_DA_CAIXA)}px`;
 }
 
 function aplicarCaixa() {
@@ -124,6 +140,7 @@ function aplicarCaixa() {
     const altura = !aberto ? ALTURA_DA_BARRA : (largo ? ALTURA_LARGA : ALTURA_ABERTA);
     caixa.style.height = altura + 'px';
     aplicarFoco();
+    ajustarEspacoAbaixo();
 }
 
 function aplicarFoco() {
@@ -149,6 +166,7 @@ function esconder() {
     visivel = false;
     caixa.classList.remove('rc-aceso');
     aplicarFoco();
+    ajustarEspacoAbaixo();
 }
 
 export function esconderRaciocinioDoChat() {

@@ -87,7 +87,6 @@ body.rc-embutido #rc-janela {
     transition: opacity var(--rc-fade) var(--ease-fluid), visibility 0s linear 0s;
 }
 
-body.rc-recolhido #rc-titulo,
 body.rc-recolhido #rc-contador {
     opacity: 0;
     visibility: hidden;
