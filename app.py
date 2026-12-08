@@ -27,6 +27,7 @@ from src.backend.services.arranque import registar_arranque
 from src.backend.services.aquecimento import aquecer_contexto_do_turno
 from src.backend.services.envio_automatico import iniciar_vigia_do_envio
 from src.backend.services.despertador import iniciar_vigia as iniciar_vigia_do_despertador
+from src.backend.services.vigia_janelas import iniciar_vigia as iniciar_vigia_de_janelas
 from src.backend.services.session import pasta_session_logs_em
 from src.backend.services.settings import migrar_automatico_padrao
 from src.backend.tools.registry import carregar_ferramentas_em_segundo_plano
@@ -98,6 +99,7 @@ if __name__ == '__main__':
     aquecer_contexto_do_turno(PORTA_DO_SERVIDOR)
     iniciar_vigia_do_envio()
     iniciar_vigia_do_despertador()
+    iniciar_vigia_de_janelas()
     carregar_ferramentas_em_segundo_plano(PORTA_DO_SERVIDOR)
     from src.backend.services.cena import aquecer_a_cena as _aquecer_a_cena
     _aquecer_a_cena(PORTA_DO_SERVIDOR)

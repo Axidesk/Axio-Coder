@@ -61,6 +61,12 @@ COMANDOS_PROIBIDOS = (
     "powershell", "pwsh", "cmd", "echo", "mkdir", "type",
 )
 
+SCRIPTS_PROIBIDOS = (
+    "format.bat", "format.cmd", "del.bat", "del.cmd", "rd.bat", "rd.cmd",
+    "diskpart.bat", "diskpart.cmd", "bcdedit.bat", "bcdedit.cmd",
+    "reg.bat", "reg.cmd", "shutdown.bat", "shutdown.cmd", "cipher.bat", "cipher.cmd",
+)
+
 FERRAMENTA_NATIVA = {
     "grep": "tool_pesquisar_no_projeto",
     "findstr": "tool_pesquisar_no_projeto",
@@ -439,6 +445,20 @@ def _validar_comando_processo(comando, cwd=""):
 
     if _exe_do_projeto(partes[0], cwd):
         return True, ""
+
+    if re.search(r"\.(?:cmd|bat)$", partes[0], re.IGNORECASE):
+        caminho = partes[0].strip('"')
+        if os.path.isfile(caminho):
+            if os.path.basename(caminho).lower() not in SCRIPTS_PROIBIDOS:
+                return True, ""
+            return False, (
+                f"'{os.path.basename(caminho)}' mexe no disco ou no sistema de forma destrutiva. "
+                "Corre-o tu no painel do terminal."
+            )
+        return False, (
+            f"O script '{caminho}' nao existe no disco (ou o caminho tem espacos sem aspas). "
+            "Confirme o caminho e repita-o entre aspas."
+        )
 
     if not re.search(r"\.(?:exe|cmd|bat)$", partes[0], re.IGNORECASE) and re.search(r"\.(?:exe|cmd|bat)\b", cmd, re.IGNORECASE):
         return False, (

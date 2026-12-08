@@ -1,11 +1,101 @@
-"""Controla o editor do Unreal ao vivo: dar play, parar, ver o estado e olhar para a cena com visao de modelo."""
+"""Controla o editor do Unreal ao vivo: abrir o projeto, dar play, parar, ver o estado e olhar para a cena com visao de modelo."""
 import base64
+import json
+import os
+import subprocess
+import time
+import winreg
 
+from src.backend.config import DATA_DIR
 from src.backend.services import cena
 from src.backend.state import emit_event
 from src.backend.tools import vision
 from src.backend.tools.registry import register
 from src.backend.tools.visao_modelo import _perguntar_ao_modelo
+
+ARQUIVO_DO_UNREAL = os.path.join(DATA_DIR, "unreal.json")
+PASTAS_COMUNS = ("D:\\Programas\\UE4", "C:\\Programas\\UE4", "C:\\Program Files\\Epic Games",
+                 "D:\\Epic Games", "C:\\Epic Games", "D:\\UE5", "C:\\UE5")
+
+
+def _ler_guardado():
+    """O ultimo projeto e editor do Unreal que eu usei, para nao voltar a procura-los."""
+    try:
+        with open(ARQUIVO_DO_UNREAL, "r", encoding="utf-8") as arquivo:
+            dados = json.load(arquivo)
+            return dados if isinstance(dados, dict) else {}
+    except Exception:
+        return {}
+
+
+def _gravar_guardado(projeto, editor):
+    try:
+        os.makedirs(DATA_DIR, exist_ok=True)
+        with open(ARQUIVO_DO_UNREAL, "w", encoding="utf-8") as arquivo:
+            json.dump({"projeto": projeto, "editor": editor}, arquivo, ensure_ascii=False, indent=2)
+    except Exception:
+        pass
+
+
+def _achar_editor():
+    """O UnrealEditor.exe: o que ja guardei, o que o registo do Windows diz, ou o que houver nas pastas comuns."""
+    guardado = (_ler_guardado().get("editor") or "")
+    if guardado and os.path.isfile(guardado):
+        return guardado
+    try:
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\EpicGames\Unreal Engine") as chave:
+            versoes = []
+            while True:
+                try:
+                    versoes.append(winreg.EnumKey(chave, len(versoes)))
+                except OSError:
+                    break
+        for versao in sorted(versoes, reverse=True):
+            with winreg.OpenKey(chave, versao) as entrada:
+                instalado, _ = winreg.QueryValueEx(entrada, "InstalledDirectory")
+            executavel = os.path.join(instalado, "Engine", "Binaries", "Win64", "UnrealEditor.exe")
+            if os.path.isfile(executavel):
+                return executavel
+    except Exception:
+        pass
+    for raiz in PASTAS_COMUNS:
+        if not os.path.isdir(raiz):
+            continue
+        try:
+            filhos = sorted(os.listdir(raiz), reverse=True)
+        except Exception:
+            continue
+        for filho in filhos:
+            executavel = os.path.join(raiz, filho, "Engine", "Binaries", "Win64", "UnrealEditor.exe")
+            if os.path.isfile(executavel):
+                return executavel
+    return ""
+
+
+def _abrir(projeto):
+    alvo = (projeto or "").strip() or (_ler_guardado().get("projeto") or "")
+    if not alvo:
+        return ("ERRO: nao sei que projeto abrir. Passe 'projeto' com o caminho do .uproject "
+                "(ex: D:\\Programas\\UE4\\PROJETOS\\Teste\\Teste.uproject) - ele fica guardado "
+                "para as proximas rodadas.")
+    if not os.path.isfile(alvo):
+        return f"ERRO: o projeto '{alvo}' nao existe no disco."
+    executavel = _achar_editor()
+    if not executavel:
+        return ("ERRO: nao achei o UnrealEditor.exe nem no registo do Windows nem nas pastas comuns. "
+                "Diga-me o caminho dele e eu guardo.")
+    _gravar_guardado(alvo, executavel)
+    subprocess.Popen([executavel, alvo], close_fds=True,
+                     creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP)
+    prazo = time.time() + 210
+    while time.time() < prazo:
+        try:
+            cena._chamar(cena.APP, "IsPIERunning", {})
+            return f"Editor aberto e a responder ao MCP.\nprojeto: {alvo}\n{_estado()}"
+        except Exception:
+            time.sleep(4)
+    return (f"Editor lancado para '{alvo}' ({executavel}), mas o MCP ainda nao responde "
+            "depois de 210s - ele pode ainda estar a compilar shaders.")
 
 PERGUNTA_DA_CENA = (
     "Isto e o viewport do Unreal Engine a correr o jogo. Descreve o que se ve, em pontos curtos, "
@@ -46,24 +136,28 @@ def _estado():
 
 @register(
     "tool_editor_do_unreal",
-    "Controla o editor do Unreal ao vivo: acao='estado' (play a correr? nivel? atores a vista), 'play', 'parar' ou 'olhar' (captura o viewport e um modelo de visao descreve o que esta errado). LEIA O MANUAL: tool_manual('tool_editor_do_unreal').",
+    "Controla o editor do Unreal: 'abrir' (lanca o projeto guardado), 'estado', 'play', 'parar', 'olhar' (modelo de visao critica a cena). LEIA O MANUAL: tool_manual('tool_editor_do_unreal').",
     {
         "acao": {"tipo": "STRING", "obrig": True,
-                 "desc": "'estado', 'play', 'parar' ou 'olhar'."},
+                 "desc": "'abrir', 'estado', 'play', 'parar' ou 'olhar'."},
+        "projeto": {"tipo": "STRING", "obrig": False, "padrao": "",
+                    "desc": "Com acao='abrir': caminho do .uproject. Vazio usa o ultimo guardado (data/unreal.json)."},
         "pergunta": {"tipo": "STRING", "obrig": False, "padrao": "",
                      "desc": "Com acao='olhar': o que quer saber da cena. Vazio faz a critica de cena padrao."},
         "janela": {"tipo": "STRING", "obrig": False, "padrao": "",
                    "desc": "Titulo da janela do editor quando ha mais de um projeto aberto (ex: 'Teste'). Vazio procura 'Unreal Editor'."},
     },
 )
-def tool_editor_do_unreal(acao, pergunta="", janela=""):
+def tool_editor_do_unreal(acao, projeto="", pergunta="", janela=""):
     escolha = str(acao or "").strip().lower()
     emit_event("executing", function=f"Unreal: {escolha}")
+    if escolha in ("abrir", "open"):
+        return _abrir(projeto)
     if escolha in ("estado", "status"):
         return _estado()
     if escolha in ("play", "jogar", "iniciar"):
         try:
-            cena._chamar(cena.APP, "StartPIE", {})
+            cena._chamar(cena.APP, "StartPIE", {"options": {}})
         except Exception as falha:  # noqa: BLE001
             return "ERRO ao dar play: " + str(falha)[:300]
         return "Play dado no editor.\n" + _estado()

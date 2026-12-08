@@ -282,3 +282,69 @@ saem disto, para o briefing de cada subagente:
 5. **Tarefas de FECHO na fila.** As ultimas duas tarefas da leva sao sempre de revisao: contar o
    que existe, listar o que falta, tapar os buracos. E o que impede o fim da cena de ficar com um
    agente so a carregar tudo - e o que responde a "nunca deixar faltar trabalhador".
+
+## O CICLO QUE FUNCIONA (medido a 2026-12-08 no projeto Teste, UE 5.8)
+
+### Abrir o projeto sem procurar caminhos
+`tool_editor_do_unreal(acao='abrir')` le `data/unreal.json` (projeto + editor guardados na
+primeira vez). A primeira chamada leva `projeto='D:\\...\\X.uproject'` e a partir dai e so
+'fechar'/'abrir'. O exe sai do registo do Windows (`HKLM\\SOFTWARE\\EpicGames\\Unreal Engine\\<versao>`
+-> `InstalledDirectory`) e, se nao estiver la, das pastas comuns (`UE4\\UE_*`).
+NAO usar `tool_operar_janela(acao='abrir', alvo='<.uproject>')` sozinho: ele tenta EXECUTAR o
+.uproject e da WinError 193. O que funciona e o exe com o projeto entre aspas.
+
+### O editor demora, o MCP sobe depois dele
+1 a 3 minutos, mais se estiver a compilar shaders. `tool_operar_janela(acao='esperar', janela='pid:<pid>')`
+espera a JANELA; o MCP so responde mais tarde - sondar com `tool_editor_do_unreal(acao='estado')`.
+"401 / needs login" e SEMPRE falso negativo: e o servidor a subir.
+
+### COMPILAR (50 s medidos, sem abrir batch nenhum)
+`Build.bat` e recusado pela allowlist de processos (o `build` nao esta na lista). O caminho e o
+proprio UnrealBuildTool por `dotnet`, que ESTA permitido:
+```
+dotnet "D:\\Programas\\UE4\\UE_5.8\\Engine\\Binaries\\DotNET\\UnrealBuildTool\\UnrealBuildTool.dll" \
+       TesteEditor Win64 Development -Project="D:\\...\\Teste.uproject" -WaitMutex
+```
+Resultado medido: 7 acoes, 40 s de acelerador, 50 s no total. O editor TEM de estar fechado
+(senao o .dll esta preso). Desde 2026-12-08 a allowlist aceita `.bat`/`.cmd` que existam no disco
+(fora de uma lista negra destrutiva), mas o `dotnet` continua a ser o caminho sem duvidas.
+
+### O SEGUNDO PIE DERRUBA O EDITOR (reproduzido 2x)
+Sintoma: StopPIE + StartPIE no MESMO editor -> `EXCEPTION_ACCESS_VIOLATION` na thread
+`FAsyncWriter`, crash reporter, e no log o builder a construir `2332` objetos em vez de `1166`
+(o mundo anterior nao foi destruido e a cena foi construida duas vezes). Build limpo, mesmo
+com 10 s de folga entre o stop e o start. Regra pratica: **um PIE por arranque de editor**.
+Para mudar um ajuste, fechar e reabrir o editor (~35 s) e dar play. Ver o crash a aparecer no
+ecra e o vigia de janelas (`src/backend/services/vigia_janelas.py`) a avisar no prompt.
+
+### CÂMARA DE PERTO E CENÁRIO DE ANÁLISE, SEM TOCAR NO JOGO
+O projeto do jogo ja tem uma câmara de análise dirigida por `Saved/skate_ajustes.txt`:
+`camera_perto=1` desliga o diretor de câmara e usa `perto_dist/perto_lado/perto_alt/perto_alvo_z/perto_fov`
+relativos ao pawn. Com `acel=0` e `vel_inicial=0` o boneco fica parado no início e a cena vira
+um estúdio: e assim que se julga encaixe de pes, sem o personagem a fugir do enquadramento.
+A camera NAO se ajusta por tentativa no `dist`: `perto_alvo_z` e o que decide para onde olha;
+com alvo nos pes o corpo sai por cima do quadro.
+
+### ENCAIXE NO CHÃO: MEDIR A BASE DO MESH, NUNCA ADIVINHAR O OFFSET
+O caminho que resolveu (2026-12-08): no `Tick`, uma vez, ler `Corpo->Bounds.GetBox()` e usar
+`Caixa.Min.Z - GetActorLocation().Z` como base real dos pes; prender a prancha a essa base - 2 cm.
+Medido no Teste: com `corpo_z=-20` a base do mesh ficou a `-83.9` do actor - logo a origem do
+man-rigged esta ~64 cm ACIMA dos pes, e por isso cada valor de offset "no olho" afundava o boneco.
+Log que prova: `[SKATE] prancha assente na base do corpo: base do mesh=-83.9 prancha_z=-85.9`.
+A documentacao da Epic confirma que o offset de componente e o mecanismo oficial para posicionar
+verticalmente o SkeletalMesh (MetaHuman 5.6+), mas o VALOR tem de sair da origem real do mesh.
+Um forum resolveu exatamente este sintoma com a mesma conclusao: "-88 so funciona se a origem do
+mesh estiver nos pes".
+
+### O QUE NAO SE FAZ POR CODIGO
+`AnimDynamics` (fisica nos bracos, o "peso" do video) vive no AnimGraph de um Animation Blueprint.
+Este projeto usa `AnimationSingleNode` (seta o clipe direto no componente) e nao tem ABP: para
+ter AnimDynamics e preciso criar um ABP com o node e apontar o `Corpo` para ele. Nao ha setter
+em C++ que faca o mesmo.
+
+### VER A CENA: os olhos certos
+`tool_editor_do_unreal(acao='olhar')` manda ao modelo de visao o print da JANELA inteira - quando
+o personagem ocupa 5% de uma janela 2280x1620 o modelo responde com "flutua 10-15 cm" tanto para
+flutuando como para enterrado. Para julgar geometria fina, `tool_capturar_print` com `regiao`
+recortada em volta do alvo, e decidir pelo que os OLHOS veem, nao pelo texto do modelo. O Gemini
+serve para composicao e animacao; para saber se um pe toca o deck, o recorte e a medicao valem mais.

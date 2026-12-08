@@ -173,30 +173,68 @@ def _relogio_do_prompt():
 def _drenar_instrucoes_ao_vivo():
     """Tira da fila o que o utilizador escreveu enquanto a rodada corria.
 
-    Devolve o texto a injetar como mensagem dele, ou "" quando a fila esta
-    vazia. E o canal de correcao a meio do trabalho: o agente le entre duas
-    chamadas ao modelo, na mesma rodada, sem esperar a resposta acabar.
+    Devolve (texto_a_injetar, imagens). O texto vazio com imagens nao e fila
+    vazia: quem cola um print sem escrever nada tambem quer ser lido. E o canal
+    de correcao a meio do trabalho: o agente le entre duas chamadas ao modelo,
+    na mesma rodada, sem esperar a resposta acabar.
     """
     fila = estado.get("instrucoes_ao_vivo") or []
     if not fila:
-        return ""
+        return "", []
     textos = []
+    imagens = []
     for item in list(fila):
-        texto = item.get("texto") if isinstance(item, dict) else str(item)
+        if isinstance(item, dict):
+            texto = item.get("texto") or ""
+            for img in (item.get("imagens") or []):
+                if isinstance(img, dict) and img.get("base64"):
+                    imagens.append(img)
+        else:
+            texto = str(item)
         texto = (texto or "").strip()
         if texto:
             textos.append(texto)
     estado["instrucoes_ao_vivo"] = []
-    if not textos:
-        return ""
-    emit_event("instrucao_lida", textos=textos)
-    return (
-        "[INSTRUCAO AO VIVO DO UTILIZADOR] Ele escreveu isto no campo do chat ENQUANTO voce "
-        "trabalhava e pediu que fosse lido e obedecido de imediato:\n"
-        + "\n".join(f"- {t}" for t in textos)
-        + "\nAjuste o rumo AGORA, na mesma rodada, e siga trabalhando: nao pare para perguntar "
+    if not textos and not imagens:
+        return "", []
+    emit_event("instrucao_lida", textos=textos, imagens=len(imagens))
+    if textos:
+        bloco = (
+            "[INSTRUCAO AO VIVO DO UTILIZADOR] Ele escreveu isto no campo do chat ENQUANTO voce "
+            "trabalhava e pediu que fosse lido e obedecido de imediato:\n"
+            + "\n".join(f"- {t}" for t in textos)
+        )
+        if imagens:
+            bloco += (f"\nEle anexou tambem {len(imagens)} imagem(ns) nesta instrucao: sao as partes "
+                      "seguintes desta mensagem - OLHE para elas antes de continuar.")
+    else:
+        bloco = (
+            "[IMAGEM AO VIVO DO UTILIZADOR] Ele anexou a imagem abaixo no campo do chat ENQUANTO voce "
+            "trabalhava e nao escreveu texto: olhe para ela e tire dai a correcao que ele esta a pedir."
+        )
+    return bloco + (
+        "\nAjuste o rumo AGORA, na mesma rodada, e siga trabalhando: nao pare para perguntar "
         "nem recomece a rodada do zero."
-    )
+    ), imagens
+
+def _drenar_avisos_de_janela():
+    """Janelas que apareceram sozinhas na maquina enquanto eu trabalhava.
+
+    Um crash, um dialogo de erro ou um aviso do firewall nascem por cima do programa
+    que estou a conduzir e o alvo cala-se: este bloco poe o aviso dentro do prompt, ao
+    lado das instrucoes ao vivo, para ser tratado na mesma rodada.
+    """
+    fila = estado.get("avisos_de_janela") or []
+    if not fila:
+        return ""
+    estado["avisos_de_janela"] = []
+    linhas = [f"- {a.get('titulo')} (as {a.get('hora')})" for a in fila if isinstance(a, dict) and a.get("titulo")]
+    if not linhas:
+        return ""
+    return ("[JANELAS NOVAS NA MAQUINA DO UTILIZADOR] Apareceram enquanto voce trabalhava - olhe "
+            "para elas antes de continuar:\n" + "\n".join(linhas)
+            + "\nSe for aviso de crash ou erro, trate-o (leia, feche, corrija a causa) antes de seguir.")
+
 
 def _emitir_status_da_ferramenta(nome_func, args):
     """Emite no status o que a ferramenta despachada esta a fazer."""
@@ -568,9 +606,20 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
             plano_pendente = _formatar_plano_pendente()
             if plano_pendente:
                 texto_aviso += "\n\n" + plano_pendente
-            instrucao_viva = _drenar_instrucoes_ao_vivo()
+            avisos_de_janela = _drenar_avisos_de_janela()
+            if avisos_de_janela:
+                texto_aviso += "\n\n" + avisos_de_janela
+            instrucao_viva, imagens_vivas = _drenar_instrucoes_ao_vivo()
             if instrucao_viva:
-                historico_sessao.append(types.Content(role="user", parts=[types.Part.from_text(text=instrucao_viva)]))
+                partes_vivas = [types.Part.from_text(text=instrucao_viva)]
+                for img in imagens_vivas:
+                    try:
+                        partes_vivas.append(types.Part.from_bytes(
+                            data=base64.b64decode(img["base64"]),
+                            mime_type=img.get("mime") or "image/png"))
+                    except Exception as erro_img:
+                        print(f"[INSTRUCAO AO VIVO] imagem ignorada: {erro_img}")
+                historico_sessao.append(types.Content(role="user", parts=partes_vivas))
                 emit_event("status", message="Instrucao ao vivo recebida - a ajustar o rumo.")
             historico_sessao.append(types.Content(role="user", parts=[types.Part.from_text(text=texto_aviso)]))
             if contador_chamadas_api == 1:

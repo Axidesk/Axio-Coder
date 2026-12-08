@@ -244,16 +244,28 @@ def instrucao_ao_vivo():
     """
     data = request.get_json(silent=True) or {}
     texto = (data.get("texto") or "").strip()
-    if not texto:
-        return jsonify({"error": "Escreva a instrucao antes de enviar."}), 400
+    guardadas = []
+    for img in (data.get("imagens") or data.get("images") or [])[:4]:
+        if not isinstance(img, dict):
+            continue
+        b64 = (img.get("base64") or "").strip()
+        if not b64:
+            continue
+        guardadas.append({
+            "base64": b64,
+            "mime": img.get("mime") or "image/png",
+            "nome": img.get("name") or "",
+        })
+    if not texto and not guardadas:
+        return jsonify({"error": "Escreva a instrucao (ou anexe uma imagem) antes de enviar."}), 400
     if not estado.get("turno_ocupado"):
         return jsonify({"error": "Nenhuma rodada em curso: envie como mensagem normal."}), 409
     fila = estado.get("instrucoes_ao_vivo")
     if not isinstance(fila, list):
         fila = []
         estado["instrucoes_ao_vivo"] = fila
-    fila.append({"texto": texto[:2000], "hora": time.strftime("%H:%M:%S")})
-    return jsonify({"status": "guardada", "pendentes": len(fila)})
+    fila.append({"texto": texto[:2000], "hora": time.strftime("%H:%M:%S"), "imagens": guardadas})
+    return jsonify({"status": "guardada", "pendentes": len(fila), "imagens": len(guardadas)})
 
 @chat_bp.route('/api/clear_context', methods=['POST'])
 def clear_context():

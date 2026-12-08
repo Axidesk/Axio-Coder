@@ -114,7 +114,7 @@ export { renderImagePreviews, addImage } from './attach.js';
 async function sendMessage() {
         if (state.isGenerating) {
             const instrucao = (inputText && inputText.value ? inputText.value : '').trim();
-            if (instrucao) {
+            if (instrucao || state.attachedImages.length > 0) {
                 await enviarInstrucaoAoVivo(instrucao);
                 return;
             }
@@ -232,14 +232,18 @@ async function sendMessage() {
 async function enviarInstrucaoAoVivo(texto) {
     let limpo = (texto || '').trim();
     if (limpo.length > 500 && !limpo.includes(' ')) limpo = '';
-    if (!limpo) return;
+    const imagens = state.attachedImages.slice();
+    if (!limpo && imagens.length === 0) return;
     const area = state.areaDoTurnoDoEstado || (window.__axioAreaAtiva ? window.__axioAreaAtiva() : '');
     try {
         const resposta = await fetch('/api/instrucao', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             __area: area || undefined,
-            body: JSON.stringify({ texto: limpo })
+            body: JSON.stringify({
+                texto: limpo,
+                imagens: imagens.map(img => ({ base64: img.base64, name: img.name, mime: img.mime }))
+            })
         });
         const dados = await resposta.json().catch(() => ({}));
         if (!resposta.ok) {
@@ -248,7 +252,26 @@ async function enviarInstrucaoAoVivo(texto) {
         }
         inputText.value = '';
         inputText.style.height = 'auto';
-        addMessage('system', `Instrução ao vivo entregue ao agente (${dados.pendentes || 1} na fila): ${limpo}`);
+        const rotulo = limpo || '(imagem)';
+        const saida = imagens.length ? ` + ${imagens.length} imagem(ns)` : '';
+        const msg = addMessage('system', `Instrução ao vivo entregue ao agente (${dados.pendentes || 1} na fila): ${rotulo}${saida}`);
+        if (imagens.length && msg && msg.appendChild) {
+            const faixa = document.createElement('div');
+            faixa.className = 'flex flex-wrap gap-2 mt-2';
+            imagens.forEach(img => {
+                const node = document.createElement('img');
+                node.src = img.dataUrl;
+                node.className = 'max-w-[180px] max-h-32 rounded-lg shadow-md cursor-pointer hover:opacity-90 transition-opacity';
+                node.title = img.name;
+                node.onclick = () => window.expandImage(img.dataUrl);
+                faixa.appendChild(node);
+            });
+            msg.appendChild(faixa);
+        }
+        if (imagens.length) {
+            state.attachedImages = [];
+            renderImagePreviews();
+        }
     } catch (erro) {
         console.error('Falha ao enviar a instrucao ao vivo:', erro);
         showAlert('Falha de conexao ao enviar a instrucao.');
