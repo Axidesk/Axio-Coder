@@ -1844,3 +1844,88 @@ de ~35 s de jogo o skatista chega ao fim e FICA PARADO (vel=0). Qualquer captura
 feita tarde mostra um boneco imovel — nao e bug de animacao. Para testar pose,
 capturar nos primeiros segundos ou usar as teclas `0`/`1..9` (inicio / saltar para
 percentagem da rua).
+
+## 50. CRIAR O ANIMSEQUENCE: O QUE FUNCIONA E O QUE NAO (medido 2026-12-08)
+
+**A BARREIRA QUE DUROU SEMANAS CAIU.** O clipe deixou de nascer vazio:
+
+```
+ANTES   gravado=NAO, duracao=0.000s, frames=0, faixas=0
+DEPOIS  gravado=sim, duracao=1.000s, frames=30, faixas=54
+```
+
+### A causa
+
+`NewObject<UAnimSequence>(Pacote, Nome, Flags)` **nao cria o DataModel**. Sem
+DataModel, o `IAnimationDataController` aceita `SetFrameRate`, `AddBoneCurve` e
+`SetBoneTrackKeys` e **nao escreve nada** — sem erro, sem aviso no log. O log
+"16 ossos animados de 54" que eu lia era o CONTADOR DE MATCHES por nome, nao as
+tracks gravadas. Medir `GetDataModel()->GetNumberOfFrames()` e o unico veredicto.
+
+### O que funciona (UE 5.8, tres fontes independentes)
+
+```cpp
+UAnimSequence* Seq = LoadObject<UAnimSequence>(nullptr, *Caminho);
+if (!Seq)
+{
+    IAssetTools& F = FModuleManager::LoadModuleChecked<FAssetToolsModule>("AssetTools").Get();
+    UAnimSequenceFactory* Fab = NewObject<UAnimSequenceFactory>();
+    Fab->TargetSkeleton = Esqueleto;
+    Seq = Cast<UAnimSequence>(F.CreateAsset(Nome, Pasta, UAnimSequence::StaticClass(), Fab));
+}
+Seq->ResetAnimation();          // ANTES de SetSkeleton
+Seq->SetSkeleton(Esqueleto);
+Seq->ImportFileFramerate = 30.0f;
+
+auto& C = Seq->GetController();
+C.OpenBracket(FText::FromString(TEXT("Clipe")));
+C.SetFrameRate(FFrameRate(30, 1), true);
+C.SetNumberOfFrames(FFrameNumber(Quadros), true);   // ANTES das keys
+// ... AddBoneCurve + SetBoneTrackKeys ...
+C.NotifyPopulated();            // sem isto nao toca
+C.CloseBracket();
+UPackage::SavePackage(Seq->GetOutermost(), Seq, *Ficheiro, Args);
+```
+
+Regras que custam um rebuild:
+- `SetNumberOfFrames(N)` = N INTERVALOS. Fornecer **N+1 chaves** (frame 0..N).
+  Fornecer N da erro silencioso.
+- `SetNumberOfFrames` TEM de vir antes de `SetBoneTrackKeys`.
+- `NotifyPopulated()` e obrigatorio.
+- O jarro do framerate default e 60000: sem o forcar, `SetBoneTrackKeys` estoura
+  com "Ran out of memory" (confirmado no forum da Epic).
+- Modulos: `UnrealEd`, `AssetTools` no `Build.cs`, dentro de `if (Target.bBuildEditor)`.
+- `UAnimSequence` NAO define `ResetAnimation` — vem de `UAnimSequenceBase`.
+
+### ASSINATURA QUE AINDA NAO DOBRA O JOELHO (nao repetir)
+
+Aplicar `Base.GetRotation() * FQuat(Giro)` na ref pose local **desloca** o osso
+mas nao dobra o joelho. Medido com captura de quadros, um eixo de cada vez:
+
+| eixo no joelho | valor | resultado |
+|---|---|---|
+| Pitch | -70 | perna estica para a FRENTE (na horizontal) |
+| Pitch | +70 | corpo direito, sem flexao |
+| Yaw | -60 | corpo direito, sem flexao |
+| Roll | -70 | (testado, sem flexao visivel) |
+
+O que FUNCIONA nesta assinatura: `Spine`/`Hips` em Pitch (inclina o tronco),
+`LeftArm`/`RightArm` em Pitch e Roll (mexe os bracos), posicao do Hips (desce).
+
+O caminho documentado (skill repo `ue-animation-authoring`) e outro: computar as
+poses em COMPONENT SPACE e converter por frame para local —
+`Local = inv(parent component rotation) * child component rotation` —, e manter
+os quaternions com sinal continuo (um flip entre chaves colapsa o osso).
+E o proximo passo, nao uma variacao do calculo atual.
+
+### ARMADILHA DO FICHEIRO DE AJUSTES: CHAVE DUPLICADA
+
+O parser le linha a linha e **a ultima vence**. Um `replace` em Python que
+acrescenta `sk_knee_l_y=-60` sem remover o `sk_knee_l_y=0` antigo deixa o valor
+a ZERO e o teste inteiro mente. Antes de concluir "o eixo nao funciona", imprimir
+o ficheiro e contar chaves repetidas.
+
+### SINAL DE QUE ESTA A FUNCIONAR
+
+`frames>0` E `faixas>0` no log. Se `faixas=0`, o controller nao escreveu nada —
+nao e a pose, e a criacao do asset.
