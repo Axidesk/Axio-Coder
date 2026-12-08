@@ -1398,6 +1398,72 @@ no arranque (ou `[SystemSettings]`, que ainda assim pode ser sobreposto).
 REGRA QUE FICA: neste PC o jogo tem de correr com `r.ScreenPercentage=60`. A 100% nao cabe em
 298 MB livres e desce a 2 fps. Quando o dono fechar apps, pode subir.
 
+## 48. CRIAR UM CLIPE DE ANIMACAO POR CODIGO — A PECA QUE FALTAVA (medido 2026-12-08)
+
+O problema que travou semanas: **nao existe clipe de skate no motor**, e nenhuma pose da
+`walk` da uma pose de skate (pernas em passada larga). PoseableMesh nao renderiza e
+SkeletalMesh nao tem SetBoneTransform. Control Rig e ABP exigem autoria de grafos no
+editor — nao sao automatizaveis.
+
+A SOLUCAO existe e e documentada: `UAnimSequence::GetController()` devolve um
+`IAnimationDataController` e com ele **cria-se o clipe inteiro**, com keyframes por osso.
+
+```cpp
+#if WITH_EDITOR
+#include "Animation/AnimSequence.h"
+#include "Animation/AnimData/IAnimationDataController.h"
+#include "AssetRegistry/AssetRegistryModule.h"
+#include "UObject/Package.h"
+#include "UObject/SavePackage.h"
+#endif
+
+UPackage* Pkg = CreatePackage(TEXT("/Game/Personagem/skate_idle"));
+UAnimSequence* Seq = NewObject<UAnimSequence>(Pkg, TEXT("skate_idle"), RF_Public | RF_Standalone);
+Seq->SetSkeleton(Malha->GetSkeleton());
+Seq->ResetAnimation();
+
+IAnimationDataController& C = Seq->GetController();
+C.OpenBracket(FText::FromString(TEXT("clipe")));
+C.SetFrameRate(FFrameRate(30, 1), true);
+C.SetNumberOfFrames(FFrameNumber(30), true);   // NAO SetPlayLength (deprecado)
+C.NotifyPopulated();
+
+C.AddBoneCurve(NomeOsso, false);               // NAO AddBoneTrack (deprecado)
+C.SetBoneTrackKeys(NomeOsso, Posicoes, Rotacoes, Escalas, false);
+C.CloseBracket();
+
+FAssetRegistryModule::AssetCreated(Seq);
+FSavePackageArgs Args; Args.TopLevelFlags = RF_Public | RF_Standalone;
+UPackage::SavePackage(Pkg, Seq, *FPackageName::LongPackageNameToFilename(
+    TEXT("/Game/Personagem/skate_idle"), FPackageName::GetAssetPackageExtension()), Args);
+#endif
+```
+
+RESULTADO MEDIDO: `clipe gerado: 16 ossos animados de 54, gravado=sim`, asset de 4,1 KB,
+e o boneco passa a ter **pes e joelhos juntos e fletidos** — pose de skate, nao passada.
+
+### As cinco armadilhas (todas custaram tempo real)
+1. **O frame rate default e 60000**, nao 30. Sem `SetFrameRate` o `SetBoneTrackKeys`
+   rebenta com "Ran out of memory" (relato oficial no forum da Epic).
+2. **`SetPlayLength` e `AddBoneTrack` estao deprecados** na 5.8 — usar
+   `SetNumberOfFrames(FFrameNumber)` e `AddBoneCurve`. Com `/WX` isto para o build.
+3. **Compilar o target errado**: `Teste` (jogo) diz "Target is up to date / 0 actions"
+   e nao compila nada. O jogo corre com `UnrealEditor.exe -game`, que carrega
+   `UnrealEditor-Teste.dll` -> o target e **TesteEditor**.
+   Comando: `dotnet <UE>/Engine/Binaries/DotNET/UnrealBuildTool/UnrealBuildTool.dll
+   TesteEditor Win64 Development -Project=<uproject> -WaitMutex` (72 s).
+4. **Um asset ja existente nao e regenerado**: a funcao faz `LoadObject` e sai. Para
+   iterar a pose, apagar o `.uasset` antes de relancar.
+5. **Os ossos do rig** (man-rigged, 54) leem-se do `.uasset` do Skeleton sem abrir o
+   editor: varrer as strings do binario e filtrar por hips/spine/arm/leg/foot.
+   Nomes reais: Hips, Spine, Spine01, Spine02, neck, Head, LeftUpArm...
+
+### A geometria da pose
+Rotacao aplicada como `BaseRot * FQuat(FRotator(Pitch, Yaw, Roll))` sobre a
+`RefBonePose`. Os deltas vem TODOS do `Saved/skate_ajustes.txt` (`sk_*`), logo afinar
+a pose custa 40 s (relancar), nunca um build. Confirmar sempre que a chave e lida:
+`sk_*` que existiam no ficheiro e nao eram consultados ficaram la a mentir por semanas.
+
 ## 38c. A POSE DO SKATISTA: O `pose` E UM INSTANTE DA ANIMACAO, NAO UM ESTADO (medido 2026-12-07)
 
 O `ASkaterPawn` carrega `man-riggedrun` (correr) ou `man-riggedwalk` (`anim=1`) e congela

@@ -1125,10 +1125,10 @@
       "descricao": "Grava a identidade do embedder no sidecar do palace. O aviso 'has no recorded embedder identity; assuming the current model' sai UMA vez, no arranque em que a identidade e gravada (a verificacao corre antes da gravacao) e nao volta enquanto o sidecar tiver a chave. Apagar o palace apaga o sidecar, logo o aviso reaparece uma vez na reconstrucao.",
       "localizacao": {
         "arquivo": "src/backend/tools/code_index.py",
-        "linha": 83,
+        "linha": 85,
         "conferido": [
-          1790551720.677,
-          23704
+          1796687602.84,
+          23785
         ]
       }
     },
@@ -4569,10 +4569,10 @@
       "descricao": "Le a escrita de uma imagem ou pagina de PDF (RapidOCR sobre onnxruntime, modelos PP-OCRv6 dentro do pacote) e devolve cada trecho com caixa em % e confianca. E o caminho para tirar as COTAS de uma prancha.",
       "localizacao": {
         "arquivo": "src/backend/tools/ocr.py",
-        "linha": 51,
+        "linha": 52,
         "conferido": [
-          1790042974.427,
-          7545
+          1796687595.481,
+          8036
         ]
       }
     },
@@ -4639,10 +4639,10 @@
       "descricao": "Regista o runtime CUDA do pip e pre-carrega as sub-bibliotecas do cuDNN (que o preload_dlls do onnxruntime nao carrega) e PROVA a GPU com uma inferencia real - a lista de provedores mente, porque sem isto tudo cai para CPU em silencio. Chamado no arranque por app.py e pelo motor do OCR.",
       "localizacao": {
         "arquivo": "src/backend/services/aceleracao.py",
-        "linha": 133,
+        "linha": 134,
         "conferido": [
-          1796685626.93,
-          9567
+          1796687600.887,
+          11376
         ]
       }
     },
