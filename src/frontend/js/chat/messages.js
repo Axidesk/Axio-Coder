@@ -229,6 +229,8 @@ async function sendMessage() {
             setLogsLoading(false);
         }
     }
+const instrucoesPendentes = [];
+
 async function enviarInstrucaoAoVivo(texto) {
     let limpo = (texto || '').trim();
     if (limpo.length > 500 && !limpo.includes(' ')) limpo = '';
@@ -254,7 +256,20 @@ async function enviarInstrucaoAoVivo(texto) {
         inputText.style.height = 'auto';
         const rotulo = limpo || '(imagem)';
         const saida = imagens.length ? ` + ${imagens.length} imagem(ns)` : '';
-        const msg = addMessage('system', `Instrução ao vivo entregue ao agente (${dados.pendentes || 1} na fila): ${rotulo}${saida}`);
+        const msg = addMessage('system', `Instrução ao vivo entregue ao agente (${dados.pendentes || 1} na fila):`);
+        if (msg && msg.classList) {
+            msg.classList.add('msg-instrucao-viva');
+            const check = document.createElement('span');
+            check.className = 'instrucao-check';
+            check.title = 'O agente leu esta instrução';
+            check.textContent = '✓';
+            msg.appendChild(check);
+            const corpo = document.createElement('div');
+            corpo.className = 'instrucao-corpo';
+            corpo.textContent = `→ ${rotulo}${saida}`;
+            msg.appendChild(corpo);
+            instrucoesPendentes.push(msg);
+        }
         if (imagens.length && msg && msg.appendChild) {
             const faixa = document.createElement('div');
             faixa.className = 'flex flex-wrap gap-2 mt-2';
@@ -550,7 +565,9 @@ async function tratar_error(data) {
 async function tratar_instrucao_lida(data) {
     const textos = Array.isArray(data.textos) ? data.textos : [];
     if (!textos.length) return;
-    addMessage('system', `O agente leu a instrução ao vivo: ${textos.join(' | ')}`);
+    const alvo = instrucoesPendentes.shift();
+    const check = alvo && alvo.querySelector ? alvo.querySelector('.instrucao-check') : null;
+    if (check) check.classList.add('lido');
 }
 async function tratar_executing(data) {
     if (!state.isGenerating) {
@@ -1317,7 +1334,7 @@ window.__axioEstadoDoTurno = { ler: estadoDoTurno, por: aplicarEstadoDoTurno };
             btnSend.classList.remove('opacity-50', 'cursor-default');
         }
         if (inputText && !inputText.disabled) {
-            inputText.placeholder = 'Instrução ao vivo: escreva e dê Enter (o agente lê a meio da execução)';
+            inputText.placeholder = 'Instrução ao vivo: escreva e dê Enter';
         }
     }
 

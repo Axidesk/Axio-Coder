@@ -20,6 +20,7 @@ from src.backend.ai.context import medir_contexto, truncar_mensagem_historico
 from src.backend.services.envio_automatico import agendar_envio
 from src.backend.services.file_watcher import iniciar_watcher, parar_watcher
 from src.backend.services.settings import atualizar_settings, load_settings
+from src.backend.tools.pedidos import listar_pedidos, fechar_pedido
 
 chat_bp = Blueprint("chat", __name__)
 @chat_bp.route('/api/stream')
@@ -266,6 +267,35 @@ def instrucao_ao_vivo():
         estado["instrucoes_ao_vivo"] = fila
     fila.append({"texto": texto[:2000], "hora": time.strftime("%H:%M:%S"), "imagens": guardadas})
     return jsonify({"status": "guardada", "pendentes": len(fila), "imagens": len(guardadas)})
+
+
+@chat_bp.route('/api/pedido', methods=['GET'])
+def pedidos_ao_vivo():
+    return jsonify({"pedidos": listar_pedidos()})
+
+
+@chat_bp.route('/api/pedido', methods=['POST'])
+def criar_pedido_ao_vivo():
+    data = request.get_json(silent=True) or {}
+    from src.backend.tools.pedidos import criar_pedido
+    pedido = criar_pedido(data.get("texto") or "", data.get("segundos") or 30, data.get("tipo") or "acao")
+    if not pedido:
+        return jsonify({"error": "Pedido vazio."}), 400
+    return jsonify({"status": "criado", "pedido": pedido})
+
+
+@chat_bp.route('/api/pedido/ok', methods=['POST'])
+def atender_pedido_ao_vivo():
+    data = request.get_json(silent=True) or {}
+    pedido = fechar_pedido((data.get("id") or "").strip())
+    if not pedido:
+        return jsonify({"error": "Pedido nao encontrado."}), 404
+    fila = estado.get("instrucoes_ao_vivo")
+    if isinstance(fila, list):
+        fila.append({"texto": f"[utilizador atendeu o pedido] {pedido.get('texto', '')}",
+                     "hora": time.strftime("%H:%M:%S"), "imagens": []})
+    return jsonify({"status": "atendido", "id": pedido["id"]})
+
 
 @chat_bp.route('/api/clear_context', methods=['POST'])
 def clear_context():

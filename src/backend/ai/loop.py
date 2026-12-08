@@ -70,6 +70,7 @@ from src.backend.tools import (
     orcamento,
     otbm,
     paint,
+    pedidos,
     plan,
     preferencias,
     preview,
