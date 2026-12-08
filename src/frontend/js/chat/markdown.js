@@ -209,7 +209,7 @@ export function formatInlineText(text) {
 export function formatInline(text) {
         text = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
         text = text.replace(/`([^`]+)`/g, (match, p1) => {
-            return `<code class="bg-[var(--bg-chip)] text-[var(--text-code)] px-1.5 py-0.5 rounded text-sm font-mono">${escapeHtml(p1)}</code>`;
+            return `<code class="chip-inline bg-[var(--bg-chip)] px-1.5 py-0.5 rounded text-sm font-mono">${escapeHtml(p1)}</code>`;
         });
         text = text.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" class="text-blue-400 hover:text-blue-300 underline cursor-pointer">$1</a>');
         text = text.replace(/(?<!href="|="|>)(https?:\/\/[^\s<)]+)/g, '<a href="$1" target="_blank" class="text-blue-400 hover:text-blue-300 underline cursor-pointer">$1</a>');

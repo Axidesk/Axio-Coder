@@ -28,10 +28,10 @@ function _nomeDaPasta(caminho) {
     return partes.length ? partes[partes.length - 1] : '';
 }
 
-function _sufixoDeOutraArea() {
+function _sufixoDoProjeto() {
     if (!_areaDoAlarme || !_pastaDoAlarme) return '';
     if (_areaAtiva() === _areaDoAlarme) return '';
-    return ' · ' + _nomeDaPasta(_pastaDoAlarme);
+    return ' | ' + _nomeDaPasta(_pastaDoAlarme);
 }
 
 function _elementos() {
@@ -74,9 +74,14 @@ function _horaCurta(ts) {
     return `${String(d.getHours()).padStart(2, '0')}h${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
+function _horaDoRelogio(ts) {
+    const d = new Date(ts * 1000);
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
 function _textoDaContagem(restante) {
-    if (_modo === 'decorrido') return `acordei às ${_horaCurta(_alvo)} (há ${_humano(Date.now() / 1000 - _alvo)})`;
-    return `volto às ${_horaCurta(_alvo)} (${_humano(restante)})`;
+    if (_modo === 'decorrido') return `acordei há ${_humano(Date.now() / 1000 - _alvo)} (${_horaDoRelogio(_alvo)})`;
+    return `volto em ${_humano(restante)} (${_horaDoRelogio(_alvo)})`;
 }
 
 function _pintarContagem() {
@@ -84,9 +89,9 @@ function _pintarContagem() {
     if (!texto) return;
     const restante = _alvo - Date.now() / 1000;
     const acabou = _modo !== 'decorrido' && restante <= 0;
-    texto.textContent = acabou ? 'a acordar' : _descricao() + _sufixoDeOutraArea();
+    texto.textContent = acabou ? 'a acordar' : _descricao();
     if (quando) {
-        quando.textContent = acabou ? 'a acordar agora' : _textoDaContagem(restante);
+        quando.textContent = acabou ? 'a acordar agora' : _textoDaContagem(restante) + _sufixoDoProjeto();
         quando.classList.toggle('expirou', acabou);
     }
     _pintarSegundos();
@@ -241,9 +246,9 @@ function _mostrar(dados) {
     _areaDoAlarme = String((dados && dados.area) || '');
     _pastaDoAlarme = String((dados && dados.pasta) || '');
     if (cancelar) {
-        const sufixo = _sufixoDeOutraArea();
+        const sufixo = _sufixoDoProjeto();
         cancelar.title = sufixo
-            ? `Cancelar o despertar da área ${sufixo.replace(' · ', '')}`
+            ? `Cancelar o despertar da área ${sufixo.replace(' | ', '')}`
             : 'Cancelar o despertar agendado';
     }
     const falta = Number(dados && dados.falta) || 0;
@@ -276,8 +281,8 @@ function _mostrar(dados) {
     }
     _modo = 'fixo';
     _pintarAnel(0);
-    texto.textContent = _rotulo + _sufixoDeOutraArea();
-    if (quando) quando.textContent = _rotulo;
+    texto.textContent = _rotulo;
+    if (quando) quando.textContent = _rotulo + _sufixoDoProjeto();
     _aplicarPill();
     _rotularIcone();
 }
