@@ -723,8 +723,10 @@
     transition: stroke-dashoffset 1000ms linear;
     filter: drop-shadow(0 0 3px var(--oliva-glow));
 }
-.despertador-icone-segundo {
-    stroke: var(--oliva);
+.despertador-icone-ponteiro {
+    transform-box: view-box;
+    transform-origin: 50% 50%;
+    transition: transform 900ms linear;
 }
 .despertador-icone-aceso {
     color: var(--oliva);

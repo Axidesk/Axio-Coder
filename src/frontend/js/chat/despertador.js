@@ -50,7 +50,6 @@ function _elementos() {
         anel: document.getElementById('despertador-icone-anel'),
         ponteiroHora: document.getElementById('despertador-icone-hora'),
         ponteiroMinuto: document.getElementById('despertador-icone-minuto'),
-        ponteiroSegundo: document.getElementById('despertador-icone-segundo'),
     };
 }
 
@@ -97,28 +96,20 @@ function _pintarContagem() {
         quando.classList.toggle('expirou', acabou);
     }
     _pintarProjeto();
-    _pintarSegundos();
+    _pintarRelogio();
     if (acabou) _pintarAnel(1);
     else if (_modo === 'restante' && _total > 0) _pintarAnel(1 - Math.max(0, restante) / _total);
     else _pintarAnel(0);
 }
 
-function _pintarPonteiros() {
+function _pintarRelogio() {
     const { ponteiroHora, ponteiroMinuto } = _elementos();
-    if (!ponteiroHora || !ponteiroMinuto || _modo !== 'restante') return;
-    const d = new Date(_alvo * 1000);
-    const minutos = d.getMinutes() + d.getSeconds() / 60;
-    const horas = (d.getHours() % 12) + minutos / 60;
-    ponteiroMinuto.setAttribute('transform', `rotate(${(minutos * 6).toFixed(2)} 18 18)`);
-    ponteiroHora.setAttribute('transform', `rotate(${(horas * 30).toFixed(2)} 18 18)`);
-}
-
-function _pintarSegundos() {
-    const { ponteiroSegundo } = _elementos();
-    if (!ponteiroSegundo) return;
+    if (!ponteiroHora || !ponteiroMinuto) return;
     const agora = new Date();
-    const segundos = agora.getSeconds() + agora.getMilliseconds() / 1000;
-    ponteiroSegundo.setAttribute('transform', `rotate(${(segundos * 6).toFixed(2)} 18 18)`);
+    const minutos = agora.getMinutes() + agora.getSeconds() / 60;
+    const horas = (agora.getHours() % 12) + minutos / 60;
+    ponteiroMinuto.style.transform = `rotate(${(minutos * 6).toFixed(2)}deg)`;
+    ponteiroHora.style.transform = `rotate(${(horas * 30).toFixed(2)}deg)`;
 }
 
 function _pintarAnel(fracao) {
@@ -277,7 +268,7 @@ function _mostrar(dados) {
         const novoAlvo = alvoDoServidor > 0 ? alvoDoServidor : Date.now() / 1000 + falta;
         _alvo = novoAlvo;
         _total = totalDoServidor > 0 ? totalDoServidor : falta;
-        _pintarPonteiros();
+        _pintarRelogio();
         _pintarContagem();
         _aplicarPill();
         _rotularIcone();
@@ -296,10 +287,12 @@ function _mostrar(dados) {
     }
     _modo = 'fixo';
     _pintarAnel(0);
+    _pintarRelogio();
     texto.textContent = _rotulo;
     if (quando) quando.textContent = _rotulo;
     _aplicarPill();
     _rotularIcone();
+    _relogio = setInterval(_pintarRelogio, 1000);
 }
 
 function _esconder() {
