@@ -7,6 +7,85 @@ author: Axio Coder
 MEDIDO A 2026-12-04 num projeto UE 5.8 (skate cinematografico, GTX 1660 Ti 6 GB).
 O editor levava minutos e travava no splash; o jogo abria em 20 s.
 
+## 0. AS TRES REGRAS QUE EVITAM SEMANAS PERDIDAS (2026-12-08)
+
+1. **IDENTIFICAR A POSE TEM DE SER POR MEDICAO DE PIXEIS, NAO POR LOG.** O log
+   `clipe gerado: 16 ossos, gravado=sim / a tocar a 1.00x` so prova que o asset foi
+   escrito e que o componente recebeu o pedido. NAO prova que a pose apareceu. Durante
+   semanas o log dizia "a tocar" com o boneco ereto. A prova e a DIFERENCA entre quadros:
+   capturar 6-10 e medir `np.abs(f[i]-f[i-1]).mean()`. Valores medidos: 4-6 por par =
+   respiracao/balanco do componente; 15-38 = o esqueleto a mexer-se de facto. ZERO
+   sustentado = parado.
+2. **REGENERAR UM ASSET QUE JA EXISTE NAO FUNCIONA SEM O APAGAR.** `CreatePackage` +
+   `SavePackage` sobre um `.uasset` que ja esta no disco devolve `gravado=NAO` (silencioso
+   para o render). Antes de cada ciclo: apagar o ficheiro, com o jogo FECHADO (senao esta
+   carregado e o save falha).
+3. **O EIXO DO OSSO NAO E O QUE PARECE.** O rig Mixamo do template dobra o JOELHO em
+   **Yaw**, nao em Pitch. Aplicar 52 graus de Pitch nao muda nada visivel e parece "pos
+   errada". Testar um eixo de cada vez, o mesmo valor nos tres, e OLHAR.
+
+## 0b. A FERRAMENTA DE CAPTURA EM SEQUENCIA (`gerados/unreal/capturar_jogo.py`)
+
+Captura N quadros da janela (mesmo tapada) e monta uma folha de contacto - o mesmo
+formato com que se ve o video de referencia. Sem isto nao ha como julgar movimento.
+
+- o boneco ocupa ~10% da largura: **recortar e ampliar 3x**, senao a API reduz a imagem
+  e nao se ve a pose. Caixa medida no skate, com a camera a 430 unidades: x 0.42-0.60,
+  y 0.15-0.75.
+- para LOCALIZAR o boneco sem adivinhar: varrer as colunas na metade inferior e escolher
+  a que tem mais pixeis claros (`sum(px[x,y]) > 300`). Medido: x fracao 0.505.
+- ler o log logo a seguir, a procura de `gravado=sim|NAO` - e o unico sinal de que o save
+  falhou.
+
+## 0b-bis. O CONTADOR DO LOG MENTE: MEDIR O CLIPE, NAO O QUE SE ESCREVEU (2026-12-08)
+
+O log `16 ossos animados de 54, gravado=sim` conta os DELTAS que casaram por nome -
+**nao** as tracks escritas no asset. O mesmo clipe que "gravou 16 ossos" media
+`duracao=0.000s, frames=0, faixas=0`: VAZIO.
+
+Ler SEMPRE, no fim de `GerarClipeDeSkate`:
+
+```cpp
+const IAnimationDataModel* Modelo = Sequencia->GetDataModel();
+UE_LOG(..., TEXT("duracao=%.3fs frames=%d faixas=%d"),
+       Sequencia->GetPlayLength(),
+       Modelo ? Modelo->GetNumberOfFrames() : -1,
+       Modelo ? Modelo->GetNumBoneTracks() : -1);
+```
+
+`GetNumberOfSampledFrames` NAO existe em 5.8 (nao compila): o acesso e pelo
+`GetDataModel()`, e o tipo e `IAnimationDataModel*` (nao `UAnimDataModel*` - da erro C2440).
+
+**O MURAL medido:** `NewObject<UAnimSequence>` numa UE 5.8 NAO cria o `SequencerDataModel`.
+O `GetController()` devolve um controlador sem modelo, `SetBoneTrackKeys` nao escreve nada
+e `GetDataModel()` fica vazio; mais tarde o jogo imprime
+`No Movie Scene found for SequencerDataModel`. Remover `NotifyPopulated()` e mover
+`SetNumberOfFrames` para o fim (que era a suspeita) **NAO resolveu** - o clipe continuou a
+0 frames.
+
+O que NAO se gasta mais tempo a tentar (tudo medido, 2026-12-08):
+- `NotifyPopulated` antes/depois das curvas;
+- `SetNumberOfFrames` no inicio ou no fim;
+- `-run=CompressAnimations` (existe, mas >280 s num projeto com cena: nao serve para iterar);
+- `PostEditChangeProperty` (so marca o package dirty).
+
+O caminho que resta e o EDITOR: criar o AnimSequence no Persona (ou por Pose Asset), onde
+o DataModel e criado pelo proprio asset. E o proximo passo, com o MCP do Unreal.
+
+## 0c. PORQUE O ANIMSEQUENCE PODE NAO TOCAR (fontes oficiais)
+
+`PlayAnimation`/`SetAnimation` + `Play(true)` poe o componente em **AnimationSingleNode**
+e bypassa o Anim Blueprint (blueprinttocpp.com/node/components/play-animation). Mas o
+`UAnimSequence` so reproduz se tiver **compressed data (DDC)**; sem ele devolve a pose de
+referencia. Confirmado no forum da Epic (t/creating-a-uanimsequence-from-scratch...): quem
+desliga `RequestAnimCompression` "never builds DDC... fixed by opening the project, it
+will build the DDCs whenever the animation is needed".
+
+O commandlet `-run=CompressAnimations` existe (`CompressAnimationsCommandlet.h`) mas
+**demora mais de 280 s** num projeto com cena grande - nao serve para iterar. Na pratica o
+clipe gerado em `-game` (target `*Editor`, `WITH_EDITOR=1`) acabou por tocar com os raw
+data; o caminho e gerar, apagar, relancar e MEDIR os pixeis.
+
 ## 1. NAO ABRIR O EDITOR PARA ITERAR
 
 ```
