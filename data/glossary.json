@@ -3697,8 +3697,8 @@
         "arquivo": "src/backend/ai/context.py",
         "linha": 58,
         "conferido": [
-          1795923718.403,
-          11686
+          1796760160.98,
+          11815
         ]
       }
     },
@@ -5111,10 +5111,10 @@
       "descricao": "A arvore do explorer deixa de ser so pastas: quem manda na arrumacao e o PROJETO. Fontes, por ordem: File API do CMake (cmake_api.py), filtros do .vcxproj.filters (msbuild.py) e, para projeto CMake AINDA NAO configurado, o CMakeLists lido como texto (_projeto_por_texto, que so age com UM alvo). Uma pasta de codigo sem projeto agrupa pelo tipo. Os nos sao virtuais (prefixo @arvore) e resolvidos pela rota /api/explorer (routes/editor.py): nada se move no disco. ficheiros_agrupados diz a rota que ficheiros ja estao dentro de um grupo, para nao repetirem na lista solta. Ordem dos grupos: Fontes, Cabecalhos, Recursos, Outros.",
       "localizacao": {
         "arquivo": "src/backend/builds/arvore.py",
-        "linha": 47,
+        "linha": 48,
         "conferido": [
-          1790462069.553,
-          15594
+          1796760238.416,
+          15731
         ]
       }
     },
@@ -5141,10 +5141,10 @@
       "descricao": "Quem manda na arvore do explorer e o PROPRIO projeto, e a escolha do leitor e por FAMILIA: CMakeLists.txt ja configurado -> cmake_api (File API do CMake); CMakeLists.txt sem build nenhum -> detetar.py:_alvos_do_texto (lido como texto); .sln/.vcxproj -> msbuild.py:projetos (le o .vcxproj para saber os ficheiros e o .vcxproj.filters para saber as pastas virtuais); nenhum ficheiro de projeto -> msbuild.py:agrupar_por_tipo (rede por extensao: Fontes/Cabecalhos/Recursos/Outros). Ainda NAO ha leitor de qmake (.pro) nem de Meson: caem na rede por extensao. Nenhuma destas familias e intrinseca do C++ - CMake (Kitware) e MSBuild (Microsoft) sao formatos de FERRAMENTAS, e o Qt Creator suporta 7 build systems (CMake, qmake, Qbs, Autotools, Nimble, Meson, IncrediBuild); Ninja nao e build system, e o executor que o CMake usa por baixo.",
       "localizacao": {
         "arquivo": "src/backend/builds/arvore.py",
-        "linha": 74,
+        "linha": 75,
         "conferido": [
-          1790462069.553,
-          15594
+          1796760238.416,
+          15731
         ]
       }
     },
@@ -6666,10 +6666,10 @@
       "descricao": "Tira a linha do resumo do que fica a vista no chat e guarda-a para o contexto da rodada seguinte.",
       "localizacao": {
         "arquivo": "src/backend/ai/loop.py",
-        "linha": 442,
+        "linha": 448,
         "conferido": [
-          1796754241.729,
-          41616
+          1796760192.069,
+          42046
         ]
       }
     },

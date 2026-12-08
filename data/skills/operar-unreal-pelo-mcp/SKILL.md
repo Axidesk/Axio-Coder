@@ -589,3 +589,97 @@ API no UE 5.8: `FBoxSphereBounds` nao tem `BoxMin`/`BoxMax` (erro C2039) - o min
 Para a superficie exacta de uma peca, nao usar bounds (a rotacao infla a caixa): transformar
 um ponto local - `Prancha->GetComponentTransform().TransformPosition(FVector(0,0,50))` no
 topo de um cubo de 100. No caso medido a caixa dava +3 cm de erro.
+
+## ANIMBLUEPRINT: A CADEIA QUE FUNCIONA (medido a 2026-12-08)
+
+### A ARMADILHA-MAE: `set_parent` APAGA o TargetSkeleton
+Reparentar um AnimBlueprint para uma classe C++ (`USkaterAnimInstance`) deixa-o com
+`target_skeleton = None`, e o asset deixa de compilar ("O recurso de esqueleto ... esta
+faltando"). **Nenhuma ferramenta do MCP o define**: `ObjectTools.set_properties` resolve
+sempre para o CDO (`Default__X_C`) e `TargetSkeleton` vive no ASSET, nao no CDO - devolve
+"the following properties could not be set: TargetSkeleton".
+
+### A PORTA QUE RESOLVE: O CONSOLE DO EDITOR CORRE PYTHON
+O painel Log de Saida tem uma caixa **"Inserir comando do console"**. Escrever `py print("X")`
+devolve `LogPython: X` - ou seja, **o editor executa Python a serio**, com `import unreal`.
+E a unica via para o que a API do MCP nao expoe.
+
+Fluxo provado (4 passos):
+1. `AssetTools.write_file` grava o script em `Saved/`;
+2. clicar na caixa do console (no print de 1920x1080 fica em ~janela:660,1062);
+3. escrever `py "D:/.../Saved/script.py"` + Enter;
+4. `AssetTools.read_file` le o relatorio que o script gravou.
+
+```python
+import unreal
+abp = unreal.load_asset('/Game/Personagem/ABP_Skater')
+skel = unreal.load_asset('/Game/Personagem/man-rigged_Skeleton')
+abp.set_editor_property('target_skeleton', skel)
+unreal.EditorAssetLibrary.save_asset('/Game/Personagem/ABP_Skater')
+unreal.BlueprintEditorLibrary.compile_blueprint(abp)
+```
+O `target_skeleton` fica legivel por `abp.get_editor_property('target_skeleton')` - e a prova.
+**Os grafos NAO sao legiveis por Python**: `function_graphs`/`ubergraph_pages` respondem
+"Failed to find property". Para o AnimGraph, usar o MCP.
+
+### OS TYPE_IDS DO ANIMGRAPH (editor em portugues, sem espacos a meio)
+| peca | type_id |
+|---|---|
+| reprodutor | `Animation|Sequences|Reprodutordesequência` |
+| local -> componente | `Animação|Converterespaços|LocalparaComponente` |
+| **modificar osso** | `Animation|SkeletalControls|Transformar(Modificar)Osso` |
+| componente -> local | `Animação|Converterespaços|ComponenteparaLocal` |
+| saida | `Misc.|PosedeSaída` (Root, ja existe) |
+
+**Com espacos NO MEIO nao existe** ("does not exist"): `Reprodutor de sequência` falha.
+
+### OS PINOS (lidos com get_node_infos, nunca adivinhados)
+| no | entradas | saida |
+|---|---|---|
+| SequencePlayer | - | `Pose` (Pose Link) |
+| LocalToComponent | `LocalPose` | `ComponentPose` (CS Pose) |
+| **ModifyBone** | `ComponentPose` (0), `Alpha` (1), `Translation` (2), **`Rotation` (3)**, `Scale` (4) | `Pose` (CS Pose) |
+| ComponentToLocal | `ComponentPose` | `Pose` |
+| Root | `Result` | - |
+
+Cadeia: `Seq.Pose -> L2C.LocalPose -> MB0.ComponentPose -> MB1 -> MB2 -> MB3 -> MB4 -> C2L.ComponentPose -> Root.Result`.
+O pin de rotacao e o **index 3** - errar por um poe a rotacao no Translation e a pose nao mexe.
+
+### O NOME DOS OSSOS: LER DO .uasset, NAO DO RIG MIXAMO
+O rig Mixamo "classico" tem Spine/Spine1/Spine2, mas **este** skeleton tem
+`Spine`, **`Spine01`**, **`Spine02`**, **`neck`** (minusculo), `Head`, `Hips`.
+`Spine1`/`Spine2` compilam com "Osso Spine1 nao encontrado no esqueleto" e o no fica inerte.
+Ler os nomes sem abrir o editor:
+```python
+b = pathlib.Path(".../man-rigged_Skeleton.uasset").read_bytes()
+re.findall(rb"[ -~]{4,40}", b)  # filtrar por Spine|Neck|Head|Hips
+```
+`skel.get_editor_property('bone_tree')` da 54 nos mas o `name` e **protegido** ("cannot be read").
+
+### CONFIGURAR UM ModifyBone POR `set_properties`
+A propriedade e `node` (FAnimNode_ModifyBone) e aceita sub-propriedades:
+```json
+{"node": {"boneToModify": {"boneName": "Spine01"},
+          "rotationMode": "BMM_Additive", "rotationSpace": "BCS_ComponentSpace",
+          "translationMode": "BMM_Ignore", "scaleMode": "BMM_Ignore"}}
+```
+`BMM_Additive` soma a pose em vez de a substituir - e o que da inclinacao por cima da animacao.
+
+### LIGAR UMA VARIAVEL AO PINO
+Os getters de variavel sao nos do grafo:
+`find_node_types` com filtro `SpineRot` -> `Variáveis|Skate|ObterSpineRot`.
+`create_node` com esse type_id cria o `K2Node_VariableGet_N`; a saida (index 0) liga ao
+pin `Rotation` (index 3) do ModifyBone.
+
+### C++ DO LADO DO PAWN
+Uma UCLASS `USkaterAnimInstance : public UAnimInstance` com `UPROPERTY(BlueprintReadWrite)`
+`FRotator` por osso. O pawn faz `Cast<USkaterAnimInstance>(Corpo->GetAnimInstance())` e escreve
+as rotacoes por frame com `FInterpTo` (suavidade 7 da resposta imediata sem tremer).
+**Nao existe `SetBoneRotationByName`** em USkinnedMeshComponent nem SkeletalMeshComponent
+(so getters) - confirmado a ler os headers do 5.8. Pose nao-ABP so com PoseableMeshComponent.
+
+### PROVAR A POSE SEM TECLADO
+O input por `IsInputKeyDown` exige a tecla DOWN varios frames; um press+release do automation
+nao chega. Caminho determinista: um ajuste `pose_teste_frente` / `pose_teste_lado` no
+`skate_ajustes.txt` (relido sozinho) que sobrepoe a entrada quando != 0.
+Medido: `pose_teste_frente=1` -> tronco inclinado a frente e perna de tras esticada, visivel no print.
