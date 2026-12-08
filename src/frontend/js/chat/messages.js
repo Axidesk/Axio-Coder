@@ -560,7 +560,7 @@ async function tratar_status(data) {
             lblStatus.innerHTML = `Extraindo informação: <span class="text-[var(--oliva)]">${escapeHtml(text.substring(22))}</span>`;
             window.lastStatusError = false;
         } else {
-            lblStatus.textContent = text;
+            _statusComCaminhos(text);
             window.lastStatusError = false;
         }
     } else {
@@ -583,6 +583,51 @@ async function tratar_status(data) {
         }
     }
 }
+const _EXTENSAO = String.raw`\.[A-Za-z][A-Za-z0-9]{0,4}`;
+const _CAMINHO_NO_TEXTO = new RegExp(
+    String.raw`([A-Za-z]:\\[^\r\n"'<>|*?]+?` + _EXTENSAO +
+    String.raw`|[.\w][\w.\-\/\\]*` + _EXTENSAO + ')',
+    'g');
+
+function _pareceCaminho(texto) {
+    return /^([A-Za-z]:\\|[.\w])/.test(texto) && new RegExp(_EXTENSAO + '$').test(texto);
+}
+
+function _statusComCaminhos(texto) {
+    lblStatus.innerHTML = '';
+    for (const parte of String(texto || '').split(_CAMINHO_NO_TEXTO)) {
+        if (!parte) continue;
+        if (!_pareceCaminho(parte)) {
+            lblStatus.appendChild(document.createTextNode(parte));
+            continue;
+        }
+        const el = document.createElement('span');
+        el.className = 'status-caminho';
+        el.textContent = parte;
+        el.title = 'Abrir ' + parte;
+        el.addEventListener('click', (e) => {
+            e.stopPropagation();
+            abrirCaminhoDoStatus(parte);
+        });
+        lblStatus.appendChild(el);
+    }
+}
+
+async function abrirCaminhoDoStatus(caminho) {
+    const imagem = /\.(png|jpe?g|gif|webp|bmp|ico)$/i.test(caminho);
+    if (!imagem) {
+        const { abrirAlvo } = await import('../editor/diagnosticos.js');
+        if (abrirAlvo(caminho, 1, '')) return;
+    }
+    try {
+        await fetch('/api/abrir_caminho', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ caminho }),
+        });
+    } catch (e) { void e; }
+}
+
 async function tratar_error(data) {
 
     await tratar_status(data);

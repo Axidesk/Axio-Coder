@@ -357,3 +357,19 @@ def encerrar_workspace():
     if not fechar_workspace(chave):
         return jsonify({"error": "O workspace principal nao pode ser fechado."}), 400
     return jsonify({"status": "ok"})
+
+
+@chat_bp.route('/api/abrir_caminho', methods=['POST'])
+def abrir_caminho_no_sistema():
+    data = request.get_json(silent=True) or {}
+    caminho = (data.get("caminho") or "").strip().strip('"')
+    if not caminho:
+        return jsonify({"error": "caminho vazio"}), 400
+    alvo = caminho if os.path.isabs(caminho) else os.path.abspath(caminho)
+    if not os.path.exists(alvo):
+        return jsonify({"error": "nao encontrado: " + alvo}), 404
+    try:
+        os.startfile(alvo)
+    except OSError as erro:
+        return jsonify({"error": str(erro)}), 500
+    return jsonify({"ok": True, "caminho": alvo})

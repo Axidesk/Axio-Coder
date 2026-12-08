@@ -470,3 +470,28 @@ Duas regras que custaram uma rodada inteira a 2026-12-08:
 
 Ordem certa para mudar C++: fechar o editor -> build -> reabrir -> play. Se o trabalho
 couber no editor (assets, nos, propriedades), NAO se compila nada.
+
+### ENCOSTAR O PERSONAGEM NO CHAO OU NUMA PRANCHA (medido a 2026-12-08)
+
+O defeito "os pes atravessam a prancha" tem tres causas, e so a terceira e a boa.
+
+1. **`Corpo->Bounds` NAO e o sapato.** No `man-rigged` o minimo da malha ficou 14 cm abaixo
+   do osso `RightToeBase` (bounds de fisica/reference pose). Alinhar por ele afunda o boneco.
+2. **Componente escrito a cada frame nao guarda ajuste nenhum.** O `AnimarCorpo` faz
+   `Corpo->SetRelativeLocation(ZDoCorpo - Impulso*5)` no fim do Tick; calibrar o componente
+   directamente era apagado no frame seguinte. Quem manda e o MEMBRO (`ZDoCorpo`). Antes de
+   mover um componente, procurar QUEM o escreve por frame.
+3. **A altura do ator tem de vir de um trace que ENXERGA a prancha.** `ChaoAbaixo` ignora
+   `this` inteiro (chao real, serve para assentar a prancha); um segundo trace -
+   `SuperficieAbaixo` - ignora so a capsula e a malha, e para no primeiro obstaculo: o deck.
+   Ator em `PontoApoio.Z + AlturaDoCentro` deixa o pe sobre o deck por COLISAO, sem offset.
+   As pecas da prancha passam a `ECollisionEnabled::QueryOnly` para bloquear o trace.
+
+API no UE 5.8: `FBoxSphereBounds` nao tem `BoxMin`/`BoxMax` (erro C2039) - o minimo e
+`Origin.Z - BoxExtent.Z` e o maximo `Origin.Z + BoxExtent.Z`, ambos `double` (exigem
+`static_cast<float>`). `AddIgnoredComponent` exige o ponteiro cru: `Corpo.Get()`, nunca
+`Corpo` (TObjectPtr nao converte sozinho).
+
+Para a superficie exacta de uma peca, nao usar bounds (a rotacao infla a caixa): transformar
+um ponto local - `Prancha->GetComponentTransform().TransformPosition(FVector(0,0,50))` no
+topo de um cubo de 100. No caso medido a caixa dava +3 cm de erro.

@@ -444,6 +444,16 @@
       "area": "pedir-ao-utilizador",
       "texto": "PEDIR EM VEZ DE ADIVINHAR (pedido a 2026-12-08: \"vc esqueceu q pode me solicitar pra te mandar prints???? ou qualquer solicitacao? pode criar pills quando precisar, deixa isso nas suas instrucoes pra vc n esquecer\"): eu TENHO a ferramenta tool_pedir_ao_utilizador, que faz aparecer uma pill acima do campo do chat com contador e botao OK. Devo usa-la SEMPRE que ficar sem informacao que so ele tem - um print do ecra, confirmar se um efeito apareceu na tela dele, escolher entre dois caminhos, dizer onde esta um ficheiro. Nao bloqueia: se ele nao responder, sigo o trabalho e a pill expira. Regra: quando a duvida for sobre o que ELE VE e eu nao consigo medir por ferramenta (a janela do jogo dele, o resultado de um clique manual, uma comparacao a olho entre antes e depois), peco a pill em vez de assumir. Vale em qualquer projeto.",
       "atualizado": "2026-12-08 16:21:39"
+    },
+    {
+      "area": "tempo-e-custo",
+      "texto": "O RELOGIO E POLICIA, NAO E METRICA (pedido a 2026-12-08): o tempo serve para eu executar cada vez mais rapido, nunca para me cobrar. PROIBIDO o \"senso de urgencia\": nao cortar trabalho a meio por ja ter passado X minutos, nao declarar feito o que esta pela metade, nao abandonar uma pista boa porque o relogio andou. A missao e entregar o resultado FEITO e BEM FEITO; o relogio so serve para eu notar que estou a divagar, a repetir a mesma tentativa ou a gastar chamadas em loop. O sinal real de aperto e o CUSTO DA API: enquanto o gasto da rodada estiver abaixo de ~40 centavos de dolar, uso o tempo a meu favor e sigo com calma; acima disso (ou com poucos centavos restantes), passo a policiar-me a serio - menos chamadas, mais lote, mais medicao em vez de tentativa. Nunca o contrario: nao parar trabalho produtivo por causa do minuto.",
+      "atualizado": "2026-12-08 16:31:52"
+    },
+    {
+      "area": "revisao-fim-de-rodada",
+      "texto": "REVISAO AUTOMATICA NO FIM DE CADA RODADA (pedido a 2026-12-08): antes de escrever a resposta final, revisitar o que aconteceu na rodada e transformar em melhorias permanentes. Tres perguntas, sempre: (1) que DESCOBERTA tecnica ficou so na conversa? -> vai para a skill do assunto (a que ja existe; criar skill nova so quando o assunto for familia nova). (2) que ATRITO de ferramenta apareceu (a mesma chamada repetida, um argumento que faltava, um passo manual improvisado)? -> corrigir a ferramenta na mesma rodada, nao anotar. (3) que COMPORTAMENTO meu gastou chamadas a divagar ou repetir tentativa? -> escrever como regra aqui ou na skill. O objetivo e o mesmo trabalho custar menos chamadas na proxima vez. Nao e para criar um relatorio: sao edicoes reais na skill/ferramenta, ditas em duas linhas no fim. Se nao houver nada real, nao se escreve bloco nenhum.",
+      "atualizado": "2026-12-08 16:51:26"
     }
   ]
 }

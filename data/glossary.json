@@ -7324,10 +7324,10 @@
       "descricao": "Pill do despertar dentro de #chat-pills. Nasce oculta e so aparece quando se clica no icone do despertador. Primeira linha: 'volto as HHhMM (tempo restante)' a esquerda e a lixeira a direita; segunda linha: bolinha e o titulo deixado pela IA; clicar no titulo expande (grid 0fr->1fr) a nota com um separador de 1px por cima.",
       "localizacao": {
         "arquivo": "src/frontend/js/chat/despertador.js",
-        "linha": 40,
+        "linha": 41,
         "conferido": [
-          1796744635.224,
-          13899
+          1796746177.647,
+          14078
         ]
       }
     }

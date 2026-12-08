@@ -551,6 +551,16 @@
     word-break: break-word;
     max-width: 100%;
 }
+.status-caminho {
+    color: var(--oliva);
+    cursor: pointer;
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+    transition: color var(--dur-7, 150ms) var(--ease-fluid, ease-out);
+}
+.status-caminho:hover {
+    color: var(--text-branco);
+}
 .despertador-linha {
     display: flex;
     order: -1;
