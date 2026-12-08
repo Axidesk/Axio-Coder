@@ -134,25 +134,82 @@ def _estado():
     return "\n".join(linhas)
 
 
+def _log_do_editor(projeto=""):
+    """O ficheiro de log mais recente do editor, ao lado do .uproject."""
+    alvo = (projeto or "").strip() or (_ler_guardado().get("projeto") or "")
+    if not alvo:
+        return ""
+    pasta = os.path.join(os.path.dirname(alvo), "Saved", "Logs")
+    try:
+        ficheiros = [os.path.join(pasta, nome) for nome in os.listdir(pasta)
+                     if nome.lower().endswith(".log")]
+    except Exception:
+        return ""
+    if not ficheiros:
+        return ""
+    return max(ficheiros, key=os.path.getmtime)
+
+
+def _ultimas_linhas(caminho, bytes_de_cauda=400_000):
+    with open(caminho, "rb") as arquivo:
+        arquivo.seek(0, os.SEEK_END)
+        tamanho = arquivo.tell()
+        arquivo.seek(max(0, tamanho - bytes_de_cauda))
+        bruto = arquivo.read()
+    return bruto.decode("utf-8", errors="replace").splitlines()
+
+
+def _erros_do_log(projeto="", filtro="", limite=40):
+    """As linhas de erro e aviso do log do editor, lidas do proprio ficheiro.
+
+    O painel do Unreal mostra este mesmo ficheiro: le-lo aqui evita depender de alguem o
+    copiar para a conversa, e apanha o que passou antes de o MCP ligar - o socket partido,
+    o asset que nao nasceu, o aviso do script.
+    """
+    caminho = _log_do_editor(projeto)
+    if not caminho:
+        return ("ERRO: nao achei o log do editor. Ele vive em <pasta do projeto>/Saved/Logs e so "
+                "existe depois de o projeto ser aberto pelo menos uma vez.")
+    marcas = ("error", "warning", "failed", "falhou", "exception", "fatal")
+    procurado = str(filtro or "").strip().lower()
+    linhas = _ultimas_linhas(caminho)
+    achadas = [
+        linha for linha in linhas
+        if any(marca in linha.lower() for marca in marcas)
+        and (not procurado or procurado in linha.lower())
+    ]
+    if not achadas:
+        return f"Nenhum erro nem aviso no log ({len(linhas)} linhas lidas de {os.path.basename(caminho)})."
+    cauda = achadas[-limite:]
+    cabecalho = (f"{len(achadas)} linha(s) de erro/aviso em {os.path.basename(caminho)}"
+                 f"{f', filtradas por {procurado!r}' if procurado else ''}"
+                 f" (mostro as ultimas {len(cauda)}):")
+    return cabecalho + "\n" + "\n".join("  " + linha.strip()[:220] for linha in cauda)
+
+
 @register(
     "tool_editor_do_unreal",
-    "Controla o editor do Unreal: 'abrir' (lanca o projeto guardado), 'estado', 'play', 'parar', 'olhar' (modelo de visao critica a cena). LEIA O MANUAL: tool_manual('tool_editor_do_unreal').",
+    "Controla o editor do Unreal: 'abrir' (lanca o projeto guardado), 'estado', 'play', 'parar', 'olhar' (modelo de visao critica a cena) e 'erros' (le os erros do log do editor do disco, sem ninguem copiar). LEIA O MANUAL: tool_manual('tool_editor_do_unreal').",
     {
         "acao": {"tipo": "STRING", "obrig": True,
-                 "desc": "'abrir', 'estado', 'play', 'parar' ou 'olhar'."},
+                 "desc": "'abrir', 'estado', 'play', 'parar', 'olhar' ou 'erros'."},
         "projeto": {"tipo": "STRING", "obrig": False, "padrao": "",
                     "desc": "Com acao='abrir': caminho do .uproject. Vazio usa o ultimo guardado (data/unreal.json)."},
         "pergunta": {"tipo": "STRING", "obrig": False, "padrao": "",
                      "desc": "Com acao='olhar': o que quer saber da cena. Vazio faz a critica de cena padrao."},
         "janela": {"tipo": "STRING", "obrig": False, "padrao": "",
                    "desc": "Titulo da janela do editor quando ha mais de um projeto aberto (ex: 'Teste'). Vazio procura 'Unreal Editor'."},
+        "filtro": {"tipo": "STRING", "obrig": False, "padrao": "",
+                   "desc": "Com acao='erros': mostra so as linhas que contenham este termo (ex: 'ABP', 'socket', 'Skater')."},
     },
 )
-def tool_editor_do_unreal(acao, projeto="", pergunta="", janela=""):
+def tool_editor_do_unreal(acao, projeto="", pergunta="", janela="", filtro=""):
     escolha = str(acao or "").strip().lower()
     emit_event("executing", function=f"Unreal: {escolha}")
     if escolha in ("abrir", "open"):
         return _abrir(projeto)
+    if escolha in ("erros", "log", "avisos"):
+        return _erros_do_log(projeto, filtro)
     if escolha in ("estado", "status"):
         return _estado()
     if escolha in ("play", "jogar", "iniciar"):
@@ -176,4 +233,5 @@ def tool_editor_do_unreal(acao, projeto="", pergunta="", janela=""):
         if texto is None:
             return "ERRO: a visao do modelo falhou: " + falha
         return texto + "\n\n(estado do editor)\n" + _estado()
-    return "ERRO: acao desconhecida '" + escolha + "'. Usa 'estado', 'play', 'parar' ou 'olhar'."
+    return ("ERRO: acao desconhecida '" + escolha
+            + "'. Usa 'abrir', 'estado', 'play', 'parar', 'olhar' ou 'erros'.")

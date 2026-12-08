@@ -349,6 +349,7 @@ def _janelas_do_pid(pid):
 
 
 AREA_MINIMA_DE_JANELA = 1600
+AREA_MINIMA_DE_AVISO = 4000
 LIMITE_JANELAS_AVULSAS = 12
 
 
@@ -1305,6 +1306,8 @@ def _dialogos_a_espera(pid=None):
     for registo in _janelas_do_win32():
         if not registo["visivel"] or (pid is not None and registo["pid"] != pid):
             continue
+        if registo["area"] < AREA_MINIMA_DE_AVISO:
+            continue
         dono = int(user32.GetWindow(registo["handle"], 4) or 0)
         if not dono and _classe_do_hwnd(registo["handle"]) != "#32770":
             continue
@@ -1384,6 +1387,132 @@ def _botoes_do_aviso(janela):
         return list(janela.descendants(control_type="Button"))
     except Exception:
         return []
+
+def _botoes_por_ocr(janela):
+    """Os botoes de resposta que so existem no desenho da janela, do mais seguro ao menos.
+
+    Uma janela que desenha a sua propria interface - o Slate do Unreal, o Electron, o Qt sem
+    acessibilidade - nao declara botao nenhum a API do Windows: a arvore vem vazia e o aviso
+    fica sem resposta possivel. Aqui a imagem e a fonte, e o texto de cada trecho passa pela
+    MESMA tabela de familias que os botoes verdadeiros, pela mesma ordem de seguranca.
+    """
+    imagem = _por_printwindow(janela)
+    if imagem is None:
+        return []
+    try:
+        from src.backend.tools.ocr import trechos_da_imagem
+
+        trechos = trechos_da_imagem(imagem)
+    except Exception:
+        return []
+    achados = []
+    for trecho in trechos:
+        if not _parece_rotulo(trecho["texto"]):
+            continue
+        familia = _familia_do_rotulo(trecho["texto"])
+        if familia is None:
+            continue
+        achados.append((familia, int(trecho["x"]), int(trecho["y"]), trecho["texto"]))
+    achados.sort(key=lambda par: par[0])
+    return achados
+
+
+def _familia_do_rotulo(texto):
+    """A familia de resposta quando o trecho lido E o rotulo inteiro, e nao apenas o contem.
+
+    A comparacao dos botoes verdadeiros aceita que a familia esteja CONTIDA no nome ('Nao
+    salvar' pertence a familia do 'nao'), o que serve um botao declarado - o nome dele e um
+    rotulo e mais nada. Num texto lido da imagem isso e armadilha: medido, 'Pesquisar no Log'
+    caia na familia do 'no' e o clique ia para o painel do log. Aqui o trecho tem de ser
+    exatamente o rotulo.
+    """
+    palavras = _palavras(texto)
+    if not palavras:
+        return None
+    for posicao, familia in enumerate(RESPOSTAS_DE_AVISO):
+        for frase in familia:
+            if set(frase) == palavras:
+                return posicao
+    return None
+
+
+def _parece_rotulo(texto):
+    """True quando o trecho lido tem a FORMA de um rotulo de botao e nao de uma frase da janela.
+
+    Sem este crivo, o texto do log dentro da propria janela entra como se fosse botao: medido na
+    janela do Unreal, a linha "Message dialog closed, result: Ok, title: Message, text: ..." era
+    aceite como resposta 'Ok' e o clique caia em cima do registo em vez do dialogo. Um rotulo e
+    curto, tem poucas palavras e nao leva pontuacao de frase.
+    """
+    limpo = (texto or "").strip()
+    if not limpo or len(limpo) > 24:
+        return False
+    if any(marca in limpo for marca in ":.;!?()[]{}\""):
+        return False
+    return len(limpo.split()) <= 3
+
+
+def _dispensar_um(aviso):
+    """Responde a um aviso: pelo botao verdadeiro e, quando ele nao existe, pelo que esta escrito."""
+    hwnd = aviso["hwnd"]
+    if not _responde(hwnd):
+        return ""
+    janela = _janela_avulsa(hwnd)
+    if janela is None:
+        return ""
+    botao = _botao_do_aviso(janela, time.monotonic() + ORCAMENTO_AVISO)
+    if botao is not None:
+        metodo, erro = _clicar(botao)
+        if not erro:
+            time.sleep(PAUSA_DEPOIS_DO_AVISO)
+            return f"\"{aviso['titulo']}\": respondi {_texto(botao)!r} ({metodo})"
+    desenhados = _botoes_por_ocr(janela)
+    if not desenhados:
+        return ""
+    _, x, y, rotulo = desenhados[0]
+    resultado = _acao_clique_ponto(janela, f"janela:{x},{y}", "")
+    if resultado.startswith("ERRO"):
+        return ""
+    time.sleep(PAUSA_DEPOIS_DO_AVISO)
+    return f"\"{aviso['titulo']}\": respondi {rotulo!r} (lido na imagem, clique em {x},{y})"
+
+
+def _acao_dispensar(identificador=""):
+    """Responde a todos os avisos a espera, um a um, sempre pela opcao mais segura.
+
+    E o caminho para nao deixar um dialogo pendente no fim do trabalho, e o mesmo serve a um
+    aviso que desenha a propria interface: tenta o botao declarado e, so quando a janela nao
+    declara nenhum, le a imagem e carrega no que esta escrito.
+    """
+    if not _desktop:
+        return "ERRO: " + SEM_BIBLIOTECA
+    pedido = str(identificador or "").strip()
+    pid = None
+    if pedido:
+        janela, erro = _janela(pedido, fresco=True)
+        if erro:
+            return "ERRO: " + erro
+        pid = int(getattr(janela.element_info, "process_id", 0) or 0)
+    avisos = _dialogos_a_espera(pid)
+    if not avisos:
+        return "Nada para dispensar: nenhum aviso a espera de resposta."
+    respondidos, mudos = [], []
+    for aviso in avisos:
+        feito = _dispensar_um(aviso)
+        if feito:
+            respondidos.append(feito)
+        else:
+            mudos.append(f"\"{aviso['titulo']}\" (hwnd {aviso['hwnd']})")
+    linhas = []
+    if respondidos:
+        linhas.append("Respondi:\n" + "\n".join("  " + linha for linha in respondidos))
+    if mudos:
+        linhas.append(
+            "Sem resposta possivel (nem botao declarado nem escrita legivel na imagem):\n"
+            + "\n".join("  " + linha for linha in mudos)
+        )
+    return "\n".join(linhas)
+
 
 def _insistir_no_fecho(hwnd, janela):
     """A ultima tentativa quando o aviso de saida fica pendurado.
@@ -2161,8 +2290,8 @@ def _passos_em_serie(passos, janela):
     {
         "acao": {
             "tipo": "STRING", "obrig": True,
-            "enum": ["janelas", "abrir", "mapa", "elemento", "clicar", "escrever", "teclas", "arrastar", "fechar", "situacao", "print", "mover", "esperar", "roteiro", "colar_ficheiro", "texto_copiado"],
-            "desc": "'janelas' lista o que esta aberto; 'abrir' lanca um programa (o 'alvo' leva o nome ou o caminho); 'mapa' indexa os elementos operaveis e as superficies [sup]; 'elemento' detalha um alvo; 'clicar'/'escrever'/'teclas' agem num alvo; 'arrastar' desenha por coordenadas do ecra; 'fechar' fecha e responde ao aviso sem gravar nada; 'situacao' diz o que ficou pendente; 'print' entrega imagem (funciona tapada); 'colar_ficheiro' leva um ficheiro a outra sessao (a janela tem de mostrar a pasta); 'texto_copiado' le o que esta copiado.",
+            "enum": ["janelas", "abrir", "mapa", "elemento", "clicar", "escrever", "teclas", "arrastar", "fechar", "dispensar", "situacao", "print", "mover", "esperar", "roteiro", "colar_ficheiro", "texto_copiado"],
+            "desc": "'janelas' lista o que esta aberto; 'abrir' lanca um programa (o 'alvo' leva o nome ou o caminho); 'mapa' indexa os elementos operaveis e as superficies [sup]; 'elemento' detalha um alvo; 'clicar'/'escrever'/'teclas' agem num alvo; 'arrastar' desenha por coordenadas do ecra; 'fechar' fecha e responde ao aviso sem gravar nada; 'dispensar' responde a TODOS os avisos a espera, inclusive os que nao declaram botao nenhum (le a imagem e carrega no que esta escrito); 'situacao' diz o que ficou pendente; 'print' entrega imagem (funciona tapada); 'colar_ficheiro' leva um ficheiro a outra sessao (a janela tem de mostrar a pasta); 'texto_copiado' le o que esta copiado.",
         },
         "janela": {
             "tipo": "STRING", "obrig": False, "padrao": "",
@@ -2235,6 +2364,9 @@ def tool_operar_janela(acao, janela="", alvo="", texto="", tecla="", regiao="", 
 
     if acao == "situacao":
         return _acao_situacao(janela)
+
+    if acao == "dispensar":
+        return _acao_dispensar(alvo or janela)
 
     if acao == "janelas":
         try:

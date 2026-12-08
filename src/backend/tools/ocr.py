@@ -125,6 +125,38 @@ def _imagem_a_ler(alvo, pagina, regiao):
     return temporario, temporario, largura, altura, (caixa[0], caixa[1])
 
 
+def trechos_da_imagem(imagem, confianca_minima=CONFIANCA_BAIXA):
+    """Cada trecho escrito numa imagem JA aberta, com o centro da caixa em PIXELS.
+
+    Serve quem ja tem os bytes na mao - o print de uma janela, um recorte - e precisa de
+    SABER ONDE esta escrito para agir ali, e nao de um relatorio para ler. A janela que
+    desenha a sua propria interface (Slate do Unreal, Electron, Qt sem acessibilidade) nao
+    declara botao nenhum a API do Windows: a imagem e a unica fonte que resta.
+    """
+    import numpy
+
+    leitura = _motor_de_leitura()(numpy.array(imagem.convert("RGB")))
+    textos = _lista(getattr(leitura, "txts", None))
+    caixas = _lista(getattr(leitura, "boxes", None))
+    notas = _lista(getattr(leitura, "scores", None))
+    achados = []
+    for texto, caixa, nota in zip(textos, caixas, notas):
+        confianca = float(nota) * 100
+        if confianca < confianca_minima:
+            continue
+        xs = [float(ponto[0]) for ponto in caixa]
+        ys = [float(ponto[1]) for ponto in caixa]
+        achados.append({
+            "texto": str(texto).strip(),
+            "x": (min(xs) + max(xs)) / 2,
+            "y": (min(ys) + max(ys)) / 2,
+            "largura": max(xs) - min(xs),
+            "altura": max(ys) - min(ys),
+            "confianca": confianca,
+        })
+    return achados
+
+
 def _em_temporario(bruto):
     with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as ficheiro:
         ficheiro.write(bruto)
