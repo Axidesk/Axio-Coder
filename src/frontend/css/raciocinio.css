@@ -84,12 +84,17 @@ body.rc-embutido #rc-janela {
     min-width: 0;
     overflow: hidden;
     white-space: nowrap;
+    text-overflow: ellipsis;
     transition: opacity var(--rc-fade) var(--ease-fluid), visibility 0s linear 0s;
 }
 
 body.rc-recolhido #rc-contador {
     opacity: 0;
     visibility: hidden;
+    width: 0;
+    min-width: 0;
+    flex: 0 0 0;
+    overflow: hidden;
     transition: opacity var(--rc-fade) var(--ease-fluid), visibility 0s linear var(--rc-fade);
 }
 
@@ -119,6 +124,10 @@ body.rc-recolhido #rc-contador {
 body.rc-recolhido #rc-largo {
     opacity: 0;
     visibility: hidden;
+    width: 0;
+    min-width: 0;
+    flex: 0 0 0;
+    overflow: hidden;
     transition:
         opacity var(--rc-fade) var(--ease-fluid),
         visibility 0s linear var(--rc-fade),

@@ -1688,7 +1688,7 @@
         "arquivo": "src/frontend/style.css",
         "linha": 244,
         "conferido": [
-          1796743255.059,
+          1796744019.564,
           15857
         ]
       }
@@ -7326,8 +7326,8 @@
         "arquivo": "src/frontend/js/chat/despertador.js",
         "linha": 40,
         "conferido": [
-          1796742148.406,
-          13504
+          1796744018.949,
+          13668
         ]
       }
     }
