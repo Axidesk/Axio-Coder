@@ -125,7 +125,8 @@ body.inspect-mode * {
 #inspect-tooltip .inspect-link { color: var(--oliva); text-decoration: underline; cursor: pointer; }
 
 #input-footer {
-    bottom: 24px;
+    bottom: 0;
+    padding-bottom: 32px;
 }
 
 #settings-modal-content {

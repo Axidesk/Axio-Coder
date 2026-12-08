@@ -271,16 +271,18 @@
             <button id="btn-project-info" class="sidebar-btn" title="Informações do projeto">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
             </button>
+            <div class="sidebar-fundo">
             <button id="btn-despertador-icone" class="sidebar-btn despertador-icone" type="button" title="Despertador" aria-expanded="false" hidden>
                 <svg class="despertador-icone-svg" viewBox="0 0 36 36" fill="none" aria-hidden="true">
                     <circle class="despertador-icone-trilho" cx="18" cy="18" r="15.5"></circle>
                     <circle id="despertador-icone-anel" class="despertador-icone-anel" cx="18" cy="18" r="15.5" pathLength="100" transform="rotate(-90 18 18)"></circle>
-                    <circle cx="18" cy="18" r="8.6" stroke="currentColor" stroke-width="2"></circle>
-                    <line id="despertador-icone-hora" x1="18" y1="18" x2="18" y2="13.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" transform="rotate(-60 18 18)"></line>
-                    <line id="despertador-icone-minuto" x1="18" y1="18" x2="18" y2="11.6" stroke="currentColor" stroke-width="2" stroke-linecap="round" transform="rotate(60 18 18)"></line>
+                    <circle cx="18" cy="18" r="10.6" stroke="currentColor" stroke-width="2"></circle>
+                    <line id="despertador-icone-hora" x1="18" y1="18" x2="18" y2="12.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" transform="rotate(-60 18 18)"></line>
+                    <line id="despertador-icone-minuto" x1="18" y1="18" x2="18" y2="10.6" stroke="currentColor" stroke-width="2" stroke-linecap="round" transform="rotate(60 18 18)"></line>
+                    <line id="despertador-icone-segundo" class="despertador-icone-segundo" x1="18" y1="18" x2="18" y2="9.8" stroke="currentColor" stroke-width="0.9" stroke-linecap="round" opacity="0.8"></line>
                 </svg>
             </button>
-            <div id="context-usage" class="context-usage mt-auto">
+            <div id="context-usage" class="context-usage">
                 <svg class="context-usage-ring" viewBox="0 0 36 36">
                     <circle class="context-usage-track" cx="18" cy="18" r="15.915"></circle>
                     <circle id="context-usage-fill" class="context-usage-fill" cx="18" cy="18" r="15.915"></circle>
@@ -293,6 +295,7 @@
                     <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                 </svg>
             </button>
+            </div>
         </div>
 
         <div class="w-[35%] shrink-0 flex flex-col border-r border-[var(--border)] relative">
@@ -424,7 +427,7 @@
                                     </ul>
                                 </div>
                             </div>
-                            <textarea id="input-text" rows="1" class="flex-1 bg-transparent text-[var(--text)] font-normal placeholder-[var(--text-suave)] focus:placeholder-transparent resize-none max-h-32 pl-2 py-1 mr-2" placeholder="Digite seu comando aqui"></textarea>
+                            <textarea id="input-text" rows="1" class="flex-1 bg-transparent text-[var(--text)] font-normal placeholder-[var(--text-suave)] focus:placeholder-transparent resize-none max-h-32 pl-0 py-1 mr-2" placeholder="Digite seu comando aqui"></textarea>
                             <button id="btn-send" class="text-[var(--text-suave)] hover:text-[var(--text-branco)] transition-colors flex-shrink-0 flex items-center justify-center w-8 h-8 rounded-full hover:bg-[var(--border)] mt-0.5">
                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 transform rotate-90" viewBox="0 0 20 20" fill="currentColor">
                                     <path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z" />

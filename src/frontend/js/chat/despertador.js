@@ -16,7 +16,7 @@ let _areaDoAlarme = '';
 let _pastaDoAlarme = '';
 let _visivel = false;
 let _pillAberta = false;
-let _duracao = 0;
+let _fechandoTimer = null;
 let _sincroniaAtrasada = null;
 
 function _areaAtiva() {
@@ -48,6 +48,7 @@ function _elementos() {
         anel: document.getElementById('despertador-icone-anel'),
         ponteiroHora: document.getElementById('despertador-icone-hora'),
         ponteiroMinuto: document.getElementById('despertador-icone-minuto'),
+        ponteiroSegundo: document.getElementById('despertador-icone-segundo'),
     };
 }
 
@@ -88,8 +89,9 @@ function _pintarContagem() {
         quando.textContent = acabou ? 'a acordar agora' : _textoDaContagem(restante);
         quando.classList.toggle('expirou', acabou);
     }
+    _pintarSegundos();
     if (acabou) _pintarAnel(1);
-    else if (_duracao > 0) _pintarAnel(1 - Math.max(0, restante) / _duracao);
+    else if (_modo === 'restante') _pintarAnel(1 - (Math.max(0, restante) % 3600) / 3600);
 }
 
 function _pintarPonteiros() {
@@ -102,6 +104,14 @@ function _pintarPonteiros() {
     ponteiroHora.setAttribute('transform', `rotate(${(horas * 30).toFixed(2)} 18 18)`);
 }
 
+function _pintarSegundos() {
+    const { ponteiroSegundo } = _elementos();
+    if (!ponteiroSegundo) return;
+    const agora = new Date();
+    const segundos = agora.getSeconds() + agora.getMilliseconds() / 1000;
+    ponteiroSegundo.setAttribute('transform', `rotate(${(segundos * 6).toFixed(2)} 18 18)`);
+}
+
 function _pintarAnel(fracao) {
     const { anel } = _elementos();
     if (!anel) return;
@@ -112,8 +122,30 @@ function _pintarAnel(fracao) {
 function _aplicarPill() {
     const { linha, barra, icone } = _elementos();
     const aberta = _visivel && _pillAberta;
-    if (linha) linha.hidden = !aberta;
-    if (barra) barra.hidden = !aberta;
+    if (_fechandoTimer) {
+        clearTimeout(_fechandoTimer);
+        _fechandoTimer = null;
+    }
+    if (aberta) {
+        if (linha) linha.hidden = false;
+        if (barra) {
+            barra.hidden = false;
+            barra.classList.remove('despertador-sai');
+        }
+    } else if (barra && !barra.hidden) {
+        barra.classList.add('despertador-sai');
+        _fechandoTimer = setTimeout(() => {
+            _fechandoTimer = null;
+            if (barra) {
+                barra.hidden = true;
+                barra.classList.remove('despertador-sai');
+            }
+            if (linha) linha.hidden = true;
+        }, 150);
+    } else {
+        if (linha) linha.hidden = true;
+        if (barra) barra.hidden = true;
+    }
     if (!icone) return;
     icone.hidden = !_visivel;
     icone.classList.toggle('despertador-icone-aceso', aberta);
@@ -216,14 +248,14 @@ function _mostrar(dados) {
     }
     const falta = Number(dados && dados.falta) || 0;
     const decorrido = Number(dados && dados.decorrido) || 0;
+    const alvoDoServidor = Number(dados && dados.gatilho && dados.gatilho.alvo_ts) || 0;
     _rotulo = _semPrazo(dados && dados.descricao) || 'agendado';
     _tipo = String((dados && dados.tipo) || '');
     _motivo = _semPrazo(dados && dados.motivo) || '';
     _pararRelogio();
     if (falta > 0) {
         _modo = 'restante';
-        const novoAlvo = Date.now() / 1000 + falta;
-        if (_duracao <= 0 || Math.abs(novoAlvo - _alvo) > TOLERANCIA) _duracao = falta;
+        const novoAlvo = alvoDoServidor > 0 ? alvoDoServidor : Date.now() / 1000 + falta;
         _alvo = novoAlvo;
         _pintarPonteiros();
         _pintarContagem();
@@ -234,7 +266,6 @@ function _mostrar(dados) {
     }
     if (decorrido > 0) {
         _modo = 'decorrido';
-        _duracao = 0;
         _alvo = Date.now() / 1000 - decorrido;
         _pintarAnel(1);
         _pintarContagem();
@@ -244,7 +275,6 @@ function _mostrar(dados) {
         return;
     }
     _modo = 'fixo';
-    _duracao = 0;
     _pintarAnel(0);
     texto.textContent = _rotulo + _sufixoDeOutraArea();
     if (quando) quando.textContent = _rotulo;
@@ -256,7 +286,6 @@ function _esconder() {
     const { linha, barra, detalhe } = _elementos();
     _visivel = false;
     _pillAberta = false;
-    _duracao = 0;
     _pararRelogio();
     if (_sincroniaAtrasada) {
         clearTimeout(_sincroniaAtrasada);
