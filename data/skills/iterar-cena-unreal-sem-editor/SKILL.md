@@ -1715,3 +1715,53 @@ Isto evitou um compile so para imprimir a lista.
 proprio UBT (versao de MSVC que ele nao testou), nao do projeto: nao ha o que
 corrigir no codigo. Aviso do NOSSO codigo (ex.: C4457, variavel a esconder o
 parametro) corrige-se sempre.
+
+## 49. O EIXO DE FLEXAO DOS OSSOS MIXAMO: YAW, NAO PITCH (medido 2026-12-08)
+
+O sintoma que travou semanas: um `UAnimSequence` gerado por codigo com os deltas
+certos no Hips/Spine/joelhos, o log a confirmar "16 ossos animados, gravado=sim",
+o clipe a tocar (`Play(true)`) — e o boneco **ereto ou torto**, nunca agachado.
+
+A causa: **os deltas de rotacao estavam no eixo errado.** O codigo aplicava
+`FRotator(Pitch, 0, 0)` aos joelhos e pes. Medido, um eixo de cada vez (o mesmo
+valor, o mesmo clipe, o mesmo boneco):
+
+| eixo aplicado ao joelho | o que acontece |
+|---|---|
+| **Pitch** (`FRotator(v,0,0)`) | **nada visivel** — a perna fica como estava |
+| **Roll** (`FRotator(0,0,v)`) | abre a perna **para o lado** (pose de karate) |
+| **Yaw** (`FRotator(0,v,0)`) | **dobra o joelho** — agachamento correto |
+
+Regra: no rig Mixamo importado para a UE, a flexao (joelho, cotovelo) faz-se em
+**Yaw** local. O Pitch nao move e o Roll abre lateralmente.
+
+COMO PROVAR (nao adivinhar): mudar so o eixo no `Deltas.Add(...)`, compilar
+(~11 s), apagar o `.uasset` do clipe (senao `LoadObject` devolve "ja existe" e
+NUNCA regenera), relancar, capturar uma sequencia de quadros e olhar.
+
+## 49b. CAPTURAR O JOGO EM SEQUENCIA PARA VER O MOVIMENTO (medido 2026-12-08)
+
+O problema que fazia o agente mentir ("consegui!") sem conseguir: um print unico
+nao mostra se ha animacao. A solucao e capturar N quadros da JANELA do jogo e
+montar uma folha de contacto, como se faz com um video.
+
+Ferramenta pronta: `gerados/unreal/capturar_jogo.py`
+- `python capturar_jogo.py <quadros> <intervalo_s> <destino.png>`
+- `PrintWindow(hwnd, hdc, 3)` captura a janela mesmo tapada (sem roubar o foco)
+- monta uma folha 4 colunas; cada quadro individual fica em `_qNN.png`
+
+Tambem funciona inline com pywin32 + PIL dentro do `tool_executar_python`, com um
+`achar()` que espera pela janela "Teste" ate ~45 s (o arranque demora ~25 s entre
+shaders e carga).
+
+O que isto resolveu: antes via o boneco "a andar" e era a CAMARA a orbitar
+(`vel=0.00` no log, boneco parado no fim da rua). Com a sequencia + o log juntos,
+ve-se o movimento real e o estado real.
+
+## 49c. O BONECO PARA NO FIM DA RUA
+
+`Tick` faz `if (NovoPonto.X > FimDaRua) { ...; VelocidadeAtual = 0.0f; }`. Depois
+de ~35 s de jogo o skatista chega ao fim e FICA PARADO (vel=0). Qualquer captura
+feita tarde mostra um boneco imovel — nao e bug de animacao. Para testar pose,
+capturar nos primeiros segundos ou usar as teclas `0`/`1..9` (inicio / saltar para
+percentagem da rua).
