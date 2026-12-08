@@ -30,7 +30,9 @@ from src.backend.tools.registry import dispatch, tool_names
 
 TETO_DE_AGENTES = 4
 TETO_DE_TAREFAS = 16
-LIMITE_DE_PASSOS = 60
+LIMITE_DE_PASSOS = 200          # orcamento inicial de voltas por agente
+LIMITE_DA_RENOVACAO = 80        # voltas que ele ganha quando o orcamento acaba
+RENOVACOES_DE_PASSOS = 2        # vezes que o orcamento se renova com a ordem de concluir
 TETO_DO_RESUMO = 3500
 ESPERA_PELO_TURNO = 600.0        # quanto tempo a leva espera o turno em curso largar a fila
 TETO_DE_RODADAS_DE_ENTREGA = 6   # rodadas seguidas que a cadeia de entregas pode abrir sozinha
@@ -512,49 +514,74 @@ def _raciocinar(tarefa, modo, use_deepseek, ai_model, pensar, etiqueta, leva=Non
     resumo = ""
     passos = 0
 
-    for _passo in range(LIMITE_DE_PASSOS):
-        resposta = chamar_api_com_retry(historico, config, use_deepseek=use_deepseek, ai_model=ai_model, pensar=pensar)
-        if resposta is None:
-            resumo = "A API nao devolveu resposta."
+    _concluiu = False
+    _voltas = 0
+    _teto = LIMITE_DE_PASSOS
+    _renovacoes = RENOVACOES_DE_PASSOS
+
+    while not _concluiu:
+        _esgotou = True
+        for _passo in range(_teto):
+            _voltas += 1
+            resposta = chamar_api_com_retry(historico, config, use_deepseek=use_deepseek, ai_model=ai_model, pensar=pensar)
+            if resposta is None:
+                resumo = "A API nao devolveu resposta."
+                _esgotou = False
+                break
+
+            chamadas = list(getattr(resposta, "function_calls", None) or [])
+            conteudo = resposta.candidates[0].content if resposta.candidates else None
+
+            if chamadas and conteudo is not None:
+                historico.append(conteudo)
+                partes_resposta = []
+                imagens = []
+                for chamada in chamadas:
+                    passos += 1
+                    nome_func = chamada.name
+                    args = chamada.args if chamada.args else {}
+                    args_dict = {k: v for k, v in args.items()} if hasattr(args, "items") else args
+                    _avisar(nome, "a trabalhar", nome_func, etiqueta, leva)
+                    resultado, conhecida = dispatch(nome_func, args_dict)
+                    if not conhecida:
+                        resultado = "Ferramenta indisponivel para este subagente."
+                    texto_resultado, imagens_resultado = separar_imagem_do_resultado(resultado)
+                    imagens.extend(imagens_resultado)
+                    partes_resposta.append(types.Part(
+                        function_response=types.FunctionResponse(
+                            name=nome_func,
+                            response={"result": texto_resultado},
+                            id=getattr(chamada, "id", None),
+                        )
+                    ))
+                historico.append(types.Content(role="user", parts=partes_resposta))
+                if imagens:
+                    partes_visao = partes_das_imagens(imagens)
+                    if partes_visao:
+                        historico.append(types.Content(role="user", parts=partes_visao))
+                continue
+
+            _pensamentos, textos = extrair_pensamentos_e_textos(conteudo.parts if conteudo else [], False)
+            resumo = "\n".join(textos).strip()
+            _concluiu = True
+            _esgotou = False
             break
 
-        chamadas = list(getattr(resposta, "function_calls", None) or [])
-        conteudo = resposta.candidates[0].content if resposta.candidates else None
+        if _concluiu or not _esgotou:
+            break
 
-        if chamadas and conteudo is not None:
-            historico.append(conteudo)
-            partes_resposta = []
-            imagens = []
-            for chamada in chamadas:
-                passos += 1
-                nome_func = chamada.name
-                args = chamada.args if chamada.args else {}
-                args_dict = {k: v for k, v in args.items()} if hasattr(args, "items") else args
-                _avisar(nome, "a trabalhar", nome_func, etiqueta, leva)
-                resultado, conhecida = dispatch(nome_func, args_dict)
-                if not conhecida:
-                    resultado = "Ferramenta indisponivel para este subagente."
-                texto_resultado, imagens_resultado = separar_imagem_do_resultado(resultado)
-                imagens.extend(imagens_resultado)
-                partes_resposta.append(types.Part(
-                    function_response=types.FunctionResponse(
-                        name=nome_func,
-                        response={"result": texto_resultado},
-                        id=getattr(chamada, "id", None),
-                    )
-                ))
-            historico.append(types.Content(role="user", parts=partes_resposta))
-            if imagens:
-                partes_visao = partes_das_imagens(imagens)
-                if partes_visao:
-                    historico.append(types.Content(role="user", parts=partes_visao))
-            continue
+        if _renovacoes <= 0:
+            resumo = (f"PAROU ANTES DE CONCLUIR: gastou {_voltas} voltas e {passos} ferramentas "
+                      "sem escrever o resumo. O trabalho pode estar incompleto.")
+            break
 
-        _pensamentos, textos = extrair_pensamentos_e_textos(conteudo.parts if conteudo else [], False)
-        resumo = "\n".join(textos).strip()
-        break
-    else:
-        resumo = f"Parou no limite de {LIMITE_DE_PASSOS} passos sem fechar a tarefa."
+        _renovacoes -= 1
+        _teto = LIMITE_DA_RENOVACAO
+        historico.append(types.Content(role="user", parts=[types.Part.from_text(
+            text=("O orcamento de passos acabou. NAO abras trabalho novo: conclui AGORA o que "
+                  "falta, em poucos passos, e escreve o resumo do que ficou feito e do que ficou "
+                  "pendente. Se nao conseguires concluir, escreve o resumo a dizer exatamente "
+                  "o que falta e por que paraste."))]))
 
     if not resumo:
         resumo = "Terminou sem escrever resumo."

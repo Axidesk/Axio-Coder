@@ -604,10 +604,10 @@
       "descricao": "Descobre o shell ativo do painel (cmd/powershell/pwsh/bash): prefere terminal_shell em RAM (escolha do dropdown), senao AXIO_TERM_SHELL, senao a preferencia persistida em data/settings.json, senao pwsh>powershell>cmd. As ferramentas (tool_executar_processo) NAO usam este shell: correm via cmd.exe (subprocess shell=True).",
       "localizacao": {
         "arquivo": "src/backend/services/process_manager.py",
-        "linha": 71,
+        "linha": 94,
         "conferido": [
-          1795896572.952,
-          12916
+          1796762410.439,
+          13898
         ]
       }
     },
@@ -2161,10 +2161,10 @@
       "descricao": "Aviso de sessao nova do PTY, emitido por _pty_spawn_locked (src/backend/services/process_manager.py) logo apos cada spawn, com o nome do shell no payload. O frontend escuta-o em terminal.js:connectTermSocket e chama termClear() antes de o banner chegar - por isso cada sessao mostra UM banner e nao a soma das anteriores (era o que enchia o ecra de banners repetidos a cada troca de shell ou respawn). Sai da mesma thread/fila que o pty:output, logo a ordem limpeza -> banner esta garantida. Cobre SO a troca de shell/respawn: para o caso da recarga de pagina e do xterm que nasce tarde (o pty:session nao e reemitido, porque o PTY ja existe) quem devolve o ecra inteiro e o REPLAY ('replay do terminal'). O spawn limpa a historia do replay (`_pty_hist_limpar`) antes de anunciar a sessao, para o replay de uma sessao nova nunca trazer o banner da anterior.",
       "localizacao": {
         "arquivo": "src/backend/services/process_manager.py",
-        "linha": 177,
+        "linha": 200,
         "conferido": [
-          1795896572.952,
-          12916
+          1796762410.439,
+          13898
         ]
       }
     },
@@ -2204,10 +2204,10 @@
       "descricao": "O backend guarda os bytes que o PTY produziu desde o ultimo spawn (`_pty_hist`, teto de 200000 chars em process_manager.py) e reenvia-os a quem pedir `pty:replay`; o frontend limpa o xterm (`termClear`) e escreve o que recebe. E o que faz o ecra do shell voltar inteiro depois de um Ctrl+R e o que impede o desencontro de estado entre o xterm e o ConPTY - o sintoma era texto escrito por cima (caudas da linha antiga por baixo da nova) porque o ConPTY so reescreve as celulas que mudam. Corre no `_pty_pump`, com o append ANTES do emit do `pty:output`: por isso tudo o que o cliente ja recebeu esta garantidamente na historia, e limpar antes de escrever o replay nunca perde nem duplica.",
       "localizacao": {
         "arquivo": "src/backend/services/process_manager.py",
-        "linha": 249,
+        "linha": 272,
         "conferido": [
-          1795896572.952,
-          12916
+          1796762410.439,
+          13898
         ]
       }
     },
@@ -3436,10 +3436,10 @@
       "descricao": "Portao do watcher que decide o que avisar a interface e emissor do SSE files_changed que faz o explorer.js:reloadExplorer redeszenhar a arvore. Antes nao chamava notificar_mudanca_arquivos (a arvore so se atualizava ao navegar de pasta) e filtrava por extensao de texto (um PNG/IFC/DXF largado de fora nem era considerado). A interface espera 250ms e respeita um recuo de 1200ms depois de navegar (scroll.js:scheduleExplorerReload), que agora re-agenda em vez de descartar.",
       "localizacao": {
         "arquivo": "src/backend/services/file_watcher.py",
-        "linha": 85,
+        "linha": 97,
         "conferido": [
-          1790730964.035,
-          7650
+          1796762405.507,
+          10457
         ]
       }
     },

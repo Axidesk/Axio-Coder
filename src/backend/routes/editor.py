@@ -71,6 +71,8 @@ _JANELA_DA_ARVORE_MS = 3000
 _arvore_cache = {}
 _arvore_lock = threading.Lock()
 _arvore_a_refrescar = set()
+# Teto de UMA varredura da arvore a correr (ver _recalcular_em_segundo_plano).
+_trava_da_varredura = threading.Lock()
 
 def _do_cache_da_arvore(chave, calcular):
     """Devolve a arvore JA calculada; recalcular passa a correr de fundo.
@@ -102,18 +104,33 @@ def _guardar_na_arvore(chave, valor):
             _arvore_cache.pop(next(iter(_arvore_cache)))
 
 def _recalcular_em_segundo_plano(chave, calcular):
-    """Um so fio por chave: uma rajada de avisos nao pode abrir dez varreduras."""
+    """Um so fio por chave - e UMA so varredura em todo o processo.
+
+    A trava por chave sozinha nao chegava: a arvore tem varias chaves (a raiz, os
+    ficheiros agrupados, as entradas de cada pasta aberta) e cada uma abria o SEU
+    fio. Com 3+ subagentes a escrever o aviso de mudanca suja o cache de meio em
+    meio segundo, e tres ou quatro varreduras (30-40 ms de listdir+stat cada, a
+    segurar o GIL) passavam a correr ao mesmo tempo que os pedidos da interface -
+    trabalho de fundo a competir com o clique do utilizador, e a crescer com o
+    numero de agentes. A trava global poe o teto em UMA: quem nao a apanha desiste
+    sem custo e o pedido seguinte volta a agendar. O valor velho continua a ser
+    servido, por isso desistir nao tira nada ao utilizador.
+    """
     with _arvore_lock:
         if chave in _arvore_a_refrescar:
             return
         _arvore_a_refrescar.add(chave)
 
     def _correr():
+        conseguiu = _trava_da_varredura.acquire(blocking=False)
         try:
-            _guardar_na_arvore(chave, calcular())
+            if conseguiu:
+                _guardar_na_arvore(chave, calcular())
         except Exception:
             pass
         finally:
+            if conseguiu:
+                _trava_da_varredura.release()
             with _arvore_lock:
                 _arvore_a_refrescar.discard(chave)
 

@@ -2,6 +2,7 @@ import os
 import threading
 import time
 
+from src.backend.config import DATA_DIR
 from src.backend.state import estado, notificar_mudanca_arquivos
 
 try:
@@ -33,6 +34,16 @@ SUFIXOS_DE_PROJETO = (".sln", ".vcxproj", ".props", ".pro")
 NOMES_DE_PROJETO = ("CMakeLists.txt",)
 
 ARQUIVOS_IGNORADOS = {"busca.txt"}
+
+# Ficheiros que o PROPRIO Axio escreve na raiz do projeto aberto. Nao sao trabalho
+# do utilizador e nao podem anunciar-se como "o projeto mudou" (ver _e_do_axio).
+# O `_rastreio_cursores.jsonl` e o diario de posicoes que o overlay.js escreve a
+# cada movimento do cursor de CADA agente: MEDIDO neste projeto com 3 subagentes
+# a ler (nenhuma escrita do utilizador), 12 gravacoes em 20 s so deste ficheiro.
+FICHEIROS_DO_AXIO = {"_rastreio_cursores.jsonl"}
+PREFIXOS_DO_AXIO = ("_rastreio_",)
+
+_PASTA_DE_DADOS_DO_AXIO = os.path.abspath(DATA_DIR)
 
 TAMANHO_MAX = 2 * 1024 * 1024
 LIMITE_PRE_CACHE = 2000
@@ -94,6 +105,44 @@ def _em_pasta_de_outro_projeto(caminho):
         pasta = os.path.dirname(pasta)
     return False
 
+def _e_do_axio(caminho):
+    """O ficheiro e bookkeeping do proprio Axio, dentro de um projeto aberto?
+
+    O vigia olha a pasta do projeto; quando o projeto ABERTO e o proprio Axio (o
+    caso de quem o desenvolve com ele), a pasta de dados da aplicacao fica lá
+    dentro e cada gravacao interna - sessao, historico do chat, notas, temporarios -
+    chegava a interface como se o utilizador tivesse mexido no projeto. Cada aviso
+    desses custa, do lado da janela, um /api/explorer + um /api/env_info + a
+    reconciliacao das abas + a recarga da aba aberta + um redesenno da arvore, e o
+    numero de avisos cresce com o numero de agentes a correr. MEDIDO com 3
+    subagentes a fazer SO leitura: 22 eventos de ficheiro em 20 s (1,1/s), todos
+    deles do `_rastreio_cursores.jsonl` (12) e de `data/` (10) - zero do trabalho
+    pedido. E esta a fila de trabalho que a interface paga sem nada ter mudado.
+    """
+    try:
+        alvo = os.path.abspath(caminho)
+    except (TypeError, ValueError):
+        return False
+    raiz = os.path.abspath(estado.get("pasta_raiz", "") or "")
+    if raiz:
+        try:
+            # Se o utilizador abriu como projeto a propria pasta de dados do Axio de
+            # dentro dela, a regra nao se aplica: ai esses ficheiros SAO o projeto.
+            # (A comparacao e ao contrario de propósito: a pasta de dados estar
+            # dentro do projeto e o caso NORMAL e nao desliga nada.)
+            if os.path.commonpath([raiz, _PASTA_DE_DADOS_DO_AXIO]) == _PASTA_DE_DADOS_DO_AXIO:
+                return False
+        except ValueError:
+            pass
+    try:
+        if os.path.commonpath([alvo, _PASTA_DE_DADOS_DO_AXIO]) == _PASTA_DE_DADOS_DO_AXIO:
+            return True
+    except ValueError:
+        pass
+    nome = os.path.basename(alvo)
+    return nome in FICHEIROS_DO_AXIO or nome.startswith(PREFIXOS_DO_AXIO)
+
+
 def _deve_avisar(caminho):
     """Portao de CAMINHO: decide o que a interface tem de ver, seja texto ou binario.
 
@@ -102,6 +151,8 @@ def _deve_avisar(caminho):
     """
     nome = os.path.basename(caminho)
     if nome in ARQUIVOS_IGNORADOS:
+        return False
+    if _e_do_axio(caminho):
         return False
     if nome.endswith(("~", ".swp", ".tmp", ".bak", ".orig")):
         return False

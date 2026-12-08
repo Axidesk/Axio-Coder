@@ -8,6 +8,25 @@ description: Move, le e edita atores no Unreal Editor pelo MCP oficial da Epic c
 Cada `describe_toolset` devolve um schema de varios milhares de caracteres. Descobrir os nomes
 a cada rodada custa contexto e tempo. Esta skill fixa os que servem para 90% do trabalho com atores.
 
+## CICLO DE C++ SEM FECHAR O EDITOR: LIVE CODING (MEDIDO a 2026-12-08)
+
+Estava escrito aqui que mudar C++ obrigava a fechar o editor -> build -> reabrir. **Tem atalho.**
+
+1. Editar o `.cpp`. **Nunca um header** - o Live Coding recusa mudanca de header (membro novo,
+   assinatura nova). So corpo de funcao e valores.
+2. Trazer a janela do editor a frente e mandar o atalho:
+   `tool_operar_janela(acao='teclas', janela='Unreal Editor', tecla='ctrl+alt+f11')`
+3. Aparece sozinha a janela **"Teste - Live Coding"** a compilar. Acompanhar com
+   `tool_operar_janela(acao='print', janela='Teste - Live Coding')`.
+4. Fim esperado: `Result: Succeeded` e
+   `Patch creation for module ...UnrealEditor-Teste.dll successful`.
+
+Medido no projeto Teste (UE 5.8): **16,07 s** no Unreal Build Accelerator, 22,13 s no total,
+sem fechar o editor e **sem parar o PIE** - e o patch ENTROU no play a correr (a pose mudou na
+imagem seguinte, sem reiniciar nada).
+
+Regra: mudanca so de `.cpp` -> Live Coding (segundos). Mudanca de header -> fechar/build/reabrir.
+
 ## A chamada
 
 ```
