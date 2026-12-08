@@ -159,6 +159,7 @@ async function atenderPedido(id) {
     // anexadas seguem como instrucao ao vivo para o agente. A pill so fecha
     // depois de essa entrega sair - antes, o OK marcava o pedido como atendido
     // e deitava fora o texto e as imagens que o utilizador tinha escrito.
+    const resposta = textoDoCampo().trim();
     await enviarRespostaDoPedido();
     for (const zona of zonasDasPills()) {
         const pill = zona.querySelector(`[data-pedido="${alvo}"]`);
@@ -171,7 +172,7 @@ async function atenderPedido(id) {
         await fetch('/api/pedido/ok', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ id }),
+            body: JSON.stringify({ id, resposta }),
         });
     } catch (erro) {
         /* sem rede: a pill volta na proxima busca */

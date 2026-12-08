@@ -426,11 +426,13 @@ def criar_pedido_ao_vivo():
 @chat_bp.route('/api/pedido/ok', methods=['POST'])
 def atender_pedido_ao_vivo():
     data = request.get_json(silent=True) or {}
-    pedido = fechar_pedido((data.get("id") or "").strip())
+    resposta = (data.get("resposta") or "").strip()
+    pedido = fechar_pedido((data.get("id") or "").strip(), resposta)
     if not pedido:
         return jsonify({"error": "Pedido nao encontrado."}), 404
-    _enfileirar_instrucao(f"[utilizador atendeu o pedido] {pedido.get('texto', '')}", [])
-    return jsonify({"status": "atendido", "id": pedido["id"]})
+    _enfileirar_instrucao(f"[utilizador atendeu o pedido] {pedido.get('texto', '')}"
+                          + (f"\nResposta dele: {resposta}" if resposta else ""), [])
+    return jsonify({"status": "atendido", "id": pedido["id"], "resposta": resposta})
 
 
 @chat_bp.route('/api/clear_context', methods=['POST'])

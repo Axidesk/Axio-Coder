@@ -33,6 +33,28 @@ mode` - a mensagem engana, o asset existe. **Parar o play primeiro** (`tool_edit
 e usar o caminho COM o sufixo do asset: `/Game/Personagem/ABP_Skater.ABP_Skater`.
 Sem isso tudo o que se montou no grafo morre quando o editor fecha.
 
+### O JOELHO NAO DOBRA: O ASSENTAMENTO E O CULPADO (medido a 2026-12-08)
+Com Two Bone IK a segurar os pes no deck, a perna fica ESTICADA e nenhum valor de
+`ik_joelho_frente`/`ik_joelho_altura` a dobra. A causa nao e o IK: e o assentamento.
+`AssentarNoChao` mede a sola do pe e empurra `ZDoCorpo` ate a sola ficar N cm acima do
+deck - e essa altura e exatamente aquela em que a perna chega ao chao toda esticada.
+Baixar `corpo_z` no ficheiro de ajustes nao serve: no Tick seguinte o assentamento
+repõe o valor (medido: -88 e -105 voltavam sempre a -79.9, `vao=3.2`).
+
+Cura: com `ik` ligado o assentamento NAO pode tocar no corpo - quem garante que o pe
+esta no deck e o IK. Tres linhas no inicio de `AssentarNoChao`, depois de confirmar que
+`Corpo` existe:
+```cpp
+if (Ajuste(TEXT("ik"), 1.0f) >= 0.5f) { return; }
+```
+Depois disso o `corpo_z` e livre e o joelho dobra por si (a perna encurta para alcancar
+o alvo que o IK mantem).
+
+### PES CRUZADOS: `ik_pe_sinal`
+Com `ik_pe_sinal=-1` o pe esquerdo ia para o lado direito e as pernas cruzavam-se (o
+utilizador chamou-lhe "bailarina tronxa"). O sinal direito e `1`. Confirmar no log `[IK]`
+que `L` e `R` tem sinais opostos e separacao ~50 unidades.
+
 ### DEDOS: 10 NOS, ROTACAO NO PINO
 Os dedos fecham com 10 `ModifyBone` (Index/Middle/Ring/Pinky/Thumb de cada mao), todos
 `BMM_Additive` + `BCS_ComponentSpace`, com `rotation` pitch -60 no proprio struct do no

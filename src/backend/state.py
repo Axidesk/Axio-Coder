@@ -42,6 +42,7 @@ def _estado_novo():
         "traducao": {"estado": "livre", "texto": "", "erro": ""},
         "instrucoes_ao_vivo": [],
         "pedidos_ao_vivo": [],
+        "pedidos_respondidos": {},
     }
 
 
