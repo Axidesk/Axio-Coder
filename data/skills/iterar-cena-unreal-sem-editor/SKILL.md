@@ -1972,6 +1972,44 @@ fechar; media 12,1 quando a amplitude estava em 12 (parecia corrida).
 Amplitude: `sk_oscila` multiplica TUDO (joelhos, quadris, bracos). A 12 o boneco corre; a 5
 desliza. `sk_hip_*_y` abre a stance lateral — a 10 parece karate, a 4 fica natural.
 
+## 60. O QUE FAZ UM SKATISTA PARECER QUE ESTA A CAMINHAR (medido 2026-12-08)
+
+TRES causas distintas, e o sintoma e o mesmo ("parece que anda"):
+
+1. **Pernas a alternar.** Um ciclo `sin` com sinal oposto em cada perna e uma
+   MARCHA, nao um skate. No skate as duas pernas ficam flectidas e e SO uma que
+   empurra, uma vez por ciclo. Cura: `Peso = sin(2*Angulo)` aplicado IGUAL nas
+   duas (corpo sobe e desce) + `Empurrao` em pulso (`sin(Fase/FaseDoEmpurrao*PI)`)
+   numa perna so.
+2. **O empurrao a ir para a FRENTE.** Com `Roll -= Empurrao*Forca` no joelho, a
+   perna esticava para a frente e lia-se como passo. Invertido o sinal
+   (`sk_empurrao_sinal=-1`) ela vai para TRAS e para baixo: le-se como empurrao.
+   O sinal tem de ser um parametro do ficheiro, nunca uma escolha no codigo -
+   e a unica forma de testar os dois sentidos em 40 s.
+3. **O clipe a tocar com o boneco parado.** `Play(true)` corre sempre. Com o
+   jogador imovel, um clipe a ciclar e uma marioneta. Cura: `SetPlayRate` ligado
+   a velocidade (`VelocidadeAtual / anim_ref`) e, abaixo de `anim_parado`,
+   `SetPlayRate(0)` + `SetPosition(0,false)` - congela na pose base.
+
+## 61. O SKATISTA A CAIR NO VAZIO E O RESGATE (medido 2026-12-08)
+
+`chao em (0.0 0.0 0.0) actor=(nada)` e `Z` a descer milhares de unidades = saiu
+da geometria. O `FimDaRua` do pawn (31600 cm) nao garante que a estrada la chegue,
+e uma queda nunca se recupera sozinha porque `ChaoAbaixo` procura para BAIXO e o
+chao ficou acima.
+
+Resgate: contar `TempoSemChao` e, acima de 0.6 s, `SetActorLocation(PontoDePartida)`.
+Isso resolve de uma vez os dois pedidos - nao cair e voltar ao inicio do percurso.
+O mesmo vale para o fim da rua: repor `X = PontoDePartida.X` mantendo 60% da
+velocidade, para o loop nao ter um solavanco.
+
+## 62. MEDIR A ANIMACAO: O RECORTE AINDA APANHA O CENARIO
+
+A media de diferenca entre quadros recortados deu 21,45 com o boneco a andar e
+3,5 com ele parado - mas o numero inclui o cenario a deslocar-se, porque o
+recorte acompanha o ator e o mundo nao. Nao serve como prova isolada de
+animacao do esqueleto: quem decide e a FOLHA DE IMAGENS, olhada.
+
 ## 50b. LIVE CODING: NAO E PRECISO FECHAR O EDITOR PARA MUDAR UM `.cpp` (verificado 2026-12-08)
 
 FONTE OFICIAL (dev.epicgames.com, Live Coding): recompila e injeta os binarios com o
