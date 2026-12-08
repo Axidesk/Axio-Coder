@@ -1,11 +1,13 @@
-#chat-pills {
+/* Uma zona de pills por vista (chat e terminal). O modulo so pinta a da vista
+   visivel, por isso nunca ha duas pills ao mesmo tempo no ecra. */
+.pills-zona {
     display: none;
     flex-direction: column;
     gap: 6px;
     margin: 0 4px 8px;
 }
 
-#chat-pills:has(> :not([hidden])) {
+.pills-zona:has(> :not([hidden])) {
     display: flex;
 }
 

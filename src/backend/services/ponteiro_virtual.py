@@ -83,25 +83,28 @@ from ctypes import wintypes
 TAMANHO_SETA = 18
 SM_CYCURSOR = 12
 COR_TRANSPARENTE = "#ff00fe"
-COR_DA_SETA = "#ffffff"
-COR_DO_CONTORNO = "#1a1a1a"
-MARGEM = 1
+COR_DA_SETA = "#90a015"
+COR_DO_CONTORNO = "#0b0b0b"
+TAMANHO_DA_SETA = 22
+RAIO_DO_PULSO = 15
+HOT_X = RAIO_DO_PULSO
+HOT_Y = RAIO_DO_PULSO
 
 PONTOS_DA_SETA = (
-    (0.00, 0.00),
-    (0.00, 0.89),
-    (0.33, 0.68),
-    (0.58, 1.00),
-    (0.75, 0.95),
-    (0.50, 0.63),
-    (0.92, 0.63),
+    (0.0000, 0.0000),
+    (0.2750, 0.7083),
+    (0.3667, 0.4333),
+    (0.6417, 0.3333),
 )
 LARGURA_DA_SETA = max(ponto[0] for ponto in PONTOS_DA_SETA)
+ALTURA_DA_SETA = max(ponto[1] for ponto in PONTOS_DA_SETA)
 
 ESPERA_DO_PAINEL = 5.0
-ESPERA_DO_MOVER = 0.05
+ESPERA_DO_MOVER = 0.02
 ESPERA_DO_FECHO = 1.0
-PAUSA_DO_PAINEL = 0.012
+PAUSA_DO_PAINEL = 0.008
+REFRESCO_DO_PAINEL = 0.2
+INATIVIDADE_SEGUNDOS = 45.0
 TETO_SEGUNDOS = 180.0
 
 GWL_EXSTYLE = -20
@@ -317,8 +320,8 @@ def _estilo_de_painel(hwnd):
 
 def _posicionar(hwnd, raiz, x, y):
     """Poe a janela com a PONTA da seta no ponto (x, y) do ecra."""
-    destino_x = int(x) - MARGEM
-    destino_y = int(y) - MARGEM
+    destino_x = int(x) - HOT_X
+    destino_y = int(y) - HOT_Y
     user32, _ = _dlls()
     if user32 is not None and hwnd:
         try:
@@ -341,35 +344,13 @@ def _posicionar(hwnd, raiz, x, y):
         return False
 
 
-def _tamanho_do_cursor_do_sistema():
-    """A altura do cursor que o Windows esta mesmo a usar, para a seta nascer do tamanho dele.
-
-    A escala do ecra muda o cursor (100%, 125%, 150%): num 4K a 150% o cursor do sistema tem 48
-    pixeis. Uma seta de tamanho fixo aparece gigante num ecra e invisivel no outro - foi a queixa
-    do utilizador ("o ponteiro aparece mas ta imenso"). GetSystemMetrics(SM_CYCURSOR) devolve o
-    valor do esquema em vigor, que e o unico numero que acompanha a escala do dono.
-    """
-    try:
-        user32, _ = _dlls()
-        if user32 is not None:
-            alto = int(user32.GetSystemMetrics(SM_CYCURSOR))
-            if 8 <= alto <= 128:
-                # O SM_CYCURSOR e a CAIXA do cursor (32 px no esquema classico), com folga
-                # transparente em volta: a seta desenhada ocupa ~66% dela. Usar a caixa inteira
-                # fazia a seta do agente parecer o dobro da do sistema ("ta imenso").
-                return max(10, int(round(alto * 0.66)))
-    except Exception:
-        pass
-    return TAMANHO_SETA
-
-
 class _PainelSeta:
     """A janela overlay, numa thread propria: o Tk tem de ser criado e usado na MESMA thread."""
 
     def __init__(self, tamanho=None):
-        self.tamanho = max(8, int(tamanho if tamanho else _tamanho_do_cursor_do_sistema()))
-        self.largura = int(math.ceil(LARGURA_DA_SETA * self.tamanho)) + MARGEM * 2
-        self.altura = self.tamanho + MARGEM * 2
+        self.tamanho = max(8, int(tamanho if tamanho else TAMANHO_DA_SETA))
+        self.largura = HOT_X + int(math.ceil(LARGURA_DA_SETA * self.tamanho)) + 2
+        self.altura = HOT_Y + int(math.ceil(ALTURA_DA_SETA * self.tamanho)) + 2
         self._trava = threading.Lock()
         self._alvo = None
         self._chegou = threading.Event()
@@ -378,18 +359,24 @@ class _PainelSeta:
         self._erro = ""
         self._activo = False
         self._fio = None
+        self._ultimo_pedido = 0.0
 
     @property
     def erro(self):
         return self._erro
 
     def _pontos(self):
-        """O poligono achatado em [x1, y1, x2, y2, ...], com a ponta em (MARGEM, MARGEM)."""
+        """O poligono achatado em [x1, y1, x2, y2, ...], com a ponta em (HOT_X, HOT_Y)."""
         lista = []
         for fracao_x, fracao_y in PONTOS_DA_SETA:
-            lista.append(MARGEM + fracao_x * self.tamanho)
-            lista.append(MARGEM + fracao_y * self.tamanho)
+            lista.append(HOT_X + fracao_x * self.tamanho)
+            lista.append(HOT_Y + fracao_y * self.tamanho)
         return lista
+
+    def _desenhar(self, tela, tkinter):
+        """So a seta: o halo e a pill do nome sairam - o Tk nao tem alpha por item e o resultado
+        lia-se como um disco macico e um bloco de texto colados a seta."""
+        tela.create_polygon(*self._pontos(), fill=COR_DA_SETA, outline=COR_DO_CONTORNO, width=1)
 
     def _ler_alvo(self):
         with self._trava:
@@ -404,6 +391,7 @@ class _PainelSeta:
         """Arranca a janela ja no ponto (x, y). False quando nao ha Tk ou o ecra recusa."""
         with self._trava:
             self._alvo = (int(x), int(y))
+            self._ultimo_pedido = time.time()
         try:
             self._fio = threading.Thread(target=self._correr, name="ponteiro-virtual", daemon=True)
             self._fio.start()
@@ -414,10 +402,16 @@ class _PainelSeta:
         return self._activo
 
     def mover(self, x, y):
-        """Aponta a seta para (x, y) e espera - no maximo ESPERA_DO_MOVER - que ela la chegue."""
+        """Aponta a seta para (x, y) e espera - no maximo ESPERA_DO_MOVER - que ela la chegue.
+
+        Quem move e a thread do Tk, que e a DONA da janela: um SetWindowPos vindo de fora envia
+        mensagens a essa thread e espera que ela as processe (medido: 1,1 s por movimento). A
+        fila interna do Tk com um laco curto da ~10 ms por passo e nao bloqueia em nada.
+        """
         with self._trava:
             self._chegou.set()
             self._alvo = (int(x), int(y))
+            self._ultimo_pedido = time.time()
             chegou = threading.Event()
             self._chegou = chegou
         if self._activo:
@@ -462,14 +456,12 @@ class _PainelSeta:
                 borderwidth=0,
             )
             tela.pack()
-            tela.create_polygon(
-                *self._pontos(), fill=COR_DA_SETA, outline=COR_DO_CONTORNO, width=1
-            )
+            self._desenhar(tela, tkinter)
             alvo = self._ler_alvo()
             if alvo is not None:
                 # A posicao pedida ANTES de a janela aparecer, para a seta nao nascer no canto
                 # do ecra e saltar depois para o sitio.
-                raiz.geometry(f"+{int(alvo[0]) - MARGEM}+{int(alvo[1]) - MARGEM}")
+                raiz.geometry(f"+{int(alvo[0]) - HOT_X}+{int(alvo[1]) - HOT_Y}")
             raiz.update()
             # MEDIDO: o HWND verdadeiro so existe DEPOIS de a janela aparecer - o Tk troca o
             # handle ao mapear, e um handle lido antes disso (com withdraw) recebe os estilos e a
@@ -482,13 +474,19 @@ class _PainelSeta:
             self._activo = True
             self._pronto.set()
             ultimo = alvo
+            ultimo_refresco = 0.0
             while not self._parar.is_set():
                 alvo = self._ler_alvo()
                 if alvo is not None and alvo != ultimo:
                     _posicionar(hwnd, raiz, *alvo)
                     ultimo = alvo
                     self._marcar_chegou()
-                raiz.update()
+                agora = time.time()
+                if agora - ultimo_refresco >= REFRESCO_DO_PAINEL:
+                    raiz.update_idletasks()
+                    ultimo_refresco = agora
+                if agora - self._ultimo_pedido > INATIVIDADE_SEGUNDOS:
+                    break
                 time.sleep(PAUSA_DO_PAINEL)
         except Exception as exc:
             self._erro = f"nao consegui criar a janela do ponteiro ({type(exc).__name__}: {exc})"
@@ -537,7 +535,7 @@ class PonteiroVirtual:
     """
 
     def __init__(self, tamanho=None, api=None, usar_painel=True, independente=True):
-        self.tamanho = tamanho or _tamanho_do_cursor_do_sistema()
+        self.tamanho = tamanho or TAMANHO_DA_SETA
         self._api = api
         self._usar_painel = bool(usar_painel)
         self.independente = bool(independente)

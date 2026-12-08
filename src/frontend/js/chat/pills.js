@@ -1,4 +1,10 @@
-const CAIXA_ID = 'chat-pills';
+/* A pill do pedido tem de aparecer em QUALQUER vista da janela, acima do input
+   que estiver visivel. Para isso ha uma zona .pills-zona por vista - #chat-pills
+   (dentro do #chat-mode) e #chat-pills-terminal (acima do #term-input) - e este
+   modulo pinta apenas a da vista visivel, limpando a outra: a lista /api/pedido
+   e o desenho sao os mesmos, nunca ha duas pills duplicadas ao mesmo tempo. */
+const ZONA_CLASSE = 'pills-zona';
+const ZONAS_CONHECIDAS = ['chat-pills', 'chat-pills-terminal'];
 const INTERVALO_BUSCA = 3000;
 const INTERVALO_RELOGIO = 1000;
 
@@ -6,9 +12,41 @@ let pedidos = [];
 let recebidoEm = 0;
 let temporizadorBusca = null;
 let temporizadorRelogio = null;
+let vistaPintada = null;
 
-function caixaDasPills() {
-    return document.getElementById(CAIXA_ID);
+function zonasDasPills() {
+    const porClasse = Array.from(document.querySelectorAll(`.${ZONA_CLASSE}`));
+    if (porClasse.length) return porClasse;
+    return ZONAS_CONHECIDAS.map((id) => document.getElementById(id)).filter(Boolean);
+}
+
+function vistaAtiva() {
+    const terminal = document.getElementById('terminal-mode');
+    if (terminal && !terminal.classList.contains('hidden')) return 'terminal';
+    return 'chat';
+}
+
+function vistaDaZona(zona) {
+    const marcada = (zona.dataset && zona.dataset.vista)
+        || (zona.getAttribute ? zona.getAttribute('data-vista') : null);
+    if (marcada) return marcada;
+    return zona.id === 'chat-pills-terminal' ? 'terminal' : 'chat';
+}
+
+function zonaDaVista(vista) {
+    return zonasDasPills().find((zona) => vistaDaZona(zona) === vista) || null;
+}
+
+function idDoPedido(pedido) {
+    return String(pedido.id);
+}
+
+function pillsDaZona(zona) {
+    return Array.from(zona.children).filter((filho) => filho.dataset.pedido !== undefined);
+}
+
+function limparZona(zona) {
+    for (const filho of pillsDaZona(zona)) filho.remove();
 }
 
 function segundosRestantes(pedido) {
@@ -17,9 +55,11 @@ function segundosRestantes(pedido) {
 }
 
 function elementoDoPedido(pedido) {
+    const id = idDoPedido(pedido);
     const pill = document.createElement('div');
     pill.className = `chat-pill tipo-${pedido.tipo || 'acao'}`;
-    pill.dataset.pedido = pedido.id;
+    pill.dataset.pedido = id;
+    pill.setAttribute('data-pedido', id);
 
     const ponto = document.createElement('span');
     ponto.className = 'chat-pill-ponto';
@@ -31,6 +71,7 @@ function elementoDoPedido(pedido) {
     const tempo = document.createElement('span');
     tempo.className = 'chat-pill-tempo';
     tempo.dataset.papel = 'tempo';
+    tempo.setAttribute('data-papel', 'tempo');
 
     const ok = document.createElement('button');
     ok.className = 'chat-pill-ok';
@@ -44,10 +85,10 @@ function elementoDoPedido(pedido) {
 }
 
 function atualizarTemposDasPills() {
-    const pai = caixaDasPills();
-    if (!pai) return;
+    const zona = zonaDaVista(vistaPintada || vistaAtiva());
+    if (!zona) return;
     for (const pedido of pedidos) {
-        const pill = pai.querySelector(`[data-pedido="${pedido.id}"]`);
+        const pill = zona.querySelector(`[data-pedido="${idDoPedido(pedido)}"]`);
         if (!pill) continue;
         const alvo = pill.querySelector('[data-papel="tempo"]');
         if (!alvo) continue;
@@ -57,38 +98,43 @@ function atualizarTemposDasPills() {
     }
 }
 
-function pintarPills() {
-    const pai = caixaDasPills();
-    if (!pai) return;
-    const vivos = new Set(pedidos.map((p) => p.id));
-
-    for (const filho of Array.from(pai.children)) {
-        if (filho.dataset.pedido === undefined) continue;
-        if (!vivos.has(filho.dataset.pedido)) {
-            filho.remove();
-        }
-    }
-
+function sincronizarZona(zona) {
     const ordenados = [...pedidos].reverse();
-    for (const pedido of ordenados) {
-        const existente = pai.querySelector(`[data-pedido="${pedido.id}"]`);
-        if (existente) continue;
-        pai.append(elementoDoPedido(pedido));
+    const vivos = new Set(ordenados.map(idDoPedido));
+
+    for (const filho of pillsDaZona(zona)) {
+        if (!vivos.has(String(filho.dataset.pedido))) filho.remove();
     }
 
-    const presentes = Array.from(pai.children)
-        .map((el) => el.dataset.pedido)
-        .filter((id) => id !== undefined);
-    const desejados = ordenados.map((p) => p.id);
+    for (const pedido of ordenados) {
+        if (zona.querySelector(`[data-pedido="${idDoPedido(pedido)}"]`)) continue;
+        zona.append(elementoDoPedido(pedido));
+    }
+
+    const presentes = pillsDaZona(zona).map((el) => String(el.dataset.pedido));
+    const desejados = ordenados.map(idDoPedido);
     if (presentes.join('|') !== desejados.join('|')) {
         for (const id of desejados) {
-            const el = pai.querySelector(`[data-pedido="${id}"]`);
-            if (el) pai.append(el);
+            const el = zona.querySelector(`[data-pedido="${id}"]`);
+            if (el) zona.append(el);
         }
     }
+}
 
+function pintarPills() {
+    const vista = vistaAtiva();
+    for (const zona of zonasDasPills()) {
+        if (vistaDaZona(zona) === vista) sincronizarZona(zona);
+        else limparZona(zona);
+    }
+    vistaPintada = vista;
     atualizarTemposDasPills();
     ajustarRodapeDaConversa();
+}
+
+function pintaSeATrocarDeVista() {
+    if (vistaAtiva() === vistaPintada) return;
+    pintarPills();
 }
 
 async function buscarPedidos() {
@@ -105,13 +151,14 @@ async function buscarPedidos() {
 }
 
 async function atenderPedido(id) {
-    const pai = caixaDasPills();
-    const pill = pai ? pai.querySelector(`[data-pedido="${id}"]`) : null;
-    if (pill) {
+    const alvo = String(id);
+    for (const zona of zonasDasPills()) {
+        const pill = zona.querySelector(`[data-pedido="${alvo}"]`);
+        if (!pill) continue;
         pill.classList.add('saindo');
         setTimeout(() => pill.remove(), 170);
     }
-    pedidos = pedidos.filter((p) => p.id !== id);
+    pedidos = pedidos.filter((p) => idDoPedido(p) !== alvo);
     try {
         await fetch('/api/pedido/ok', {
             method: 'POST',
@@ -140,12 +187,29 @@ function seguirAlturaDoRodape() {
     ajustarRodapeDaConversa();
 }
 
+/* A vista troca por classes no #terminal-mode (showWorkspaceView): a mudanca de
+   classe deixa de ser um caso especial da busca de 3s. */
+function seguirTrocaDeVista() {
+    const terminal = document.getElementById('terminal-mode');
+    if (terminal && typeof MutationObserver !== 'undefined') {
+        const vigia = new MutationObserver(pintaSeATrocarDeVista);
+        vigia.observe(terminal, { attributes: true, attributeFilter: ['class'] });
+    }
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+        window.addEventListener('focus', pintaSeATrocarDeVista);
+    }
+}
+
 function iniciarPills() {
     if (temporizadorBusca) return;
     buscarPedidos();
     seguirAlturaDoRodape();
+    seguirTrocaDeVista();
     temporizadorBusca = setInterval(buscarPedidos, INTERVALO_BUSCA);
-    temporizadorRelogio = setInterval(atualizarTemposDasPills, INTERVALO_RELOGIO);
+    temporizadorRelogio = setInterval(() => {
+        pintaSeATrocarDeVista();
+        atualizarTemposDasPills();
+    }, INTERVALO_RELOGIO);
 }
 
 if (document.readyState === 'loading') {
