@@ -2109,3 +2109,55 @@ alteracoes por gravar: aparece um dialogo **"Salvar conteudo"**. Ele e um bloque
 Clicar em **"Salvar itens selecionados"** (coordenada `janela:403,625` numa janela
 808x665) grava o asset e fecha. NUNCA "Nao salvar" quando o asset e trabalho desta
 rodada.
+
+## 56. O BONECO "A OLHAR PARA O LADO": O YAW DO MESH (medido 2026-12-08)
+
+SINTOMA: o skatista aparecia SEMPRE de perfil para a camara de seguimento, como se
+estivesse a olhar para a rua em vez de para onde se desloca. Nenhum ajuste de
+animacao corrigia aquilo, porque nao era animacao.
+
+CAUSA: o modelo Mixamo nasce virado a **+Y** dentro do actor, e o actor anda em **+X**.
+Faltavam 90 graus. A chave `yaw` do `skate_ajustes.txt` (que vira o mesh em
+`Corpo->SetRelativeRotation(FRotator(PitchDoCorpo, YawDoCorpo, 0))`) estava em **-18**.
+
+CURA: `yaw=-90` no txt. Sem compilar. A folha de contacto seguinte mostra-o de costas,
+como deve ser num jogo de seguimento.
+
+**Regra:** antes de acusar a animacao, confirmar para onde o mesh aponta. Se o corpo
+aparece de perfil numa camara de tras, e o `yaw` do mesh, nao a pose.
+
+## 57. O BONECO "PARADO" QUE SO CHEGOU AO FIM DA RUA (medido 2026-12-08)
+
+A rua tem ~316 m (x de 200 a 31600) e o skatista percorre-a em ~38 s a 8-10 m/s.
+Depois disso `vel=0.00` e ele FICA ali, com a pose congelada. Toda a captura feita
+tarde mostra "sem animacao" - e falso: ele esta no fim da linha, imovel por desenho.
+
+**Antes de julgar uma captura, ler `vel=` e `skatista=` na ultima linha `[SKATE] t=` do
+log.** Se `vel=0.00` e `skatista=(31600...)`, o teste nao vale - relancar e capturar
+nos primeiros 10 s.
+
+## 58. AS TECLAS INJETADAS NAO CHEGAM AO JOGO (medido 2026-12-08)
+
+`tool_operar_janela(acao='teclas')` responde "enviado para a janela", mas o jogo NAO
+reage: **F5** (recarga a quente), **1-9** (saltar para % da rua) e **0** (inicio) nao
+produzem efeito nenhum no log. A mesma causa que impede o Ctrl+Alt+F11 do Live Coding:
+o Windows nao deixa injetar input numa janela que nao esta em primeiro plano.
+
+Consequencia pratica: **iterar = fechar o jogo, compilar e relancar** (~40 s por volta).
+O `F5` existe no codigo (`Entrada()` recarrega os ajustes, regenera o clipe e
+re-aplica o yaw) e funciona **quando e o dono a premir**. Para mim, nao serve.
+
+## 59. MEDIR A ANIMACAO: RECORTAR O ATOR, NAO A IMAGEM TODA (medido 2026-12-08)
+
+O `capturar_jogo.py` comparava os quadros INTEIROS. Num enquadramento com 80% de ceu,
+um ciclo real de pernas dava "media 3.5 -> quase parado" e eu repetia o teste a achar
+que nao havia animacao. Agora ele recorta a caixa do ator (localizada pela coluna mais
+clara) e mede SO ali:
+
+| medicao | valor |
+|---|---|
+| imagem inteira (enganava) | 3,5 - "quase parado" |
+| recorte do ator | 7,1 - "MEXE-SE" |
+
+Regra: **a prova da animacao mede-se no corpo, nunca no ecra todo.** O veredicto do
+script (`PARADO` / `quase parado` / `MEXE-SE`) e sobre o recorte.
