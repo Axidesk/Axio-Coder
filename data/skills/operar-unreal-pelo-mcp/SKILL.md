@@ -278,6 +278,58 @@ pose_joelho=30          ik_joelho_frente=60    -> joelho dobra para a frente
 pose_mao_roll=0         pose_pulso_pitch=0     pose_pulso_roll=0
 ```
 
+## O EDITOR ESTA EM INGLES (confirmado pelo utilizador a 2026-12-09)
+
+Os `type_id` saem em ingles (`Animation|SkeletalControls|Transform(Modify)Bone` em vez de
+`Transformar(Modificar)Osso`). Nao gastar chamadas a testar nomes traduzidos nem a mudar o idioma:
+ja esta certo. Prova de que continua em ingles: `find_node_types` com filtro `SkeletalControls`
+devolve a lista inglesa inteira.
+
+## O PE: OS DOIS NOS QUE FALTAVAM (medido e compilado a 2026-12-09)
+
+`SkaterAnimInstance.h` tinha `FootLRot`/`FootRRot` e o C++ escrevia-os
+(`SkaterPawn.cpp:~1282`, de `ik_pe_l_pitch`/`ik_pe_l_roll`), mas **ninguem os lia**: nao havia
+no no AnimGraph. Resultado: o pe nunca rodava e o calcanhar ficava sempre na mesma altura.
+
+Nos criados em `/Game/Personagem/ABP_Skater.ABP_Skater:AnimGraph`:
+`AnimGraphNode_ModifyBone_23` (osso **LeftFoot**) e `_24` (**RightFoot**), ambos com
+`rotationMode=BMM_Additive`, `rotationSpace=BCS_ComponentSpace`, Translation e Scale `BMM_Ignore`.
+Cadeia fechada por leitura real e nao por suposicao:
+
+```
+ModifyBone_22 (RightHand, o fim da cadeia de antes)
+  -> ModifyBone_23.ComponentPose   [Pose/ComponentPose = indice 0 nos dois]
+  -> ModifyBone_24.ComponentPose
+  -> ComponentToLocalSpace_0.ComponentPose -> Root_0
+Rotation (indice 3) <- K2Node_VariableGet_18 (FootLRot) / _19 (FootRRot), saida indice 0
+```
+
+**O encaixe na cadeia descobre-se, nao se adivinha**: `get_node_infos` no
+`ComponentToLocalSpace_0` devolve em `input_pins[0].connected_pins[0]` quem o alimenta (era o
+`ModifyBone_22`) - e essa a origem a religar no no novo.
+
+### `set_properties`/`get_properties`: o parametro e `instance`, nao `object`
+
+Mandar `{"object": {...}}` devolve
+`input param "instance" is required ... but is missing`. O certo e
+`{"instance": {"refPath": "<no>"}, "values": "<json>"}`. E o `values` leva a raiz **`node`**:
+`{"node": {"boneToModify": {"boneName": "LeftFoot"}, "rotationMode": "BMM_Additive", ...}}`.
+
+**A prova de que o osso entrou nao e o `true` do `set_properties`** - e o `compile_blueprint`
+com `warnings_as_errors=True`: antes do set ele rebenta com
+`Transform (Modify) Bone - You must pick a bone to modify`, e depois passa. Ler a propriedade
+de volta nao serve: `get_properties` com `Node.BoneToModify.BoneName` devolve
+`properties could not be read` (o caminho do FName dentro da struct nao e legivel por ali).
+
+## O `tool_editor_do_unreal` NAO DEIXA DA PLAY DUAS VEZES NA MESMA SESSAO (medido a 2026-12-09)
+
+Depois de parar o play, um `play` novo responde
+`Ja foi dado play neste editor (pid:...) ... Feche e reabra o editor antes de voltar a dar play`.
+Nao e bug: e a guarda do crash do cubemap. Consequencia pratica: **quem edita o AnimGraph tem de
+fazer tudo antes do primeiro play** (compilar e gravar nao precisa de play nenhum, mas o
+`save_assets` precisa de NAO estar em play). Se for preciso voltar a jogar, o caminho e
+`tool_editor_do_unreal(acao='abrir')` depois de fechar, ou pedir ao utilizador que carregue em Play.
+
 ## ACRESCENTAR UM OSSO AO ANIMGRAPH (receita provada a 2026-12-09 com a palma da mao)
 
 Serve para QUALQUER parte do corpo (mao, dedo, pe, olho, mandibula): o que muda e so o nome do
@@ -351,10 +403,12 @@ dos ombros/quadril e a frente do ator). Para um skatista os dois tem de ser **IG
 caminho para fotografar o estado "em movimento" sem tocar no teclado.
 
 ### O que JA existe no ABP_Skater (medido a 2026-12-09)
-`LocalToComponentSpace` -> 21 `ModifyBone` -> `2 TwoBoneIK` -> `2 AnimDynamics` ->
+`LocalToComponentSpace` -> 23 `ModifyBone` -> `2 TwoBoneIK` -> `2 AnimDynamics` ->
 `ComponentToLocalSpace`. Ossos com no: Spine, Spine1, Spine2, neck, Head, LeftArm/RightArm,
-LeftForeArm/RightForeArm, LeftUpLeg/RightUpLeg, 10 dedos, **LeftHand e RightHand**.
-Ligados a variavel: Spine/Spine1/Spine2/Neck/Head/ArmL/ArmR/ForeArm L+R/Leg L+R/**Hand L+R**.
+LeftForeArm/RightForeArm, LeftUpLeg/RightUpLeg, 10 dedos, **LeftHand e RightHand**,
+**LeftFoot e RightFoot**.
+Ligados a variavel: Spine/Spine1/Spine2/Neck/Head/ArmL/ArmR/ForeArm L+R/Leg L+R/**Hand L+R**/
+**Foot L+R**.
 Os 10 nos de dedos NAO tem variavel — sao flexionados por valor fixo no proprio no.
 
 ## CAPTURAR A POSE DA TELA PARA UM PoseAsset, EM C++ (provado a 2026-12-09)
