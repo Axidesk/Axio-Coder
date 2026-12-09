@@ -738,6 +738,24 @@ topo de um cubo de 100. No caso medido a caixa dava +3 cm de erro.
 
 ## POSE DO SKATISTA: MEDIR EM GRAUS, NAO OLHAR PARA PRINT (medido a 2026-12-08)
 
+### O NUMERO QUE DA A POSTURA DE LADO: pose_tronco_yaw=97 (medido a 2026-12-09)
+O log `[POSE]` imprime `yaw_tronco` e `ombros_vs_frente`. Alvo da postura de skate: **90 graus**
+nos ombros, ~178 no quadril. A relacao yaw->ombros **NAO e linear**:
+
+| pose_tronco_yaw | base | yaw aplicado | ombros |
+|---|---|---|---|
+| 85 | 0 | 0.0 | 173.0 (de frente - a pose "desapareceu") |
+| 85 | 0.39 | 33.1 | 153.6 |
+| **97** | **1.0** | **97.0** | **89.8 (o alvo)** |
+| 142 | 1.0 | 142.0 | 44.8 (passou) |
+
+`pose_tronco_base` MULTIPLICA o yaw - com 0 o tronco fica a zero e o boneco aparece de frente,
+parado como uma estatua. Se a postura "sumir", ler `pose_tronco_base` PRIMEIRO.
+
+Ciclo: editar `skate_ajustes.txt` -> 2 s -> medir com
+`tool_editor_do_unreal(acao='erros', filtro='yaw_tronco=-97')` (le o log do disco filtrado;
+o `tool_mcp` despeja o log inteiro e inunda o contexto).
+
 O utilizador pediu: "vc n consegue medir o play em numeros? ... mandar o comando pro boneco
 correr a cena ja executando os movimentos e isso gerar um log com o grau de movimento dele
 pra comparar com os frames da regua". E o caminho certo - a visao de modelo serve para
