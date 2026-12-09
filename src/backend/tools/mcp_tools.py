@@ -68,6 +68,9 @@ DEPOIS_DA_CHAMADA = 0.08
 FALHAS_IGUAIS_SEGUIDAS = 3
 LINHAS_DO_LOG_NO_PASSO = 8
 PROFUNDIDADE_DO_LOTE = 2
+TETO_DA_LINHA = 1400
+TETO_DA_LINHA_QUE_FALHOU = 1800
+RESULTADO_DO_SCRIPT = 1600
 
 _SINAL_DE_ERRO = re.compile(
     r"(?i)(assinalou erro|unknown tool|not found|traceback|exception|\berror\b|\bfalhou\b|failed)"
@@ -213,7 +216,10 @@ def _passo_pelo_mcp(registro, ferramenta, dados, indice, caixa=None, fundo=0):
     falhou = bool(_SINAL_DE_ERRO.search(texto))
     if caixa is not None:
         caixa["falhou"] = falhou
-    linha = f"[{indice}] {curto}: " + ("FALHOU - " if falhou else "") + texto[:260 if falhou else 150]
+    teto = TETO_DA_LINHA_QUE_FALHOU if falhou else TETO_DA_LINHA
+    linha = f"[{indice}] {curto}: " + ("FALHOU - " if falhou else "") + texto[:teto]
+    if len(texto) > teto:
+        linha += f" ... (+{len(texto) - teto} chars; pedir so este passo para ver tudo)"
     if desenho and not desenho.get("visivel"):
         linha += f"  [cursor NAO desenhou: {desenho.get('motivo') or 'sem motivo'}]"
     return linha + _rasto_do_log(espera=falhou)
@@ -239,9 +245,10 @@ def _importar_no_script(nome, globais=None, locais=None, de=None, nivel=0):
     return modulo
 
 
-def _ambiente_do_script(execute_tool):
-    def _silencioso(*args, **kwargs):
-        return None
+def _ambiente_do_script(execute_tool, saidas=None):
+    def _imprimir(*args, **kwargs):
+        if saidas is not None:
+            saidas.append(" ".join(str(a) for a in args))
 
     return {
         "execute_tool": execute_tool,
@@ -250,7 +257,7 @@ def _ambiente_do_script(execute_tool):
         "time": time,
         "__builtins__": {
             "__import__": _importar_no_script,
-            "print": _silencioso, "str": str, "int": int, "float": float, "bool": bool,
+            "print": _imprimir, "str": str, "int": int, "float": float, "bool": bool,
             "len": len, "range": range, "list": list, "dict": dict, "tuple": tuple,
             "enumerate": enumerate, "zip": zip, "sorted": sorted, "round": round,
             "abs": abs, "min": min, "max": max, "sum": sum, "isinstance": isinstance,
@@ -336,7 +343,9 @@ def _executar_script_local(registro, script, fundo=0):
         codigo = compile(script, "<execute_tool_script>", "exec")
     except SyntaxError as e:
         return f"o script do lote nao compila ({e}); foi enviado inteiro ao servidor."
-    ambiente = _ambiente_do_script(execute_tool)
+    saidas = []
+    ambiente = _ambiente_do_script(execute_tool, saidas)
+    devolvido = None
     try:
         exec(codigo, ambiente)
     except Exception as e:
@@ -347,11 +356,18 @@ def _executar_script_local(registro, script, fundo=0):
         arranque = ambiente.get("run")
         if callable(arranque):
             try:
-                arranque()
+                devolvido = arranque()
             except Exception as e:
                 if not linhas:
                     return ""
                 linhas.append(f"PAROU depois da chamada {contagem[0]}: {e}")
+    if devolvido not in (None, {}):
+        try:
+            linhas.append("RESULTADO: " + json.dumps(devolvido, ensure_ascii=False)[:RESULTADO_DO_SCRIPT])
+        except Exception:
+            linhas.append("RESULTADO: " + str(devolvido)[:RESULTADO_DO_SCRIPT])
+    if saidas:
+        linhas.extend("SAIDA: " + s for s in saidas)
     if not linhas:
         return ""
     falhas = sum(1 for linha in linhas if linha.startswith("[") and "FALHOU" in linha)

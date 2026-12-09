@@ -153,7 +153,7 @@ async function buscarPedidos() {
     }
 }
 
-async function atenderPedido(id) {
+export async function atenderPedido(id) {
     const alvo = String(id);
     // O OK E UMA RESPOSTA: o que esta escrito no #input-text e as imagens
     // anexadas seguem como instrucao ao vivo para o agente. A pill so fecha
@@ -177,6 +177,18 @@ async function atenderPedido(id) {
     } catch (erro) {
         /* sem rede: a pill volta na proxima busca */
     }
+}
+
+/* O Enter no #input-text vale como o OK da pill (ver renderer.js): estas duas
+   funcoes deixam o renderer saber se ha pedido a espera e qual e, sem este
+   modulo precisar de saber nada do teclado. Devolvem sempre o pedido do TOPO
+   (o ultimo da lista, que sincronizarZona pinta em primeiro lugar). */
+export function pedidoPendente() {
+    return pedidos.length ? pedidos[pedidos.length - 1] : null;
+}
+
+export function haPedidoPendente() {
+    return pedidos.length > 0;
 }
 
 function textoDoCampo() {

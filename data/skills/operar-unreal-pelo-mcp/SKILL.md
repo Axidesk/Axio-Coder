@@ -241,9 +241,33 @@ por arranque de editor**: depois de a consola "Live Coding" nascer, as tentativa
 editor nao voltam a disparar. Se falhar, fechar-compilar-reabrir e o que resta (35 s de build com o
 editor fechado, medido).
 
-**E o guard do segundo play nao se contorna:** parar e voltar a dar play no MESMO editor derruba-o
-(CubemapCapture da SkyLight). Depois de parar, so fechar e reabrir. Tentar `StartPIE` pelo MCP para
-saltar o guard custa um crash - foi o que aconteceu.
+### O CRASH DO SEGUNDO PLAY: CAUSA E CURA (medido a 2026-12-09)
+
+Isto valeu varias sessoes perdidas. O crash era `EXCEPTION_ACCESS_VIOLATION` com breadcrumb
+`RenderGraphExecute / CubemapCapture` - e a causa era uma **cache estatica de UObject sem
+UPROPERTY** no `SkateWorldBuilder.cpp`:
+
+```cpp
+static TMap<FString, UTexture2D*> Cache;      // ERRADO: o GC nao ve esta referencia
+static TMap<FString, TStrongObjectPtr<UTexture2D>> Cache;   // CERTO
+```
+
+As texturas importadas por `FImageUtils::ImportFileAsTexture2D` ficam referenciadas **so** por um
+ponteiro C++ cru. O GC recolhe-as; o material (`TexturePaint_2Tex_Color`, parametro `Normal`) fica
+a apontar para memoria libertada; a SkyLight captura a cena em cubemap e a render thread rebenta.
+No 1.o play funciona porque as texturas acabaram de ser criadas - por isso o padrao "abre, da play,
+funciona; stop, play, crash".
+
+**Regra:** em qualquer cache estatica de UObject (malhas, texturas, materiais) usar
+`TStrongObjectPtr<T>`; nunca o ponteiro cru. Aplicado tambem a `MaterialBase()` e
+`MaterialTexturizado()`.
+
+**Provado a 2026-12-09:** 3 plays seguidos no mesmo editor (play -> stop -> StartPIE -> stop ->
+StartPIE) sem crashar. O guard do segundo play continua certo como rede, mas a causa esta curada.
+
+**Cuidado com o contador de objetos:** `ObjetosCriados` (namespace do .cpp) acumula entre plays -
+1166 -> 2332 -> 3498. Nao significa que a cena duplicou (o mundo PIE e recriado); e o contador que
+nunca e zerado. Zerar no `BeginPlay`.
 3. Aparece sozinha a janela **"Teste - Live Coding"** a compilar. Acompanhar com
    `tool_operar_janela(acao='print', janela='Teste - Live Coding')`.
 4. Fim esperado: `Result: Succeeded` e

@@ -97,6 +97,7 @@ import { closeRestoreConfirmPopup, performSessionRestore } from './historico/res
 import { atualizarHintInspect, avancarItemInspect, desativarInspect, esconderInspectTooltip, executarItemInspect, ligarInspectAoMenu, renderizarInspect, selecionarItemInspect, suprimirTooltipNativo } from './inspect.js';
 import { closeCol3, closeHistory, closeHistoryPanel, closeLogDock, closePanelCol, isHistoryOpen, isLogDockOpen, openLogDock, openLogDockInWorkspace, syncCopyButtons, syncDocTopBar, toggleLogColumn } from './layout.js';
 import { renderThoughts, renderTools, sendMessage, showQuestionPanel, sortToolArgsKeys, startSSE } from './messages.js';
+import { atenderPedido, pedidoPendente } from './pills.js';
 import { restaurarConversa } from './conversa_viva.js';
 import { aplicarEstadoReveal, aplicarEstadoToggleDeepseek, aplicarEstadoToggleGemini, aplicarEstadoToggleVertex, atualizarBotaoLimparVertex, closeSettingsModal, limparErroDeepseek, limparErroGemini, mostrarErroDeepseek, mostrarErroGemini, openSettingsModal, salvarConfiguracoes, validarChaveDeepseek, validarChaveStudio } from './settings.js';
 import { applyGlossaryChip, clearContextMemory, closeClearContextPopup, confirmarEscolha, contextPopupVisivel, esconderChip, esconderIconTooltip, fecharConfirmPopup, loadGlossary, mostrarIconTooltip, openClearContextPopup, posicionarContextUsageUI, posicionarIconTooltip, recolherContextPopup, renderCurrentSessionLogs, resizeChatInput, showAlert, showGlossaryChip, syncMenuIcons, syncWorkspaceTopBar, toggleWorkspaceView } from './ui.js';
@@ -570,6 +571,15 @@ import './busca_chat.js';
         if (e.repeat) return;
         if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault();
+            // Com uma pill de pedido pendente, o Enter vale como o OK dela:
+            // segue o texto do campo e as imagens anexadas como resposta ao
+            // pedido (mesma logica de atenderPedido), em vez de mandar uma
+            // mensagem normal e deixar a pill a espera.
+            const pendente = pedidoPendente();
+            if (pendente) {
+                atenderPedido(pendente.id);
+                return;
+            }
             sendMessage();
         }
     });
