@@ -28,6 +28,27 @@ Cura (com o editor FECHADO — nada a fechar, logo nao viola a regra de nunca fe
 `"<Engine>/Build/BatchFiles/Build.bat" <Target>Editor Win64 Development -Project="...uproject" -WaitMutex`
 Reutiliza os `.obj` do Live Coding: 2,75s num projeto de 6 `.cpp`. Escreve o `.dll` novo.
 
+### "BUILD ALL LEVELS" NAO COMPILA C++ (confirmado na documentacao oficial, 2026-12-09)
+
+Pergunta do utilizador: "tenho de clicar em Build/Build All Levels antes de fechar?". **Nao.** O
+botao `Build` da barra do Level Editor constroi **geometria e iluminacao do NIVEL** (lighting,
+paths, geometry) — nao toca no codigo C++. Clicar nele antes de fechar nao grava um unico byte do
+`.dll`.
+
+O que a Epic documenta sobre Live Coding (dev.epicgames.com/documentation/unreal-engine/
+using-live-coding-to-recompile-unreal-engine-applications-at-runtime): *"rebuild your application's
+C++ code and **patch its binaries** while the engine is running"*, disponivel em Editor, PIE e build
+empacotado anexado. Em lado nenhum promete gravar o binario em disco — e a medicao acima prova que
+nao grava.
+
+**Nao existe botao no editor que faca o full build com o editor aberto** (o `.dll` esta em uso). O
+procedimento e sempre: fechar o editor → `Build.bat` → reabrir.
+
+Entregue ao utilizador um `SALVAR-CODIGO.bat` na raiz do projeto (Teste/SALVAR-CODIGO.bat): recusa
+correr com o `UnrealEditor.exe` na lista de processos (senao o `.dll` esta em uso), chama o
+`Build.bat` com `TesteEditor Win64 Development -Project="%~dp0Teste.uproject" -WaitMutex` e imprime
+**data e tamanho** do `.dll` no fim. E a resposta pratica a "o que clico antes de fechar".
+
 Como PROVAR que o binario tem o codigo: as chaves sao `TEXT()` = **UTF-16LE** no Windows. Procurar
 `chave.encode("utf-16-le")` dentro dos bytes do `.dll`. A busca em ASCII devolve FALTA para tudo e
 engana (aconteceu nesta rodada).
