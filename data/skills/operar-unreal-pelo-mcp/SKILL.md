@@ -5,6 +5,65 @@ description: Move, le e edita atores no Unreal Editor pelo MCP oficial da Epic c
 
 # Operar o Unreal Editor pelo MCP
 
+## POSE DO SKATISTA: OS NUMEROS QUE RESOLVEM (medido a 2026-12-09)
+
+Valores que deram a pose aprovada pelo utilizador ("yeaaah agora sim"):
+
+| ajuste | valor | o que faz |
+|---|---|---|
+| `corpo_z` | **-82** | ereto com leve curvamento, nem agachado nem palito |
+| `pose_tronco_base` | **0.15** | parado quase de frente; com W roda os 97° inteiros |
+| `pose_tronco_yaw` | 97 | ombros a ~90° em movimento |
+| `pose_braco_lado` | 14 | braços afastados do corpo (já não entram na perna) |
+| `pose_cabeca_contra` | **0** | a cabeça ACOMPANHA o tronco (antes compensava e olhava para trás) |
+| `pose_pescoco_w` | 0 | idem |
+| `pose_mao_roll` | **0** | ver a armadilha da palma abaixo |
+
+### `ik_sola` E A ALTURA DO OSSO, NAO DA SOLA (medido)
+O IK mira o **tornozelo**, que fica ~12 unidades acima da sola. Com `ik_sola=-3` o
+tornozelo ficava 3 abaixo do topo do deck e a **sola 13 dentro da tabua** (o utilizador
+via "pés enterrados"). O valor certo e **`ik_sola=11`** — a sola assenta no deck.
+
+### O POLE VECTOR DO JOELHO USAVA A FRENTE DA PRANCHA (medido)
+`PoleMundo = JoelhoMundo + FrenteDoDeck * PoleFrente` fazia o joelho apontar para o LADO
+do corpo (o utilizador: "joelho quebrado pra esquerda"). O joelho tem de apontar para
+onde o **peito** olha:
+```cpp
+FVector ParaOndeOlha = FVector::CrossProduct(FVector::UpVector, FrenteDoDeck).GetSafeNormal();
+if (FVector::DotProduct(ParaOndeOlha, GetActorRightVector()) < 0.0f) { ParaOndeOlha = -ParaOndeOlha; }
+const FVector PoleMundo = JoelhoMundo + ParaOndeOlha * PoleFrente * PoleSinal + FVector(0,0,PoleAltura);
+```
+Com `ik_joelho_sinal` a inverter quando o boneco olha para o outro lado.
+
+### OS DOIS BRACOS RECEBIAM O MESMO PITCH (medido)
+`ArmLRot` e `ArmRRot` com o mesmo Pitch faziam os dois bracos irem para a frente como um
+zombie. Um skatista tem um braco a frente e o outro atras:
+```cpp
+const float BalancoDoBraco = -SinalDoBraco * (BracoTras + Acelerar * GavetaDoBraco);
+AnimSkater->ArmLRot = FRotator(BalancoDoBraco, BracoLado, 0.0f);
+AnimSkater->ArmRRot = FRotator(-BalancoDoBraco, -BracoLado, 0.0f);
+```
+
+### A PALMA DA MAO: O NO `LeftHand` NAO EXISTE NO GRAFO (medido a 2026-12-09)
+Escrever `HandLRot`/`HandRRot` **nao roda nada** - a variavel vai para o vazio. O unico
+sitio com no e o `ForeArmL/R`, cujo **Roll torce o braco inteiro** (o utilizador: "vc mexeu
+na palma mas torceu o braco"). Rodar SO a palma exige criar 2 `ModifyBone` (LeftHand/RightHand)
+no AnimGraph. Tentado sem sucesso nesta data: `execute_tool_script` devolve o log das
+chamadas internas mas **nao o `return` do script nem o `print`**, por isso nao se consegue
+listar os refPaths dos nos por essa via.
+
+### `modo=0` EM `EAnimationMode` E ANIMATIONBLUEPRINT
+`enum EAnimationMode { AnimationBlueprint, AnimationSingleNode, AnimationCustom }` — o ABP
+e **0**, nao 2. Ler `modo=0` no log como "SingleNode" levou a uma suspeita falsa de que os
+nos nao corriam.
+
+## O PRINT DA JANELA DO UNREAL: SEM `regiao` (medido a 2026-12-09)
+`tool_capturar_print(janela='Unreal Editor')` **funciona** e devolve a janela desenhada
+(1922x1893). Com `regiao` devolve **1x1 px** - nao usar. Para ampliar um detalhe, usar
+`tool_ver_imagem` sobre o PNG guardado, com `regiao` no formato **x,y,largura,altura**
+(nao x1,y1,x2,y2) e `ampliar`.
+
+
 ## O `ProgrammaticToolset` FAZ 36 CHAMADAS NUMA SO (medido a 2026-12-08)
 
 Montar 10 nos no AnimGraph custava 30+ chamadas ao MCP. Com o `execute_tool_script`
