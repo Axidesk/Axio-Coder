@@ -472,8 +472,8 @@
     },
     {
       "area": "unreal-editor",
-      "texto": "NUNCA fechar o editor do Unreal por iniciativa propria (pedido a 2026-12-08, repetido: \"n feche o editor se precisar compilar me avise\"). Compilar C++ que exige fechar o editor NAO e decisao minha: aviso numa linha (\"preciso que feches o editor para compilar\" ou \"aperta Ctrl+Alt+F11 no Live Coding\") e espero. O Live Coding (Ctrl+Alt+F11) resolve .cpp a quente em ~16-30s, com o play a correr; so nao serve para headers. Se o que falta e ver o efeito no play, digo que ele tem de fechar e reabrir - nao fecho eu.",
-      "atualizado": "2026-12-08 22:13:29"
+      "texto": "PEDIDO DO UTILIZADOR A 2026-12-09 (substitui a regra anterior de nunca fechar): o agente PODE fechar o editor do Unreal, desde que corra o build completo a seguir. A regra nao e \"nao fechar\" - e \"nao fechar sem gravar o .dll\". O Live Coding (Ctrl+Alt+F11) compila para PATCHES EM MEMORIA e NUNCA grava o .dll do disco: fechar o editor depois de Live Coding apaga todo o trabalho da sessao. Sequencia obrigatoria quando houver C++ novo: fechar o editor (responder \"Nao salvar\" a qualquer dialogo), correr o build completo (Build.bat ou tool_gerir_projeto), CONFERIR a data do UnrealEditor-<Projeto>.dll, e so depois reabrir. O Build.bat MENTE: depois de Live Coding diz \"Target is up to date\" porque os .obj ja existem, mas o .dll continua velho - a prova e a DATA e o TAMANHO do .dll, nunca a resposta do build. So precisa de build quando houve Live Coding desde o ultimo build completo; se a sessao so mexeu em ficheiros de ajustes (.txt), fechar nao perde nada. Atalho deixado no projeto Teste: SALVAR-CODIGO.bat na raiz do projeto, que recusa correr com o editor aberto.",
+      "atualizado": "2026-12-09 21:19:17"
     },
     {
       "area": "janela-do-unreal",

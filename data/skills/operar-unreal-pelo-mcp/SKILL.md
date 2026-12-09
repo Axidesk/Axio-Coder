@@ -5,6 +5,45 @@ description: Move, le e edita atores no Unreal Editor pelo MCP oficial da Epic c
 
 # Operar o Unreal Editor pelo MCP
 
+## O PE NO DECK: TRACE QUE DA SO A ALTURA (medido a 2026-12-09)
+
+Sintoma: o pe "nao reconhece a prancha como solido" e o usuario tem de acertar `corpo_z` e
+`ik_sola` a mao cada vez que afunda ou levanta o boneco.
+
+Causa: o alvo do IK era aritmetica pura - `centro da prancha + TransformPosition(0,0,50)`
+- nunca houve trace nenhum. E o `ik_sola` NAO e a altura da sola: e a altura do TORNOZELO
+(effector) acima da superficie. Num man-rigged ronda os 17 cm. Baixar para 2 estica a perna
+ate `dobra=0` e o boneco le-se "quebrado" - nao e o pe enterrado, e a perna sem alcance.
+
+Receita que ficou (SkaterPawn.cpp, lambda PrepararPe):
+1. As pecas do deck precisam de `SetCollisionResponseToAllChannels(ECR_Block)` ALEM de
+   `SetCollisionEnabled(QueryOnly)`. So com QueryOnly o trace atravessa o deck e bate no chao
+   (perna estica a 100%, `dobra=0`).
+2. O trace NAO pode arrancar do joelho: o joelho ja esta `ik_pe_frente` a frente do centro, e
+   somar outra vez os 16 cm dobra o offset e o alvo afasta-se (medido: reta 59 -> 69, dobra
+   76 -> 48).
+3. O trace serve para dar SO a ALTURA (Z). O X/Y vem do plano calculado:
+   `Base = FVector(AlvoNoPlano.X, AlvoNoPlano.Y, Impacto.ImpactPoint.Z)`. Com isto, ligado,
+   a pose fica IDENTICA a aprovada (reta=59, dobra=76/77, p=0.98) e passa a acompanhar o
+   deck inclinado e o pe fora do deck.
+4. Interruptor `ik_trace` (0 = aritmetica de antes, 1 = trace). Mudanca cirurgica: com 0 o
+   comportamento antigo fica intacto ao bit.
+
+## O .BAT DE GRAVAR RECUSA DURANTE 3 SEGUNDOS (medido a 2026-12-09)
+
+`SALVAR-CODIGO.bat` testa com `tasklist /FI "IMAGENAME eq UnrealEditor.exe"`. Depois de
+fechar a janela do editor, o processo ainda demora ~3 s a morrer e o .bat diz "O EDITOR ESTA
+ABERTO" sem haver editor. Confirmar com psutil (`name == "unrealeditor.exe"`) e repetir -
+nao e preciso mexer no .bat.
+
+## ROTACAO DE UM OSSO (pe, mao, dedo) NAO SE FAZ EM C++ (confirmado a 2026-12-09)
+
+`USkeletalMeshComponent` NAO tem `SetBoneRotationByName` nem `TransformBone` no UE5 - a
+Stack Overflow 76690972 mostra o erro exato de quem tentou. As variaveis existem no
+AnimInstance (`FootLRot`, `FootRRot` em SkaterAnimInstance.h), o C++ escreve-as, mas quem
+roda o osso e um no `Transform (Modify) Bone` no AnimGraph, com o modo "Add to Existing".
+Sem esse no, a variavel e escrita e ninguem a le.
+
 ## O LIVE CODING NUNCA GRAVA O .DLL — FECHAR O EDITOR APAGA O TRABALHO (medido a 2026-12-09)
 
 Sintoma que parece "perdi tudo": reabrir o projeto e o jogo comportar-se como horas antes; os
