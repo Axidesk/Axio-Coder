@@ -5,6 +5,33 @@ description: Move, le e edita atores no Unreal Editor pelo MCP oficial da Epic c
 
 # Operar o Unreal Editor pelo MCP
 
+## NUNCA METER UM QUAT NO FootLRot: PERNAS ESTICAM A 0 GRAUS (medido a 2026-12-09)
+
+Sintoma: com `ik_pe_auto=1` (rotacao do pe vinda de `FQuat::FindBetweenNormals`) as duas
+pernas ficaram RETAS - `reta=75 dobra=0` nos dois pes, com `E[0] D[0]` no diagnostico (joelho
+degenerado). Com `ik_pe_auto=0`, no mesmo instante e no mesmo sitio: `reta=58 dobra=79`.
+Repetido duas vezes, sempre igual. Nao era o terreno: a rua descia a 7,47 m/s e a pose
+manteve-se identica com a chave a 0.
+
+O que ficou PROVADO pelo teste de controlo: `ik_pe_l_pitch=10` MANUAL da `reta=58 dobra=79`
+(o `p` muda de 0.97 para 0.72, so isso). Ou seja, rodar o osso do pe por um rotator simples
+nao mexe na perna; o que estragava era o caminho do quat.
+
+Cura aplicada: em vez de quat, DOIS ANGULOS limitados tirados da normal, com guarda:
+
+```cpp
+const float Cima = FVector::DotProduct(N, UpDoDeck);
+if (Cima < 0.2f) return FVector2D::ZeroVector;   // normal mais de ~78 graus da vertical = lixo
+Pitch = atan2(Dot(N, FrenteDoDeck), Cima) em graus
+Roll  = atan2(Dot(N, LadoDoDeck),  Cima) em graus
+```
+
+Vantagem: nunca ha 180 graus arbitrarios nem NaN; o pior caso e devolver 0. A suavizacao passa
+a ser `FMath::Vector2DInterpTo` sobre dois floats.
+
+REGRA: para nivelar um pe (ou qualquer osso) com uma superficie, usar PITCH e ROLL derivados
+da normal - nunca um quat de `FindBetweenNormals` metido directamente no ModifyBone.
+
 ## O PE NO DECK: TRACE QUE DA SO A ALTURA (medido a 2026-12-09)
 
 Sintoma: o pe "nao reconhece a prancha como solido" e o usuario tem de acertar `corpo_z` e
