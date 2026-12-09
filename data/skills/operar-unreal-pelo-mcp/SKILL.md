@@ -5,6 +5,41 @@ description: Move, le e edita atores no Unreal Editor pelo MCP oficial da Epic c
 
 # Operar o Unreal Editor pelo MCP
 
+## "GLOBAL SHADER DDC REQUESTS" TRAVADO = DOIS EDITORES E UM ZEN PENDURADO (medido a 2026-12-09)
+
+Sintoma: o editor fica eternamente a 35% (ou qualquer %) na fase *Global shader DDC requests*.
+O utilizador fecha e reabre e trava no mesmo sitio, o que faz suspeitar do codigo.
+
+O que PROVA que nao e codigo de jogo (medir estes tres, sempre, antes de acusar o .dll):
+- o `Saved/Logs/Teste.log` para sempre depois de `LogDerivedDataCache: ... Maintenance
+  finished in +00:00:32`, antes de carregar o mapa - nenhuma linha de `[POSE]`/`[IK]` existe;
+- `CPU` do processo nao sobe (0,16 s em 30 s = 0,5% de um core, medido por duas amostras);
+- `ShaderCompileWorker` = 0 processos. Se estivesse a compilar a serio, haveria 9 workers.
+
+Causa real encontrada: **dois `UnrealEditor.exe` vivos no mesmo projeto** (o antigo ficou a
+segurar o DDC) e o `zenserver` como processo FILHO do antigo. O editor novo arranca, encontra
+o Zen ocupado e fica a espera com o progresso a mentir.
+
+Como diagnosticar em duas chamadas (PowerShell):
+```
+Get-Process UnrealEditor | Select-Object Id,StartTime,CPU
+Get-Process zen,zenserver,ShaderCompileWorker | Select-Object Id,ProcessName,StartTime,CPU
+```
+Dois editores = a causa. Um so + zen = procurar outra coisa.
+
+Cura, nesta ordem:
+1. `taskkill /PID <antigo> /T /F` - o `/T` mata tambem o zenserver filho dele;
+2. matar tambem o editor NOVO (ficou preso a espera de um zen que morreu - nao recupera);
+3. confirmar `Get-Process UnrealEditor,zen,zenserver` vazio e a porta 8558 a 0;
+4. reabrir UM so.
+
+Resultado medido depois da cura: o progresso saiu dos 35% e o `Teste.log` voltou a ser escrito
+a cada segundo, com CPU a subir de forma continua.
+
+Ligacao com o build: um build completo NAO abre segundo editor nenhum. O `SALVAR-CODIGO.bat`
+recusa correr com o editor aberto, mas nao impede o utilizador de abrir o projeto outra vez por
+cima do que ja estava aberto - e e isso que cria a armadilha.
+
 ## NUNCA METER UM QUAT NO FootLRot: PERNAS ESTICAM A 0 GRAUS (medido a 2026-12-09)
 
 Sintoma: com `ik_pe_auto=1` (rotacao do pe vinda de `FQuat::FindBetweenNormals`) as duas
