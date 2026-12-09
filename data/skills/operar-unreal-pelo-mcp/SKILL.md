@@ -5,6 +5,51 @@ description: Move, le e edita atores no Unreal Editor pelo MCP oficial da Epic c
 
 # Operar o Unreal Editor pelo MCP
 
+## A FRENTE DO SKATISTA E A LATERAL DO DECK (aprovado pelo utilizador a 2026-12-09)
+
+Regra que custou varias rodadas de joelho torcido: **um personagem em cima de uma prancha esta DE
+LADO**. A "frente" dele nao e a frente do ator nem a frente do deck (a direcao de viagem) - e a
+**lateral**. Por isso:
+
+- o **pole vector do joelho** (JointTarget do Two Bone IK) tem de seguir a direcao do PE
+  (`Foot` -> `ToeBase`), nunca a frente do deck. Apontar o joelho para a frente da viagem roda-o
+  90 graus em relacao ao pe = torcao visivel, o "joelho pro horizonte".
+- a formula que funciona (SkaterPawn.cpp:PrepararPe):
+  `ParaOndeDobra = normalize(ToeBase - Foot)` com Z=0, mais `ik_joelho_giro` para afinar,
+  e `PoleMundo = JoelhoMundo + ParaOndeDobra * ik_joelho_frente + Up * ik_joelho_altura`.
+  Fallback quando o osso do dedo falta: `LadoDoDeck * SinalDoLado`.
+- o log `[IK]` passou a imprimir `p=%.2f` = alinhamento do desvio do joelho com a direcao do pe.
+  **p ~ 1.00 = joelho alinhado com o pe** (certo); `f=0.99` com `p` baixo = joelho virado para a
+  frente da viagem (errado, era o defeito).
+- o mesmo vale para QUALQUER direcao "para a frente" do corpo num rig lateral: pe, joelho, quadril,
+  inclinacao do tronco. A frente do deslocamento e a lateral do corpo.
+
+## O JOELHO "MOLENGA": REALIMENTACAO PE -> JOELHO (medido a 2026-12-09)
+
+Sintoma dado pelo utilizador: "a perna esquerda esta molenga, como se nao tivesse gravidade,
+balancando; a outra ja esta certa".
+
+Diagnostico pelo log `[IK]`, campo `p=` (alinhamento do desvio do joelho com a direcao do pe):
+saltava entre frames - `p=0.24, 0.31, 0.40, 0.62, 0.83` na mesma pose. Um valor que oscila nao e
+pose: e um laco.
+
+**Causa**: o pole do joelho vinha de `ToeBase - Foot`, e o pe e movido pelo proprio IK a cada frame.
+Joelho -> pe -> IK -> joelho. A perna nunca assenta.
+
+**Cura (3 pecas, todas necessarias)**:
+1. direcao base **fixa**, tirada do deck e nao do osso: `ik_joelho_fonte=1` usa
+   `LadoDoDeck * ik_joelho_lado` (o sinal decide o lado; `-1` costuma ser o certo).
+   `ik_joelho_fonte=0` volta a ler o osso do dedo (so para diagnosticar).
+2. `ik_joelho_giro` roda essa direcao em torno do Up. Historico dos valores: -45 deu E[f=0.51 l=0.86],
+   -72 deu E[f=0.99 l=0.16] (joelho para a frente mas a perna lia-se torta). O valor **aprovado pelo
+   utilizador foi -180** (com `ik_joelho_lado=-1`): `E[f=0.00 l=1.00 p=0.99]` e
+   `D[f=-0.02 l=1.00 p=0.96]` - as duas pernas simetricas e sem oscilar.
+3. suavizacao `FMath::VInterpTo(SuaveLado, ParaOndeDobra, Delta, 8.0f)` com **um static por perna**
+   (escolhido por `SinalDoLado < 0`), senao as duas pernas partilham o mesmo estado.
+
+Resultado: "agora ambas estao firmes" (o angulo final e afinacao de `ik_joelho_giro`/`ik_joelho_lado`,
+ambos lidos do `skate_ajustes.txt` a cada frame, sem compilar).
+
 ## O JOELHO: MEDIR A DOBRA, NAO OLHAR (medido a 2026-12-09)
 
 O joelho "torcido" e o joelho "esticado" tem causas diferentes e o olho confunde-os. Duas
