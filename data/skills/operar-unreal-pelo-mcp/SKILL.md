@@ -822,7 +822,16 @@ para a janela em primeiro plano, e com a escala 1,25 do Windows a conta `janela:
 `mapa` (que reporta em fisico, 1922x1903) cai no **viewport do jogo** - o resultado foi o pawn a
 receber WASD e a disparar pela rua a 14 m/s. Nao repetir.
 
-O caminho certo e a ferramenta de UI do proprio editor:
+**ATENCAO (medido a 2026-12-09): a receita abaixo NAO esta provada e os nomes estavam errados.**
+O MCP so expoe `list_toolsets`, `describe_toolset` e `call_tool`; o toolset chama-se
+`SlateInspectorToolset.SlateInspectorToolset` e o parametro e `tool_name` (com `tool` responde
+"Missing required parameter: tool_name"). `Observe(ref='', maxDepth=40)` devolve `observer_1`,
+mas `Snapshot(ref='observer_1')` responde **"Could not resolve ref"** - o fluxo nao fecha.
+O caminho que FUNCIONA (usado a 2026-12-09): editar `Saved/skate_ajustes.txt`, que o pawn rele
+sozinho a cada 2 s, e medir com `tool_editor_do_unreal(acao='erros', filtro='...')`. Executar
+Python dentro do editor continua sem caminho conhecido.
+
+~~O caminho certo e a ferramenta de UI do proprio editor:~~
 `SlateInspectorToolset.Observe(ref='', maxDepth=40)` -> `Snapshot(ref='w1', maxDepth=40)` ->
 procurar `textbox [...] [ref=tbN]` ao lado do combobox "Cmd" -> `Type(ref='tbN', text='py "..."',
 submit=true)`. Ela foca o widget por ref e nao depende do primeiro plano.
