@@ -1253,7 +1253,10 @@ async function tratar_done(data) {
     setLogsLoading(false);
     if (_balaoValido()) {
         currentGroupBalloon.timeSpan.textContent = currentGroupBalloon.timestamp;
-        currentGroupBalloon.duration = Date.now() - (window.currentRoundStartedAt || epochDeId(currentGroupBalloon.id));
+        const inicioRealDoTurno = epochDeId(currentGroupBalloon.turnId)
+            || window.currentRoundStartedAt
+            || epochDeId(currentGroupBalloon.id);
+        currentGroupBalloon.duration = Math.max(0, Date.now() - inicioRealDoTurno);
         currentGroupBalloon.titleSpan.innerHTML = roundMetaHtml(currentGroupBalloon);
         currentGroupBalloon.titleSpan.className = 'text-[11px] text-[var(--text-mutado)] truncate leading-tight pr-6';
         if (currentGroupBalloon.spinner) currentGroupBalloon.spinner.classList.add('hidden');

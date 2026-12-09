@@ -535,6 +535,24 @@ def _rotulo_da_imagem(nome, indice):
         return f"imagem {indice}"
     return f"imagem {indice} ({base})"
 
+def _duracao_do_turno(turno, inicio):
+    """Duracao em ms contada do id do turno, que e um epoch em ms.
+
+    O `inicio` que chega aqui pode ser de um turno anterior: quando um turno fica
+    pendurado e outro arranca por cima, a interface restaura o `inicio` antigo e a
+    duracao sai com horas a mais (medido: 437min para um turno de 97s).
+    """
+    agora_ms = int(time.time() * 1000)
+    try:
+        inicio_ms = int(str(turno))
+    except (TypeError, ValueError):
+        inicio_ms = 0
+    decorrido = agora_ms - inicio_ms
+    if inicio_ms and 0 < decorrido < 24 * 3600 * 1000:
+        return decorrido
+    return int(max(0.0, time.time() - (inicio or time.time())) * 1000)
+
+
 def _gravar_rodada_de_fundo(prompt_usuario, texto_final, ferramentas, pensamentos, inicio):
     """Deixa o turno no log da sessao mesmo que o frontend da area nao o veja.
 
@@ -560,7 +578,7 @@ def _gravar_rodada_de_fundo(prompt_usuario, texto_final, ferramentas, pensamento
             "aiResponse": texto_final or "",
             "salvo": False,
             "commit": "",
-            "duration": int(max(0.0, time.time() - (inicio or time.time())) * 1000),
+            "duration": _duracao_do_turno(turno, inicio),
             "tools": [{"name": str(nome), "args": {}} for nome in (ferramentas or [])],
             "thoughts": [str(t) for t in (pensamentos or [])],
             "questions": [],
