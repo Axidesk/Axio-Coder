@@ -5,6 +5,85 @@ description: Move, le e edita atores no Unreal Editor pelo MCP oficial da Epic c
 
 # Operar o Unreal Editor pelo MCP
 
+## ACRESCENTAR UM OSSO AO ANIMGRAPH (receita provada a 2026-12-09 com a palma da mao)
+
+Serve para QUALQUER parte do corpo (mao, dedo, pe, olho, mandibula): o que muda e so o nome do
+osso. Dez passos, e nenhum deles se adivinha.
+
+**1. O MCP so responde com o editor ABERTO.** Fechado, o `tool_mcp` devolve 10061 (ligacao
+recusada). Antes de qualquer coisa: `tool_editor_do_unreal(acao='estado')`; se falhar, `abrir`.
+
+**2. O `type_id` de um no NAO leva o osso.** O `find_node_types` devolve
+`Animation|SkeletalControls|Transform(Modify)Bone` — o `-Bone:LeftHand` que aparece num no ja
+criado e so o TITULO, nao o tipo. Criar com o sufixo devolve "does not exist".
+
+**3. Para saber os `type_id` reais, LER um no que ja existe** com `get_node_infos` numa lista.
+E de la que sai tanto o tipo como os indices dos pinos:
+   - `ComponentPose` = indice **0** (entrada) e `Pose` = indice **0** (saida)
+   - `Rotation` = indice **3**, `Translation` = 2, `Scale` = 4, `Alpha` = 1
+   (errar por um poe a rotacao na translacao e a pose nao mexe)
+
+**4. Achar o nome do osso.** `find_node_types(type_id_filter='Bone:LeftHand')` da vazio mesmo
+quando o osso existe. O teste que decide e o `compile_blueprint(warnings_as_errors=true)`
+DEPOIS de o no estar configurado: osso invalido rebenta ali. Nomes deste rig (Mixamo):
+`LeftHand`/`RightHand` sao os pais de `LeftHandIndex1`...`RightHandPinky3`.
+
+**5. `create_node`** com `type_id` do passo 2 e `pos` longe dos outros (ex: x+60).
+Devolve `AnimGraphNode_ModifyBone_N`.
+
+**6. Configurar o no** com `ObjectTools.set_properties`, `values` como STRING com JSON:
+```json
+{"node": {"boneToModify": {"boneName": "LeftHand"},
+          "rotationMode": "BMM_Additive",
+          "rotationSpace": "BCS_BoneSpace"}}
+```
+`BMM_Additive` soma a pose que ja existe (nao substitui). `BCS_BoneSpace` acompanha o osso pai.
+
+**7. NAO mandar `showPinForProperties` no `set_properties`** — os pinos ja nascem todos ligados
+(`bShowPin: true` para Translation/Rotation/Scale/Alpha). Tentar mexer nesse array rebenta com
+"ArrayRemove: elements changed alongside the size change" e **falha o set inteiro**.
+
+**8. A variavel do C++ tem a categoria no caminho.** `|GetHandLRot` NAO existe; o certo e
+`Variables|Skate|Membros|GetHandLRot`. Descobrir com
+`find_node_types(type_id_filter='GetHand')` — devolve os dois nomes prontos a usar.
+(O `type_id` mostrado pelos nos ja criados aparece truncado para `|GetSpineRot`, o que engana.)
+
+**9. Ligar a cadeia** com `connect_pins`, um pino de cada vez (nao em paralelo — o grafo nao e
+thread-safe). O `ComponentPose` aceita uma ligacao nova e LARGA a antiga sozinho, por isso nao
+e preciso `break_pins`: criar os nos no FIM da cadeia e ligar o ultimo a `ComponentToLocalSpace`.
+
+**10. `compile_blueprint(warnings_as_errors=true)` e depois `AssetTools.save_assets` com
+`asset_paths` como lista.** Compilar NAO grava — sem o save, o trabalho desaparece quando o
+editor fecha (ja aconteceu).
+
+### OS NUMEROS DA POSE APROVADA (medido e aprovado a 2026-12-09)
+
+O que faz o boneco ler-se como skatista em vez de "tronxo". Cada um destes numeros foi
+medido no log `[POSE]` e confirmado pelo utilizador:
+
+| ajuste | valor | porque |
+|---|---|---|
+| `pose_tronco_yaw` | **0** | qualquer valor aqui TORCE o tronco contra o quadril. Com 97 os ombros ficavam a 89.8 graus e o quadril a 178 — 90 graus de torcao, e a isso o utilizador chamou "tronxo". A postura de lado vem da pose de referencia, NAO do yaw. |
+| `pose_tronco_base` | **1** | com 0.15 o tronco rodava 0.85*yaw ao premir W — um salto de 83 graus de uma vez |
+| `pose_pulso_yaw` | **70** (positivo!) | e o unico eixo que TORCE a palma. O `roll` levanta os dedos em vez de torcer, e o `yaw` negativo abre a palma para FORA. Com +70 a palma fica virada para a coxa. |
+| `pose_pescoco_w` | **45** | a cabeca vira para o lado do movimento em vez de ficar de frente |
+| `pose_pulso_roll` | 0 | qualquer valor aqui desalinha o pulso |
+
+**Como se mede em vez de olhar:** o `[POSE]` imprime `ombros` e `quadril` (angulo entre a linha
+dos ombros/quadril e a frente do ator). Para um skatista os dois tem de ser **IGUAIS e perto de
+178** — pernas ao longo da prancha e ombros alinhados com elas. Se `ombros` ficar a 90 e o
+`quadril` a 178, ha 90 graus de torcao no tronco.
+
+**Testar o W sem teclado:** `pose_teste_frente=1` no `skate_ajustes.txt` simula o W premido. E o
+caminho para fotografar o estado "em movimento" sem tocar no teclado.
+
+### O que JA existe no ABP_Skater (medido a 2026-12-09)
+`LocalToComponentSpace` -> 21 `ModifyBone` -> `2 TwoBoneIK` -> `2 AnimDynamics` ->
+`ComponentToLocalSpace`. Ossos com no: Spine, Spine1, Spine2, neck, Head, LeftArm/RightArm,
+LeftForeArm/RightForeArm, LeftUpLeg/RightUpLeg, 10 dedos, **LeftHand e RightHand**.
+Ligados a variavel: Spine/Spine1/Spine2/Neck/Head/ArmL/ArmR/ForeArm L+R/Leg L+R/**Hand L+R**.
+Os 10 nos de dedos NAO tem variavel — sao flexionados por valor fixo no proprio no.
+
 ## CAPTURAR A POSE DA TELA PARA UM PoseAsset, EM C++ (provado a 2026-12-09)
 
 O console do editor nao se consegue usar de fora (as teclas vao para o viewport) e o
