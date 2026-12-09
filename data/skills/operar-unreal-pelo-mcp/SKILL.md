@@ -5,6 +5,29 @@ description: Move, le e edita atores no Unreal Editor pelo MCP oficial da Epic c
 
 # Operar o Unreal Editor pelo MCP
 
+## CONTROLO INDIVIDUAL DE UM MEMBRO SEM QUEBRAR O SIMETRICO (medido a 2026-12-09)
+
+Quando o utilizador diz "so o braco esquerdo precisa de ajuste, nao mexa no resto", o padrao
+que funciona e ADITIVO A ZERO: o par simetrico (`pose_braco_tras`, `pose_braco_lado`, ...)
+continua exatamente como esta, e cada lado ganha a sua chave que SOMA por cima:
+
+```cpp
+const float PulsoLPitch = Ajuste(TEXT("pose_braco_l_pulso_pitch"), 0.0f);   // 0 = nada muda
+AnimSkater->HandLRot = FRotator(PulsoPitch + PulsoLPitch, ...);
+```
+
+Regras que evitaram quebrar o que ja estava aprovado:
+- o default do `Ajuste` TEM de ser 0, nao o valor do simetrico - senao duplica no momento em que a
+  chave falta no txt;
+- o offset do lado DIREITO nao herda a inversao de sinal do simetrico (`-PulsoYaw + PulsoRYaw`): o
+  numero que o utilizador escreve aplica-se tal e qual, para ele poder raciocinar por lado;
+- o eixo do "alto" segue a mesma chave `pose_braco_eixo` do simetrico, para o mesmo numero fazer a
+  mesma coisa nos dois modos;
+- nada disto toca no header (so variaveis locais), logo entra por Live Coding.
+
+Como saber qual e o lado: o "Left" do esqueleto e o braco esquerdo DELE, nao o da camara. Poem-se
+30 no `_l`, ve-se qual se mexe, e escreve-se no outro se for o caso.
+
 ## A FRENTE DO SKATISTA E A LATERAL DO DECK (aprovado pelo utilizador a 2026-12-09)
 
 Regra que custou varias rodadas de joelho torcido: **um personagem em cima de uma prancha esta DE
