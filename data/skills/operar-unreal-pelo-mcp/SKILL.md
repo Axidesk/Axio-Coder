@@ -5,6 +5,48 @@ description: Move, le e edita atores no Unreal Editor pelo MCP oficial da Epic c
 
 # Operar o Unreal Editor pelo MCP
 
+## CAPTURAR A POSE DA TELA PARA UM PoseAsset, EM C++ (provado a 2026-12-09)
+
+O console do editor nao se consegue usar de fora (as teclas vao para o viewport) e o
+`execute_tool_script` nao devolve resultados. O caminho que funciona e DENTRO do pawn:
+
+```cpp
+#include "Animation/PoseAsset.h"
+#include "UObject/Package.h"
+#include "UObject/SavePackage.h"
+
+namespace {
+void CapturarPoseDoMesh(USkeletalMeshComponent* Corpo, const FString& Nome)
+{
+#if WITH_EDITOR
+    UPoseAsset* Pose = LoadObject<UPoseAsset>(nullptr, TEXT("/Game/.../Pose_Skate.Pose_Skate"));
+    if (!Pose) {
+        UPackage* Pacote = CreatePackage(TEXT("/Game/.../Pose_Skate"));
+        Pose = NewObject<UPoseAsset>(Pacote, TEXT("Pose_Skate"), RF_Public | RF_Standalone);
+        Pose->SetSkeleton(Corpo->GetSkeletalMeshAsset()->GetSkeleton());
+    }
+    Pose->AddOrUpdatePose(FName(*Nome), Corpo, false);   // captura o que esta NA TELA
+    UPackage* Pacote = Pose->GetOutermost();
+    FSavePackageArgs Args; Args.TopLevelFlags = RF_Public | RF_Standalone;
+    UPackage::SavePackage(Pacote, Pose,
+        *FPackageName::LongPackageNameToFilename(Pacote->GetName(), FPackageName::GetAssetPackageExtension()), Args);
+#endif
+}
+}
+```
+Disparo por ajuste (`capturar_pose` 1..4) com um `static int32` dentro do Tick - **NAO precisa
+de mexer no header**. Medido: `[POSE] capturada 'carve_l' (total=2)` e o `Pose_Skate.uasset`
+apareceu em Content/Personagem.
+
+**E o caminho certo para o fluxo do plano**: afinar a pose na tela -> capturar -> entra no
+PoseAsset -> BlendSpace. Nada de inventar graus num asset.
+
+## LIVE CODING NAO SUPORTA HEADER (o erro exato, medido a 2026-12-09)
+Mexer no `.h` e compilar com Ctrl+Alt+F11 da `Live coding succeeded` **e depois** o erro
+`Ensure condition failed: InvocationList[ CurFunctionIndex ] != InDelegate`. O patch fica
+inconsistente. Cura: deixar a funcao nova no `.cpp` (namespace anonimo) e o estado num
+`static` local, sem tocar no header. Header so com o editor FECHADO.
+
 ## POSE DO SKATISTA: OS NUMEROS QUE RESOLVEM (medido a 2026-12-09)
 
 Valores que deram a pose aprovada pelo utilizador ("yeaaah agora sim"):
