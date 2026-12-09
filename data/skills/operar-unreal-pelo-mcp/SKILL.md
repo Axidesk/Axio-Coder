@@ -5,6 +5,51 @@ description: Move, le e edita atores no Unreal Editor pelo MCP oficial da Epic c
 
 # Operar o Unreal Editor pelo MCP
 
+## OS EIXOS DO BRACO: YAW ABRE, PITCH JOGA PARA TRAS (medido a 2026-12-09)
+
+Com o tronco ja rodado ~90 graus (pose de lado), o eixo que ABRE o braco para o lado e o **Yaw**
+(`pose_braco_lado` / `pose_braco_w` com `pose_braco_eixo=1`). O **Pitch** faz o braco oscilar para a
+frente e para tras - e o balanco, nao a abertura. Antes disto o `pose_braco_w` ia no Pitch e o
+braco "desaparecia" para tras em vez de subir.
+
+Valores que deram a pose de equilibrio: `pose_braco_lado=12` (repouso) e `pose_braco_w=48` com
+`pose_braco_eixo=1` (abre so com W).
+
+## TESTAR A POSE SEM SEGURAR A TECLA: pose_teste_frente / pose_teste_lado (medido a 2026-12-09)
+
+`pose_teste_frente=1` forca o estado de "W premido" e `pose_teste_lado=1` o de "A/D". E assim que se
+itera sozinho: muda o valor -> 2 segundos (o ficheiro rele sozinho) -> print -> olhar. Sem ninguem a
+segurar teclas e sem compilar.
+
+## O JOELHO DOBRAVA PARA O LADO: O POLE E FORWARD, NAO RIGHT (corrigido a 2026-12-09)
+
+O `JointTargetLocation` era empurrado por `Cross(Up, FrenteDoDeck)` - o vetor LATERAL - por isso o
+joelho dobrava para o horizonte em vez de para a frente. O vetor certo e a propria `FrenteDoDeck`.
+
+## A CABECA VIRAVA PARA O LADO ERRADO: pose_pescoco_sinal (corrigido a 2026-12-09)
+
+O `pose_pescoco_w` somava-se ao `ContraCabeca` sem sinal. Ficou `pose_pescoco_sinal=-1` para virar
+para o lado do movimento. Com o tronco a rodar -90, o `pose_cabeca_contra=0.65` ja leva a cabeca a
+olhar em frente; o `pescoco_w` so acrescenta o olhar por cima do ombro.
+
+## O PULSO: pose_pulso_yaw=-20 E A PALMA CAI NA COXA (aprovado a 2026-12-09)
+
+`pose_pulso_yaw=70` torcia a palma para tras. Com o tronco a rodar 90 quando acelera, o valor certo
+passou a ser **-20** (aprovado: "aeeeeeeeeee assim"). Provado que NAO servem para isto: `mao_roll`
+(roll do antebraco) poe a palma a olhar para baixo, e `pulso_pitch` negativo levanta os dedos.
+
+## CONJUNTO APROVADO DA POSE (2026-12-09)
+
+```
+pose_tronco_yaw=90      pose_tronco_base=0     -> tronco direito parado, torce 90 com W
+pose_braco_lado=12      pose_braco_w=48        -> bracos recolhidos parado, abrem com W
+pose_braco_eixo=1                              -> a abertura vai no Yaw
+pose_pescoco_w=25       pose_pescoco_sinal=-1  -> olhar por cima do ombro com W
+pose_pulso_yaw=-20                             -> palma na coxa
+pose_joelho=30          ik_joelho_frente=60    -> joelho dobra para a frente
+pose_mao_roll=0         pose_pulso_pitch=0     pose_pulso_roll=0
+```
+
 ## ACRESCENTAR UM OSSO AO ANIMGRAPH (receita provada a 2026-12-09 com a palma da mao)
 
 Serve para QUALQUER parte do corpo (mao, dedo, pe, olho, mandibula): o que muda e so o nome do
