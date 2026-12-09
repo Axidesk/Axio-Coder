@@ -5,6 +5,73 @@ description: Move, le e edita atores no Unreal Editor pelo MCP oficial da Epic c
 
 # Operar o Unreal Editor pelo MCP
 
+## O LIVE CODING NUNCA GRAVA O .DLL — FECHAR O EDITOR APAGA O TRABALHO (medido a 2026-12-09)
+
+Sintoma que parece "perdi tudo": reabrir o projeto e o jogo comportar-se como horas antes; os
+parametros que se acabou de acrescentar ao `skate_ajustes.txt` nao fazerem nada; a pose voltar ao
+estado "antes de eu ajustar". Nada se perdeu no codigo-fonte — o que esta velho e o BINARIO.
+
+Causa medida: o `Binaries/Win64/UnrealEditor-Teste.dll` tinha data de **08/12 23:54** enquanto o
+`Source/Teste/SkaterPawn.cpp` era de **09/12 02:44**. O Live Coding compila para
+`UnrealEditor-Teste.patch_N.exe` e injeta em MEMORIA; **nunca relinka o .dll do disco**. Fechar o
+editor descarta todos os patches: `patch_1` a `patch_11` (01:28 -> 02:46) morreram assim.
+
+Agravante medido no `Saved/Logs/Teste.log`: Ctrl+Alt+F11 as 20:10, janela destruida as 20:41,
+`patch_0.exe` criado as 20:42:10 e `LogLiveCoding: Error: Error 0x6 while reading from pipe` as
+20:42:11. O compile so terminou DEPOIS de o editor fechar — o patch nunca chegou a ser aplicado.
+
+ARMADILHA DO UBT: depois do Live Coding, o `Build.bat` responde **"Target is up to date"** porque
+os `.obj` ja foram recompilados pelo Live Coding — mas o `.dll` continua velho. **Nunca aceitar o
+"up to date" do Build como prova: a prova e a DATA do .dll.**
+
+Cura (com o editor FECHADO — nada a fechar, logo nao viola a regra de nunca fechar o editor):
+`"<Engine>/Build/BatchFiles/Build.bat" <Target>Editor Win64 Development -Project="...uproject" -WaitMutex`
+Reutiliza os `.obj` do Live Coding: 2,75s num projeto de 6 `.cpp`. Escreve o `.dll` novo.
+
+Como PROVAR que o binario tem o codigo: as chaves sao `TEXT()` = **UTF-16LE** no Windows. Procurar
+`chave.encode("utf-16-le")` dentro dos bytes do `.dll`. A busca em ASCII devolve FALTA para tudo e
+engana (aconteceu nesta rodada).
+
+Regra: o Live Coding serve para TESTAR AGORA. Antes de fechar o editor, correr o build completo —
+senao perde-se tudo o que foi compilado em memoria.
+
+## VALOR QUE EXTRAPOLA COLAPSA A POSE TODA (descoberto pelo utilizador a 2026-12-09)
+
+Sintoma: um parametro sobe e o boneco inteiro "desconfigura" - torto, molenga, com membros por
+tras. Voltar ao valor anterior repoe tudo.
+
+Causa: acima de ~90 graus num osso da cadeia do braco/ombro, o skinning do man-rigged colapsa - a
+malha inverte e todos os ossos filhos herdam o desastre. Nao e um bug de codigo, e o limite do rig.
+
+Consequencia pratica: quando a pose inteira se estraga de repente, ANTES de procurar bug no codigo,
+procurar o valor que passou de ~90 no `skate_ajustes.txt`. `pose_braco_lado=80` ja estraga;
+`pose_braco_lado=30` fica bom.
+
+## `pose_braco_l_eixo` MANDAVA SO NO `_w`, NAO NO `_alto` (corrigido a 2026-12-09)
+
+O `pose_braco_l_alto` era aplicado com o eixo GLOBAL (`pose_braco_eixo`), enquanto o
+`pose_braco_l_w` usava o eixo individual. Resultado: o utilizador punha `pose_braco_l_eixo=0`
+e o braco mexia noutro eixo - parecia que a chave nao existia.
+
+Agora os dois (`_alto` e `_w`) usam o eixo EFETIVO daquele lado:
+`EixoEfetivoL = (pose_braco_l_eixo < 0) ? pose_braco_eixo : pose_braco_l_eixo`.
+
+## BAIXAR A MAO EM REPOUSO E LEVANTAR COM W (receita de parametros, sem codigo)
+
+Duas chaves, sempre aditivas:
+
+| chave | valor | efeito |
+|---|---|---|
+| `pose_braco_l_alto` | negativo (ex. -18) | baixa o braco SEM tecla |
+| `pose_braco_l_w` | positivo (ex. +30) | levanta o braco enquanto W esta premido |
+
+O `pose_braco_l_eixo` decide o eixo dos dois: `0` = balanca a frente/tras, `1` = abre para o lado,
+`2` = torce. Se o movimento sair ao contrario, trocar o sinal do valor (nao do eixo).
+
+O `pose_braco_l_tras` NAO baixa a mao: empurra o braco INTEIRO para tras e mantem-no esticado.
+E foi por isso que "parecia quebrado" - o cotovelo (`pose_braco_l_cotovelo`) dobra o antebraco,
+nao a junta; a junta so sobe rodando o braco superior (`_alto`).
+
 ## CONTROLO INDIVIDUAL DE UM MEMBRO SEM QUEBRAR O SIMETRICO (medido a 2026-12-09)
 
 Quando o utilizador diz "so o braco esquerdo precisa de ajuste, nao mexa no resto", o padrao

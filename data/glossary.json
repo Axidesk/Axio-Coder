@@ -3232,8 +3232,8 @@
         "arquivo": "src/frontend/js/chat/messages.js",
         "linha": 1218,
         "conferido": [
-          1796766845.06,
-          74550
+          1796846424.092,
+          74682
         ]
       }
     },
@@ -6668,8 +6668,8 @@
         "arquivo": "src/backend/ai/loop.py",
         "linha": 448,
         "conferido": [
-          1796767779.161,
-          43761
+          1796846430.163,
+          44435
         ]
       }
     },
@@ -7207,10 +7207,10 @@
       "descricao": "Numero no centro do anel do contexto: 1 quando so o agente principal roda, 1+N com subagentes vivos. Escondido quando o Multi Agentes esta desligado.",
       "localizacao": {
         "arquivo": "src/frontend/js/chat/messages.js",
-        "linha": 1312,
+        "linha": 1315,
         "conferido": [
-          1796766845.06,
-          74550
+          1796846424.092,
+          74682
         ]
       }
     },

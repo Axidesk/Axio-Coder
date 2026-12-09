@@ -2,11 +2,19 @@
   "projetos": {
     "coder": {
       "nome": "coder",
-      "valor": 4.917432,
-      "entrada": 565202890,
-      "saida": 2097998,
-      "atualizado": "2026-12-09 02:13",
+      "valor": 5.281788,
+      "entrada": 584286623,
+      "saida": 2237142,
+      "atualizado": "2026-12-09 21:04",
       "caminho": "D:\\Dropbox\\2 - Startup\\CODER\\coder"
+    },
+    "vendas": {
+      "nome": "VENDAS",
+      "valor": 0.085711,
+      "entrada": 3231326,
+      "saida": 8111,
+      "caminho": "D:\\Dropbox\\2 - Startup\\VENDAS",
+      "atualizado": "2026-12-09 10:00"
     }
   }
 }

@@ -479,6 +479,16 @@
       "area": "janela-do-unreal",
       "texto": "NUNCA redimensionar nem reposicionar a janela do Unreal Editor por iniciativa propria (pedido a 2026-12-08: \"pare de redimensionar a janela do unreal, deve ficar no tamanho q eu deixar dimensionada!\"). A janela fica no tamanho e na posicao que o utilizador deixou. O `tool_editor_do_unreal(acao='abrir')` NAO deve mexer-lhe. Para tirar prints de detalhe, usar `regiao` na captura em vez de mexer na janela.",
       "atualizado": "2026-12-08 22:58:30"
+    },
+    {
+      "area": "ajustes-manuais",
+      "texto": "AJUSTES DE VALOR SAO DELE, NAO MEUS (pedido a 2026-12-09, no projeto Teste do Unreal): quando o que falta e afinar um numero (angulo, altura, forca, eixo, sinal) e o valor vive num ficheiro de ajustes lido em tempo real, NAO fico a iterar por tentativa - entrego as chaves no txt com o efeito de cada uma e digo-lhe como mexer. Ele ajusta a mao, ve o resultado em 2 segundos e chega onde quer mais depressa do que eu a mandar prints. So entro com codigo quando a chave nao existe, quando o eixo/osso esta errado por desenho, ou quando ele pede. Corolario: ao acrescentar parametros novos, nascem sempre a 0 (ou -1 = \"usa o global\") para nunca alterarem o que ja esta aprovado; e a resposta diz em UMA linha onde mexer.",
+      "atualizado": "2026-12-09 02:27:23"
+    },
+    {
+      "area": "limites-de-valor-unreal",
+      "texto": "No Unreal (e em qualquer rig), valor que passa de ~90 graus num osso de membro COLAPSA a pose inteira: o skinning inverte e o boneco fica torto/molenga com todos os filhos herdando. Quando a pose se estraga toda de repente, o primeiro suspeito e o valor que subiu demais no ficheiro de ajustes - nao um bug. Teto pratico: 90 por osso; acima disso, procurar outro eixo em vez de aumentar o numero.",
+      "atualizado": "2026-12-09 02:44:40"
     }
   ]
 }
