@@ -5,6 +5,39 @@ description: Move, le e edita atores no Unreal Editor pelo MCP oficial da Epic c
 
 # Operar o Unreal Editor pelo MCP
 
+## O JOELHO: MEDIR A DOBRA, NAO OLHAR (medido a 2026-12-09)
+
+O joelho "torcido" e o joelho "esticado" tem causas diferentes e o olho confunde-os. Duas
+medicoes no log resolvem-no em segundos:
+
+1. **Para onde aponta** (desvio do joelho em relacao ao eixo quadril-pe, projetado em frente/lado):
+   `E[f=0.99 l=0.01]` = 99% para a frente (bom). `E[f=0.92 l=-0.38]` = 22 graus torcido.
+   O culpado era o `ik_joelho_fora=25` que eu tinha posto "para nao colapsar" - com ele o
+   joelho ia 22 graus para fora. **`ik_joelho_fora=0` e o valor certo** para joelhos de frente.
+2. **Quanto dobra** (angulo entre coxa e canela, 180 = esticado):
+   `PE_E[coxa=36 canela=39 reta=58 dobra=79]` - coxa+canela = 75 e a reta e 58, logo dobra 79.
+
+**A armadilha que fazia o joelho parecer que nunca dobrava**: o `corpo_z_w` (agachamento com W)
+estava ligado ao input automatico do percurso e o corpo subia e descia 25 cm sozinho, com a dobra
+a oscilar entre **16 e 105 graus** segundo a segundo. O utilizador via sempre o momento esticado.
+Com `corpo_z_w=0` e `corpo_z=-95` a dobra ficou **estavel em 70-79 graus** nas duas pernas.
+
+Regra: um valor que oscila no log nao e postura - e um sistema a reagir a outro. Antes de afinar
+angulos, confirmar que o numero esta PARADO.
+
+## A PRANCA INCLINA (2026-12-09)
+
+As pecas do deck (Prancha, Grip, Truck*, Roda*) passam a ser FILHAS do componente `Prancha`
+(`AttachToComponent` com `KeepWorldTransform`, no fim de `ConstruirCorpo`). Assim
+`Prancha->SetRelativeRotation(FRotator(0,0,Roll))` tomba a prancha inteira - tabua, grip, trucks e
+rodas juntos.
+
+Duas consequencias que importam:
+- o alvo do pe passa a usar `Prancha->GetUpVector()`, por isso o pe acompanha a inclinacao;
+- o `AttachToComponent` corre no `BeginPlay`: **um patch de Live Coding nao o executa**. So se ve
+  depois de parar e dar play outra vez.
+- chaves: `deck_inclina` (graus maximo na curva), `deck_teste` (forca um roll fixo para provar).
+
 ## OS EIXOS DO BRACO: YAW ABRE, PITCH JOGA PARA TRAS (medido a 2026-12-09)
 
 Com o tronco ja rodado ~90 graus (pose de lado), o eixo que ABRE o braco para o lado e o **Yaw**
@@ -43,7 +76,7 @@ passou a ser **-20** (aprovado: "aeeeeeeeeee assim"). Provado que NAO servem par
 ```
 pose_tronco_yaw=90      pose_tronco_base=0     -> tronco direito parado, torce 90 com W
 pose_braco_lado=12      pose_braco_w=48        -> bracos recolhidos parado, abrem com W
-pose_braco_eixo=1                              -> a abertura vai no Yaw
+pose_braco_eixo=1       pose_braco_sinal=-1    -> a abertura vai no Yaw, e o sinal e que a faz abrir
 pose_pescoco_w=25       pose_pescoco_sinal=-1  -> olhar por cima do ombro com W
 pose_pulso_yaw=-20                             -> palma na coxa
 pose_joelho=30          ik_joelho_frente=60    -> joelho dobra para a frente
