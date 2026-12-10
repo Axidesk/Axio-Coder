@@ -259,6 +259,7 @@ body.inspect-mode * {
     min-width: 0;
     transition: color 0.2s var(--ease-fluid), background 0.2s var(--ease-fluid), border-color 0.2s var(--ease-fluid);
 }
+.cofre-campo .settings-input.cofre-travado { cursor: text; }
 .cofre-campo .cofre-texto {
     align-self: start;
     resize: none;

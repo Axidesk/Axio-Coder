@@ -430,7 +430,8 @@ function _aplicarEstado(cartao) {
     }
     cartao.querySelectorAll('input, textarea').forEach((campo) => {
         if (campo.type === 'file') return;
-        campo.disabled = !editando;
+        campo.readOnly = !editando;
+        campo.classList.toggle('cofre-travado', !editando);
     });
 }
 
@@ -525,6 +526,20 @@ function _refletirEntrada(cartao, entrada) {
 }
 
 function _aoClicar(evento) {
+    const linhaDoCampo = evento.target.closest('.cofre-campo');
+    if (linhaDoCampo) {
+        const cartao = linhaDoCampo.closest('.cofre-entrada');
+        if (cartao && cartao.dataset.editando !== '1') {
+            _recolherOutros(cartao);
+            cartao.dataset.editando = '1';
+            cartao.dataset.aberto = '1';
+            _aplicarEstado(cartao);
+            _ajustarAlturas(cartao);
+            const primeiro = linhaDoCampo.querySelector('[data-campo]');
+            if (primeiro) primeiro.focus();
+            return;
+        }
+    }
     const botao = evento.target.closest('button');
     if (!botao) return;
     if (botao.classList.contains('cofre-nova')) {
