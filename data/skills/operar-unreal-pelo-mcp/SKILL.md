@@ -5,6 +5,25 @@ description: Move, le e edita atores no Unreal Editor pelo MCP oficial da Epic c
 
 # Operar o Unreal Editor pelo MCP
 
+## QUATERNION NO MODIFYBONE NAO CONVERGE E COLAPSA O RIG (medido a 2026-12-10)
+
+Tentativa: igualar a rotacao do pe esquerdo a do direito com
+`FQuat::FindBetweenNormals(DirL, DirR)` acumulado frame a frame em
+`FootLRot`. Resultado medido: `rotL=(0.0 0.0)` sempre (a rotacao ia toda
+em Yaw, eixo que NAO inclina o bico) e, como o acumulado nunca convergia,
+crescia sem limite ate `reta=75 dobra=0` - pernas esticadas e pose perdida.
+
+Licoes:
+1. `FootLRot` so le Pitch e Roll (`FRotator(P, 0, R)`); um delta cujo eixo
+   cai em Yaw e SILENCIOSAMENTE ignorado. Logar sempre Yaw tambem.
+2. Realimentacao que mede o osso e aplica rotacao no mesmo osso nao
+   converge se o eixo estiver errado - acumula e estoura. Qualquer
+   acumulador de rotacao precisa de TETO (clamp de angulo).
+3. O caminho que funcionou e o MANUAL: medir a diferenca (`bicoL=-80.9`
+   vs `bicoR=-50.5` = 30 graus), escrever a chave no txt e ver o efeito.
+   Antes de automatizar, provar que o eixo manual funciona.
+
+
 ## "GLOBAL SHADER DDC REQUESTS" TRAVADO = DOIS EDITORES E UM ZEN PENDURADO (medido a 2026-12-09)
 
 Sintoma: o editor fica eternamente a 35% (ou qualquer %) na fase *Global shader DDC requests*.
