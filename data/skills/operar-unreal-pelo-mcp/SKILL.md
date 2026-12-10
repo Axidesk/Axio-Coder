@@ -5,6 +5,83 @@ description: Move, le e edita atores no Unreal Editor pelo MCP oficial da Epic c
 
 # Operar o Unreal Editor pelo MCP
 
+## O BUILD PENDURA-SE SEM COMPILAR (medido a 2026-12-10, UE 5.8 nesta maquina)
+
+Sintoma: `Build.bat` imprime `Building TesteEditor...` e `Using Unreal Build Accelerator local
+executor to run 4 action(s)` e **fica ali para sempre**. O `dll` nao muda de data.
+
+**Como provar que esta pendurado e nao lento** (nao olhe para a barra, meca o CPU):
+```python
+for p in psutil.process_iter(['pid','name']):
+    if p.info['name'] in ('cl.exe','dotnet.exe'):
+        c1=p.cpu_times(); time.sleep(1.2); c2=p.cpu_times()
+        print(p.info['name'], (c2.user+c2.system)-(c1.user+c1.system))
+```
+`cl.exe` a **0,00s/1,2s** e `dotnet` a 0,02 = pendurado. A compilar a serio o cl faz 0,5-1,0 s/s.
+
+**O que JA se tentou e NAO resolve** (todas ignoradas, o log continua a dizer UBA local):
+- `-NoUBA` no Build.bat
+- `-NoUBA` chamado DIRETO no `dotnet UnrealBuildTool.dll`
+- `-Executor=Parallel`
+- `BuildConfiguration.xml` com `bAllowUBAExecutor=false` no projeto E no global (%APPDATA%)
+
+**O que a fonte primaria diz** (`Engine/Source/Programs/UnrealBuildTool/Configuration/BuildConfiguration.cs`):
+```csharp
+[XmlConfigFile]
+[CommandLine("-UBA", Value = "true")]
+[CommandLine("-NoUBA", Value = "false")]
+public bool bAllowUBAExecutor { get; set; } = true;
+
+[XmlConfigFile(Deprecated = true)] [Obsolete("Deprecated in UE5.8")]
+public bool bAllowUBALocalExecutor { get => bAllowUBAExecutor; set => bAllowUBAExecutor = value; }
+```
+Ou seja: `-NoUBA` **e** o flag certo e o XML **e** a chave certa - e mesmo assim a mensagem
+continua. Logo o bloqueio nao esta na escolha do executor: esta no **UbaServer** que nao consegue
+alimentar o `cl.exe` (o log acusa `Previous run was not gracefully shutdown` no cas).
+
+**Cura por ordem, quando acontecer:**
+1. Matar TODA a arvore do build (`cmd` + `dotnet` + `cl`), nao so o dotnet.
+2. Apagar `C:\ProgramData\Epic\UnrealBuildAccelerator\{cas,castemp,sessions,memgroups}`.
+3. Confirmar a porta 1345 livre (o UbaServer escuta ai).
+4. **Reiniciar a maquina** e tentar o build outra vez - e o unico passo que ainda nao foi provado
+   nesta maquina, por isso e o primeiro a tentar quando o utilizador estiver presente.
+
+**O que NAO fazer:** ficar a repetir o mesmo Build.bat com flags diferentes. Cinco tentativas
+custaram 35 minutos e o `dll` nunca mudou de data. Ao segundo build pendurado, PARA e diz o que
+falta (reiniciar a maquina).
+
+
+## ALTURA E INCLINACAO SAO DUAS COISAS: `terreno_pitch` (medido a 2026-12-10)
+
+Sintoma: com o terreno em 2 pontos a prancha inclinava e o pe ficava NO AR "entre os dois
+niveis" - porque a ponta do deck sobe `meio * sin(pitch)` (34 cm a 30 graus = 17 cm) e o pe
+segue o deck. O utilizador leu isso como "a perna estica ate encontrar o plano".
+
+A media das duas alturas e o que da a subida GRADUAL (um pe de cada vez: a frente toca
+primeiro, o corpo sobe metade, depois a tras completa). O PITCH e outra coisa e faz mal
+quando a prancha e rigida. Ficaram separados:
+
+    terreno_2pontos=1   -> altura = media das duas pontas (subida gradual)
+    terreno_pitch=0     -> NAO inclina o ator (default). 1 = inclina, com terreno_pitch_max.
+
+Prova com play a correr: `[PE2] LeftFoot impacto_z=-10.12 deck_z=-9.71 noDeck=1` - o trace
+assenta o pe 0,4 cm ABAIXO do plano aritmetico, ou seja o mesh do deck e ~0,4 cm mais fino
+que o `+50` do componente. Nao e erro.
+
+E a pose aprovada continua igual depois de tudo: `reta=59 dobra=76`. Se o utilizador disser
+"agachou mais", MEDIR primeiro: `[POSE]` traz reta e dobra. Diferenca de 1 cm e impressao;
+antes de mexer em `corpo_z`/`ik_sola`, mostrar os dois numeros.
+
+## O BICO DO PE ESQUERDO: `ik_pe_l_roll`, e o eixo e ROLL (medido a 2026-12-10)
+
+O osso do pe nesta rig responde ao ROLL; `pitch` quase nao mexe. Estado medido:
+
+    sem correcao:      bicoL=-80.9  bicoR=-50.5   (30 graus de diferenca, o pe a apontar para baixo)
+    ik_pe_l_roll=-30:  bicoL=-51.8  bicoR=-50.5   (1,3 graus - pousado)
+
+O `[PE]` mostra `rotL=(pitch roll)` a cada 2s: use isso para saber quanto falta, em vez de
+olhar. `niv=` e o nivelamento automatico (`ik_pe_nivelar`), que continua desligado.
+
 ## PÉ QUE SOBE UM DE CADA VEZ: `ik_pe_so_deck=1` MATA A MECÂNICA (medido a 2026-12-10)
 
 Sintoma dado pelo utilizador: "os dois pés trocam de nível ao mesmo tempo; antes um subia

@@ -65,6 +65,73 @@ preview (e depois, se ele estiver visivel, o gesto com `humano=true` no arrastar
   Pede titular, IBAN, morada, cidade, codigo postal, telefone e data de nascimento.
 - Login em headless trava em varios sites: a janela visivel e o preco de funcionar.
 
+## CADASTROS E FORMULARIOS FISCAIS: a receita geral (medido a 2026-12-10 no Tax Interview do itch.io)
+
+Vale para qualquer registo: tax interview, conta de API, formulario de payout, KYC, subscricao.
+O que segue foi o que funcionou depois de horas perdidas - nao e teoria.
+
+### 1. O campo que "nao aceita" o que escreves e um campo que nao ouviu o evento
+
+Sintoma: escreves a rua, ela aparece no ecra, e o site responde "Missing Street Address".
+A pagina e Axure (itch.taxidentity.com, e a mesma familia de muitos formularios de governo,
+bancos e seguradoras): o modelo interno so acorda com eventos de teclado a serio.
+
+Receita, por campo, com o preview:
+
+```
+tool_operar_preview(acao='clicar', seletor='<input>')     # por o foco PRIMEIRO
+tool_operar_preview(acao='teclar', tecla='ctrl+a')        # limpar
+tool_operar_preview(acao='escrever', texto='<valor>')     # o valor
+```
+
+Se o site continuar a dizer que esta vazio, o caminho que funciona e escrever CARACTERE A
+CARACTERE, disparando keydown/keypress/input por cada letra - e o que um teclado faz a serio.
+Nunca alterar `el.value` por JS: salta o evento e o site nao ve nada.
+
+### 2. Ler o que a pagina ja diz antes de a preencher
+
+Um campo obrigatorio vazio bloqueia o botao e o botao passa a "morto" - foi o que custou 3 cliques
+no VENDAS. Antes de clicar em submeter:
+
+```
+tool_observar_preview(acao='mapa')   # devolve os campos com nome, tipo, valor e obrigatorio
+```
+
+O bloco CAMPOS DO FORMULARIO lista os OBRIGATORIOS VAZIOS, incluindo os que estao abaixo da
+dobra. Se aparecer "BLOQUEIA O ENVIO", e esse campo que falta - nao e o botao que esta avariado.
+
+### 3. Os dados vem do cofre, mas a FONTE DA VERDADE e o documento
+
+`tool_gerenciar_cofre(acao='listar')` primeiro (identidade, email, documentos).
+`tool_gerenciar_cofre(acao='documentos')` da o caminho de cada documento do titular.
+
+**Antes de escrever uma morada, abra o documento**: `tool_ver_imagem(caminho, pagina=1)`.
+Medido no VENDAS: o cofre dizia "Rua Pascoal de Melo 11, 2E" e a certidao da AT dizia
+"Avenida Defensores de Chaves 23, 5 Esq". Numa declaracao fiscal, vale a certidao - o cartao do
+cofre e um atalho, nao um documento. Depois de usar, corrija o cofre.
+
+### 4. O que o formulario recusa e nao se improvisa
+
+- **Acentos**: "The valid characters are alpha, numeric, ampersand..." - o nome vai sem til/cedilha
+  ("Salomao", nao "Salomão"). O documento continua correto; o formulario e que nao os aceita.
+- **Data de nascimento**: formato MM/DD/AAAA nos formularios dos EUA. 07/04/1991 e 7 de abril.
+- **NIF numa declaracao dos EUA**: e o TIN estrangeiro. Com ele o tratado Portugal-EUA aplica-se e a
+  retencao vai de 30% para 0%.
+- **Campo de assinatura**: escrever o nome exatamente como no campo do nome, sem formatacao.
+
+### 5. Fechar o ciclo: provar que ficou gravado
+
+Um formulario submetido nao e um formulario aceite. Depois de submeter, volte a pagina de estado e
+leia a palavra que fecha o assunto ("Validation status: On File", "your account is ready to accept
+payments"). Sem essa leitura, a rodada seguinte comeca por descobrir que nada ficou gravado.
+
+### 6. Depois do cadastro vem sempre um bloqueio novo - procure-o
+
+No itch.io, o tax liberou o preco mas o dinheiro continua preso sem **payout**: a pagina aceita
+PayPal ou Payoneer e o IBAN do banco nao serve. Regra: ao fechar um cadastro, procure na propria
+pagina de definicoes qual e o PROXIMO requisito (payout, verificacao, 2FA) e diga-o - senao o
+trabalho parece terminado e nao esta.
+
 ## Fechar a mesa
 
 O browser lancado com `headless=False` fica aberto. No fim da tarefa feche-o (`context.close()`),
