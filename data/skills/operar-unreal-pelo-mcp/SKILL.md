@@ -5,6 +5,69 @@ description: Move, le e edita atores no Unreal Editor pelo MCP oficial da Epic c
 
 # Operar o Unreal Editor pelo MCP
 
+## O PROJETO NUM HD EXTERNO USB: 62 MB/s E COMPILACOES 20x MAIS LENTAS (medido 2026-12-10)
+
+Antes de dizer que um build "esta pendurado", MEDIR o disco. Um `cl.exe` normal fica a 100% de um
+core; a 11% significa que esta a esperar por I/O, nao que esteja travado.
+
+Medicao desta maquina (projeto `D:\Programas\UE4\PROJETOS\Teste`, Disco 1 =
+"Intenso External USB 3.0", MediaType Unspecified = HD mecanico):
+- leitura sequencial de um .pch de 300 MB: **62.3 MB/s**
+- os 3 `cl.exe` do Live Coding a **11% de CPU cada**, `UnrealBuildTool` a 2%
+- um build que num SSD interno faz **52 s** levou **mais de 40 minutos**
+
+`Get-PhysicalDisk | Select DeviceId,FriendlyName,MediaType,BusType` diz qual e qual; cruzar com
+`Get-Partition` para saber a que letra corresponde. O SSD interno (NVMe) tinha so 21 GB livres e a
+engine esta toda no externo - mover o projeto sozinho NAO resolve, tem de sair engine + projeto.
+
+O que ajuda sem trocar de disco: **pausar o Dropbox/sync durante o build** (o sync a reler o
+`Intermediate/` enquanto o compilador o escreve e I/O a dobrar) e nao deixar o editor em Play
+durante a compilacao.
+
+## NAO TOCAR NO HEADER SE O MEMBRO NOVO NAO FOR PRECISO
+
+Medido no mesmo dia: acrescentei um `float` ao `SkaterPawn.h`, vi que nao precisava e removi-o - o
+conteudo ficou identico ao original, mas a DATA mudou. O Live Coding viu o header alterado,
+recompilou o modulo inteiro (`[1/4] Compile SkateGameMode.cpp`, `SkateWorldBuilder.cpp`, ...) em vez
+de 1 ficheiro. Num disco lento isso e a diferenca entre 1 minuto e 40.
+
+Antes de editar um header, procurar uma forma de resolver com um `static` local ou um membro que ja
+exista (no caso, o `Desnivel` podia ser lido dos `EffectorL/EffectorR` do AnimInstance no frame
+anterior, e o corpo descia ANTES do IK calcular - o effector sai certo sozinho).
+
+## "has not been loaded by any process" + "No live modules enabled" = O PATCH NAO ENTROU (medido a 2026-12-10)
+
+Sintoma: o Live Coding diz `Result: Succeeded`, compila o .cpp, cria o `patch_N.exe`, e logo
+a seguir imprime:
+
+```
+The module '...\UnrealEditor-Teste.dll' has not been loaded by any process. Changes will be ignored.
+No live modules enabled
+---------- Finished (0.000s) ----------
+```
+
+Traducao: o codigo compilou e o patch ficou no disco, mas **nenhum processo tinha o modulo
+carregado** para o receber. O que acontece quando o build e' lancado enquanto o editor ainda
+esta a arrancar (carregar o mapa, compilar shaders, 5-10 min): o deploy do patch cai nos
+primeiros minutos e o editor ainda nao tem o modulo vivo.
+
+Consequencia dura, e a que importa: **o .dll do disco NAO foi tocado** (o Live Coding nunca o
+grava) e o patch nao entrou em memoria. O trabalho nao esta em lado nenhum util - a pose no jogo
+continua identica a antes, e o utilizador jura que "compilei".
+
+Caminho certo, medido nesta maquina (editor fechado, com a copia do Dropbox a saturar o disco):
+```
+dotnet "<UE>\Engine\Binaries\DotNET\UnrealBuildTool\UnrealBuildTool.dll" TesteEditor Win64 Development \
+  -Project="<proj>.uproject" -WaitMutex
+```
+1 ficheiro -> `[1/4] Compile` `[2/4] Link .lib` `[3/4] Link .dll` `[4/4] WriteMetadata`, 52 s no
+total (45 s dentro do executor). **52 s, contra os 321 s do build invocado pelo Live Coding** -
+o `-LiveCoding` arrasta a fase de deploy e a canalizacao do console.
+
+PROVA, sempre a mesma: data e tamanho de `Binaries/Win64/UnrealEditor-<Proj>.dll` (aqui
+396288 -> 396800 bytes, 00:57 -> 02:22) e `mtime_dll > mtime_fonte`. O `Result: Succeeded` nao
+prova nada sozinho - ja saiu `Succeeded` com o .dll intacto.
+
 ## O BUILD PENDURA-SE SEM COMPILAR (medido a 2026-12-10, UE 5.8 nesta maquina)
 
 Sintoma: `Build.bat` imprime `Building TesteEditor...` e `Using Unreal Build Accelerator local
