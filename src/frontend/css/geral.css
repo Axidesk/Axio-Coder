@@ -169,22 +169,31 @@ body.inspect-mode * {
     gap: 7px;
     min-width: 0;
 }
-.cofre-nova {
+.cofre-nova-linha {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    width: 22px;
-    height: 22px;
-    color: var(--oliva);
+    gap: 6px;
+    margin: 2px 0 4px;
+    padding: 5px 12px 5px 8px;
+    font-size: 0.72rem;
+    color: var(--text-mutado);
     border: none;
     background: transparent;
     border-radius: 9999px;
     transition: background 0.2s var(--ease-fluid), color 0.2s var(--ease-fluid);
 }
-.cofre-nova:hover { background: var(--bg-hover-suave); }
-.cofre-nova svg { width: 14px; height: 14px; }
-.cofre-nova.oculto { display: none; }
+.cofre-nova-linha:hover {
+    background: var(--bg-hover-suave);
+    color: var(--text);
+}
+.cofre-nova-mais {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+}
+.cofre-nova-mais svg { width: 14px; height: 14px; }
 .cofre-vazio {
     font-size: 0.72rem;
     color: var(--text-mutado);

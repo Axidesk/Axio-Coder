@@ -47,21 +47,27 @@ CATEGORIAS = {
     "bancaria": {
         "rotulo": "Contas bancárias",
         "dica": "Os dados de uma conta: banco, IBAN, BIC e número. É daqui que eu preencho um formulário de débito direto ou uma fatura sem perguntar. O IBAN fica mascarado como qualquer segredo.",
-        "campos": ("banco", "titular", "iban", "bic", "conta", "agencia", "notas"),
-        "rotulos": {"conta": "Número de conta", "bic": "BIC / SWIFT", "iban": "IBAN"},
-        "opcionais": ("agencia", "notas"),
+        "campos": ("banco", "titular", "iban", "bic", "notas"),
+        "rotulos": {"bic": "BIC / SWIFT", "iban": "IBAN"},
+        "opcionais": ("notas",),
     },
     "pagamento": {
         "rotulo": "Cartões",
         "dica": "Os dados de um cartão, para pagar contas e assinaturas. O número e o CVV ficam mascarados como qualquer segredo, e eu uso-os sem os ver quando preencho um formulário de pagamento.",
-        "campos": ("titular", "numero", "validade", "cvv", "bandeira", "pais"),
-        "opcionais": ("pais",),
+        "campos": ("titular", "numero", "validade", "cvv", "bandeira"),
     },
     "email": {
         "rotulo": "Email",
         "dica": "A sua caixa de entrada. Guardo aqui endereco, senha da conta e a app password do IMAP - e por ela que eu leio o codigo de confirmacao de um cadastro sem interromper o trabalho. A app password e um segredo a parte: so se le uma vez, no momento em que nasce.",
-        "campos": ("endereco", "senha", "servidor_imap", "email_de_busca", "senha_imap", "notas"),
+        "campos": ("endereco", "senha", "servidor_imap", "senha_imap", "notas"),
         "opcionais": ("senha_imap",),
+    },
+    "senha": {
+        "rotulo": "Senhas padrão",
+        "dica": "A senha que eu uso quando crio uma conta nova. Com uma linha aqui, é esta que vai - nunca uma inventada. Sem nada aqui, crio uma e guardo-a no cartão dessa conta.",
+        "campos": ("usuario", "senha", "notas"),
+        "rotulos": {"usuario": "Usuário (quando o serviço pede)"},
+        "opcionais": ("usuario", "notas"),
     },
     "api": {
         "rotulo": "APIs",
@@ -72,10 +78,10 @@ CATEGORIAS = {
     },
     "site": {
         "rotulo": "Contas de sites",
-        "dica": "Login num site que NÃO tem API: fórum, painel de hospedagem, loja. O campo 'E-mail / usuário' aceita os dois - é o mesmo que o site pede na caixa de entrada. Serviço com chave de API vive na seção de cima.",
-        "campos": ("url", "usuario", "senha", "chave", "conta", "notas"),
+        "dica": "Login num site que NÃO tem API: fórum, painel de hospedagem, loja. O campo 'E-mail / usuário' aceita os dois - é o mesmo que o site pede na caixa de entrada. Serviço com chave de API vive na seção de APIs.",
+        "campos": ("url", "usuario", "senha", "conta", "notas"),
         "rotulos": {"usuario": "E-mail / usuário", "conta": "ID da conta (Account ID)"},
-        "opcionais": ("chave", "conta"),
+        "opcionais": ("conta", "notas"),
     },
     "servidor": {
         "rotulo": "Servidores e acessos",
