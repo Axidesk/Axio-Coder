@@ -765,7 +765,48 @@ def _texto_do_mapa(dados):
             f" '{(elemento.get('rotulo') or '')[:60]}'"
             f" - centro ({centro.get('x')},{centro.get('y')}) {caixa.get('largura')}x{caixa.get('altura')}"
         )
+    linhas.extend(_linhas_dos_campos(dados.get("campos") or {}))
     return "\n".join(linhas)
+
+
+def _linhas_dos_campos(campos):
+    """O estado de cada campo do formulario, incluindo os que o mapa de gestos descarta.
+
+    Um campo sem rotulo visivel e um campo fora da janela nao entram no indice de
+    cliques, mas o valor deles e o que decide se o botao de enviar reage. Foi assim
+    que um formulario de impostos ficou com o botao morto e ninguem viu por que.
+    """
+    itens = campos.get("itens") or []
+    if not itens:
+        return []
+    linhas = ["", f"CAMPOS DO FORMULARIO ({len(itens)}) - o estado deles decide se o envio funciona:"]
+    for campo in itens[:60]:
+        marcas = []
+        if campo.get("bloqueia"):
+            marcas.append("BLOQUEIA O ENVIO")
+        if campo.get("desabilitado"):
+            marcas.append("desabilitado")
+        if not campo.get("visivel"):
+            marcas.append("nao pintado")
+        elif not campo.get("na_janela"):
+            marcas.append("fora da janela, precisa de rolar")
+        extra = f" [{' - '.join(marcas)}]" if marcas else ""
+        obrigatorio = "*" if campo.get("obrigatorio") else ""
+        nome = campo.get("nome") or campo.get("seletor") or "?"
+        valor = campo.get("valor") or "(vazio)"
+        rotulo = campo.get("rotulo") or ""
+        etiqueta = f" '{rotulo[:40]}'" if rotulo else ""
+        linhas.append(
+            f"- {campo.get('tipo') or '?'} {nome}{obrigatorio} = {valor}{etiqueta}"
+            f"{extra}  seletor: {campo.get('seletor')}"
+        )
+    bloqueiam = campos.get("vazios_obrigatorios") or []
+    if bloqueiam:
+        linhas.append(
+            "OBRIGATORIOS VAZIOS QUE BLOQUEIAM O ENVIO: " + ", ".join(bloqueiam)
+            + " - preencha-os primeiro; sem eles o botao de enviar nao reage e parece morto."
+        )
+    return linhas
 
 
 def _porque_sem_mapa(dados):

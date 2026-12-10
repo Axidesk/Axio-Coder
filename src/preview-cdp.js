@@ -267,6 +267,54 @@ const SNIPPET_ALVOS = `(function (parametros) {
     };
   }
 
+  function camposDaPagina() {
+    var lista = [];
+    try { lista = document.querySelectorAll('input, select, textarea'); } catch (e) { lista = []; }
+    var saida = [];
+    var vaziosObrigatorios = [];
+    for (var i = 0; i < lista.length; i++) {
+      var el = lista[i];
+      var tag = el.tagName.toLowerCase();
+      var tipo = tag === 'input' ? String(el.type || 'text').toLowerCase() : tag;
+      if (tipo === 'hidden' || tipo === 'submit' || tipo === 'button' || tipo === 'image' || tipo === 'reset' || tipo === 'file') continue;
+      var r = el.getBoundingClientRect();
+      var estilo = null;
+      try { estilo = window.getComputedStyle(el); } catch (e) { estilo = null; }
+      var visivel = !!estilo && estilo.display !== 'none' && estilo.visibility !== 'hidden'
+        && Number(estilo.opacity) !== 0 && r.width > 0 && r.height > 0;
+      var obrigatorio = !!(el.required || el.getAttribute('aria-required') === 'true');
+      var valor = '';
+      var vazio = false;
+      if (tipo === 'checkbox' || tipo === 'radio') {
+        valor = el.checked ? 'marcado' : 'desmarcado';
+      } else if (tag === 'select') {
+        var opt = el.options && el.selectedIndex >= 0 ? el.options[el.selectedIndex] : null;
+        valor = opt ? String(opt.text || opt.value || '').slice(0, 40) : '';
+        if (!valor || String(opt.value || '').length === 0) { valor = ''; vazio = true; }
+      } else {
+        valor = String(el.value || '').slice(0, 40);
+        vazio = valor.length === 0;
+      }
+      var bloqueia = obrigatorio && vazio && visivel && !el.disabled;
+      var nome = el.name || el.id || '';
+      if (bloqueia) vaziosObrigatorios.push(nome || caminhoDe(el));
+      saida.push({
+        seletor: el.id ? ('#' + el.id) : (el.name ? (tag + '[name="' + el.name + '"]') : caminhoDe(el)),
+        nome: nome,
+        tipo: tipo,
+        valor: valor,
+        vazio: vazio,
+        obrigatorio: obrigatorio,
+        bloqueia: bloqueia,
+        desabilitado: !!el.disabled,
+        visivel: visivel,
+        na_janela: r.bottom > 0 && r.right > 0 && r.top < window.innerHeight && r.left < window.innerWidth,
+        rotulo: rotuloCurto(el)
+      });
+    }
+    return { itens: saida, total: saida.length, vazios_obrigatorios: vaziosObrigatorios };
+  }
+
   function diagnosticoDaPagina() {
     var corpo = document.body;
     var estilo = null;
@@ -338,6 +386,12 @@ const SNIPPET_ALVOS = `(function (parametros) {
       sem_rotulo: indice.sem_rotulo,
       fora: indice.fora,
       tapados: indice.tapados
+    };
+    var campos = camposDaPagina();
+    resposta.campos = {
+      total: campos.total,
+      vazios_obrigatorios: campos.vazios_obrigatorios,
+      itens: campos.itens.slice(0, Math.max(limite, 80))
     };
     resposta.diagnostico = diagnosticoDaPagina();
   }

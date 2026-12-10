@@ -1,5 +1,25 @@
 Age numa pagina do Axio com eventos a serio, nao simulados por JavaScript - no preview (por omissao) ou, com 'tela'='janela', na propria interface do Axio, com a mesma mecanica e o mesmo relato de efeito. O clique e um evento de rato do Chromium e o texto entra pelo caminho de insercao do browser, por isso funciona com React, Vue e ouvintes nativos. Use tool_observar_preview primeiro para saber ONDE esta o elemento (la, acao='mapa' devolve o indice da pagina inteira de uma so vez). acao='clicar' (por 'seletor' ou pelo 'ponto' x,y), 'escrever' (texto num campo; limpar=true substitui o que la esta e, sem 'texto', esvazia-o), 'teclar' (Enter, Tab, Escape, setas), 'roteiro' (a lista dos gestos que ja sabe de antemao, numa so chamada - e a via rapida: dez gestos seguidos custam uma chamada em vez de dez, e para no primeiro que falhar), 'carregar' (abre um endereco ou um ficheiro no preview), 'recarregar' (recarrega a pagina IGNORANDO a cache, para ver codigo recem-editado sem testar uma versao velha), 'mostrar' (traz a janela do preview para a frente, para o utilizador ver o que esta a ser feito) e 'ficheiro' (poe um ficheiro do disco num campo de ficheiro da pagina - envio de imagem, anexo - SEM abrir a janela do Windows: o campo recebe o ficheiro e o evento de mudanca, e a pagina reage como se o utilizador o tivesse escolhido). 'arrastar' cobre o gesto que um canvas exige e que um clique nao substitui: press no primeiro ponto, movimentos e release no ultimo, com o botao premido todo o caminho (desenhar, panoramizar, arrastar um objeto); 'roda' e a roda do rato por cima de um ponto (o zoom de um mapa ou de um desenho). 'clicar', 'escrever', 'teclar', 'arrastar' e 'roda' devolvem ja o EFEITO do gesto - se a pagina mudou, se o campo guardou mesmo o texto e os erros ou pedidos falhados que ele causou - por isso nao precisa de uma segunda chamada so para saber o que aconteceu.
 
+=== AS ABAS DO PREVIEW ESCOLHEM-SE NA PROPRIA JANELA (medido a 2026-12-10) ===
+
+O preview do Axio tem varias abas e a ferramenta age na ATIVA. Nao existe acao de
+"escolher aba" porque nao e preciso: a barra de abas e DOM do Axio, logo clica-se nela
+com tela='janela'.
+
+  tool_observar_preview(acao='mapa', tela='janela')      -> ve as abas e o nome de cada
+  tool_operar_preview(acao='clicar', tela='janela', seletor='.preview-tab:nth-child(2)')
+  tool_operar_preview(acao='clicar', tela='janela', seletor='.preview-tab-ativa .preview-tab-x')   -> fecha a ativa
+  tool_operar_preview(acao='clicar', tela='janela', seletor='#preview-nova')                      -> nova aba
+
+Classes: '.preview-tab' (a aba), '.preview-tab-nome' (o texto), '.preview-tab-x' (fechar),
+'.preview-tab-ativa' (a que esta a frente), '.preview-tab-fixada' (a que nao fecha).
+
+Quando um MCP ou outra vista abre, o Axio pode trazer OUTRA aba para a frente e o gesto
+seguinte cai na pagina errada. Antes de agir, confirme com tool_observar_preview
+acao='estado' (diz a URL e se esta 'a vista' ou 'escondido') - uma chamada de estado
+custa menos do que as cinco que se gastam a recuperar a aba. Na rodada de 2026-12-09
+isto custou 5 chamadas e ficou registado como o atrito da rodada.
+
 === O QUE CADA PARAMETRO MEDE, POR QUE, E O QUE JA FOI MEDIDO ===
 (a descricao curta de cada um, no esquema, diz o efeito e o formato; a prova e as armadilhas ficam aqui)
 
