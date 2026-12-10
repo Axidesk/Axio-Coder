@@ -47,6 +47,7 @@ let plataformasDoBuild = [];
 let quitting = false;
 let flaskRestarts = 0;
 let reiniciandoBackend = false;
+let quedasDoDesenho = { instantes: [] };
 let previewViews = { node: null, web: null };
 let previewAtiva = null;
 let previewVisivel = false;
@@ -142,6 +143,28 @@ function createWindow() {
     if (typeof validatedURL === 'string' && validatedURL.indexOf('data:') === 0) return;
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.loadURL(paginaDeEspera());
     esperarServidorECarregar();
+  });
+
+  mainWindow.webContents.on('render-process-gone', (_evento, detalhes) => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    const agora = Date.now();
+    quedasDoDesenho.instantes = quedasDoDesenho.instantes.filter((t) => agora - t < 60000);
+    quedasDoDesenho.instantes.push(agora);
+    const motivo = (detalhes && detalhes.reason) || 'desconhecido';
+    if (quedasDoDesenho.instantes.length > 3) {
+      console.log('[main] o desenho da janela caiu ' + quedasDoDesenho.instantes.length + ' vezes num minuto (' + motivo + ') - a parar de recarregar para nao entrar em ciclo.');
+      return;
+    }
+    console.log('[main] o desenho da janela caiu (' + motivo + ') - a recarregar para nao ficar o ecra vazio.');
+    setTimeout(() => {
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.reloadIgnoringCache();
+    }, 400);
+  });
+
+  mainWindow.on('unresponsive', () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    console.log('[main] a janela deixou de responder - a recarregar.');
+    mainWindow.webContents.reloadIgnoringCache();
   });
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
@@ -515,14 +538,24 @@ function reiniciarAplicacao() {
   app.quit();
 }
 
-function avisarPreview(canal, dados) {
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send(canal, dados);
+function veioDaJanelaPrincipal(evento) {
+  return !!mainWindow && !mainWindow.isDestroyed() && evento.sender === mainWindow.webContents;
+}
+
+function enviarParaJanela(canal, ...argumentos) {
+  if (!mainWindow || mainWindow.isDestroyed()) return false;
+  const wc = mainWindow.webContents;
+  if (!wc || wc.isDestroyed()) return false;
+  try {
+    wc.send(canal, ...argumentos);
+    return true;
+  } catch (e) {
+    return false;
   }
 }
 
-function veioDaJanelaPrincipal(evento) {
-  return !!mainWindow && !mainWindow.isDestroyed() && evento.sender === mainWindow.webContents;
+function avisarPreview(canal, dados) {
+  enviarParaJanela(canal, dados);
 }
 
 function estadoDoPreview(view) {
@@ -1449,8 +1482,8 @@ function definirZoomDaInterface(valor, avisar) {
   aplicarZoomAoPreview();
   aplicarZoomAoRaciocinio();
   gravarZoom(zoom);
-  if (avisar !== false && mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send('menu:set-zoom', zoom);
+  if (avisar !== false) {
+    enviarParaJanela('menu:set-zoom', zoom);
   }
   return { ok: true, zoom: zoom };
 }
@@ -1619,26 +1652,22 @@ app.on('ready', () => {
   function setTema(tema, enviar) {
     temaAtual = (tema === 'espacial') ? 'espacial' : 'dark';
     montarMenu();
-    if (enviar !== false && mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send('menu:set-tema', temaAtual);
+    if (enviar !== false) {
+      enviarParaJanela('menu:set-tema', temaAtual);
     }
   }
 
   function pedirInspect(ativo) {
     inspectAtivo = !!ativo;
     montarMenu();
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send('menu:set-inspect', inspectAtivo);
-    }
+    enviarParaJanela('menu:set-inspect', inspectAtivo);
     inspecionarPreview(previewVivo(), inspectAtivo).catch(() => {});
   }
 
   function pedirAsan(ativo) {
     asanAtivo = !!ativo;
     montarMenu();
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send('menu:set-asan', asanAtivo);
-    }
+    enviarParaJanela('menu:set-asan', asanAtivo);
   }
 
   function grupoDeCompilacaoDoMenu() {
@@ -1661,9 +1690,7 @@ app.on('ready', () => {
   }
 
   function pedirCompilar(configuracao, plataforma) {
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send('menu:compilar', configuracao, plataforma || '');
-    }
+    enviarParaJanela('menu:compilar', configuracao, plataforma || '');
   }
 
   function executarAcaoDoMenu(acao, valor) {
@@ -1732,9 +1759,7 @@ app.on('ready', () => {
         if (inspectAtivo) pedirInspect(false);
         return;
       }
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send('preview:inspecao', info);
-      }
+      enviarParaJanela('preview:inspecao', info);
     },
     acoesDeFora: {
       carregar: (view, params) => {

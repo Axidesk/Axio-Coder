@@ -50,3 +50,21 @@ A ordem que resolveu, em 4 passos e sem adivinhar:
 **A cura (1 linha de filtro)**: saltar `PASTAS_IGNORADAS` de `src/backend/tools/projeto_comum.py` dentro do walk. Medido no mesmo instante: `_marca` 748 ms -> **78 ms**, `_pastas_ate` 568 -> 90 pastas, 0 dentro de node_modules, e a reconstrucao completa da raiz (entradas_raiz + ficheiros_agrupados) em **150 ms**.
 
 **Regra derivada**: qualquer varredura recursiva que corra no caminho de um pedido HTTP tem de usar a lista canonica `PASTAS_IGNORADAS` (tools/projeto_comum.py). Uma copia local da lista diverge em silencio; importar a canonica e o que mantem explorador, busca e indice a concordar.
+
+## "SO FICOU O CHROMIUM A VISTA E O RESTO SUMIU" — O RENDERER MORTO (medido 2026-12-10)
+
+Sintoma exato do utilizador, depois de horas com a maquina ligada: a interface do Axio desapareceu, ficou **apenas a pagina do preview** a ocupar a area, e o CMD encheu-se de centenas de linhas
+`Error sending from webFrameMain: Render frame was disposed before WebFrameMain could be accessed` a apontar `avisarPreview (src/main.js:520)`.
+
+**Porque fica so o preview**: o preview e uma `WebContentsView` NATIVA, desenhada por cima da `BrowserWindow`. Quando o renderer da janela principal morre, a janela fica com o `backgroundColor: '#1e1e1e'` e a view nativa continua a desenhar por cima dela. Nao e "o preview roubou o ecra" - e a janela que ficou vazia por baixo.
+
+**Duas falhas independentes, as duas no processo principal:**
+
+1. **`send` para um alvo morto.** `avisarPreview` verificava `mainWindow.isDestroyed()` mas nunca `webContents.isDestroyed()` nem apanhava a corrida do reload (entre o frame antigo ser descartado e o novo existir). Durante um restart do backend a pagina recarrega, o preview continua a disparar `did-start-loading`/`did-stop-loading`/`aoUsar`, e cada um atirava um erro. A cura e UMA funcao, `enviarParaJanela(canal, ...args)` em src/main.js, que verifica janela E webContents e envolve o `send` num try/catch. Os 7 pontos que faziam `mainWindow.webContents.send(...)` a mao passaram a usa-la.
+   PROVA (harness Node, funcoes lidas do disco): janela nula / destruida / webContents destruido / frame disposed -> nao propaga nada; caso normal -> envia o canal e os argumentos certos e devolve true. A versao antiga, no mesmo cenario, atirava.
+
+2. **Ninguem reerguia a janela.** Nao existia `render-process-gone` nem `unresponsive` em lado nenhum do projeto - o renderer morria e ficava morto ate o utilizador reiniciar o Axio. Agora ha os dois: `render-process-gone` recarrega com `reloadIgnoringCache` depois de 400ms, com um contador `quedasDoDesenho` que para ao fim de 3 quedas num minuto (senao um crash em ciclo vira reload infinito); `unresponsive` recarrega na hora.
+
+**Como diagnosticar a familia**: se o relato for "sumiu a interface / so vejo a pagina X", olhar primeiro para `tool_observar_preview(tela='janela')`. Se responder, a janela esta viva e o problema e de layout; se disser "A janela do Axio nao esta a responder", foi o renderer. O log do CMD confirma: rajada de `Render frame was disposed` = janela a recarregar ou morta.
+
+**Nao e causa**: o `Filtered search failed ('RustBindingsAPI' object has no attribute 'bindings')` que aparece no mesmo log vem do **mempalace** (nao ha essa string no projeto) e JA tem fallback - a busca devolve resultados sem filtro. E ruido tolerado, nao o que apagou o ecra.
