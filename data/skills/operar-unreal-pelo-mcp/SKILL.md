@@ -5,6 +5,30 @@ description: Move, le e edita atores no Unreal Editor pelo MCP oficial da Epic c
 
 # Operar o Unreal Editor pelo MCP
 
+## PÉ QUE SOBE UM DE CADA VEZ: `ik_pe_so_deck=1` MATA A MECÂNICA (medido a 2026-12-10)
+
+Sintoma dado pelo utilizador: "os dois pés trocam de nível ao mesmo tempo; antes um subia
+depois o outro, e era bem realista".
+
+Causa: `ik_pe_so_deck=1` recusa todo o impacto que não venha das peças do skate. Quando o pé
+da frente já está sobre o passeio, o trace bate no passeio (não no deck) -> recusado -> o pé
+fica no plano do deck, igual ao de trás. Os dois só sobem juntos quando o ator sobe.
+
+Cura (PrepararPe, no SkaterPawn.cpp): aceitar o impacto do MUNDO e limitar o Z entre
+`AlvoNoPlano.Z` (chão do deck) e `AlvoNoPlano.Z + ik_pe_passo_max` (30 cm por omissão).
+- sobre a rua (abaixo do deck) -> preso ao deck = pose aprovada, sem afundar a perna;
+- sobre o passeio (acima do deck) -> sobe = mecânica de um pé de cada vez;
+- nunca abaixo do deck -> acabou a dobra a 97°.
+O limite superior é o que evita o pé a saltar para cima de um muro quando o trace apanha
+outra coisa.
+
+Números do rig (para estimar o degrau visível): centro do ator ~90 cm acima do chão, chão do
+deck ~9 cm acima da rua. Um passeio de 12-15 cm fica ACIMA do deck -> dá 3-6 cm de subida
+no pé. É pouco, mas é o suficiente para se ler como "o pé acompanhou o degrau".
+
+Regra: `ik_pe_so_deck` é um interruptor de emergência (perna a colapsar), NÃO o estado
+normal. Ligado, ele nivela os dois pés e mata a leitura natural do terreno.
+
 ## QUATERNION NO MODIFYBONE NAO CONVERGE E COLAPSA O RIG (medido a 2026-12-10)
 
 Tentativa: igualar a rotacao do pe esquerdo a do direito com
