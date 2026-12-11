@@ -35,6 +35,16 @@ Antes de editar um header, procurar uma forma de resolver com um `static` local 
 exista (no caso, o `Desnivel` podia ser lido dos `EffectorL/EffectorR` do AnimInstance no frame
 anterior, e o corpo descia ANTES do IK calcular - o effector sai certo sozinho).
 
+## DUAS REFERENCIAS DE ALTURA NA MESMA CADEIA = O MEMBRO ESTICA SOZINHO (medido 2026-12-11, skatista do projeto Teste)
+
+Sintoma que parece bug de IK ou de esqueleto: um membro (perna) fica esticado num sitio e dobrado noutro, com o corpo parado e o mesmo agachamento. O IK alcanca sempre o alvo (p=1.00 no log), as dobras so variam de 73 a 120 graus sem razao aparente.
+
+CAUSA: o ATOR era assentado numa altura (media do chao a frente e atras) e as RODAS da prancha noutra (chao so sob o centro). Na beira de um degrau as duas diferem ~15 cm; como a anca esta presa ao ator e o pe ao grip, a distancia anca->pe mexia-se sozinha.
+
+CURA GENERICA (serve para qualquer rig preso a um veiculo/deck): UMA altura so para a cadeia toda. `AlturaAssentada` com FInterpTo (suaviza e acalma a camera) + snap quando a diferenca passa de ~60 cm (queda a serio nao pode flutuar) + assentar as pecas na MESMA altura do ator.
+
+COMO SE DETETA SEM OLHAR: comparar a distancia anca->pe (o `reta` do diagnostico) entre duas posicoes com o corpo a mesma altura. Se varia, ha uma segunda referencia de altura. Nao e o IK, nao e o hip drop, nao e o esqueleto.
+
 ## "has not been loaded by any process" + "No live modules enabled" = O PATCH NAO ENTROU (medido a 2026-12-10)
 
 Sintoma: o Live Coding diz `Result: Succeeded`, compila o .cpp, cria o `patch_N.exe`, e logo
