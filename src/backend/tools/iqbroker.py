@@ -1,0 +1,329 @@
+"""Operacao rapida no IQ Broker (trade.iqbroker.eu) pelo preview do Axio.
+
+Em uma chamada faz o que o preview faria em 3-4: le o estado (preco/spread/saldo/
+posicoes), compra, vende, fecha, troca de ativo, muda o tempo de vela / intervalo
+e adiciona indicador. Usa a ponte do preview (avaliar) e cliques por JS nos
+botoes React do proprio app - sem print e sem mapa.
+"""
+
+import json
+import time
+
+from src.backend.services import ponte_preview
+from src.backend.state import emit_event
+from src.backend.tools.registry import register
+
+_JS_ESTADO = r"""
+(() => {
+  const t = (s) => { const e = document.querySelector(s); return e ? (e.innerText || '').replace(/\s+/g, ' ').trim() : null; };
+  const num = (x) => { if (!x) return null; const m = x.replace(/,/g, '').match(/\d+(\.\d+)?/); return m ? parseFloat(m[0]) : null; };
+  const compra = num(t('[data-testid="buyButton"]'));
+  const venda = num(t('[data-testid="sellButton"]'));
+  const ats = [...document.querySelectorAll('[data-testid^="ACTIVE-"]')].map((e) => (e.innerText || '').replace(/\s+/g, ' ').trim());
+  const fechar = [...document.querySelectorAll('button')].filter((x) => (x.innerText || '').trim() === 'Fechar').length;
+  const velaEl = document.querySelector('[data-testid="chartSettings"]');
+  return JSON.stringify({
+    url: location.pathname,
+    ativo: t('[data-testid="assetInfo-name"]'),
+    compra: compra, venda: venda,
+    spread: (compra != null && venda != null) ? +(compra - venda).toFixed(5) : null,
+    vela: velaEl ? velaEl.innerText.trim() : null,
+    intervalo: t('[data-testid="timeframe"]'),
+    investimento: t('[data-testid="HeaderBalanceInvestment"]'),
+    disponivel: t('[data-testid="HeaderBalanceAvailable"]'),
+    posicoes: ats,
+    fechar_botoes: fechar
+  });
+})()
+"""
+
+
+def _avaliar(js, tempo=0):
+    dados, erro = ponte_preview.pedir("avaliar", js=js, tela="preview", tempo=int(tempo or 0))
+    if erro:
+        return None, erro
+    if not dados.get("ok"):
+        return None, str(dados.get("erro") or "a pagina nao respondeu")
+    return dados.get("resultado"), ""
+
+
+def _ler_estado():
+    resultado, erro = _avaliar(_JS_ESTADO)
+    if erro:
+        return None, erro
+    try:
+        return (json.loads(resultado) if isinstance(resultado, str) else resultado), ""
+    except Exception as exp:
+        return None, f"estado ilegivel ({exp})"
+
+
+def _texto_estado(est):
+    linhas = []
+    preco = ""
+    if est.get("compra") is not None and est.get("venda") is not None:
+        preco = f" | compra {est['compra']} | venda {est['venda']} | spread {est.get('spread')}"
+    linhas.append(f"IQ Broker ({est.get('url')}) | {est.get('ativo') or 'sem ativo'}{preco}")
+    linhas.append(
+        f"vela {est.get('vela') or '-'} | intervalo {est.get('intervalo') or '-'} | "
+        f"{est.get('investimento') or '-'} | {est.get('disponivel') or '-'}"
+    )
+    pos = est.get("posicoes") or []
+    linhas.append("posicoes: " + (" | ".join(pos) if pos else "nenhuma"))
+    return "\n".join(linhas)
+
+
+def _clicar_js(expr):
+    """Corre uma expressao JS que faz .click() num elemento; devolve o texto do resultado."""
+    js = "(() => { try { " + expr + " } catch (e) { return 'ERRO JS: ' + e.message; } })()"
+    resultado, erro = _avaliar(js)
+    if erro:
+        return "", erro
+    return (resultado if isinstance(resultado, str) else json.dumps(resultado)), ""
+
+
+def _set_input_js(valor, indice):
+    return (
+        "(() => {"
+        " const ins = [...document.querySelectorAll('[data-testid=\"inputValue-input\"]')].filter(e => e.offsetParent !== null);"
+        f" const el = ins[{indice}];"
+        " if (!el) return 'sem input ' + " + str(indice) + ";"
+        " const s = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;"
+        f" s.call(el, {json.dumps(str(valor))});"
+        " el.dispatchEvent(new Event('input', {bubbles: true}));"
+        " el.dispatchEvent(new Event('change', {bubbles: true}));"
+        " return el.value;"
+        " })()"
+    )
+
+
+def _esperar(expr, tentativas=30, pausa=0.3):
+    for _ in range(tentativas):
+        r, _ = _avaliar("(() => { try { return !!(%s); } catch (e) { return false; } })()" % expr)
+        if r is True or r == "true":
+            return True
+        time.sleep(pausa)
+    return False
+
+
+def _abrir_ticket():
+    return _clicar_js("const b = document.querySelector('[data-testid=\"allSettingsButton\"]'); if (!b) return 'sem allSettingsButton'; b.click(); return 'aberto';")
+
+
+def _fechar_ticket():
+    return _clicar_js("const x = document.querySelector('[data-testid=\"AdvancedOpenPosition-header-closeButton\"]'); if (!x) return ''; x.click(); return 'fechado';")
+
+
+def _confirmar():
+    return _clicar_js("const c = document.querySelector('[data-testid=\"confirmButton\"]'); if (!c) return 'sem confirmButton'; c.click(); return 'confirmado';")
+
+
+def _botao(lado):
+    chave = "buyButton" if lado == "compra" else "sellButton"
+    return _clicar_js(
+        "const b = [...document.querySelectorAll('[data-testid=\"" + chave + "\"]')].find(e => e.offsetParent !== null); "
+        "if (!b) return 'sem botao'; b.click(); return b.innerText.replace(/\\s+/g, ' ');"
+    )
+
+
+@register(
+    "tool_iqbroker",
+    "Opera o IQ Broker (trade.iqbroker.eu) pelo preview em 1 chamada: estado (preco, spread, saldo, posicoes), "
+    "comprar/vender (valor em $ e alavancagem opcionais), fechar, ativo (trocar pelo nome/ticker), vela (segundos), "
+    "intervalo (segundos) e indicador (ex. RSI). LEIA O MANUAL: tool_manual('tool_iqbroker').",
+    {
+        "acao": {"tipo": "STRING", "desc": "estado, comprar, vender, fechar, ativo, vela, intervalo ou indicador",
+                 "enum": ["estado", "comprar", "vender", "fechar", "ativo", "vela", "intervalo", "indicador"], "padrao": "estado"},
+        "nome": {"tipo": "STRING", "desc": "Para acao 'ativo': nome/ticker a procurar (ex. EUR/USD, BTC, NVDA). Para 'indicador': nome (ex. RSI, MACD)", "padrao": ""},
+        "valor": {"tipo": "STRING", "desc": "Para comprar/vender: investimento em $ (ex. '1', '5'). Para vela/intervalo: segundos (60, 300, 900, 3600...)", "padrao": ""},
+        "alavancagem": {"tipo": "STRING", "desc": "Para comprar/vender: alavancagem (ex. '30' no forex, '2' cripto). Vazio = a que estiver no ticket", "padrao": ""},
+        "confirmar": {"tipo": "BOOLEAN", "desc": "Para comprar/vender/fechar: True (padrao) confirma o dialogo; False so abre o dialogo e para", "padrao": True},
+    },
+)
+def tool_iqbroker(acao="estado", nome="", valor="", alavancagem="", confirmar=True):
+    emit_event("executing", function=f"IQ Broker: {acao}")
+    pedido = str(acao or "").strip().lower()
+
+    if pedido == "estado":
+        est, erro = _ler_estado()
+        if erro:
+            return f"ERRO: {erro}."
+        return _texto_estado(est)
+
+    if pedido in ("comprar", "vender"):
+        lado = "compra" if pedido == "comprar" else "venda"
+        est, erro = _ler_estado()
+        if erro:
+            return f"ERRO: {erro}."
+        if est.get("compra") is None and est.get("venda") is None:
+            return "ERRO: o traderoom do IQ Broker nao parece aberto no preview (sem buyButton/sellButton)."
+        abriu_ticket = False
+        if str(valor).strip() or str(alavancagem).strip():
+            texto, falha = _abrir_ticket()
+            if falha:
+                return f"ERRO: {falha}."
+            if "sem allSettingsButton" not in texto:
+                abriu_ticket = True
+                time.sleep(0.5)
+                if str(valor).strip():
+                    r, f = _avaliar(_set_input_js(valor, 0))
+                    if f:
+                        return f"ERRO ao escrever o investimento: {f}."
+                    time.sleep(0.25)
+                if str(alavancagem).strip():
+                    r, f = _avaliar(_set_input_js(alavancagem, 1))
+                    if f:
+                        return f"ERRO ao escrever a alavancagem: {f}."
+                    time.sleep(0.25)
+        texto, falha = _botao(lado)
+        if falha:
+            return f"ERRO: {falha}."
+        if "sem botao" in texto:
+            return "ERRO: nao ha botao de compra/venda visivel no preview."
+        time.sleep(0.45)
+        if not confirmar:
+            return f"Dialogo aberto ({texto}). Nao confirmei (confirmar=False)."
+        texto_c, falha_c = _confirmar()
+        if falha_c:
+            return f"ERRO ao confirmar: {falha_c}."
+        if "sem confirmButton" in texto_c:
+            return "ERRO: o dialogo de confirmacao nao apareceu - nada foi confirmado."
+        time.sleep(0.8)
+        if abriu_ticket:
+            _fechar_ticket()
+            time.sleep(0.3)
+        est, erro = _ler_estado()
+        if erro:
+            return f"Ordem confirmada, mas nao consegui reler o estado: {erro}."
+        return f"Ordem de {lado} confirmada ({texto}).\n" + _texto_estado(est)
+
+    if pedido == "fechar":
+        fechadas = 0
+        for _ in range(5):
+            texto, falha = _clicar_js(
+                "const b = [...document.querySelectorAll('button')].find(x => (x.innerText || '').trim() === 'Fechar'); "
+                "if (!b) return 'sem Fechar'; b.click(); return 'Fechar clicado';"
+            )
+            if falha:
+                return f"ERRO: {falha}."
+            if "sem Fechar" in texto:
+                break
+            time.sleep(0.5)
+            if not confirmar:
+                return "Dialogo de fechar aberto (confirmar=False)."
+            texto_c, falha_c = _confirmar()
+            if falha_c:
+                return f"ERRO ao confirmar fechamento: {falha_c}."
+            if "sem confirmButton" in texto_c:
+                return "ERRO: o dialogo de confirmacao do fechamento nao apareceu."
+            time.sleep(0.8)
+            fechadas += 1
+        if fechadas == 0:
+            return "Nenhuma posicao aberta para fechar."
+        est, erro = _ler_estado()
+        if erro:
+            return f"{fechadas} posicao(oes) fechada(s), mas nao consegui reler o estado: {erro}."
+        return f"{fechadas} posicao(oes) fechada(s).\n" + _texto_estado(est)
+
+    if pedido == "ativo":
+        alvo = str(nome or "").strip()
+        if not alvo:
+            return "ERRO: indique 'nome' (ex. EUR/USD, BTC, NVDA)."
+        _clicar_js(
+            "const i = document.querySelector('[data-testid=\"DesktopAssetSelectorSearch\"]');"
+            "if (i) return 'ja aberto';"
+            "const h = document.querySelector('[data-testid=\"HeaderSearch\"]'); if (h) { h.click(); return 'abriu'; } return 'sem HeaderSearch';"
+        )
+        time.sleep(0.6)
+        _clicar_js(
+            "const i = document.querySelector('[data-testid=\"DesktopAssetSelectorSearch\"]'); if (!i) return 'sem busca';"
+            f" const s = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set; s.call(i, {json.dumps(alvo)});"
+            " i.dispatchEvent(new Event('input', {bubbles: true})); return i.value;"
+        )
+        time.sleep(1.2)
+        texto, falha = _clicar_js(
+            "const rows = [...document.querySelectorAll('[data-testid$=\"-row\"]')].filter(e => e.offsetParent !== null);"
+            f" const alvo = {json.dumps(alvo)}.toLowerCase();"
+            " const r = rows.find(e => (e.innerText || '').toLowerCase().includes(alvo));"
+            " if (!r) return 'sem resultado: ' + rows.length;"
+            " r.click(); return (r.innerText || '').replace(/\\s+/g, ' ').trim();"
+        )
+        if falha:
+            return f"ERRO: {falha}."
+        time.sleep(0.9)
+        est, erro = _ler_estado()
+        if erro:
+            return f"Cliquei em {alvo}, mas nao consegui reler o estado: {erro}."
+        return f"Ativo escolhido: {texto}\n" + _texto_estado(est)
+
+    if pedido in ("vela", "intervalo"):
+        seg = str(valor or "").strip()
+        if not seg.isdigit():
+            return "ERRO: indique 'valor' em segundos (ex. 60, 300, 900, 3600)."
+        if pedido == "vela":
+            _clicar_js("const b = document.querySelector('[data-testid=\"chartSettings\"]'); if (b) b.click(); return b ? 'ok' : 'sem';")
+            time.sleep(0.45)
+            texto, falha = _clicar_js(
+                f"const b = document.querySelector('[data-testid=\"candleSize-{seg}\"]'); if (!b) return 'sem candleSize-{seg}'; b.click(); return 'ok';"
+            )
+            time.sleep(0.4)
+            _clicar_js("const x = document.querySelector('[data-testid=\"chartType-closeButton\"]'); if (x) x.click(); return '';")
+        else:
+            _clicar_js("const b = document.querySelector('[data-testid=\"timeframe\"]'); if (b) b.click(); return b ? 'ok' : 'sem';")
+            time.sleep(0.45)
+            texto, falha = _clicar_js(
+                f"const b = document.querySelector('[data-testid=\"timeframe-{seg}\"]'); if (!b) return 'sem timeframe-{seg}'; b.click(); return 'ok';"
+            )
+            time.sleep(0.4)
+            _clicar_js("const x = document.querySelector('[data-testid=\"timeframeHeader-closeButton\"]'); if (x) x.click(); return '';")
+        if falha:
+            return f"ERRO: {falha}."
+        if "sem " in texto:
+            return f"ERRO: {texto}."
+        time.sleep(0.4)
+        est, erro = _ler_estado()
+        if erro:
+            return f"Cliquei em {seg}s, mas nao consegui reler o estado: {erro}."
+        return _texto_estado(est)
+
+    if pedido == "indicador":
+        alvo = str(nome or "").strip()
+        if not alvo:
+            return "ERRO: indique 'nome' (ex. RSI, MACD, Bollinger Bands)."
+        _clicar_js("const x = document.querySelector('[data-testid=\"header-closeButton\"]'); if (x) x.click(); return '';")
+        time.sleep(0.5)
+        _clicar_js("const b = document.querySelector('[data-testid=\"indicators\"]'); if (b) b.click(); return b ? 'ok' : 'sem indicators';")
+        if not _esperar("document.querySelector('[data-testid=\"indicators-menuItem\"]')"):
+            return "ERRO: o painel Analise do grafico nao abriu (sem indicators-menuItem)."
+        _clicar_js("const b = document.querySelector('[data-testid=\"indicators-menuItem\"]'); if (b) b.click(); return b ? 'ok' : 'sem indicators-menuItem';")
+        if not _esperar("document.querySelector('[data-testid=\"categoryLink-menuItem\"]')"):
+            return "ERRO: a lista de categorias de indicadores nao abriu."
+        _clicar_js("const b = document.querySelector('[data-testid=\"categoryLink-menuItem\"]'); if (b) b.click(); return b ? 'ok' : 'sem categoryLink';")
+        if not _esperar("document.querySelectorAll('[data-testid^=\"IndicatorMenuItem-\"]').length > 3"):
+            return "ERRO: a lista Popular de indicadores nao carregou."
+        texto, falha = _clicar_js(
+            "const items = [...document.querySelectorAll('[data-testid^=\"IndicatorMenuItem-\"]')];"
+            f" const alvo = {json.dumps(alvo.lower())};"
+            " const it = items.find(e => (e.innerText || '').toLowerCase().includes(alvo));"
+            " if (!it) return 'sem indicador ' + alvo + ' (' + items.length + ' na lista)';"
+            " it.click(); return (it.innerText || '').trim();"
+        )
+        if falha:
+            return f"ERRO: {falha}."
+        if texto.startswith("sem indicador"):
+            return f"ERRO: {texto}."
+        if not _esperar("document.querySelector('[data-testid$=\"-form-submitButton\"]')"):
+            return "ERRO: a pagina de configuracao do indicador nao abriu (sem botao Aplicar)."
+        texto_a, falha_a = _clicar_js(
+            "const b = [...document.querySelectorAll('[data-testid$=\"-form-submitButton\"]')].find(e => e.offsetParent !== null);"
+            " if (!b) return 'sem submit'; b.click(); return b.innerText.trim();"
+        )
+        if falha_a or "sem submit" in texto_a:
+            return f"ERRO: nao achei o botao Aplicar ({falha_a or texto_a})."
+        _esperar("document.querySelector('[data-testid=\"AppliedIndicators\"]')")
+        time.sleep(0.3)
+        aplicados, _ = _avaliar("(() => { const e = document.querySelector('[data-testid=\"AppliedIndicators\"]'); return e ? (e.innerText || '').replace(/\\s+/g, ' ').trim().slice(0, 200) : 'sem AppliedIndicators'; })()")
+        _clicar_js("const x = document.querySelector('[data-testid=\"header-closeButton\"]'); if (x) x.click(); return '';")
+        time.sleep(0.6)
+        return f"Indicador aplicado: {texto}. Lista: {aplicados}"
+
+    return f"ERRO: acao desconhecida '{acao}'. Use estado, comprar, vender, fechar, ativo, vela, intervalo ou indicador."

@@ -54,6 +54,7 @@ from src.backend.tools import (
     harness,
     html_ligacoes,
     imagens,
+    iqbroker,
     janelas,
     js_auditoria,
     js_esm,
