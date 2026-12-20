@@ -2,7 +2,12 @@
 import os
 
 from src.backend.services import video_gerado
-from src.backend.services.materiais import destino_de_material, rotulo_de_material, slug
+from src.backend.services.materiais import (
+    definir_projeto_do_material,
+    destino_de_material,
+    rotulo_de_material,
+    slug,
+)
 from src.backend.state import emit_event
 from src.backend.tools.registry import register
 
@@ -21,9 +26,13 @@ from src.backend.tools.registry import register
                     "desc": "Caminho a gravar. Vazio usa gerados/<projeto>/videos/<data>_<prompt>.mp4."},
         "modelo": {"tipo": "STRING", "obrig": False, "padrao": "",
                    "desc": "Id do modelo no fal.ai (ex: 'blackforestlabs/flux-3-max/text-to-video'). Vazio usa o das Configuracoes."},
+        "projeto": {"tipo": "STRING", "obrig": False, "padrao": "",
+                    "desc": "Gaveta de gerados/ (ex: 'unreal'). Vazio usa o projeto aberto; preenchido fixa a sessao nessa gaveta."},
     },
 )
-def tool_gerar_video(prompt, duracao=5, destino="", modelo=""):
+def tool_gerar_video(prompt, duracao=5, destino="", modelo="", projeto=""):
+    if (projeto or "").strip():
+        definir_projeto_do_material(projeto)
     emit_event("executing", function=f"Gerando video: {str(prompt)[:60]}")
     try:
         bruto, quem = video_gerado.gerar(prompt, duracao, modelo)

@@ -2,10 +2,10 @@
   "projetos": {
     "coder": {
       "nome": "coder",
-      "valor": 8.628094,
-      "entrada": 864153633,
-      "saida": 3160058,
-      "atualizado": "2026-12-20 17:45",
+      "valor": 9.253241,
+      "entrada": 925067896,
+      "saida": 3344679,
+      "atualizado": "2026-12-20 21:25",
       "caminho": "D:\\Dropbox\\2 - Startup\\CODER\\coder"
     },
     "vendas": {
@@ -15,6 +15,14 @@
       "saida": 184208,
       "caminho": "D:\\Dropbox\\2 - Startup\\VENDAS",
       "atualizado": "2026-12-12 13:13"
+    },
+    "tibia74": {
+      "nome": "Tibia74",
+      "valor": 0.028673,
+      "entrada": 1396802,
+      "saida": 6197,
+      "caminho": "D:\\Dropbox\\2 - Startup\\Tibia74",
+      "atualizado": "2026-12-20 19:41"
     }
   }
 }

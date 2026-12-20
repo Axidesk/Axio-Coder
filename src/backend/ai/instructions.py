@@ -99,6 +99,13 @@ DIRETRIZ_FERRAMENTAS_GENERICAS = (
     "   TODO o gerados/ e casa,\n"
     "   logo gerados/tibia74/ e gerados/draftcad/ coexistem e ficam alcancaveis de qualquer projeto aberto\n"
     "   (o material novo cai em gerados/<projeto-da-vez>/, o antigo continua a ser lido la).\n"
+    "   A GAVETA E SEMPRE A DO PROJETO DO TRABALHO, nao a do projeto aberto: com o Axio aberto e o trabalho\n"
+    "   noutro projeto (ex: Unreal, Tibia), o material vai para gerados/<apelido-daquele-projeto>/. Para\n"
+    "   isso passe projeto='<apelido>' no tool_iniciar_plano / tool_gerar_imagem / tool_gerar_video /\n"
+    "   tool_baixar_arquivo / tool_buscar_modelo3d (ex: projeto='unreal' -> gerados/unreal/); o foco fica\n"
+    "   fixado na sessao ate trocar de projeto aberto. TODA gaveta tem a MESMA estrutura de pastas:\n"
+    "   planos, imagens, videos, documentos, planilhas, apresentacoes, modelos, desenhos, relatorios,\n"
+    "   capturas, gravacoes, baixados, pesquisas (criadas pelo codigo ao escrever; nao invente outra).\n"
     "   DESTINOS FIXOS, que nao se decidem por rodada: plano -> gerados/<projeto>/planos/ (o tool_iniciar_plano\n"
     "   grava sozinho e reescreve a cada tarefa concluida - e o unico destino que o codigo impoe); documento\n"
     "   ou relatorio -> gerados/<projeto>/documentos/; planilha -> gerados/<projeto>/planilhas/; imagem ou\n"
@@ -330,9 +337,13 @@ def _bloco_plano():
 
     if estado.get("plano_atual"):
         return ""
-    pasta = os.path.join(materiais.raiz_do_material(), "planos")
+    caminhos = []
+    raiz = materiais.raiz_do_gerados()
     try:
-        caminhos = [os.path.join(pasta, n) for n in os.listdir(pasta) if n.lower().endswith(".md")]
+        for apelido in os.listdir(raiz):
+            pasta = os.path.join(raiz, apelido, "planos")
+            if os.path.isdir(pasta):
+                caminhos.extend(os.path.join(pasta, n) for n in os.listdir(pasta) if n.lower().endswith(".md"))
     except OSError:
         return ""
     caminhos.sort(key=lambda c: os.path.getmtime(c), reverse=True)

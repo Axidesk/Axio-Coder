@@ -10,7 +10,7 @@ from src.backend.services.imagem import (
     dimensoes_da_imagem,
     registar_imagem_olhada,
 )
-from src.backend.services.materiais import destino_de_material, rotulo_de_material
+from src.backend.services.materiais import definir_projeto_do_material, destino_de_material, rotulo_de_material
 from src.backend.state import emit_event, estado
 from src.backend.tools.registry import register
 
@@ -48,10 +48,14 @@ PASTAS_FORA = {".git", "node_modules", ".venv", "dist", "build", "__pycache__", 
                      "desc": "Forca um so provedor: 'google', 'cloudflare', 'huggingface' ou 'pollinations'. Vazio percorre a cadeia pela ordem do custo (o Google entra primeiro se o icone da imagem estiver ligado nas Configuracoes)."},
         "variacoes": {"tipo": "INTEGER", "obrig": False, "padrao": 1,
                       "desc": "Quantas imagens do mesmo prompt (1 a 4), cada uma com semente diferente. Vale a pena quando a primeira nao convence."},
+        "projeto": {"tipo": "STRING", "obrig": False, "padrao": "",
+                    "desc": "Gaveta de gerados/ (ex: 'unreal', 'tibia74'). Vazio usa o projeto aberto; preenchido fixa a sessao nessa gaveta."},
     },
 )
 def tool_gerar_imagem(prompt, destino="", largura=1024, altura=1024, seed=0, modelo="",
-                      provedor="", variacoes=1):
+                      provedor="", variacoes=1, projeto=""):
+    if (projeto or "").strip():
+        definir_projeto_do_material(projeto)
     quantas = max(1, min(4, int(variacoes or 1)))
     emit_event("executing", function=f"Gerando imagem: {str(prompt)[:60]}")
     imagens = []

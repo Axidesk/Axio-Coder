@@ -6,7 +6,7 @@ import time
 import urllib.error
 import urllib.request
 
-from src.backend.services.materiais import destino_de_material, rotulo_de_material
+from src.backend.services.materiais import definir_projeto_do_material, destino_de_material, rotulo_de_material
 from src.backend.state import emit_event
 from src.backend.tools.registry import register
 
@@ -205,9 +205,15 @@ def _baixar_grab3d(ident, pasta):
             "tipo": "STRING", "obrig": False, "padrao": "",
             "desc": "Pasta onde gravar. Vazio usa gerados/<projeto>/modelos/.",
         },
+        "projeto": {
+            "tipo": "STRING", "obrig": False, "padrao": "",
+            "desc": "Gaveta de gerados/ (ex: 'unreal'). Vazio usa o projeto aberto; preenchido fixa a sessao nessa gaveta.",
+        },
     },
 )
-def tool_buscar_modelo3d(termo="", fonte="", modelo="", resolucao="1k", limite=12, destino=""):
+def tool_buscar_modelo3d(termo="", fonte="", modelo="", resolucao="1k", limite=12, destino="", projeto=""):
+    if (projeto or "").strip():
+        definir_projeto_do_material(projeto)
     termo = str(termo or "").strip()
     fonte = str(fonte or "").strip().lower()
     modelo = str(modelo or "").strip()

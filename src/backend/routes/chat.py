@@ -131,6 +131,7 @@ def _encerrar_processos_da_pasta():
 
 def _limpar_estado_do_projeto():
     estado["cwd_terminal"] = ""
+    estado["projeto_material"] = ""
     estado["projeto_planejado"] = False
     estado["historico_chat"] = []
     estado["file_history"] = {}

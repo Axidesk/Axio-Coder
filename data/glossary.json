@@ -3109,10 +3109,10 @@
       "descricao": "Ferramenta nativa computer_use do Gemini (Interactions API + Playwright), so declarada ao modelo quando ai_model == \"gemini-flash\". Corre num Chromium proprio do Playwright, nao no navegador do utilizador, e exige chave do AI Studio (o Vertex nao serve esta rota).",
       "localizacao": {
         "arquivo": "src/backend/ai/computer_use.py",
-        "linha": 514,
+        "linha": 738,
         "conferido": [
-          1797787562.192,
-          29178
+          1797798465.4,
+          40919
         ]
       }
     },
@@ -3438,8 +3438,8 @@
         "arquivo": "src/backend/services/file_watcher.py",
         "linha": 146,
         "conferido": [
-          1796764584.886,
-          13012
+          1797788668.231,
+          13034
         ]
       }
     },
@@ -3677,8 +3677,8 @@
         "arquivo": "src/backend/tools/web.py",
         "linha": 121,
         "conferido": [
-          1796064863.617,
-          38777
+          1797788674.032,
+          39489
         ]
       }
     },
@@ -4569,10 +4569,10 @@
       "descricao": "Le a escrita de uma imagem ou pagina de PDF (RapidOCR sobre onnxruntime, modelos PP-OCRv6 dentro do pacote) e devolve cada trecho com caixa em % e confianca. E o caminho para tirar as COTAS de uma prancha.",
       "localizacao": {
         "arquivo": "src/backend/tools/ocr.py",
-        "linha": 52,
+        "linha": 71,
         "conferido": [
-          1796745290.398,
-          9394
+          1797788629.437,
+          19202
         ]
       }
     },

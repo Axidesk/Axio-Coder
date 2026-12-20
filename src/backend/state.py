@@ -17,6 +17,7 @@ def _estado_novo():
     """Um estado de trabalho em branco - a copia de partida de cada workspace."""
     return {
         "pasta_raiz": "",
+        "projeto_material": "",
         "stats": {"rpd": 0},
         "uso_minuto": [],
         "historico_chat": [],

@@ -12,9 +12,11 @@ import socket
 import subprocess
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 from src.backend.services.file_service import resolver_caminho
+from src.backend.services.materiais import definir_projeto_do_material, destino_de_material
 from src.backend.state import emit_event
 from src.backend.tools.registry import register
 
@@ -282,16 +284,26 @@ def tool_preparar_video(caminho_relativo, destino="", keyframe=4, crf=20):
             "desc": "Endereco direto do ficheiro (http/https).",
         },
         "destino": {
-            "tipo": "STRING", "obrig": True, "padrao": "",
-            "desc": "Caminho de destino DENTRO do projeto (ex: gerados/game/imagens/video.mp4).",
+            "tipo": "STRING", "obrig": False, "padrao": "",
+            "desc": "Caminho de destino DENTRO do projeto (ex: gerados/game/imagens/video.mp4). Vazio grava em gerados/<projeto>/baixados/<nome do ficheiro>.",
+        },
+        "projeto": {
+            "tipo": "STRING", "obrig": False, "padrao": "",
+            "desc": "Gaveta de gerados/ (ex: 'unreal'). Vazio usa o projeto aberto; preenchido fixa a sessao nessa gaveta.",
         },
     },
 )
-def tool_baixar_arquivo(url, destino):
+def tool_baixar_arquivo(url, destino="", projeto=""):
+    if (projeto or "").strip():
+        definir_projeto_do_material(projeto)
     endereco = str(url or "").strip()
     if not endereco.lower().startswith(("http://", "https://")):
         return "ERRO: indique um endereco http ou https."
-    alvo, erro = resolver_caminho(destino, permitir_extra=False, permitir_escrita=True)
+    if (destino or "").strip():
+        alvo, erro = resolver_caminho(destino, permitir_extra=False, permitir_escrita=True)
+    else:
+        nome = os.path.basename(urllib.parse.urlparse(endereco).path) or "arquivo"
+        alvo, erro = os.path.abspath(destino_de_material("baixado", nome)), ""
     if erro:
         return erro
     os.makedirs(os.path.dirname(alvo) or ".", exist_ok=True)

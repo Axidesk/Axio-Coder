@@ -9,7 +9,12 @@ import json
 import re
 from datetime import datetime
 
-from src.backend.services.materiais import destino_de_material, rotulo_de_material, slug
+from src.backend.services.materiais import (
+    definir_projeto_do_material,
+    destino_de_material,
+    rotulo_de_material,
+    slug,
+)
 from src.backend.state import estado, emit_event
 from src.backend.tools.registry import register
 
@@ -66,17 +71,22 @@ def tool_planejar_arquitetura(stack: str, urls_pesquisadas: str, estrutura_pasta
 
 @register(
     "tool_iniciar_plano",
-    "Exibe o plano na coluna 3 E grava em gerados/<projeto>/planos/<ficheiro>.md, reescrevendo sempre o mesmo ficheiro (nunca acumula). plano_json: [{'id','titulo','tarefas':[...],'corpo':'texto da fase'}]. 'objetivo' e o paragrafo do topo; 'ficheiro' fixa o nome - repetir o mesmo nome continua o MESMO plano, com as caixas ja marcadas lidas do ficheiro. Para ajustar uma fase, chame de novo com o JSON completo.",
+    "Exibe o plano na coluna 3 E grava em gerados/<projeto>/planos/<ficheiro>.md, reescrevendo sempre o mesmo ficheiro (nunca acumula). plano_json: [{'id','titulo','tarefas':[...],'corpo':'texto da fase'}]. 'objetivo' e o paragrafo do topo; 'ficheiro' fixa o nome - repetir o mesmo nome continua o MESMO plano, com as caixas ja marcadas lidas do ficheiro. Para ajustar uma fase, chame de novo com o JSON completo. 'projeto' escolhe a gaveta de gerados (ex: 'unreal' com o Axio aberto) e fixa-a na sessao.",
     {
         'plano_json': {"tipo": "STRING", "obrig": True, "padrao": ""},
         'objetivo': {"tipo": "STRING", "obrig": False, "padrao": ""},
         'ficheiro': {"tipo": "STRING", "obrig": False, "padrao": ""},
+        'projeto': {"tipo": "STRING", "obrig": False, "padrao": "",
+                    "desc": "Gaveta de gerados/ onde o plano vive (ex: 'unreal', 'tibia74'). Vazio usa o projeto aberto; preenchido fixa a sessao nessa gaveta."},
     },
     disponivel="edicao",
 )
-def tool_iniciar_plano(plano_json: str, objetivo: str = "", ficheiro: str = ""):
+def tool_iniciar_plano(plano_json: str, objetivo: str = "", ficheiro: str = "", projeto: str = ""):
     try:
         plano = json.loads(plano_json)
+        if (projeto or "").strip():
+            definir_projeto_do_material(projeto)
+            estado["plano_arquivo"] = ""
         nome = slug(ficheiro) or slug(objetivo)
         if nome:
             estado["plano_nome"] = nome
