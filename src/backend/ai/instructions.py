@@ -775,7 +775,8 @@ def build_system_instructions(modo, contexto_memoria, contexto_ai_memory, bloco_
     else:
         identidade_modelo = "Google Gemini (gemini-3.1-pro-preview-customtools)"
 
-    if use_deepseek or ai_model != "gemini-flash":
+    tem_computador = (use_deepseek and ai_model != "deepseek-v4-pro") or (not use_deepseek and ai_model == "gemini-flash")
+    if not tem_computador:
         bloco_computador = ""
     else:
         bloco_computador = (

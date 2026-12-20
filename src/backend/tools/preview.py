@@ -1457,7 +1457,7 @@ def _quadro_do_canvas(dados):
 
 @register(
     "tool_operar_preview",
-    "Age num navegador a serio (clique e escrita do Chromium, nao JavaScript simulado). CARREGA QUALQUER SITE DA INTERNET com acao='carregar', nao so paginas do Axio - e o login/cookie fica guardado na sessao do programa, como num navegador normal, por isso serve para criar conta e voltar depois sem relogar. Com 'tela'='janela' age na propria interface do Axio. Acoes: clicar, escrever, teclar, roteiro, carregar, recarregar, ficheiro, arrastar, roda, mostrar, largar, imprimir. Devolve ja o EFEITO do gesto. Use tool_observar_preview antes para saber ONDE esta o elemento. Detalhe de cada acao: tool_manual('tool_operar_preview').",
+    "Age num navegador a serio (clique e escrita do Chromium, nao JS simulado). Com acao='carregar' abre QUALQUER site da internet (login/cookies ficam na sessao do programa). Com tela='janela' age na propria interface do Axio. Acoes: clicar, escrever, teclar, roteiro, carregar, recarregar, ficheiro, arrastar, roda, mostrar, largar, imprimir. Devolve o EFEITO do gesto. Use tool_observar_preview antes para saber ONDE esta o elemento. LEIA O MANUAL: tool_manual('tool_operar_preview').",
     {
         "acao": {
             "tipo": "STRING", "obrig": True, "padrao": "",

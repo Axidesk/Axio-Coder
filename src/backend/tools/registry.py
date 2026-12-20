@@ -157,7 +157,9 @@ def _disponivel_agora(disponivel, modo, use_deepseek, web_ok, ai_model):
     if disponivel == "semi":
         return modo == "semi"
     if disponivel == "computer":
-        return bool(not use_deepseek and ai_model == "gemini-flash")
+        if use_deepseek:
+            return ai_model != "deepseek-v4-pro"
+        return ai_model == "gemini-flash"
     return bool(use_deepseek and web_ok)
 
 
