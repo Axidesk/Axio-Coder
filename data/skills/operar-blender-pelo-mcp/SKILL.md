@@ -76,7 +76,7 @@ por isso ele devolve a lista toda de qualquer forma. O essencial:
 
 Não vale a pena meter centenas de linhas de `bpy` no JSON (escapes de aspas).
 
-1. Escrever `gerados/blender/<modelo>.py` com o gerador completo.
+1. Escrever `gerados/blender/scripts/<modelo>.py` com o gerador completo.
 2. `execute` com um passo python:
 
 ```python

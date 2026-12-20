@@ -53,7 +53,7 @@ NOME_ARQUIVO = "atrito.json"
 NOME_PENDENTES = "pendentes.md"
 NOME_PENDENTES_ANTIGO = "melhorias_pendentes.json"
 PASTA_ESTADO_AXIO = ".axio"
-PASTA_PENDENTES = os.path.join("gerados", "coder", "auto-melhoria")
+PASTA_PENDENTES = os.path.join("gerados", "coder", "documentos", "auto-melhoria")
 CABECALHO_PENDENTES = (
     "# Melhorias pendentes do Axio Coder\n"
     "\n"

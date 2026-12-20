@@ -26,14 +26,15 @@ def _e_projeto_tibia(raiz):
 
 
 def pasta_cipsoft(base=None):
-    """Pasta dos .mon e do objects.srv: vive no gerados/ do Axio (gerados/tibia74)."""
+    """Pasta dos .mon e do objects.srv: vive no gerados/ do Axio (gerados/tibia74/baixados)."""
     base = base or base_do_projeto()
     if not base:
         return ''
-    guardada = os.path.join(APP_ROOT, 'gerados', slug(os.path.basename(os.path.normpath(str(base)))),
-                            'monstros', 'cipsoft')
-    if os.path.isdir(guardada):
-        return guardada
+    gaveta = os.path.join(APP_ROOT, 'gerados', slug(os.path.basename(os.path.normpath(str(base)))))
+    for partes in (('baixados', 'monstros', 'cipsoft'), ('monstros', 'cipsoft')):
+        guardada = os.path.join(gaveta, *partes)
+        if os.path.isdir(guardada):
+            return guardada
     return f'{base}/gerados/monstros/cipsoft'
 
 SANGUE_PARA_RACE = {'blood': 'blood', 'slime': 'venom', 'bones': 'undead', 'fire': 'fire'}

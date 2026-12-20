@@ -6,7 +6,7 @@ author: Axio Coder
 REFERENCIA PERMANENTE (2026-09-18, atualizada 2026-09-21). O modelo ATUAL e `gerados/arvore/arvore_v4.ifc` (casca facetada com flocos vazados na propria chapa, 148 k triangulos, 5,76 MB, 0 avisos); o `arvore_v2.ifc` e o `arvore_v3.ifc` ficam no disco como versoes anteriores para comparar. Esta nota guarda o caderno de encargos do desenho, o nucleo generico e as armadilhas de medicao - tudo o que continua valido entre iteracoes.
 
 ## NUNCA APAGAR (sao as ENTRADAS)
-`gerados/arvore/WhatsApp Image 2026-09-11 at 17.51.30.jpeg` (a forma) e `gerados/arvore/Arvore_Giratoria_30m_Memorial_Preliminar.pdf` (a escala e o caderno de encargos).
+`gerados/arvore/imagens/WhatsApp Image 2026-09-11 at 17.51.30.jpeg` (a forma) e `gerados/arvore/Arvore_Giratoria_30m_Memorial_Preliminar.pdf` (a escala e o caderno de encargos).
 
 ## LEITURA DA IMAGEM-ALVO (o caderno de encargos do desenho)
 Render de marketing com setas e legendas, ceu azul-escuro, iluminacao noturna. As legendas SAO requisitos: "estrutura com paineis inclinados" / "revestimento em metal com acabamento premio dourado" / "estrela em 3D com LEDs e efeito especial" / "flocos de neve, estrelas e padroes luminosos em LED, com variacao de cores (branco quente e branco frio)" / "iluminacao em cascata com efeito de movimento" / "base fechada e reforcada para o sistema giratorio, sem entrada no centro".

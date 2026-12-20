@@ -131,7 +131,7 @@ crescente) - nunca inverter o ficheiro por causa disso.
 
 O ID DO ITEM - a cadeia que NUNCA se atalha
   1. o .mon guarda o TypeID do objects.srv, que vive em
-     gerados/monstros/cipsoft/objects.srv e e TEXTO PURO - abre com '# ObjectTypes File for Server'
+     gerados/tibia74/baixados/monstros/cipsoft/objects.srv e e TEXTO PURO - abre com '# ObjectTypes File for Server'
      e le-se como um .txt, sem ferramenta especial.
   2. Esse TypeID NAO e o id do nosso servidor. objects.srv 3447 = 'an arrow', mas no nosso items.xml
      3447 nao existe e arrow e 2544. Caminho obrigatorio: TypeID -> Name no objects.srv -> nome sem

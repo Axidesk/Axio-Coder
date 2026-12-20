@@ -38,9 +38,13 @@ def carregar(pasta=PASTA_PADRAO):
     prefixo = pasta.replace("\\", "/").strip("/").replace("/", ".")
     carregados, falhas = [], []
     for nome in sorted(os.listdir(caminho)):
-        if not os.path.isfile(os.path.join(caminho, nome, "modelo.py")):
+        sub = os.path.join(caminho, nome)
+        if os.path.isfile(os.path.join(sub, "modelo.py")):
+            pacote = f"{prefixo}.{nome}" if prefixo else nome
+        elif os.path.isfile(os.path.join(sub, "scripts", "modelo.py")):
+            pacote = f"{prefixo}.{nome}.scripts" if prefixo else f"{nome}.scripts"
+        else:
             continue
-        pacote = f"{prefixo}.{nome}" if prefixo else nome
         _esquecer(pacote)
         try:
             importlib.import_module(pacote)

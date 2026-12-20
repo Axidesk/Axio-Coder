@@ -939,13 +939,13 @@
         "noutro diretorio"
       ],
       "identificador": "no_diretorio_do_axio",
-      "descricao": "Gate que diz se a pasta de projeto aberta E a raiz do proprio Axio (compara pasta_raiz com APP_ROOT em normcase). O bloco injetado e _bloco_modo_projeto (ai/instructions.py). Em MODO OUTRO PROJETO as ferramentas do agente (src/backend, src/frontend, data) ficam fora do alcance de escrita e a regra 26 suspende-se: nao se edita codigo do Axio nem se promete melhoria. O atrito NAO se perde: o radar continua a medir e o que ele apanha, mais as linhas 'AUTO-MELHORIA (adiada): ...' que eu escrevo na resposta, vai para o caderno LEGIVEL APP_ROOT/gerados/coder/auto-melhoria/pendentes.md (ai/atrito.py:_registar_no_caderno, gravado no fim da rodada por fechar_rodada(texto_final) via _anotar_melhorias). O caderno e injetado ao abrir a pasta do Axio e depois fica uma linha por rodada ate ficar vazio (_bloco_pendentes); ao_abrir_projeto reabre a janela quando a pasta muda sem reiniciar o backend. O projeto do utilizador nao recebe ficheiro nenhum.",
+      "descricao": "Gate que diz se a pasta de projeto aberta E a raiz do proprio Axio (compara pasta_raiz com APP_ROOT em normcase). O bloco injetado e _bloco_modo_projeto (ai/instructions.py). Em MODO OUTRO PROJETO as ferramentas do agente (src/backend, src/frontend, data) ficam fora do alcance de escrita e a regra 26 suspende-se: nao se edita codigo do Axio nem se promete melhoria. O atrito NAO se perde: o radar continua a medir e o que ele apanha, mais as linhas 'AUTO-MELHORIA (adiada): ...' que eu escrevo na resposta, vai para o caderno LEGIVEL APP_ROOT/gerados/coder/documentos/auto-melhoria/pendentes.md (ai/atrito.py:_registar_no_caderno, gravado no fim da rodada por fechar_rodada(texto_final) via _anotar_melhorias). O caderno e injetado ao abrir a pasta do Axio e depois fica uma linha por rodada ate ficar vazio (_bloco_pendentes); ao_abrir_projeto reabre a janela quando a pasta muda sem reiniciar o backend. O projeto do utilizador nao recebe ficheiro nenhum.",
       "localizacao": {
         "arquivo": "src/backend/state.py",
-        "linha": 429,
+        "linha": 430,
         "conferido": [
-          1796768183.864,
-          14418
+          1797801781.159,
+          14451
         ]
       }
     },
@@ -1089,8 +1089,8 @@
         "arquivo": "src/backend/routes/chat.py",
         "linha": 45,
         "conferido": [
-          1796768183.54,
-          22168
+          1797801781.331,
+          22205
         ]
       }
     },
@@ -3649,13 +3649,13 @@
         "gerados do projeto"
       ],
       "identificador": "raiz_do_material / pasta_do_material / destino_datado",
-      "descricao": "Pasta padrao de tudo o que se gera, com o nome do projeto na frente e uma subpasta por assunto, criada sozinha: gerados/coder/planos/, gerados/tibia74/monstros/. Sempre no gerados/ do Axio, em caminho absoluto, mesmo com outro projeto aberto - a pasta do projeto fica limpa. O plano grava-se sozinho em gerados/<projeto>/planos/ e a cada tarefa concluida o mesmo ficheiro e reescrito.",
+      "descricao": "Pasta padrao de tudo o que se gera, com o nome do projeto na frente e uma subpasta por assunto, criada sozinha: gerados/coder/planos/, gerados/tibia74/baixados/monstros/. Sempre no gerados/ do Axio, em caminho absoluto, mesmo com outro projeto aberto - a pasta do projeto fica limpa. O plano grava-se sozinho em gerados/<projeto>/planos/ e a cada tarefa concluida o mesmo ficheiro e reescrito.",
       "localizacao": {
         "arquivo": "src/backend/services/materiais.py",
-        "linha": 72,
+        "linha": 85,
         "conferido": [
-          1796219780.608,
-          5331
+          1797802745.091,
+          6107
         ]
       }
     },
@@ -7271,10 +7271,10 @@
       "descricao": "Pede a imagem a um gerador externo (Pollinations sem chave, Cloudflare/HuggingFace com cartao no cofre), grava em gerados/<projeto>/imagens/ e entrega-a ao modelo para julgar.",
       "localizacao": {
         "arquivo": "src/backend/tools/imagens.py",
-        "linha": 53,
+        "linha": 55,
         "conferido": [
-          1796219792.256,
-          9643
+          1797801794.922,
+          9978
         ]
       }
     },
@@ -7292,10 +7292,10 @@
       "descricao": "Varre HTML/CSS, extrai as imagens referenciadas e diz quais nunca foram olhadas, quais nao carregam e quais pesam demais.",
       "localizacao": {
         "arquivo": "src/backend/tools/imagens.py",
-        "linha": 157,
+        "linha": 161,
         "conferido": [
-          1796219792.256,
-          9643
+          1797801794.922,
+          9978
         ]
       }
     },

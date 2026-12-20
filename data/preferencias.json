@@ -72,7 +72,7 @@
     },
     {
       "area": "melhorias",
-      "texto": "CADERNO DE AUTO-MELHORIAS NAO ACUMULA (regra pedida a 2026-11-28): assim que uma melhoria anotada em gerados/coder/auto-melhoria/pendentes.md e aplicada, a LINHA DELA SAI DO FICHEIRO na MESMA rodada - nao se espera a proxima, nao se deixa \"para arrumar depois\". Pendencia resolvida que continua escrita conta como nao resolvida: o caderno vira um contador que ninguem le e esconde o que e novo. Se a linha nao aponta defeito nenhum (a capacidade que ela pede ja existe na ferramenta, ou o uso repetido era a propria tarefa), ela tambem sai - com a razao dita ao utilizador - porque nota que nao gera acao e ruido. O caderno vazio e o estado sao. O radar que escreve estas linhas guarda agora os ARGUMENTOS das chamadas repetidas, para a proxima ocorrencia vir com prova do que se repetiu em vez de uma pergunta.",
+      "texto": "CADERNO DE AUTO-MELHORIAS NAO ACUMULA (regra pedida a 2026-11-28): assim que uma melhoria anotada em gerados/coder/documentos/auto-melhoria/pendentes.md e aplicada, a LINHA DELA SAI DO FICHEIRO na MESMA rodada - nao se espera a proxima, nao se deixa \"para arrumar depois\". Pendencia resolvida que continua escrita conta como nao resolvida: o caderno vira um contador que ninguem le e esconde o que e novo. Se a linha nao aponta defeito nenhum (a capacidade que ela pede ja existe na ferramenta, ou o uso repetido era a propria tarefa), ela tambem sai - com a razao dita ao utilizador - porque nota que nao gera acao e ruido. O caderno vazio e o estado sao. O radar que escreve estas linhas guarda agora os ARGUMENTOS das chamadas repetidas, para a proxima ocorrencia vir com prova do que se repetiu em vez de uma pergunta.",
       "atualizado": "2026-11-28 21:17:30"
     },
     {

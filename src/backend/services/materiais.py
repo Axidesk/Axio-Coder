@@ -105,8 +105,12 @@ def definir_projeto_do_material(projeto):
 
 def pasta_do_material(assunto):
     """Pasta ABSOLUTA do assunto: nasce so quando recebe material (nunca ha pasta vazia)."""
-    nome = ASSUNTOS.get(str(assunto or "").strip().lower(), str(assunto or "").strip())
-    absoluta = os.path.join(raiz_do_material(), slug(nome))
+    nome = str(assunto or "").strip().lower()
+    if nome in ASSUNTOS:
+        nome = ASSUNTOS[nome]
+    if nome not in PASTAS_PADRAO:
+        nome = "documentos"
+    absoluta = os.path.join(raiz_do_material(), nome)
     os.makedirs(absoluta, exist_ok=True)
     return absoluta
 

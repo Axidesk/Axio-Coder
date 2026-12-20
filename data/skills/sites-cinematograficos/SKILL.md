@@ -4,7 +4,7 @@ description: "Constroi paginas em que a rolagem conduz uma camera por dentro de 
 author: Axio Coder
 ---
 
-MEDIDO A 2026-12-02, a construir a pagina de teste do aviao em `gerados/coder/pagina-de-teste/`. Nasceu do pedido: "queria que o padrao da criacao de sites do Axio fosse naquela qualidade".
+MEDIDO A 2026-12-02, a construir a pagina de teste do aviao em `gerados/coder/documentos/pagina-de-teste/`. Nasceu do pedido: "queria que o padrao da criacao de sites do Axio fosse naquela qualidade".
 
 ## O QUE O UTILIZADOR VAI PERGUNTAR (e a resposta certa)
 
