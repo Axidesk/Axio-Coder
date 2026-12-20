@@ -77,7 +77,7 @@ quadril, os dois bracos e os dois pes separados:
 > 5. Nao resumir: se houver 8 poses diferentes em 9 segundos, quero as 8, com o instante exato em
 >    que cada uma entra e a que sai.
 
-O produto dessa leitura vive em `gerados/unreal/skate_movimento/LEITURA.md` (padrao a repetir: um
+O produto dessa leitura vive em `gerados/unreal/planos/skate_movimento_LEITURA.md` (padrao a repetir: um
 .md por referencia, com o texto integral em cima e os ESTADOS reduzidos em tabela em baixo - o
 texto diz o que se ve, a tabela diz o que se constroi).
 

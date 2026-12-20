@@ -24,7 +24,7 @@ O editor levava minutos e travava no splash; o jogo abria em 20 s.
    **Yaw**, nao em Pitch. Aplicar 52 graus de Pitch nao muda nada visivel e parece "pos
    errada". Testar um eixo de cada vez, o mesmo valor nos tres, e OLHAR.
 
-## 0b. A FERRAMENTA DE CAPTURA EM SEQUENCIA (`gerados/unreal/capturar_jogo.py`)
+## 0b. A FERRAMENTA DE CAPTURA EM SEQUENCIA (`gerados/unreal/scripts/capturar_jogo.py`)
 
 Captura N quadros da janela (mesmo tapada) e monta uma folha de contacto - o mesmo
 formato com que se ve o video de referencia. Sem isto nao ha como julgar movimento.
@@ -1824,7 +1824,7 @@ O problema que fazia o agente mentir ("consegui!") sem conseguir: um print unico
 nao mostra se ha animacao. A solucao e capturar N quadros da JANELA do jogo e
 montar uma folha de contacto, como se faz com um video.
 
-Ferramenta pronta: `gerados/unreal/capturar_jogo.py`
+Ferramenta pronta: `gerados/unreal/scripts/capturar_jogo.py`
 - `python capturar_jogo.py <quadros> <intervalo_s> <destino.png>`
 - `PrintWindow(hwnd, hdc, 3)` captura a janela mesmo tapada (sem roubar o foco)
 - monta uma folha 4 colunas; cada quadro individual fica em `_qNN.png`

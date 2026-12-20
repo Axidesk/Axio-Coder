@@ -32,7 +32,7 @@ painel do Blender é loteria.
 
 O caminho que funciona: **fechar e reabrir o Blender com um script**.
 
-1. Script `gerados/blender/arranque_bridge.py`:
+1. Script `gerados/blender/scripts/arranque_bridge.py`:
 
 ```python
 import bpy
@@ -80,7 +80,7 @@ Não vale a pena meter centenas de linhas de `bpy` no JSON (escapes de aspas).
 2. `execute` com um passo python:
 
 ```python
-exec(open(r"D:\...\gerados\blender\predio.py", encoding="utf-8").read())
+exec(open(r"D:\...\gerados\blender\scripts\predio.py", encoding="utf-8").read())
 ```
 
 O script tem de ser **idempotente**: apagar o que criou antes de recriar

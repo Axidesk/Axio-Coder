@@ -1551,7 +1551,7 @@ O log `[POSE]` (em `ASkaterPawn::AlimentarAnimacao`) imprime 1x por segundo:
 
     [POSE] yaw_tronco=85.0 ombros_vs_frente=88.2 quadril_vs_frente=178.4 joelho=26.0 braco_tras=18.0
 
-**Como ler estes numeros** (regua: `gerados/unreal/skate_movimento/LEITURA.md`):
+**Como ler estes numeros** (regua: `gerados/unreal/planos/skate_movimento_LEITURA.md`):
 
 | grandeza | alvo | significado |
 |---|---|---|

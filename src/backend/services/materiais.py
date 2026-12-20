@@ -32,11 +32,13 @@ ASSUNTOS = {
     "baixado": "baixados",
     "download": "baixados",
     "pesquisa": "pesquisas",
+    "script": "scripts",
 }
 
 PASTAS_PADRAO = (
     "planos", "imagens", "videos", "documentos", "planilhas", "apresentacoes",
     "modelos", "desenhos", "relatorios", "capturas", "gravacoes", "baixados", "pesquisas",
+    "scripts",
 )
 
 EXTENSOES_DE_MATERIAL = {
@@ -47,8 +49,6 @@ EXTENSOES_DE_MATERIAL = {
 }
 
 PASTAS_DE_ATIVO = ("data/repositorio", "src/", "scripts/", "data/")
-
-_estruturas_prontas = set()
 
 
 def slug(texto, limite=48):
@@ -93,32 +93,20 @@ def raiz_do_material():
     return os.path.join(raiz_do_gerados(), _apelido_do_projeto())
 
 
-def garantir_pastas_do_projeto(apelido=""):
-    """Cria a estrutura padrao (imagens, videos, documentos, baixados...) na gaveta do projeto."""
-    bruto = str(apelido or "").strip()
-    gaveta = os.path.join(raiz_do_gerados(), slug(bruto)) if bruto else raiz_do_material()
-    if gaveta not in _estruturas_prontas:
-        for nome in PASTAS_PADRAO:
-            os.makedirs(os.path.join(gaveta, nome), exist_ok=True)
-        _estruturas_prontas.add(gaveta)
-    return gaveta
-
-
 def definir_projeto_do_material(projeto):
-    """Fixa a gaveta de gerados/ desta sessao (ex: 'unreal' com o Axio aberto) e garante a estrutura."""
+    """Fixa a gaveta de gerados/ desta sessao (ex: 'unreal' com o Axio aberto)."""
     bruto = str(projeto or "").strip()
     if not bruto:
         return ""
     apelido = slug(bruto)
     estado["projeto_material"] = apelido
-    garantir_pastas_do_projeto(apelido)
     return apelido
 
 
 def pasta_do_material(assunto):
-    """Pasta ABSOLUTA do assunto, criada se faltar."""
+    """Pasta ABSOLUTA do assunto: nasce so quando recebe material (nunca ha pasta vazia)."""
     nome = ASSUNTOS.get(str(assunto or "").strip().lower(), str(assunto or "").strip())
-    absoluta = os.path.join(garantir_pastas_do_projeto(), slug(nome))
+    absoluta = os.path.join(raiz_do_material(), slug(nome))
     os.makedirs(absoluta, exist_ok=True)
     return absoluta
 
