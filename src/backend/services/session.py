@@ -597,12 +597,26 @@ def prune_session_logs(pasta_logs, manter_dias=3):
         caminho = os.path.join(pasta_logs, arq)
         if _log_tem_ponto(caminho):
             continue
+        if _remover_arquivo_log(caminho):
+            removidos.append(arq)
+    return removidos
+
+
+def _remover_arquivo_log(caminho, tentativas=3):
+    """Remove um log antigo. No Windows um ficheiro aberto noutro processo (Dropbox a
+    sincronizar, leitor do historico) da PermissionError/WinError 5; nesse caso o prune
+    volta a tentar na proxima gravacao, sem ruido."""
+    for i in range(tentativas):
         try:
             os.remove(caminho)
-            removidos.append(arq)
+            return True
+        except PermissionError:
+            if i < tentativas - 1:
+                time.sleep(0.15)
         except OSError as e:
-            print(f"[sessao] falha ao remover log antigo {arq}: {e}")
-    return removidos
+            print(f"[sessao] falha ao remover log antigo {os.path.basename(caminho)}: {e}")
+            return False
+    return False
 
 def criar_sessao_vazia(pasta_raiz, session_id):
     """Cria o arquivo de log vazio da sessão para o card "em andamento" já
