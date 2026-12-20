@@ -8,10 +8,12 @@ import os
 import re
 import time
 
+from src.backend.config import APP_ROOT
 from src.backend.state import estado, emit_event
 from src.backend.tools.registry import register
-from src.backend.services.file_service import resolver_caminho, entradas_diretorio, resumo_entradas, normalizar_unicode, buscar_em_revisao, PASTAS_FORA_DA_BUSCA, EXT_FORA_DA_BUSCA
+from src.backend.services.file_service import resolver_caminho, caminho_contido, entradas_diretorio, resumo_entradas, normalizar_unicode, buscar_em_revisao, PASTAS_FORA_DA_BUSCA, EXT_FORA_DA_BUSCA
 from src.backend.services.busca_texto import EXTS_TEXTO, ordem_da_varredura, peso_da_pasta
+from src.backend.services.materiais import raiz_do_gerados, raiz_do_material
 
 LIMITE_BYTES_LIDOS = 8 * 1024 * 1024
 LIMITE_EXCERTO = 200
@@ -146,7 +148,7 @@ def tool_listar_arvore(caminho_relativo="", profundidade_max=4, max_entradas=400
     "Acha arquivo ou pasta pelo NOME no projeto (aceita curingas como '*.spr', um por linha) e devolve caminho, tamanho e data; com no_sistema procura fora do projeto. LEIA O MANUAL: tool_manual('tool_localizar_arquivos').",
     {
         'nome': {"tipo": "STRING", "obrig": True, "padrao": "", "desc": "Um nome ou padrao, ou varios separados por quebra de linha (ex: 'Tibia.url\\n*.spr'). Sem curinga, casa por trecho do nome, sem distinguir maiusculas nem acentos."},
-        'pasta': {"tipo": "STRING", "padrao": "", "desc": "Limita a procura a uma subpasta do projeto (ex: 'Tools/Compilador'). Com no_sistema=true, e um caminho absoluto desta maquina ou com variaveis de ambiente (%APPDATA%, %USERPROFILE%)."},
+        'pasta': {"tipo": "STRING", "padrao": "", "desc": "Limita a procura a uma subpasta do projeto (ex: 'Tools/Compilador'). Aceita tambem o material gerado do projeto, em 'gerados/<projeto>/...' (ex: 'gerados/tibia74/baixados'), mesmo com outro workspace aberto. Com no_sistema=true, e um caminho absoluto desta maquina ou com variaveis de ambiente (%APPDATA%, %USERPROFILE%)."},
         'excluir': {"tipo": "STRING", "padrao": "", "desc": "Uma pasta por linha (ex: 'libs') para a varredura ignorar PELO NOME, em qualquer nivel da arvore."},
         'incluir_ignoradas': {"tipo": "BOOLEAN", "obrig": False, "padrao": False, "desc": "Procura tambem dentro das pastas ignoradas por predefinicao (node_modules, .venv, .git, build, dist) - e o caminho para achar um arquivo dentro de uma dependencia instalada."},
         'limite': {"tipo": "INTEGER", "padrao": 60, "desc": "Teto de resultados por padrao (padrao 60)."},
@@ -166,7 +168,10 @@ def tool_localizar_arquivos(nome: str, pasta: str = "", excluir: str = "", inclu
         return erro
     if not os.path.isdir(raiz_busca):
         return f"ERRO: '{pasta}' nao e uma pasta (nem do projeto nem desta maquina)."
-    base_da_varredura = raiz_busca if no_sistema else raiz_projeto
+    if no_sistema:
+        base_da_varredura = raiz_busca
+    else:
+        base_da_varredura = raiz_projeto if caminho_contido(raiz_busca, raiz_projeto) else APP_ROOT
 
     excluidas = {linha.strip().strip("/\\").lower() for linha in str(excluir).splitlines() if linha.strip()}
     teto = max(1, int(limite or 60))
@@ -251,7 +256,7 @@ def tool_localizar_arquivos(nome: str, pasta: str = "", excluir: str = "", inclu
         'revisao': {"tipo": "STRING", "padrao": ""},
         'incluir_ignoradas': {"tipo": "BOOLEAN", "obrig": False, "padrao": False, "desc": "Procura tambem dentro das pastas ignoradas por predefinicao: as de build (node_modules, .venv, .git, build, dist, target) E as de terceiros (libs, vendor, third_party, boost, qt, sdk, deps). Serve para ler tipagens e codigo das dependencias instaladas. Custa tempo - so numa arvore de biblioteca sao centenas de MB de texto; a busca avisa sempre quais as pastas que saltou."},
         'excluir': {"tipo": "STRING", "obrig": False, "padrao": "", "desc": "Uma pasta por linha (ex: 'libs') para a varredura ignorar PELO NOME, em qualquer nivel da arvore. Serve para arvores de terceiros (boost, vendor, libs externas) que fazem a busca esgotar os 10s antes de chegar ao codigo do projeto."},
-        'pasta': {"tipo": "STRING", "padrao": "", "desc": "Limita a busca a uma pasta (ex: node_modules/dxf-viewer) OU a um ficheiro do projeto (procura so dentro dele). E o caminho para procurar dentro de uma dependencia SEM percorrer as outras todas: sem isto, incluir_ignoradas varre o node_modules inteiro e o limite de 10s devolve resultados parciais (os ficheiros ordenados depois do corte nunca sao vistos)."},
+        'pasta': {"tipo": "STRING", "padrao": "", "desc": "Limita a busca a uma pasta (ex: node_modules/dxf-viewer) OU a um ficheiro do projeto (procura so dentro dele). E o caminho para procurar dentro de uma dependencia SEM percorrer as outras todas: sem isto, incluir_ignoradas varre o node_modules inteiro e o limite de 10s devolve resultados parciais (os ficheiros ordenados depois do corte nunca sao vistos). Aceita tambem 'gerados/<projeto>/...' (o material gerado/baixado do projeto, mesmo com outro workspace aberto)."},
         'segundos': {"tipo": "INTEGER", "obrig": False, "padrao": 10, "desc": "Teto de tempo da varredura, em segundos (padrao 10, maximo 120). Aumente quando a arvore for grande - pasta de terceiros com milhares de arquivos, ou XMLs de varios MB - e a busca cortar a meio sem chegar ao fim."},
     },
 )
@@ -284,6 +289,7 @@ def tool_pesquisar_no_projeto(termo: str, revisao: str = "", incluir_ignoradas: 
     raiz_busca, erro = _raiz_de_busca(pasta)
     if erro:
         return erro
+    base_relativa = raiz_projeto if caminho_contido(raiz_busca, raiz_projeto) else APP_ROOT
     if os.path.isfile(raiz_busca):
         if os.path.getsize(raiz_busca) > LIMITE_BYTES_LIDOS:
             return f"ERRO: '{pasta}' tem mais de {LIMITE_BYTES_LIDOS // (1024 * 1024)} MB - nao vale a pena procura-lo como texto."
@@ -318,7 +324,7 @@ def tool_pesquisar_no_projeto(termo: str, revisao: str = "", incluir_ignoradas: 
         
         for name in files:
             if time.time() - tempo_inicio > limite_segundos:
-                onde = os.path.relpath(root, estado["pasta_raiz"])
+                onde = os.path.relpath(root, base_relativa)
                 aviso = (f"[AVISO] VARREDURA INCOMPLETA: os {limite_segundos}s esgotaram em '{onde}' e o resto da arvore "
                          "nao chegou a ser varrido. Um termo sem resultados ABAIXO nao e prova de que nao "
                          "existe - so diz que nao esta na parte varrida. Repita com 'pasta' apontado a "
@@ -337,7 +343,7 @@ def tool_pesquisar_no_projeto(termo: str, revisao: str = "", incluir_ignoradas: 
                 if os.path.getsize(caminho_absoluto) > LIMITE_BYTES_LIDOS:
                     ignorados_por_tamanho += 1
                     continue
-                caminho_relativo = os.path.relpath(caminho_absoluto, estado["pasta_raiz"])
+                caminho_relativo = os.path.relpath(caminho_absoluto, base_relativa)
                 
                 with open(caminho_absoluto, 'r', encoding='utf-8', errors='ignore') as f:
                     for i, linha in enumerate(f):
@@ -476,6 +482,19 @@ def _raiz_de_busca(pasta, no_sistema=False):
             return "", f"ERRO: '{texto}' nao e uma pasta desta maquina."
         return caminho_maquina, ""
     candidata = os.path.abspath(os.path.join(raiz_projeto, texto.strip("/\\")))
-    if not candidata.startswith(os.path.abspath(raiz_projeto)):
-        return "", f"ERRO: '{pasta}' esta fora do projeto."
-    return candidata, ""
+    if caminho_contido(candidata, raiz_projeto) and os.path.exists(candidata):
+        return candidata, ""
+    raiz_gerados = raiz_do_gerados()
+    alternativas = [candidata]
+    if os.path.isabs(texto):
+        alternativas.append(os.path.abspath(texto))
+    alternativas.append(os.path.abspath(os.path.join(APP_ROOT, texto.strip("/\\"))))
+    alternativas.append(os.path.abspath(os.path.join(raiz_do_gerados(), texto.strip("/\\"))))
+    alternativas.append(os.path.abspath(os.path.join(raiz_do_material(), texto.strip("/\\"))))
+    for alternativa in alternativas:
+        if caminho_contido(alternativa, raiz_gerados) and os.path.exists(alternativa):
+            return alternativa, ""
+    if caminho_contido(candidata, raiz_projeto):
+        return candidata, ""
+    return "", (f"ERRO: '{pasta}' esta fora do projeto. O material gerado/baixado do projeto vive em "
+                f"'gerados/<projeto>/' (ou num caminho absoluto dentro de '{raiz_gerados}').")
