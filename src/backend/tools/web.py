@@ -797,8 +797,19 @@ def tool_buscar_web(query="", url_especifica="", dominios="", filtro="", ler=Fal
         emit_event("tool_sources", urls=fontes)
         
         debug_path = caminho_data("busca.txt")
+        anterior_path = ""
         try:
             os.makedirs(os.path.dirname(debug_path), exist_ok=True)
+            if os.path.isfile(debug_path):
+                try:
+                    with open(debug_path, "r", encoding="utf-8") as antigo:
+                        conteudo_antigo = antigo.read()
+                    if conteudo_antigo.strip():
+                        anterior_path = caminho_data("busca_anterior.txt")
+                        with open(anterior_path, "w", encoding="utf-8") as guardado:
+                            guardado.write(conteudo_antigo)
+                except OSError:
+                    anterior_path = ""
             with open(debug_path, "w", encoding="utf-8") as f:
                 f.write(contexto_debug)
         except OSError:
@@ -849,6 +860,8 @@ def tool_buscar_web(query="", url_especifica="", dominios="", filtro="", ler=Fal
                 resumo += f"  ⚠️ {falhou.get('url', '?')} — {falhou.get('error') or 'o extrator nao devolveu conteudo'}\n"
 
         resumo += f"\n📄 Log COMPLETO salvo em '{debug_path or 'busca.txt'}'.\n"
+        if anterior_path:
+            resumo += f"📄 A chamada ANTERIOR ficou em '{anterior_path}' (o busca.txt e sempre a ultima).\n"
         
         if total_ilegiveis > 0:
             resumo += f"\n⚠️ ATENÇÃO: {total_ilegiveis} de {total} fonte(s) tiveram conteúdo ILEGÍVEL.\n"

@@ -35,6 +35,11 @@ def configurada():
     return bool(_chave())
 
 
+def chave_api():
+    """A chave da DeepSeek configurada (vazia se nao houver)."""
+    return _chave()
+
+
 _MOTIVOS_POR_CODIGO = {
     400: "pedido invalido",
     401: "chave da DeepSeek invalida ou ausente",
@@ -90,6 +95,11 @@ def _pedido(caminho, corpo, tempo, tentativas=3):
             continue
         raise ErroDoProvedor(_mensagem_de_erro(resposta), resposta.status_code)
     raise ErroDoProvedor("a DeepSeek nao respondeu depois de varias tentativas")
+
+
+def pedido_a_api(caminho, corpo, tempo=30):
+    """POST JSON na API da DeepSeek, com as mesmas repeticoes de _pedido (429/5xx)."""
+    return _pedido(caminho, corpo, tempo)
 
 
 def _consulta_com_dominios(query, dominios):

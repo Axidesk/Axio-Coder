@@ -33,7 +33,7 @@ PASTAS_IGNORADAS = {
 SUFIXOS_DE_PROJETO = (".sln", ".vcxproj", ".props", ".pro")
 NOMES_DE_PROJETO = ("CMakeLists.txt",)
 
-ARQUIVOS_IGNORADOS = {"busca.txt"}
+ARQUIVOS_IGNORADOS = {"busca.txt", "busca_anterior.txt"}
 
 # Ficheiros que o PROPRIO Axio escreve na raiz do projeto aberto. Nao sao trabalho
 # do utilizador e nao podem anunciar-se como "o projeto mudou" (ver _e_do_axio).

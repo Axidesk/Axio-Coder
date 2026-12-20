@@ -2717,8 +2717,8 @@
         "arquivo": "src/backend/tools/preview.py",
         "linha": 725,
         "conferido": [
-          1796863932.748,
-          82970
+          1797787756.618,
+          82824
         ]
       }
     },
@@ -2738,8 +2738,8 @@
         "arquivo": "src/backend/tools/preview.py",
         "linha": 320,
         "conferido": [
-          1796863932.748,
-          82970
+          1797787756.618,
+          82824
         ]
       }
     },
@@ -3109,10 +3109,10 @@
       "descricao": "Ferramenta nativa computer_use do Gemini (Interactions API + Playwright), so declarada ao modelo quando ai_model == \"gemini-flash\". Corre num Chromium proprio do Playwright, nao no navegador do utilizador, e exige chave do AI Studio (o Vertex nao serve esta rota).",
       "localizacao": {
         "arquivo": "src/backend/ai/computer_use.py",
-        "linha": 244,
+        "linha": 514,
         "conferido": [
-          1789767276.89,
-          13253
+          1797787562.192,
+          29178
         ]
       }
     },
@@ -5408,8 +5408,8 @@
         "arquivo": "src/backend/tools/preview.py",
         "linha": 1297,
         "conferido": [
-          1796863932.748,
-          82970
+          1797787756.618,
+          82824
         ]
       }
     },
@@ -6954,8 +6954,8 @@
         "arquivo": "src/backend/tools/preview.py",
         "linha": 1297,
         "conferido": [
-          1796863932.748,
-          82970
+          1797787756.618,
+          82824
         ]
       }
     },

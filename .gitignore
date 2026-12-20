@@ -51,6 +51,7 @@ CANVAS/
 BACKUP/
 teste/
 busca.txt
+busca_anterior.txt
 data/entities.json
 data/mempalace.yaml
 
