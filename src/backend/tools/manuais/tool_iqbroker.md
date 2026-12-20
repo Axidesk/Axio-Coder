@@ -10,7 +10,7 @@ A receita completa da plataforma (seletores, indicadores, armadilhas) vive na sk
 | acao | args | o que faz |
 |---|---|---|
 | `estado` (padrao) | - | ativo, compra/venda (preco), spread, vela, intervalo, investimento, disponivel, posicoes, quantos botoes Fechar |
-| `comprar` | `valor` ($, opcional), `alavancagem` (opcional), `confirmar` | abre o ticket avançado se `valor`/`alavancagem`, clica Comprar e Confirmar |
+| `comprar` | `valor` ($), `alavancagem`, `take_profit` (%), `stop_loss` (%), `confirmar` | abre o ticket avançado se algum vier, escreve os campos, clica Comprar e Confirmar; devolve o texto do dialogo (Comprar/TP/SL) |
 | `vender` | idem | idem, lado venda |
 | `fechar` | `confirmar` | clica o primeiro botao "Fechar" visivel e confirma; repete ate 5 |
 | `ativo` | `nome` (ex. `EUR/USD`, `BTC`, `NVDA`) | busca no campo Ticker, clica a 1a linha que casa |
@@ -30,6 +30,20 @@ A receita completa da plataforma (seletores, indicadores, armadilhas) vive na sk
 - **Cliques por JS funcionam** nestes botoes React (medido: comprar/vender/fechar/confirmar, busca de ativo com
   setter nativo + evento input, inputs do ticket com o setter + input/change).
 - **O spread e o custo**: com $1 no EUR/USD (x30, volume $30) o L/P nasce -$0.01 (~1%). No BTC x2, $1 -> volume $2.
+- **`take_profit`/`stop_loss` sao % do INVESTIMENTO** ("Percentual de lucro %" / "Percentual de prejuizo %"): com $1, `take_profit=3` = +$0.03 e `stop_loss=1.5` = -$0.02. A tela mostra o preco
+  equivalente (ex. USD/JPY 161.7855: TP 3% -> 161.945; SL 1.5% -> 161.678). A ferramenta marca a checkbox
+  "Take Profit"/"Stop Loss" e escreve em `[data-testid="TpslConfigurator-takeProfit"] [data-testid="valueInput-input"]`
+  (idem para `stopLoss`) com setter nativo + input/change.
+- **Posicao aberta (traderoom)**: cabecalho do grafico: `[data-testid="positions-info"]` = "Comprar 161.78350",
+  `[data-testid="investment"]` = "Investimento $1", `[data-testid="pnl"]` = "L/P -$0.01 (-1.00%)";
+  `[data-testid="HeaderBalancePnl"]` = total. O `ACTIVE-*` e da pagina Portfolio (/traderoom/trades), nao do traderoom -
+  por isso `estado` le `positions-info`/`investment`/`pnl`.
+- **`vela` reajusta o `intervalo` sozinho** (5m -> 1h; 15m -> 3h). Para outro intervalo, chame `intervalo` depois.
+- **`ativo` substitui o instrumento da aba ATIVA** (nao abre aba nova).
+- **Dialogo de confirmacao**: depois do clique em Comprar/Vender, mostra Preco de abertura, Investimento, Alavancagem,
+  Volume, Take Profit +3% (preco), Stop Loss -1.5% (preco) e o `confirmButton`. O retorno traz `Confirmacao: ...`.
+- **Botao Fechar da posicao**: tem `data-testid="close"` mas com TEXTO "Fechar" (ha varios "close" X de abas) -
+  a ferramenta procura pelo texto.
 - `valor`/`alavancagem` escrevem nos inputs `inputValue-input` (1o = Investimento $, 2o = Alavancagem) do
   ticket avançado (aberto por `allSettingsButton`, fechado por `AdvancedOpenPosition-header-closeButton`).
 - Categorias de ativos: Forex (x2-x30, 24/7), Cripto (x2, 24/7), Ações/ETF/Commodities/Índices (fechadas fora
@@ -47,5 +61,6 @@ tool_iqbroker(acao="vela", valor="60")         # 1m
 tool_iqbroker(acao="intervalo", valor="900")   # 15 min
 tool_iqbroker(acao="indicador", nome="RSI")
 tool_iqbroker(acao="comprar", valor="1", alavancagem="2")
+tool_iqbroker(acao="comprar", valor="1", alavancagem="30", take_profit="3", stop_loss="1.5")
 tool_iqbroker(acao="fechar")
 ```

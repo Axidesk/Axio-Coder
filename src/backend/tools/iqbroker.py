@@ -19,7 +19,10 @@ _JS_ESTADO = r"""
   const num = (x) => { if (!x) return null; const m = x.replace(/,/g, '').match(/\d+(\.\d+)?/); return m ? parseFloat(m[0]) : null; };
   const compra = num(t('[data-testid="buyButton"]'));
   const venda = num(t('[data-testid="sellButton"]'));
-  const ats = [...document.querySelectorAll('[data-testid^="ACTIVE-"]')].map((e) => (e.innerText || '').replace(/\s+/g, ' ').trim());
+  const posTxt = [...document.querySelectorAll('[data-testid="positions-info"]')].map((e) => (e.innerText || '').replace(/\s+/g, ' ').trim());
+  const invTxt = [...document.querySelectorAll('[data-testid="investment"]')].map((e) => (e.innerText || '').replace(/\s+/g, ' ').trim());
+  const pnlTxt = [...document.querySelectorAll('[data-testid="pnl"]')].map((e) => (e.innerText || '').replace(/\s+/g, ' ').trim());
+  const ats = posTxt.map((p, i) => [p, invTxt[i], pnlTxt[i]].filter(Boolean).join(' | '));
   const fechar = [...document.querySelectorAll('button')].filter((x) => (x.innerText || '').trim() === 'Fechar').length;
   const velaEl = document.querySelector('[data-testid="chartSettings"]');
   return JSON.stringify({
@@ -31,6 +34,7 @@ _JS_ESTADO = r"""
     intervalo: t('[data-testid="timeframe"]'),
     investimento: t('[data-testid="HeaderBalanceInvestment"]'),
     disponivel: t('[data-testid="HeaderBalanceAvailable"]'),
+    pnl_total: t('[data-testid="HeaderBalancePnl"]'),
     posicoes: ats,
     fechar_botoes: fechar
   });
@@ -67,6 +71,8 @@ def _texto_estado(est):
         f"vela {est.get('vela') or '-'} | intervalo {est.get('intervalo') or '-'} | "
         f"{est.get('investimento') or '-'} | {est.get('disponivel') or '-'}"
     )
+    if est.get("pnl_total"):
+        linhas.append(f"lucros/perdas: {est['pnl_total']}")
     pos = est.get("posicoes") or []
     linhas.append("posicoes: " + (" | ".join(pos) if pos else "nenhuma"))
     return "\n".join(linhas)
@@ -94,6 +100,48 @@ def _set_input_js(valor, indice):
         " return el.value;"
         " })()"
     )
+
+
+def _marcar_tpsl(campo):
+    return _clicar_js(
+        "const raiz = document.querySelector('[data-testid=\"TpslConfigurator-" + campo + "\"]');"
+        "if (!raiz) return 'sem TpslConfigurator-" + campo + "';"
+        "const cb = raiz.querySelector('input[type=\"checkbox\"]');"
+        "if (cb && !cb.checked) cb.click();"
+        "return 'ok';"
+    )
+
+
+def _escrever_tpsl(campo, valor):
+    return _avaliar(
+        "(() => { try {"
+        " const raiz = document.querySelector('[data-testid=\"TpslConfigurator-" + campo + "\"]');"
+        " if (!raiz) return 'sem TpslConfigurator-" + campo + "';"
+        " const el = raiz.querySelector('[data-testid=\"valueInput-input\"]');"
+        " if (!el) return 'sem input de " + campo + "';"
+        " const s = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;"
+        f" s.call(el, {json.dumps(str(valor))});"
+        " el.dispatchEvent(new Event('input', {bubbles: true}));"
+        " el.dispatchEvent(new Event('change', {bubbles: true}));"
+        " const d = raiz.querySelector('[data-testid=\"valueInput-description\"]');"
+        " return (el.value || '') + (d && d.innerText ? ' :: ' + d.innerText.replace(/\\s+/g, ' ') : '');"
+        " } catch (e) { return 'ERRO JS: ' + e.message; } })()"
+    )
+
+
+def _texto_dialogo():
+    r, _ = _avaliar(
+        "(() => { const c = document.querySelector('[data-testid=\"confirmButton\"]');"
+        " if (!c) return '';"
+        " const m = c.closest('[role=\"dialog\"], .mantine-Modal-content, [class*=\"Modal\"]') || c.parentElement?.parentElement?.parentElement;"
+        " return m ? (m.innerText || '').replace(/\\s+/g, ' ').slice(0, 400) : ''; })()"
+    )
+    texto = r if isinstance(r, str) else ""
+    if "Preço de abertura" in texto:
+        texto = texto[texto.index("Preço de abertura"):]
+    if "Sempre abrir com um clique" in texto:
+        texto = texto[:texto.index("Sempre abrir com um clique")].strip()
+    return texto
 
 
 def _esperar(expr, tentativas=30, pausa=0.3):
@@ -128,7 +176,7 @@ def _botao(lado):
 @register(
     "tool_iqbroker",
     "Opera o IQ Broker (trade.iqbroker.eu) pelo preview em 1 chamada: estado (preco, spread, saldo, posicoes), "
-    "comprar/vender (valor em $ e alavancagem opcionais), fechar, ativo (trocar pelo nome/ticker), vela (segundos), "
+    "comprar/vender (valor $, alavancagem e take_profit/stop_loss em % do investimento), fechar, ativo (trocar pelo nome/ticker), vela (segundos), "
     "intervalo (segundos) e indicador (ex. RSI). LEIA O MANUAL: tool_manual('tool_iqbroker').",
     {
         "acao": {"tipo": "STRING", "desc": "estado, comprar, vender, fechar, ativo, vela, intervalo ou indicador",
@@ -136,10 +184,12 @@ def _botao(lado):
         "nome": {"tipo": "STRING", "desc": "Para acao 'ativo': nome/ticker a procurar (ex. EUR/USD, BTC, NVDA). Para 'indicador': nome (ex. RSI, MACD)", "padrao": ""},
         "valor": {"tipo": "STRING", "desc": "Para comprar/vender: investimento em $ (ex. '1', '5'). Para vela/intervalo: segundos (60, 300, 900, 3600...)", "padrao": ""},
         "alavancagem": {"tipo": "STRING", "desc": "Para comprar/vender: alavancagem (ex. '30' no forex, '2' cripto). Vazio = a que estiver no ticket", "padrao": ""},
+        "take_profit": {"tipo": "STRING", "desc": "Para comprar/vender: Take Profit em % do investimento (ex. '3' = +$0.03 em $1; a tela mostra o preco). Vazio = sem TP", "padrao": ""},
+        "stop_loss": {"tipo": "STRING", "desc": "Para comprar/vender: Stop Loss em % do investimento (ex. '1.5'). Vazio = sem SL", "padrao": ""},
         "confirmar": {"tipo": "BOOLEAN", "desc": "Para comprar/vender/fechar: True (padrao) confirma o dialogo; False so abre o dialogo e para", "padrao": True},
     },
 )
-def tool_iqbroker(acao="estado", nome="", valor="", alavancagem="", confirmar=True):
+def tool_iqbroker(acao="estado", nome="", valor="", alavancagem="", take_profit="", stop_loss="", confirmar=True):
     emit_event("executing", function=f"IQ Broker: {acao}")
     pedido = str(acao or "").strip().lower()
 
@@ -157,7 +207,7 @@ def tool_iqbroker(acao="estado", nome="", valor="", alavancagem="", confirmar=Tr
         if est.get("compra") is None and est.get("venda") is None:
             return "ERRO: o traderoom do IQ Broker nao parece aberto no preview (sem buyButton/sellButton)."
         abriu_ticket = False
-        if str(valor).strip() or str(alavancagem).strip():
+        if str(valor).strip() or str(alavancagem).strip() or str(take_profit).strip() or str(stop_loss).strip():
             texto, falha = _abrir_ticket()
             if falha:
                 return f"ERRO: {falha}."
@@ -174,6 +224,17 @@ def tool_iqbroker(acao="estado", nome="", valor="", alavancagem="", confirmar=Tr
                     if f:
                         return f"ERRO ao escrever a alavancagem: {f}."
                     time.sleep(0.25)
+                for campo_tpsl, valor_tpsl in (("takeProfit", take_profit), ("stopLoss", stop_loss)):
+                    if not str(valor_tpsl).strip():
+                        continue
+                    _marcar_tpsl(campo_tpsl)
+                    time.sleep(0.45)
+                    r_t, f_t = _escrever_tpsl(campo_tpsl, valor_tpsl)
+                    if f_t:
+                        return f"ERRO ao escrever {campo_tpsl}: {f_t}."
+                    if isinstance(r_t, str) and r_t.startswith("sem "):
+                        return f"ERRO: {r_t}."
+                    time.sleep(0.25)
         texto, falha = _botao(lado)
         if falha:
             return f"ERRO: {falha}."
@@ -182,6 +243,7 @@ def tool_iqbroker(acao="estado", nome="", valor="", alavancagem="", confirmar=Tr
         time.sleep(0.45)
         if not confirmar:
             return f"Dialogo aberto ({texto}). Nao confirmei (confirmar=False)."
+        dialogo = _texto_dialogo()
         texto_c, falha_c = _confirmar()
         if falha_c:
             return f"ERRO ao confirmar: {falha_c}."
@@ -194,7 +256,10 @@ def tool_iqbroker(acao="estado", nome="", valor="", alavancagem="", confirmar=Tr
         est, erro = _ler_estado()
         if erro:
             return f"Ordem confirmada, mas nao consegui reler o estado: {erro}."
-        return f"Ordem de {lado} confirmada ({texto}).\n" + _texto_estado(est)
+        res = f"Ordem de {lado} confirmada ({texto})."
+        if dialogo:
+            res += f"\nConfirmacao: {dialogo}"
+        return res + "\n" + _texto_estado(est)
 
     if pedido == "fechar":
         fechadas = 0

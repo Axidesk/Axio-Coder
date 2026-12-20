@@ -12,7 +12,7 @@ URL: https://trade.iqbroker.eu/traderoom (sessao ja logada no preview via Google
 | acao | args | efeito |
 |---|---|---|
 | `estado` | - | ativo, preco compra/venda, spread, vela, intervalo, investimento, disponivel, posicoes |
-| `comprar` / `vender` | `valor` ($), `alavancagem`, `confirmar` | abre o ticket se preciso, clica Comprar/Vender e Confirma; devolve o estado |
+| `comprar` / `vender` | `valor` ($), `alavancagem`, `take_profit` (%), `stop_loss` (%), `confirmar` | abre o ticket se preciso, escreve os campos, clica Comprar/Vender e Confirma; devolve o dialogo (TP/SL) e o estado |
 | `fechar` | `confirmar` | fecha a(s) posicao(oes) aberta(s) (botao "Fechar" + Confirmar) |
 | `ativo` | `nome` (EUR/USD, BTC, NVDA...) | busca no campo Ticker e clica a linha |
 | `vela` | `valor` = segundos (60, 300, 900, 3600...) | troca o Tempo de vela |
@@ -44,7 +44,8 @@ Os cliques POR JS funcionam nestes botoes (nao precisa clique "real" do preview)
 ```js
 (() => {
   const t = s => { const e = document.querySelector(s); return e ? (e.innerText||'').replace(/\s+/g,' ').trim() : null; };
-  const ats = [...document.querySelectorAll('[data-testid^="ACTIVE-"]')].map(e => (e.innerText||'').replace(/\s+/g,' ').trim());
+  const ats = [...document.querySelectorAll('[data-testid="positions-info"]')].map(e => (e.innerText||'').replace(/\s+/g,' ').trim());
+  const pnl = [...document.querySelectorAll('[data-testid="pnl"]')].map(e => (e.innerText||'').replace(/\s+/g,' ').trim());
   return JSON.stringify({
     ativo: t('[data-testid="assetInfo-name"]'),
     compra: t('[data-testid="buyButton"]'),
@@ -53,14 +54,19 @@ Os cliques POR JS funcionam nestes botoes (nao precisa clique "real" do preview)
     intervalo: t('[data-testid="timeframe"]'),
     investimento: t('[data-testid="HeaderBalanceInvestment"]'),
     disponivel: t('[data-testid="HeaderBalanceAvailable"]'),
-    posicoes: ats
+    pnl_total: t('[data-testid="HeaderBalancePnl"]'),
+    posicoes: ats.map((p,i) => [p, pnl[i]].filter(Boolean).join(' | '))
   });
 })()
 ```
 
 Devolve, ex.: `{"ativo":"EUR/USD","compra":"Comprar 1.06737","venda":"Vender 1.06706","vela":"1m","intervalo":"15m","investimento":"Investimento $0.00","disponivel":"Disponível $9,999.98","posicoes":[]}`.
 - **Preco ask = o numero do `buyButton`, bid = o do `sellButton`**; o spread e a diferenca (ex. 1.06737 - 1.06706 = 31 pontos = "Spread 3.1" no painel).
-- Posicao aberta = aparece `[data-testid="ACTIVE-1"]` e `posicoes` devolve `"EUR/USD 1.06701 1.06733 -$0.01 -1.00% $1.00"` (o texto do card).
+- **Posicao aberta no traderoom** (medido 2026-12-20): o cabecalho do grafico ganha
+  `[data-testid="positions-info"]` ("Comprar 161.78350"), `[data-testid="investment"]` ("Investimento $1")
+  e `[data-testid="pnl"]` ("L/P -$0.01 (-1.00%)"); o total fica em `HeaderBalancePnl` ("Lucros/Perdas (Isolada) -$0.01").
+  `estado` devolve ex.: `posicoes: Comprar 161.78350 | Investimento $1 | L/P -$0.01 (-1.00%)`.
+  O `ACTIVE-1` pertence a pagina Portfolio (`/traderoom/trades`), nao ao traderoom.
 
 ## TROCAR DE ATIVO (mercado)
 
@@ -165,6 +171,21 @@ Abre o painel `AdvancedOpenPosition` com TUDO:
 - linhas: Stop Out (-50% do investimento), Custo do spread, Próximo swap, Volume, Disponível após a operação
 - `[data-testid="buyButton"]` grande no rodape (OPS: com o ticket aberto existem DOIS buyButton: um escondido (w=0) do painel padrao e o visivel; `seletor=[data-testid="buyButton"]` pega o escondido e o clique falha -> use o mapa/`ponto` ou volte ao painel normal pelo X antes de comprar).
 
+### TAKE PROFIT / STOP LOSS (medido 2026-12-20)
+
+No ticket completo, "Take Profit" e "Stop Loss" sao CHECKBOXES (nao ligadas por padrao;
+`input[type="checkbox"]` dentro do `<label>` com o texto "Take Profit"/"Stop Loss").
+Ao marcar, aparece o campo `[data-testid="TpslConfigurator-takeProfit"] [data-testid="valueInput-input"]`
+(e `...-stopLoss`) com rotulo "%" e placeholder "Nao configurado".
+
+- O valor e **% DO INVESTIMENTO** (lucro/prejuizo), NAO preco: com $1, "10" = +$0.10 (USD/JPY 161.7935 -> preco 162.33279).
+- A descricao ao lado (`[data-testid="valueInput-description"]`) mostra o preco equivalente: "Preco 162.33279 · Lucro +$0.10".
+- Aceita decimal ("1.5" -> "-1.5 :: Preco 161.67765 · Perda -$0.02").
+- Escrever com o SETTER NATIVO + input + change; a descricao atualiza.
+- O dialogo de confirmacao mostra "Take Profit +3% (161.94528) Stop Loss -1.5% (161.67365)".
+- `tool_iqbroker(acao='comprar', valor='1', alavancagem='30', take_profit='3', stop_loss='1.5')` ja faz isso
+  (funcoes `_marcar_tpsl` / `_escrever_tpsl` em tools/iqbroker.py).
+
 ## FECHAR POSICAO
 
 1. Com posicao aberta aparece o botao **Fechar** (texto `Fechar`, `data-testid="close"`), no cabecalho do grafico (perto de x≈800, y≈139 na janela 1081x1005).
@@ -194,6 +215,9 @@ O texto do card ACTIVE-1: "EUR/USD 1.06701 1.06733 -$0.01 -1.00% $1.00" = ativo,
 - Os ids `#mantine-xxxx` **mudam a cada recarga** - nunca guardar num roteiro; usar `data-testid` ou o mapa.
 - **Cuidado com campos duplicados**: com o ticket completo aberto ha dois `buyButton`/`sellButton` no DOM (um escondido) - conferir pelo mapa ou fechar o ticket antes.
 - **Armadilha do zoom no intervalo**: ver acima - a vela tem de ser <= intervalo, senao o app so mostra um tooltip e nao troca.
+- **`vela` reajusta o `intervalo` sozinho** (medido: 5m -> 1h, 15m -> 3h; 1m -> ficou 1h). Para outro intervalo, chamar `intervalo` depois.
+- **`ativo` (busca) substitui o instrumento da ABA ATIVA** - nao abre aba nova.
+- **`estado` da ferramenta** le `positions-info` / `investment` / `pnl` (cabecalho do grafico) e `HeaderBalancePnl` - antes lia `ACTIVE-*` e dizia "posicoes: nenhuma" com posicao aberta.
 - Spread: ~2-3 pontos no EUR/USD (3.5 pips aprox); custo de spread no ticket = $0.00 no demo para $1 (mas o L/P nasce negativo em -$0.01 = 1% do investimento de $1).
 
 ## Testes reais feitos (2026-12-20, demo)
@@ -203,3 +227,11 @@ O texto do card ACTIVE-1: "EUR/USD 1.06701 1.06733 -$0.01 -1.00% $1.00" = ativo,
 - Candle size trocado 1m->5m (candleSize-300) e 5m->1m (candleSize-60) com `data-active=true`.
 - Timeframe 1h -> 15 min com candle 1m (timeframe-900).
 - Categorias de ativos: Forex/Cripto/Ações/Commodities/ETF/Índices; lista de acoes com "Abre em ...".
+
+## Teste real de day trade (2026-12-20 23:27 UTC, demo)
+
+- Analise: EUR/USD (1m/15m/5m/15m), GBP/USD, USD/JPY e BTC. USD/JPY: recuperacao de 161.62 (23:00) para 161.79, RSI ~62, tendencia 68%.
+- `tool_iqbroker(acao='ativo', nome='USD/JPY')` (trocou a aba ativa), `vela` 60 -> 300, `indicador Bollinger`.
+- Compra USD/JPY $1 x30 em 161.78350 com `take_profit=3` (161.94528) e `stop_loss=1.5` (161.67365) - pelo ticket completo (checkboxes TP/SL + inputs `valueInput-input`).
+- Confirmacao mostrou "Preco de abertura 161.78150 .. Take Profit +3% (161.94328) Stop Loss -1.5% (161.67365)".
+- Posicao apareceu no cabecalho do grafico (`positions-info`) com L/P `-$0.01 (-1.00%)`; `HeaderBalanceInvestment` = $1.00, `disponivel` $9,998.98.
