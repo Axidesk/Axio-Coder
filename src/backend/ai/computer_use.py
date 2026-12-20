@@ -1,7 +1,10 @@
 import base64
+import ctypes
+import io
 import json
 import logging
 import time
+import webbrowser
 from threading import Lock
 
 from src.backend.ai.deepseek import get_deepseek_client
@@ -22,6 +25,8 @@ _lock = Lock()
 
 _agente = {
     "motor": None,
+    "desktop": False,
+    "tela_tam": None,
     "playwright": None,
     "browser": None,
     "context": None,
@@ -45,6 +50,187 @@ def _ferramenta_computador():
 
 def _captura_jpeg(page):
     return page.screenshot(type="jpeg", quality=CAPTURA_QUALIDADE)
+
+
+_CARACTERES_DE_TECLA = "+^%~(){}"
+_MODIFICADORES_DE_TECLA = {"ctrl": "^", "control": "^", "alt": "%", "shift": "+"}
+_TECLAS_COM_WIN = {"win", "windows", "super", "meta", "lwin"}
+_NOMES_DE_TECLA_DESKTOP = {
+    "enter": "ENTER", "return": "ENTER", "tab": "TAB",
+    "esc": "ESC", "escape": "ESC", "space": "SPACE",
+    "backspace": "BACKSPACE", "delete": "DELETE", "del": "DELETE",
+    "insert": "INSERT", "home": "HOME", "end": "END",
+    "pageup": "PGUP", "pagedown": "PGDN",
+    "up": "UP", "down": "DOWN", "left": "LEFT", "right": "RIGHT",
+    "arrowup": "UP", "arrowdown": "DOWN", "arrowleft": "LEFT", "arrowright": "RIGHT",
+    "f1": "F1", "f2": "F2", "f3": "F3", "f4": "F4", "f5": "F5", "f6": "F6",
+    "f7": "F7", "f8": "F8", "f9": "F9", "f10": "F10", "f11": "F11", "f12": "F12",
+}
+
+
+def _rato_desktop():
+    from pywinauto import mouse
+    return mouse
+
+
+def _teclado_desktop():
+    from pywinauto import keyboard
+    return keyboard
+
+
+def _literal_teclado(texto):
+    return "".join("{" + c + "}" if c in _CARACTERES_DE_TECLA else c for c in str(texto))
+
+
+def _tecla_para_send_keys(tecla):
+    bruto = str(tecla or "").strip()
+    if not bruto or "{" in bruto:
+        return bruto
+    tokens = [t.strip() for t in bruto.split("+")]
+    modificadores = ""
+    com_win = False
+    while len(tokens) > 1:
+        baixo = tokens[0].lower()
+        if baixo in _MODIFICADORES_DE_TECLA:
+            modificadores += _MODIFICADORES_DE_TECLA[baixo]
+        elif baixo in _TECLAS_COM_WIN:
+            com_win = True
+        else:
+            break
+        tokens.pop(0)
+    if not tokens:
+        return bruto
+    resto = tokens[-1]
+    nome = _NOMES_DE_TECLA_DESKTOP.get(resto.lower())
+    if nome:
+        corpo = modificadores + "{" + nome + "}"
+    elif len(resto) == 1:
+        corpo = modificadores + resto
+    elif len(tokens) == 1 and not modificadores:
+        corpo = bruto
+    else:
+        corpo = modificadores + "{" + resto.upper() + "}"
+    if com_win:
+        return "{VK_LWIN down}" + corpo + "{VK_LWIN up}"
+    return corpo
+
+
+def _capturar_desktop():
+    from PIL import ImageGrab
+    imagem = ImageGrab.grab()
+    if imagem.mode not in ("RGB", "L"):
+        imagem = imagem.convert("RGB")
+    return imagem
+
+
+def _jpeg_da_imagem(imagem):
+    buffer = io.BytesIO()
+    imagem.save(buffer, format="JPEG", quality=CAPTURA_QUALIDADE)
+    return buffer.getvalue()
+
+
+def _escala_do_desktop(tamanho):
+    try:
+        logica = (ctypes.windll.user32.GetSystemMetrics(0), ctypes.windll.user32.GetSystemMetrics(1))
+    except Exception:
+        return 1.0
+    if logica[0] and tamanho and tamanho[0] != logica[0]:
+        return logica[0] / float(tamanho[0])
+    return 1.0
+
+
+def _ponto_real(x, y):
+    tamanho = _agente.get("tela_tam") or (SCREEN_WIDTH, SCREEN_HEIGHT)
+    escala = _escala_do_desktop(tamanho)
+    return int(round(float(x or 0) * escala)), int(round(float(y or 0) * escala))
+
+
+def _recortar_zoom(args):
+    imagem = _capturar_desktop()
+    largura, altura = imagem.size
+    x = max(0, min(int(args.get("x") or 0), largura - 1))
+    y = max(0, min(int(args.get("y") or 0), altura - 1))
+    w = max(1, min(int(args.get("width") or 800), largura - x))
+    h = max(1, min(int(args.get("height") or 450), altura - y))
+    recorte = imagem.crop((x, y, x + w, y + h))
+    return (
+        {"ok": True, "zoom": [x, y, w, h],
+         "aviso": f"recorte de ({x},{y}) {w}x{h} - as coordenadas da tela real sao (px+{x}, py+{y})"},
+        _jpeg_da_imagem(recorte),
+    )
+
+
+def _executar_acao_desktop(nome, args):
+    rato = _rato_desktop()
+    teclado = _teclado_desktop()
+    nome = (nome or "").lower()
+    if nome in ("screenshot", "done"):
+        return {"ok": True}
+    if nome == "click":
+        x, y = _ponto_real(args.get("x"), args.get("y"))
+        rato.click(coords=(x, y), button=(args.get("button") or "left"))
+    elif nome == "double_click":
+        x, y = _ponto_real(args.get("x"), args.get("y"))
+        rato.double_click(coords=(x, y), button="left")
+    elif nome == "type_text":
+        x, y = args.get("x"), args.get("y")
+        if x is not None and y is not None:
+            px, py = _ponto_real(x, y)
+            rato.click(coords=(px, py))
+            time.sleep(0.15)
+        if args.get("clear_first", True):
+            teclado.send_keys("^a")
+            time.sleep(0.05)
+            teclado.send_keys("{BACKSPACE}")
+            time.sleep(0.05)
+        teclado.send_keys(
+            _literal_teclado(args.get("text", "")), with_spaces=True, with_tabs=True, with_newlines=True
+        )
+        if args.get("press_enter"):
+            teclado.send_keys("{ENTER}")
+    elif nome == "press_key":
+        teclado.send_keys(_tecla_para_send_keys(args.get("key", "")))
+    elif nome == "key_combo":
+        teclado.send_keys(_tecla_para_send_keys(args.get("keys", "")))
+    elif nome == "scroll":
+        x, y = args.get("x"), args.get("y")
+        px, py = _ponto_real(x, y) if x is not None and y is not None else (None, None)
+        if px is not None:
+            rato.move(coords=(px, py))
+        amount = int(args.get("amount") or 400)
+        direction = (args.get("direction") or "down").lower()
+        passos = max(1, int(round(amount / 100.0)))
+        if direction in ("up", "down"):
+            rato.scroll(coords=(px or 0, py or 0), wheel_dist=passos if direction == "up" else -passos)
+        else:
+            delta = ctypes.c_long(passos * 120 * (1 if direction == "right" else -1))
+            ctypes.windll.user32.mouse_event(0x01000, 0, 0, delta, 0)
+    elif nome == "move":
+        x, y = _ponto_real(args.get("x"), args.get("y"))
+        rato.move(coords=(x, y))
+    elif nome == "drag":
+        fx, fy = _ponto_real(args.get("from_x"), args.get("from_y"))
+        tx, ty = _ponto_real(args.get("to_x"), args.get("to_y"))
+        rato.move(coords=(fx, fy))
+        time.sleep(0.05)
+        rato.press(button="left", coords=(fx, fy))
+        passos = 16
+        for i in range(1, passos + 1):
+            rato.move(coords=(int(round(fx + (tx - fx) * i / passos)), int(round(fy + (ty - fy) * i / passos))))
+            time.sleep(0.015)
+        rato.release(button="left", coords=(tx, ty))
+    elif nome == "navigate":
+        webbrowser.open(args.get("url", ""))
+    elif nome == "go_back":
+        teclado.send_keys("%{LEFT}")
+    elif nome == "go_forward":
+        teclado.send_keys("%{RIGHT}")
+    elif nome == "wait":
+        time.sleep(min(max(float(args.get("seconds", 1) or 1), 0.0), 10.0))
+    else:
+        return {"ok": False, "error": f"acao nao tratada: {nome}"}
+    time.sleep(0.25)
+    return {"ok": True}
 
 
 def _chamar_interacoes(entrada, previous_interaction_id=None, max_tentativas=3):
@@ -185,7 +371,7 @@ _FERRAMENTAS_DEEPSEEK = [
     {
         "type": "function",
         "name": "click",
-        "description": "Clica com o mouse nas coordenadas (x, y) em pixels da tela (0..1440 na horizontal, 0..900 na vertical).",
+        "description": "Clica com o mouse nas coordenadas (x, y) em pixels da captura da tela (o tamanho esta no texto inicial da tarefa: x de 0 a largura-1, y de 0 a altura-1).",
         "parameters": {
             "type": "object",
             "properties": {
@@ -290,6 +476,21 @@ _FERRAMENTAS_DEEPSEEK = [
     },
     {
         "type": "function",
+        "name": "zoom",
+        "description": "Recorta uma regiao da tela (x, y, width, height em pixels da captura) e devolve a imagem ampliada, para ler texto pequeno (item de menu, campo, titulo). O recorte mantem as coordenadas da tela real: some x e y ao ponto onde quer clicar dentro do recorte.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "x": {"type": "integer", "description": "pixels a partir da esquerda"},
+                "y": {"type": "integer", "description": "pixels a partir do topo"},
+                "width": {"type": "integer", "description": "largura do recorte; padrao 800"},
+                "height": {"type": "integer", "description": "altura do recorte; padrao 450"},
+            },
+            "required": ["x", "y"],
+        },
+    },
+    {
+        "type": "function",
         "name": "navigate",
         "description": "Abre um endereco (URL) no navegador.",
         "parameters": {
@@ -338,7 +539,23 @@ _FERRAMENTAS_DEEPSEEK = [
 ]
 
 
-def _texto_do_objetivo(objetivo):
+def _texto_do_objetivo(objetivo, desktop=False, tamanho=None):
+    if desktop:
+        largura, altura = tamanho or (SCREEN_WIDTH, SCREEN_HEIGHT)
+        return (
+            "Voce controla a TELA DO COMPUTADOR (Windows, tela principal) com "
+            f"{largura}x{altura} pixels - qualquer janela ou programa aberto pode ser operado. "
+            "Use as ferramentas de click, double_click, type_text, press_key, key_combo, scroll, drag e move "
+            "com coordenadas em pixels da captura (0,0 no canto superior esquerdo da tela). "
+            "Cada acao devolve uma nova captura da tela: olhe a captura antes de cada passo e confirme o efeito "
+            "da acao anterior. Antes de clicar, localize o alvo na imagem e clique no centro dele. "
+            "Para LER texto pequeno (itens de menu, campos, titulos) chame zoom(x, y, width, height): vem o "
+            "recorte ampliado e as coordenadas desse recorte continuam em pixels da tela real "
+            "(some x e y do canto do recorte ao ponto onde quer clicar). "
+            "Se um menu nao abriu, olhe de novo antes de repetir. "
+            "Quando a tarefa estiver concluida, chame a ferramenta done com um resumo do resultado.\n\n"
+            f"Tarefa: {objetivo}"
+        )
     return (
         "Voce controla um navegador Chromium numa tela de 1440x900 pixels. "
         "Use as ferramentas de click, type_text, press_key, scroll e outras com coordenadas em pixels da tela real "
@@ -465,6 +682,8 @@ def _encerrar(silencioso=False):
         pass
     _agente.update({
         "motor": None,
+        "desktop": False,
+        "tela_tam": None,
         "playwright": None,
         "browser": None,
         "context": None,
@@ -612,8 +831,34 @@ def _continuar(confirmar=False):
     return _rodar_loop(interacao)
 
 
-def _executar_deepseek(objetivo, url_inicial):
+def _executar_deepseek(objetivo, url_inicial, desktop=False):
     _encerrar(silencioso=True)
+    if desktop:
+        imagem = _capturar_desktop()
+        tamanho = imagem.size
+        _agente.update({
+            "motor": "deepseek",
+            "desktop": True,
+            "tela_tam": tamanho,
+            "objetivo": objetivo,
+            "url_atual": "",
+            "pendencia": None,
+            "historico_ds": None,
+            "resposta_ds": None,
+        })
+        b64 = base64.b64encode(_jpeg_da_imagem(imagem)).decode("utf-8")
+        historico = [{
+            "role": "user",
+            "content": [
+                {"type": "input_text", "text": _texto_do_objetivo(objetivo, desktop=True, tamanho=tamanho)},
+                {"type": "input_image", "image_url": f"data:image/jpeg;base64,{b64}", "detail": "high"},
+            ],
+        }]
+        _agente["historico_ds"] = historico
+        resposta = _chamar_deepseek(historico)
+        _agente["resposta_ds"] = resposta
+        return _rodar_loop_deepseek(resposta, historico)
+
     from playwright.sync_api import sync_playwright
 
     playwright = sync_playwright().start()
@@ -623,6 +868,7 @@ def _executar_deepseek(objetivo, url_inicial):
 
     _agente.update({
         "motor": "deepseek",
+        "desktop": False,
         "playwright": playwright,
         "browser": browser,
         "context": context,
@@ -656,7 +902,8 @@ def _executar_deepseek(objetivo, url_inicial):
 
 def _rodar_loop_deepseek(resposta, historico):
     for turno in range(1, TURN_LIMIT_PADRAO + 1):
-        page = _agente["page"]
+        desktop = bool(_agente.get("desktop"))
+        page = None if desktop else _agente["page"]
         emit_event("status", message=f"Uso do computador (DeepSeek): turno {turno}")
 
         chamadas = [
@@ -678,11 +925,28 @@ def _rodar_loop_deepseek(resposta, historico):
             if nome == "done":
                 resumo_final = args.get("summary") or texto or "tarefa finalizada."
                 continue
-            try:
-                resultado = _executar_acao_deepseek(page, nome, args)
-            except Exception as e:
-                resultado = {"ok": False, "error": str(e)}
-            captura = _captura_jpeg(page)
+            captura = None
+            if desktop:
+                if nome.lower() == "zoom":
+                    try:
+                        resultado, captura = _recortar_zoom(args)
+                    except Exception as e:
+                        resultado = {"ok": False, "error": str(e)}
+                else:
+                    try:
+                        resultado = _executar_acao_desktop(nome, args)
+                    except Exception as e:
+                        resultado = {"ok": False, "error": str(e)}
+                if captura is None:
+                    captura = _jpeg_da_imagem(_capturar_desktop())
+                contexto = {"tela": "desktop"}
+            else:
+                try:
+                    resultado = _executar_acao_deepseek(page, nome, args)
+                except Exception as e:
+                    resultado = {"ok": False, "error": str(e)}
+                captura = _captura_jpeg(page)
+                contexto = {"url": page.url}
             b64 = base64.b64encode(captura).decode("utf-8")
             historico.append({
                 "type": "function_call",
@@ -694,7 +958,7 @@ def _rodar_loop_deepseek(resposta, historico):
                 "type": "function_call_output",
                 "call_id": getattr(chamada, "call_id", None),
                 "output": [
-                    {"type": "input_text", "text": json.dumps({"url": page.url, **resultado})},
+                    {"type": "input_text", "text": json.dumps({**contexto, **resultado})},
                     {"type": "input_image", "image_url": f"data:image/jpeg;base64,{b64}", "detail": "high"},
                 ],
             })
@@ -705,7 +969,8 @@ def _rodar_loop_deepseek(resposta, historico):
 
         _podar_imagens_do_historico(historico)
         _agente["historico_ds"] = historico
-        _agente["url_atual"] = page.url
+        if not desktop:
+            _agente["url_atual"] = page.url
         resposta = _chamar_deepseek(historico)
         _agente["resposta_ds"] = resposta
 
@@ -718,12 +983,12 @@ def _rodar_loop_deepseek(resposta, historico):
 def _continuar_deepseek():
     resposta = _agente.get("resposta_ds")
     historico = _agente.get("historico_ds")
-    if _agente.get("page") is None or resposta is None or not historico:
+    if resposta is None or not historico:
         return "Nenhuma tarefa pendente. Inicie com tool_computador(acao='executar')."
     return _rodar_loop_deepseek(resposta, historico)
 
 
-def executar_computador(objetivo, acao="executar", url_inicial="", confirmar=False, use_deepseek=False, ai_model="gemini"):
+def executar_computador(objetivo, acao="executar", url_inicial="", confirmar=False, use_deepseek=False, ai_model="gemini", tela=""):
     with _lock:
         try:
             if acao == "encerrar":
@@ -733,9 +998,21 @@ def executar_computador(objetivo, acao="executar", url_inicial="", confirmar=Fal
                     return _continuar_deepseek()
                 return _continuar(confirmar=bool(confirmar))
             if not objetivo.strip():
-                return "Forneca o 'objetivo' da tarefa de navegacao."
+                return "Forneca o 'objetivo' da tarefa."
+            modo = str(tela or "").strip().lower()
+            if modo in ("desktop", "tela", "windows", "janela"):
+                modo = "desktop"
+            elif modo in ("browser", "navegador", "chromium"):
+                modo = "browser"
+            else:
+                modo = "browser" if url_inicial else ("desktop" if (use_deepseek and ai_model != "deepseek-v4-pro") else "browser")
             if use_deepseek and ai_model != "deepseek-v4-pro":
-                return _executar_deepseek(objetivo, url_inicial)
+                return _executar_deepseek(objetivo, url_inicial, desktop=(modo == "desktop"))
+            if modo == "desktop":
+                return (
+                    f"O modo desktop (tela do Windows) so existe no motor DeepSeek - este turno usa {ai_model}."
+                    " Use tela='browser' (Chromium) ou um turno com o DeepSeek."
+                )
             return _executar(objetivo, url_inicial)
         except Exception as e:
             _encerrar(silencioso=True)

@@ -799,12 +799,13 @@ def build_system_instructions(modo, contexto_memoria, contexto_ai_memory, bloco_
     else:
         bloco_computador = (
             "=== USO DO COMPUTADOR (DISPONIVEL NESTE MODELO) ===\n"
-            "Voce tem a ferramenta 'tool_computador', que controla um navegador Chromium real via Playwright. "
-            "Use-a quando o usuario pedir para automatizar o navegador, preencher formularios, testar fluxos web ou "
-            "coletar informacoes de sites. Para tarefas de codigo (ler/editar arquivos), use as ferramentas normais "
-            "de arquivo. Fluxo: chame tool_computador(acao='executar', objetivo='...', url_inicial='...'). Se a "
-            "resposta indicar que uma acao requer confirmacao do usuario, pergunte ao usuario e, se ele autorizar, "
-            "chame tool_computador(acao='continuar', confirmar=True). Para abandonar, tool_computador(acao='encerrar').\n"
+            "Voce tem a ferramenta 'tool_computador'. No DeepSeek ela controla a TELA DO WINDOWS (qualquer programa: "
+            "clicar, digitar, teclas, rolar, arrastar, em pixels reais) - chame tool_computador(acao='executar', "
+            "objetivo='...'); com tela='browser' (ou url_inicial) abre um Chromium (Playwright). Para pagina web "
+            "prefira tool_observar_preview/tool_operar_preview (DOM). Para tarefas de codigo (ler/editar arquivos), "
+            "use as ferramentas normais de arquivo. Se a resposta indicar que uma acao requer confirmacao do usuario, "
+            "pergunte ao usuario e, se ele autorizar, chame tool_computador(acao='continuar', confirmar=True). "
+            "Para abandonar, tool_computador(acao='encerrar').\n"
         )
     instrucao = (
         f"Você se chama {nome_agente}, um Engenheiro de Software Sênior especialista em C++, Vulkan, Python e todo tipo de programação.\n"
