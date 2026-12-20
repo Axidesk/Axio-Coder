@@ -16,6 +16,7 @@ SCREEN_WIDTH = 1440
 SCREEN_HEIGHT = 900
 TURN_LIMIT_PADRAO = 8
 MAX_IMAGENS_NO_HISTORICO = 3
+CAPTURA_QUALIDADE = 80
 
 _lock = Lock()
 
@@ -40,6 +41,10 @@ def _ferramenta_computador():
         "environment": "browser",
         "enable_prompt_injection_detection": True,
     }
+
+
+def _captura_jpeg(page):
+    return page.screenshot(type="jpeg", quality=CAPTURA_QUALIDADE)
 
 
 def _chamar_interacoes(entrada, previous_interaction_id=None, max_tentativas=3):
@@ -633,13 +638,13 @@ def _executar_deepseek(objetivo, url_inicial):
     if url_inicial:
         page.goto(url_inicial)
 
-    captura = page.screenshot(type="png")
+    captura = _captura_jpeg(page)
     b64 = base64.b64encode(captura).decode("utf-8")
     historico = [{
         "role": "user",
         "content": [
             {"type": "input_text", "text": _texto_do_objetivo(objetivo)},
-            {"type": "input_image", "image_url": f"data:image/png;base64,{b64}", "detail": "high"},
+            {"type": "input_image", "image_url": f"data:image/jpeg;base64,{b64}", "detail": "high"},
         ],
     }]
     _agente["historico_ds"] = historico
@@ -677,7 +682,7 @@ def _rodar_loop_deepseek(resposta, historico):
                 resultado = _executar_acao_deepseek(page, nome, args)
             except Exception as e:
                 resultado = {"ok": False, "error": str(e)}
-            captura = page.screenshot(type="png")
+            captura = _captura_jpeg(page)
             b64 = base64.b64encode(captura).decode("utf-8")
             historico.append({
                 "type": "function_call",
@@ -690,7 +695,7 @@ def _rodar_loop_deepseek(resposta, historico):
                 "call_id": getattr(chamada, "call_id", None),
                 "output": [
                     {"type": "input_text", "text": json.dumps({"url": page.url, **resultado})},
-                    {"type": "input_image", "image_url": f"data:image/png;base64,{b64}", "detail": "high"},
+                    {"type": "input_image", "image_url": f"data:image/jpeg;base64,{b64}", "detail": "high"},
                 ],
             })
 
