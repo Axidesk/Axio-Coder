@@ -314,3 +314,9 @@ Ao acrescentar peças a uma cena acumulada, o bloco de `construir()` tem de ser
   o ficheiro no disco (`pathlib.Path(...).stat().st_size`).
 - O mesmo vale para qualquer operação blocking: depois de um timeout, olhar o
   ficheiro, não reassumir que falhou.
+
+
+## Fechar o Blender sem o dialogo (medido 2026-12-21)
+
+`tool_mcp(servidor='Frugal Blender MCP', ferramenta='execute', argumentos='{"steps":[{"op":"python","code":"import bpy\nbpy.ops.wm.quit_blender()"}]}')` fecha na hora, sem o dialogo
+"Salvar alteracoes antes de fechar?" (o `bpy.data.is_dirty` e READ-ONLY no 5.3 — nao da para limpar a flag). Foi o caminho que funcionou depois de o clique no "Nao Salvar" errar.
