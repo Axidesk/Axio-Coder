@@ -1832,3 +1832,24 @@ desce a rua sozinho; deck_teste=0; ik_pe_tras=-26...), sem erro nenhum. A cura e
 MESMO conteudo uma segunda vez (touch) -> `ajustes lidos: 131` e os valores voltam.
 Regra: depois de cada write do skate_ajustes.txt, LER no log a linha "ajustes lidos: N" —
 se for 0, reescrever antes de medir qualquer coisa.
+
+## BLEND DE POSES DE UM POSEASSET NO ANIMGRAPH (medido a 2026-12-21, fase 5 do skate)
+
+- O **BlendSpace** so aceita UAnimSequence (`FBlendSpace::AddSample(UAnimSequence*)`, lido no
+  BlendSpace.h do 5.8) - NAO aceita PoseAsset. Para misturar as poses de um PoseAsset usa-se o
+  **Pose Blender** (`Animation|Poses|EvaluatePose`, ou `EvaluatePosePose_Skate` ja com o asset):
+  ele le as **anim curves com o MESMO NOME da pose** do SourcePose e mistura as poses por esses
+  pesos (FAnimNode_PoseBlendNode::Evaluate -> BulkGet(SourceData.Curve) -> PoseExtractContext).
+- O no que injeta curvas no grafo e o **Modify Curve** (`Animation|Curves|ModifyCurve`): usa
+  CurveNames[i] + CurveValues[i] (ApplyMode Add/Blend). ARMADILHA: `CurveNames` nao esta no
+  schema de list_properties (nao tem EditAnywhere) e o `set_properties` devolve true sem o gravar;
+  e os pinos de CurveValues so nascem depois de um ReconstructNode (e o que o menu "Add Curve Pin"
+  faz: Node.AddCurve + ReconstructNode). O MCP **nao tem ReconstructNode**, o add_node_pin recusa
+  ("does not support adding pins") e delete_node+create_node nao serve (o template nasce sem nomes).
+  Caminhos que faltam testar: Python do editor ou curvas de um AnimSequence.
+- Variavel UPROPERTY nova no C++ (header) + Live Coding: a reflection fica atualizada (o CDO mostra
+  no list_properties) mas o `find_node_types` nao a lista; `create_node` com
+  `Variables|Skate|Blend|Get<Nome>` funciona na mesma.
+- `set_properties` esta no ObjectTools (nao no BlueprintTools).
+- read_graph_dsl continua a devolver "" no AnimGraph.
+- O sandbox do ProgrammaticToolset nao tem `type()` nem `set()` (builtins em falta).
