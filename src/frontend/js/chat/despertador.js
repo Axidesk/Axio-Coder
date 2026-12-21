@@ -469,7 +469,11 @@ export function tratarDespertador(data) {
         } else if (typeof window.__axioMarcarTurnoDaArea === 'function') {
             window.__axioMarcarTurnoDaArea(data.area, data.proximo_turno || '');
         }
-        fetch('/api/despertador/entregue', { method: 'POST' }).catch(() => {});
+        fetch('/api/despertador/entregue', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ area: data.area || '' }),
+        }).catch(() => {});
         _reagendarSincronia(4000);
         return;
     }
@@ -508,7 +512,11 @@ async function _carregar() {
         if (dados.estado === 'disparado') {
             _pillAberta = true;
             _mostrar({ descricao: 'acordei agora' });
-            fetch('/api/despertador/entregue', { method: 'POST' }).catch(() => {});
+            fetch('/api/despertador/entregue', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ area: dados.area || '' }),
+            }).catch(() => {});
             return;
         }
         _esconder();

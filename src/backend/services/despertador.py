@@ -450,6 +450,16 @@ def chave_da_area(area="", pasta=""):
             nome = (w.get("nome") or "").strip() or (os.path.basename(os.path.normpath(wp)) if wp else "")
             if nome.lower() == alvo or (wp and os.path.basename(os.path.normpath(wp)).lower() == alvo):
                 return w.get("chave")
+    try:
+        for chave, ag in _ler_alarmes().items():
+            p = (ag.get("pasta") or "").strip()
+            nome = os.path.basename(os.path.normpath(p)).lower() if p else ""
+            if bruto and bruto.lower() in (str(chave).lower(), nome):
+                return chave
+            if pasta_alvo and p and os.path.normcase(os.path.normpath(p)) == pasta_alvo:
+                return chave
+    except Exception:
+        pass
     return ""
 
 
@@ -643,7 +653,13 @@ def _avisar(texto, area=""):
 
 
 def _area_viva(area, pasta):
-    """A chave da area morre quando o Axio reinicia: ao acordar, resolve-la pela pasta."""
+    """A chave da area morre quando o Axio reinicia: ao acordar, resolve-la pela pasta.
+
+    Depois de um reinicio o backend so conhece as areas que a interface ja abriu. Quando o
+    alarme toca antes disso, a area e RECRIADA com a chave e a pasta que o proprio
+    agendamento guardou - antes caia no principal e a rodada do VENDAS acordava no chat
+    do coder.
+    """
     existentes = {w.get("chave"): w.get("pasta") or "" for w in listar_workspaces()}
     if area and area in existentes:
         return area
@@ -652,6 +668,12 @@ def _area_viva(area, pasta):
         for chave, pasta_da_area in existentes.items():
             if chave and pasta_da_area and os.path.normcase(os.path.normpath(pasta_da_area)) == alvo:
                 return chave
+    if area:
+        ligar_area_da_thread(area)
+        if pasta:
+            estado["pasta_raiz"] = pasta
+            nomear_workspace(area, os.path.basename(os.path.normpath(pasta)))
+        return area
     return CHAVE_DO_PRINCIPAL
 
 
