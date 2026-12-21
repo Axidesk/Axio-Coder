@@ -2000,3 +2000,10 @@ ARMADILHA do play: `tool_editor_do_unreal(acao='play')` recusa "Ja foi dado play
 - ImageGrab do rect da janela do editor devolveu PRETO nesta rodada (o mesmo metodo ja tinha dado imagem) — quando acontecer nao insistir: usar os numeros do log.
 
 - ARMADILHA do save do clipe: depois de reimportar o FBX e por additive/ref_pose, `unreal.EditorAssetLibrary.save_asset('/Game/.../skate_push')` (so se suja) devolveu True e o .uasset NAO mudou no disco (mtime ficou de 23:07). O que gravou foi `save_asset(path, False)` + `EditorLoadingAndSavingUtils.save_dirty_packages(True, True)`: mtime 23:39:51, 82.825 -> 83.721 bytes. Prova = mtime/tamanho do .uasset, nunca o retorno.
+
+## PUSH A OLHO E DESEQUILIBRAR AUTOMATICO (medido 2026-12-21, fase 8 fechada)
+
+- FOTO DURANTE O PUSH: `win32gui.SetForegroundWindow(hwnd do editor)` + `ImageGrab.grab(bbox=GetWindowRect)` dentro do MESMO script python que escreve `push_teste=1` e faz poll do log pelo '[PUSH] inicio' (a 1.10/1.45/1.85/2.45 s do inicio). Para dar tempo, poe `push_duracao=3.0` temporario no skate_ajustes.txt e repoe 0.9 no fim. Resultado: gerados/unreal/imagens/push3_meio1..4.png e push3_fim.png — corpo presente, pe direito fora do deck a meio (a cura ABPT_ANIM_FRAME segura com o clipe x1.8).
+- `deseq_limite` NO skate_ajustes.txt estava a 1.5 — IMPOSSIVEL de atingir porque `CarveX` e clampado a [-1,1] (o default do codigo ja e 0.92). Com 0.92 o desequilibrar dispara sozinho: W 1.1 s (dispara [PUSH] automatico) + D 1.4 s -> `[DESEQ] inicio duracao=0.80 carve=0.92` (vel=14.55 m/s) -> `[DESEQ] fim` 0.80 s depois.
+- VELOCIDADE: segurar W acelera 7.5 m/s2 (ForcaDoImpulso) ate perto de 15 m/s; em ~3 s o skatista anda ~40 m (posicao X 200 -> 4500) — o teste de teclado longo acaba por sair do trecho de rua comeca.
+- `[POSE] joelho=` imprime o PARAMETRO `pose_joelho` (nao um angulo medido): comparar com o criterio do LEITURA exige lembrar disso (o 30.0 e o ajuste).
