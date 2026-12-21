@@ -644,11 +644,13 @@ def _texto_do_efeito(efeito):
         linha = (
             "O alvo foi olhado depois do gesto e continua IGUAL - classes, tamanho, valor,"
             " aria-expanded e os irmaos dele, nada mudou"
-            f"{do_campo} - logo a pagina nao reagiu ({depois.get('total')} elementos,"
-            f" {depois.get('sem_caixa')} sem caixa). Nao repeti o gesto por conta propria:"
-            " um clique que grava nao pode ser disparado duas vezes as escuras. Se o botao"
-            " trabalha devagar, repita com repetir=true; se nao mudou nada mesmo, veja a"
-            " consola e a rede desta resposta."
+            f"{do_campo} - o ALVO nao mudou ({depois.get('total')} elementos,"
+            f" {depois.get('sem_caixa')} sem caixa). Pode o clique ter aplicado MESMO ASSIM:"
+            " apps React que redesenham um canvas/grafico (ex. IQ Broker) so refletem o efeito"
+            " alguns segundos depois, noutro elemento. Confirme com estado/avaliar antes de"
+            " repetir. Nao repeti o gesto por conta propria: um clique que grava nao pode ser"
+            " disparado duas vezes as escuras. Se o botao trabalha devagar, repita com"
+            " repetir=true; se nao mudou nada mesmo, veja a consola e a rede desta resposta."
         )
     else:
         linha = "Nada detetavel mudou na pagina (nao consegui olhar para ela depois do gesto)."

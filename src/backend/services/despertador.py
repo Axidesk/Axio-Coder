@@ -107,8 +107,12 @@ def _data_de(texto):
 
 
 def _duracao_de(texto):
-    """Le '90' (minutos), '45s', '30m', '2h' ou '1h30'. Devolve segundos ou None."""
-    texto = (texto or "").strip().lower().replace(" ", "")
+    """Le '90' (minutos), '45s', '30m', '2h', '1h30', '15 min' ou '15 minutos'. Devolve segundos ou None."""
+    texto = (texto or "").strip().lower()
+    for padrao, abreviado in ((r"segundos?", "s"), (r"minutos?", "m"), (r"mins?\b", "m"),
+                              (r"horas?", "h"), (r"dias?", "d")):
+        texto = re.sub(padrao, abreviado, texto)
+    texto = texto.replace(" ", "")
     if not texto:
         return None
     if texto.isdigit():
@@ -499,7 +503,7 @@ def agendar(quando="", depois_de="", quando_processo="", quando_ficheiro="", not
     if depois_de:
         segundos = _duracao_de(depois_de)
         if segundos is None or segundos <= 0:
-            return {"erro": f"nao entendi o intervalo '{depois_de}'. Use '90' (minutos), '45s', '30m', '2h' ou '1h30'."}
+            return {"erro": f"nao entendi o intervalo '{depois_de}'. Use '90' (minutos), '45s', '30m', '2h', '1h30' ou '15 min'."}
         if segundos < _ESPERA_MINIMA:
             return {"erro": (f"{_humano(segundos)} e curto demais para dormir: operacao curta (compilar, instalar, "
                              "rodar um teste) resolve-se NA MESMA RODADA, com tool_listar_processos ou "

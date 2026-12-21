@@ -131,6 +131,95 @@ def _escrever_tpsl(campo, valor):
     )
 
 
+_JS_EDITAR_POSICAO = r"""
+(() => {
+  const form = document.querySelector('[data-testid="EditMarginalPositionForm"]');
+  if (!form) return JSON.stringify({erro: 'sem formulario de edicao'});
+  const campo = (nome) => {
+    const r = form.querySelector('[data-testid="TpslConfigurator-' + nome + '"]');
+    if (!r) return null;
+    const el = r.querySelector('input[data-testid="valueInput-input"]') || r.querySelector('input[type="text"]');
+    const d = r.querySelector('[data-testid="valueInput-description"]');
+    const sw = r.querySelector('[data-testid="signSwitch"]');
+    return {
+      valor: el ? el.value : null,
+      desc: d ? d.innerText.replace(/\s+/g, ' ').trim() : null,
+      modo: sw ? sw.getAttribute('aria-label') : null
+    };
+  };
+  const inv = document.querySelector('[data-testid="investment"]');
+  return JSON.stringify({
+    investimento: inv ? inv.innerText.replace(/\s+/g, ' ').trim() : null,
+    takeProfit: campo('takeProfit'),
+    stopLoss: campo('stopLoss')
+  });
+})()
+"""
+
+
+def _abrir_formulario_edicao():
+    texto, falha = _clicar_js(
+        "const b = [...document.querySelectorAll('[data-testid=\"edit\"]')].filter(e => e.offsetParent !== null)[0];"
+        " if (!b) return 'sem botao edit'; b.click(); return 'ok';"
+    )
+    if falha:
+        return "", falha
+    if texto.startswith("sem "):
+        return "", texto
+    if not _esperar("document.querySelector('[data-testid=\"EditMarginalPositionForm\"]')"):
+        return "", "o formulario de editar posicao nao abriu (sem EditMarginalPositionForm)"
+    return "ok", ""
+
+
+def _fechar_formulario_edicao():
+    _clicar_js(
+        "const form = document.querySelector('[data-testid=\"EditMarginalPositionForm\"]');"
+        " if (!form) return 'ja fechado';"
+        " const b = [...document.querySelectorAll('[data-testid=\"edit\"]')].filter(e => e.offsetParent !== null)[0];"
+        " if (!b) return 'sem edit'; b.click(); return 'ok';"
+    )
+
+
+def _ler_formulario_edicao():
+    resultado, erro = _avaliar(_JS_EDITAR_POSICAO)
+    if erro:
+        return None, erro
+    try:
+        return (json.loads(resultado) if isinstance(resultado, str) else resultado), ""
+    except Exception as exp:
+        return None, f"formulario de edicao ilegivel ({exp})"
+
+
+def _escrever_campo_do_edicao(campo, valor):
+    return _avaliar(
+        "(() => { try {"
+        " const form = document.querySelector('[data-testid=\"EditMarginalPositionForm\"]');"
+        " if (!form) return 'sem formulario de edicao';"
+        " const r = form.querySelector('[data-testid=\"TpslConfigurator-" + campo + "\"]');"
+        " if (!r) return 'sem TpslConfigurator-" + campo + "';"
+        " const el = r.querySelector('input[data-testid=\"valueInput-input\"]') || r.querySelector('input[type=\"text\"]');"
+        " if (!el) return 'sem input de " + campo + "';"
+        " const s = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;"
+        " s.call(el, " + json.dumps(str(valor)) + ");"
+        " el.dispatchEvent(new Event('input', {bubbles: true}));"
+        " el.dispatchEvent(new Event('change', {bubbles: true}));"
+        " const d = r.querySelector('[data-testid=\"valueInput-description\"]');"
+        " return (el.value || '') + ' :: ' + (d && d.innerText ? d.innerText : '');"
+        " } catch (e) { return 'ERRO JS: ' + e.message; } })()"
+    )
+
+
+def _alternar_modo_do_stop():
+    return _clicar_js(
+        "const form = document.querySelector('[data-testid=\"EditMarginalPositionForm\"]');"
+        " if (!form) return 'sem formulario de edicao';"
+        " const r = form.querySelector('[data-testid=\"TpslConfigurator-stopLoss\"]');"
+        " const sw = r && r.querySelector('[data-testid=\"signSwitch\"]');"
+        " if (!sw) return 'sem signSwitch';"
+        " sw.click(); return 'ok';"
+    )
+
+
 def _texto_dialogo():
     r, _ = _avaliar(
         "(() => { const c = document.querySelector('[data-testid=\"confirmButton\"]');"
@@ -208,13 +297,13 @@ def _capturar_print():
     "comprar/vender (valor $, alavancagem e take_profit/stop_loss em % do investimento), fechar, ativo (trocar pelo nome/ticker), vela (segundos), "
     "intervalo (segundos) e indicador (ex. RSI). Com capturar=True tira um print do preview na mesma chamada. LEIA O MANUAL: tool_manual('tool_iqbroker').",
     {
-        "acao": {"tipo": "STRING", "desc": "estado, comprar, vender, fechar, ativo, vela, intervalo ou indicador",
-                 "enum": ["estado", "comprar", "vender", "fechar", "ativo", "vela", "intervalo", "indicador"], "padrao": "estado"},
+        "acao": {"tipo": "STRING", "desc": "estado, comprar, vender, fechar, ajustar (muda TP/SL de posicao aberta, em % do investimento), ativo, vela, intervalo ou indicador",
+                 "enum": ["estado", "comprar", "vender", "fechar", "ajustar", "ativo", "vela", "intervalo", "indicador"], "padrao": "estado"},
         "nome": {"tipo": "STRING", "desc": "Para acao 'ativo': nome/ticker a procurar (ex. EUR/USD, BTC, NVDA). Para 'indicador': nome (ex. RSI, MACD)", "padrao": ""},
         "valor": {"tipo": "STRING", "desc": "Para comprar/vender: investimento em $ (ex. '1', '5'). Para vela/intervalo: segundos (60, 300, 900, 3600...)", "padrao": ""},
         "alavancagem": {"tipo": "STRING", "desc": "Para comprar/vender: alavancagem (ex. '30' no forex, '2' cripto). Vazio = a que estiver no ticket", "padrao": ""},
-        "take_profit": {"tipo": "STRING", "desc": "Para comprar/vender: Take Profit em % do investimento (ex. '3' = +$0.03 em $1; a tela mostra o preco). Vazio = sem TP", "padrao": ""},
-        "stop_loss": {"tipo": "STRING", "desc": "Para comprar/vender: Stop Loss em % do investimento (ex. '1.5'). Vazio = sem SL", "padrao": ""},
+        "take_profit": {"tipo": "STRING", "desc": "Para comprar/vender/ajustar: Take Profit em % do investimento (ex. '3' = +$0.03 em $1; a tela mostra o preco). Vazio = sem TP", "padrao": ""},
+        "stop_loss": {"tipo": "STRING", "desc": "Para comprar/vender/ajustar: Stop Loss em % do investimento (ex. '1.5'). Em 'ajustar', '+1.5' (com mais) = trava LUCRO de 1,5%; sem sinal = perda. Vazio = sem SL", "padrao": ""},
         "confirmar": {"tipo": "BOOLEAN", "desc": "Para comprar/vender/fechar: True (padrao) confirma o dialogo; False so abre o dialogo e para", "padrao": True},
         "capturar": {"tipo": "BOOLEAN", "desc": "True = tira um print do preview logo depois de executar a acao e devolve a imagem na mesma chamada (poupa uma chamada extra)", "padrao": False},
     },
@@ -336,6 +425,100 @@ def _executar_iqbroker(acao="estado", nome="", valor="", alavancagem="", take_pr
             return f"{fechadas} posicao(oes) fechada(s), mas nao consegui reler o estado: {erro}."
         return f"{fechadas} posicao(oes) fechada(s).\n" + _texto_estado(est)
 
+    if pedido == "ajustar":
+        if not str(take_profit).strip() and not str(stop_loss).strip():
+            return ("ERRO: diga o que ajustar: take_profit e/ou stop_loss, em % do investimento "
+                    "(ex. take_profit='5'; stop_loss='-1.5' = perda; stop_loss='+1.5' = trava lucro).")
+        est, erro = _ler_estado()
+        if erro:
+            return f"ERRO: {erro}."
+        if not est.get("posicoes"):
+            return "ERRO: nao ha posicao aberta para ajustar."
+        _, falha_e = _abrir_formulario_edicao()
+        if falha_e:
+            return f"ERRO: {falha_e}."
+        time.sleep(0.5)
+        form, erro_f = _ler_formulario_edicao()
+        if erro_f:
+            _fechar_formulario_edicao()
+            return f"ERRO: {erro_f}."
+        if isinstance(form, dict) and form.get("erro"):
+            _fechar_formulario_edicao()
+            return f"ERRO: {form['erro']}."
+        limpo = "".join(ch for ch in str((form or {}).get("investimento") or "") if ch.isdigit() or ch == ".")
+        investimento = float(limpo) if limpo else 0.0
+        if investimento <= 0:
+            _fechar_formulario_edicao()
+            return "ERRO: nao consegui ler o investimento da posicao (necessario para calcular a %)."
+
+        def _pct(texto):
+            bruto = str(texto or "").strip().replace("%", "").replace(",", ".")
+            try:
+                return float(bruto)
+            except ValueError:
+                return None
+
+        linhas = []
+        if str(take_profit).strip():
+            pct = _pct(take_profit)
+            if pct is None or pct <= 0:
+                _fechar_formulario_edicao()
+                return f"ERRO: take_profit '{take_profit}' nao e uma percentagem valida."
+            dinheiro = round(pct / 100.0 * investimento, 2)
+            r_t, f_t = _escrever_campo_do_edicao("takeProfit", dinheiro)
+            if f_t or (isinstance(r_t, str) and r_t.startswith("sem ")):
+                _fechar_formulario_edicao()
+                return f"ERRO ao escrever o take_profit: {f_t or r_t}."
+            time.sleep(0.35)
+            form_t, _ = _ler_formulario_edicao()
+            desc_t = ((form_t or {}).get("takeProfit") or {}).get("desc") or r_t
+            linhas.append(f"Take Profit {pct:g}% (${dinheiro:g}) -> {desc_t}")
+
+        if str(stop_loss).strip():
+            bruto_sl = str(stop_loss).strip()
+            pct = _pct(bruto_sl)
+            if pct is None or pct == 0:
+                _fechar_formulario_edicao()
+                return f"ERRO: stop_loss '{stop_loss}' nao e uma percentagem valida."
+            quer_lucro = bruto_sl.startswith("+")
+            dinheiro = round(abs(pct) / 100.0 * investimento, 2)
+            form_s, _ = _ler_formulario_edicao()
+            modo = ((form_s or {}).get("stopLoss") or {}).get("modo") or ""
+            if (quer_lucro and modo != "Lucro") or ((not quer_lucro) and modo == "Lucro"):
+                _alternar_modo_do_stop()
+                time.sleep(0.5)
+            r_s, f_s = _escrever_campo_do_edicao("stopLoss", dinheiro)
+            if f_s or (isinstance(r_s, str) and r_s.startswith("sem ")):
+                _fechar_formulario_edicao()
+                return f"ERRO ao escrever o stop_loss: {f_s or r_s}."
+            time.sleep(0.35)
+            form_s2, _ = _ler_formulario_edicao()
+            desc_s = ((form_s2 or {}).get("stopLoss") or {}).get("desc") or r_s
+            linhas.append(f"Stop Loss {'lucro' if quer_lucro else 'perda'} {abs(pct):g}% (${dinheiro:g}) -> {desc_s}")
+
+        if not confirmar:
+            _fechar_formulario_edicao()
+            time.sleep(0.4)
+            return "Formulario de edicao preenchido, SEM aplicar (confirmar=False):\n" + "\n".join(linhas)
+
+        texto_ap, falha_ap = _clicar_js(
+            "const b = document.querySelector('[data-testid=\"applyButton\"]');"
+            " if (!b) return 'sem applyButton'; b.click(); return 'Aplicar clicado';"
+        )
+        if falha_ap:
+            return f"ERRO ao aplicar: {falha_ap}."
+        if "sem applyButton" in texto_ap:
+            return "ERRO: o formulario de edicao nao tem botao Aplicar visivel."
+        time.sleep(1.0)
+        form_aberto, _ = _avaliar("!!document.querySelector('[data-testid=\"EditMarginalPositionForm\"]')")
+        if form_aberto is True:
+            _fechar_formulario_edicao()
+            time.sleep(0.4)
+        est2, erro2 = _ler_estado()
+        if erro2:
+            return "Ajuste aplicado, mas nao consegui reler o estado: " + erro2
+        return "Posicao ajustada:\n" + "\n".join(linhas) + "\n" + _texto_estado(est2)
+
     if pedido == "ativo":
         alvo = str(nome or "").strip()
         if not alvo:
@@ -373,7 +556,9 @@ def _executar_iqbroker(acao="estado", nome="", valor="", alavancagem="", take_pr
             return "ERRO: indique 'valor' em segundos (ex. 60, 300, 900, 3600)."
         if pedido == "vela":
             _clicar_js("const b = document.querySelector('[data-testid=\"chartSettings\"]'); if (b) b.click(); return b ? 'ok' : 'sem';")
-            time.sleep(0.45)
+            if not _esperar("document.querySelector('[data-testid=\"candleSize-" + seg + "\"]')", tentativas=10, pausa=0.25):
+                _clicar_js("const b = document.querySelector('[data-testid=\"chartSettings\"]'); if (b) b.click(); return b ? 'ok' : 'sem';")
+                _esperar("document.querySelector('[data-testid=\"candleSize-" + seg + "\"]')", tentativas=10, pausa=0.25)
             texto, falha = _clicar_js(
                 f"const b = document.querySelector('[data-testid=\"candleSize-{seg}\"]'); if (!b) return 'sem candleSize-{seg}'; b.click(); return 'ok';"
             )

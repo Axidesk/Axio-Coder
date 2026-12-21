@@ -13,6 +13,7 @@ A receita completa da plataforma (seletores, indicadores, armadilhas) vive na sk
 | `comprar` | `valor` ($), `alavancagem`, `take_profit` (%), `stop_loss` (%), `confirmar` | abre o ticket avançado se algum vier, escreve os campos, clica Comprar e Confirmar; devolve o texto do dialogo (Comprar/TP/SL) |
 | `vender` | idem | idem, lado venda |
 | `fechar` | `confirmar` | clica o primeiro botao "Fechar" visivel e confirma; repete ate 5 |
+| `ajustar` | `take_profit` (%), `stop_loss` (% ou `+%`), `confirmar` | abre o popover `edit` da posicao aberta (`EditMarginalPositionForm`), escreve TP/SL em $ (pct x investimento), clica `applyButton`. `stop_loss='+1.5'` = trava LUCRO de 1,5% (o form tem dois modos do SL, Perda/Lucro, no `signSwitch`); sem sinal = perda. `confirmar=False` preenche e fecha SEM aplicar |
 | `ativo` | `nome` (ex. `EUR/USD`, `BTC`, `NVDA`) | busca no campo Ticker, clica a 1a linha que casa |
 | `vela` | `valor` = segundos (60, 300, 900, 3600...) | troca o Tempo de vela (candleSize-N) |
 | `intervalo` | `valor` = segundos (120, 300, 900, 1800, 3600, 10800, 86400, 2592000) | troca o Intervalo do grafico (timeframe-N) |
@@ -43,7 +44,19 @@ A receita completa da plataforma (seletores, indicadores, armadilhas) vive na sk
   `[data-testid="investment"]` = "Investimento $1", `[data-testid="pnl"]` = "L/P -$0.01 (-1.00%)";
   `[data-testid="HeaderBalancePnl"]` = total. O `ACTIVE-*` e da pagina Portfolio (/traderoom/trades), nao do traderoom -
   por isso `estado` le `positions-info`/`investment`/`pnl`.
+- **Ajustar SL/TP de posicao aberta (`ajustar`)**: o botao e `[data-testid="edit"]` (abre/fecha o
+  `[data-testid="EditMarginalPositionForm"]`); dentro ha `TpslConfigurator-takeProfit` / `-stopLoss` com
+  `input[data-testid="valueInput-input"]` em **DINHEIRO** (`$330` = 16.5% de $2000) e um
+  `valueInput-description` ("Preco 1.27163 . Lucro +16.50%"). O `button[data-testid="signSwitch"]` do
+  stopLoss alterna o modo (`aria-label` = "Perda" ou "Lucro") — no modo **Lucro** o mesmo `$30` vira
+  "Preco 1.27802 . Lucro +1.50%" (trava lucro). O investimento sai de `[data-testid="investment"]`
+  ("Investimento $2,000"). Aplicar: `[data-testid="applyButton"]`; confirmar=False fecha pelo proprio `edit`.
+  Medido 19:00: TP 16.5% -> $330 ("Preco 1.27163 . Lucro +16.50%"); SL '+1.5' -> $30 no modo Lucro
+  ("Preco 1.27802 . Lucro +1.50%"), sem aplicar.
 - **`vela` reajusta o `intervalo` sozinho** (5m -> 1h; 15m -> 3h). Para outro intervalo, chame `intervalo` depois.
+- **`vela` espera o menu abrir**: `candleSize-N` so existe depois de `chartSettings` abrir (a ferramenta
+  espera ate 2,5 s e reabre o menu uma vez) — a lista real vai de `candleSize-5` a `candleSize-2592000`
+  (`candleSize-3600` = 1h existe; medido).
 - **`ativo` substitui o instrumento da aba ATIVA** (nao abre aba nova).
 - **Dialogo de confirmacao**: depois do clique em Comprar/Vender, mostra Preco de abertura, Investimento, Alavancagem,
   Volume, Take Profit +3% (preco), Stop Loss -1.5% (preco) e o `confirmButton`. O retorno traz `Confirmacao: ...`.
@@ -105,4 +118,7 @@ tool_iqbroker(acao="indicador", nome="RSI", capturar=True)
 tool_iqbroker(acao="comprar", valor="1", alavancagem="2")
 tool_iqbroker(acao="comprar", valor="1", alavancagem="30", take_profit="3", stop_loss="1.5", capturar=True)
 tool_iqbroker(acao="fechar")
+tool_iqbroker(acao="ajustar", stop_loss="+1.5", confirmar=False)   # ve como ficaria, sem aplicar
+tool_iqbroker(acao="ajustar", stop_loss="+1.5")                  # trava lucro de 1.5% ($30 em $2000)
+tool_iqbroker(acao="ajustar", take_profit="16.5", stop_loss="-7.65")
 ```

@@ -1767,6 +1767,22 @@ async function acaoAvaliar(view, params) {
   const espera = Math.max(0, Math.min(Number(params.espera) || 0, ESPERA_MAXIMA_AVALIAR_MS));
   if (espera) await aguardar(espera);
   const tempo = Number(params.tempo) > 0 ? Math.round(Number(params.tempo) * 1000) : TEMPO_COMANDO_MS;
+  if (js.startsWith('[')) {
+    let lista = null;
+    try {
+      const bruto = JSON.parse(js);
+      if (Array.isArray(bruto) && bruto.length && bruto.every((x) => typeof x === 'string')) lista = bruto;
+    } catch (e) { lista = null; }
+    if (lista) {
+      const saidas = [];
+      for (const uma of lista) {
+        const r = await acaoAvaliar(view, Object.assign({}, params, { js: uma, durante: 0 }));
+        saidas.push(r && r.ok ? r.resultado : ('ERRO: ' + ((r && r.erro) || 'sem resposta')));
+      }
+      const retratoLista = await retratoDaPagina(depurador, '');
+      return { ok: true, resultado: saidas, tipo: 'array', pagina: retratoLista };
+    }
+  }
   let resposta;
   try {
     resposta = await enviarComando(depurador, 'Runtime.evaluate', {
@@ -1795,6 +1811,17 @@ async function acaoAvaliar(view, params) {
       pagina: retrato,
       aviso: 'Estado da pagina no momento da falha: ' + descreverRetrato(retrato)
     };
+  }
+  if (resposta && resposta.exceptionDetails
+      && JSON.stringify(resposta.exceptionDetails || {}).toLowerCase().includes('illegal return')) {
+    try {
+      resposta = await enviarComando(depurador, 'Runtime.evaluate', {
+        expression: '(async function(){\n' + js + '\n})()',
+        returnByValue: true,
+        awaitPromise: true,
+        userGesture: true
+      }, tempo);
+    } catch (e) { /* fica a resposta original, tratada abaixo */ }
   }
   if (resposta && resposta.exceptionDetails) {
     const retrato = await retratoDaPagina(depurador, '');

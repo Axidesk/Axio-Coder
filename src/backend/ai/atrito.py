@@ -52,6 +52,7 @@ LIMITE_DO_FACTO = 300
 NOME_ARQUIVO = "atrito.json"
 NOME_PENDENTES = "pendentes.md"
 NOME_PENDENTES_ANTIGO = "melhorias_pendentes.json"
+NOME_CADERNO_VISTO = "caderno_visto.json"
 PASTA_ESTADO_AXIO = ".axio"
 PASTA_PENDENTES = os.path.join("gerados", "coder", "documentos", "auto-melhoria")
 CABECALHO_PENDENTES = (
@@ -85,6 +86,32 @@ def _caminho_pendentes():
 def caminho_do_caderno():
     """Onde vive o caderno: a instrucao do sistema e o relatorio citam-no."""
     return _caminho_pendentes()
+
+
+def _caminho_visto():
+    """Chaves do caderno que o agente ja viu (o alerta avisa so o que e novo)."""
+    return os.path.join(APP_ROOT, PASTA_ESTADO_AXIO, NOME_CADERNO_VISTO)
+
+
+def _ler_vistas():
+    try:
+        with open(_caminho_visto(), "r", encoding="utf-8") as arquivo:
+            dados = json.load(arquivo)
+    except (OSError, ValueError):
+        return set()
+    chaves = dados.get("chaves") if isinstance(dados, dict) else None
+    return set(chaves) if isinstance(chaves, list) else set()
+
+
+def _gravar_vistas(chaves):
+    try:
+        os.makedirs(os.path.dirname(_caminho_visto()), exist_ok=True)
+        gravar_json_atomico(_caminho_visto(), {
+            "chaves": sorted(set(chaves)),
+            "quando": time.strftime("%Y-%m-%d %H:%M:%S"),
+        })
+    except OSError:
+        pass
 
 
 _LINHA_PENDENTE = re.compile(r"^-\s*\[([^\]]*)\]\s*(?:\(x(\d+)\)\s*)?(.+?)\s*$")
@@ -459,19 +486,55 @@ def _bloco_registro_da_rodada():
     )
 
 
+def _alerta_de_novas(novas, caminho):
+    """O 'git status' do caderno: avisa o que outro workspace anotou desde a ultima leitura."""
+    projetos = []
+    for p in novas:
+        nome = (p.get("projeto") or "?").strip() or "?"
+        if nome not in projetos:
+            projetos.append(nome)
+    linhas = []
+    for p in novas[-LIMITE_PENDENTES_MOSTRADAS:]:
+        vezes = int(p.get("vezes") or 1)
+        contagem = f" (x{vezes})" if vezes > 1 else ""
+        linhas.append(f"- [{p.get('projeto', '?')}]{contagem} {p.get('facto', '')}")
+    corpo = "\n".join(linhas)
+    return (
+        f"=== ALERTA: AUTO-MELHORIA NOVA NO CADERNO ({len(novas)} de {', '.join(projetos)}) ===\n"
+        f"{corpo}\n"
+        f"Caderno: '{caminho}'.\n"
+        "Funciona como um 'git status': um agente de outro workspace anotou melhoria(s) desde a ultima\n"
+        "vez que o caderno foi lido. NAO aplique em silencio: diga ao utilizador em UMA linha curta que\n"
+        "ha melhoria nova (de que workspace veio) e pergunte se quer que voce aplique agora. Aplicada\n"
+        "(ou descartada) a melhoria, APAGUE a linha do caderno - o ficheiro fica vazio ate surgir outra.\n"
+        "==============================\n"
+    )
+
+
 def _bloco_pendentes():
     """Injeta o caderno de melhorias ao abrir o Axio, e depois mantem-no a vista.
 
     A lista completa sai uma vez por abertura de pasta (custa contexto); a partir
     dai o lembrete e uma linha, para o trabalho pendente nao desaparecer so porque
-    eu ainda nao o acabei. Ao mudar de pasta, a lista volta a sair inteira.
+    eu ainda nao o acabei. O que CHEGOU de novo (outro workspace anotou enquanto eu
+    trabalhava) sai sempre como um alerta proprio - como um 'git status' -, e so uma
+    vez por linha (as chaves ja avisadas ficam em .axio/caderno_visto.json).
     """
     pendentes = _ler_pendentes()
     if not pendentes:
+        if _ler_vistas():
+            _gravar_vistas([])
         return ""
     caminho = _caminho_pendentes()
+    vistas = _ler_vistas()
+    novas = [p for p in pendentes if p.get("chave") not in vistas]
+    alerta = ""
+    if novas:
+        _gravar_vistas([p.get("chave") for p in pendentes])
+        alerta = _alerta_de_novas(novas, caminho)
+        _rodadas["pendentes_mostradas"] = True
     if _rodadas["pendentes_mostradas"]:
-        return (
+        return alerta + (
             f"=== CADERNO DO AXIO: {len(pendentes)} melhoria(s) pendente(s) ===\n"
             f"Lista em '{caminho}'. Aplique as que faltam depois de atender o pedido do utilizador\n"
             "e apague do ficheiro cada linha resolvida. Nao repita esta lista no chat.\n"

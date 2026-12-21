@@ -14,6 +14,7 @@ URL: https://trade.iqbroker.eu/traderoom (sessao ja logada no preview via Google
 | `estado` | - | ativo, preco compra/venda, spread, vela, intervalo, investimento, disponivel, posicoes |
 | `comprar` / `vender` | `valor` ($), `alavancagem`, `take_profit` (%), `stop_loss` (%), `confirmar` | abre o ticket se preciso, escreve os campos, clica Comprar/Vender e Confirma; devolve o dialogo (TP/SL) e o estado |
 | `fechar` | `confirmar` | fecha a(s) posicao(oes) aberta(s) (botao "Fechar" + Confirmar) |
+| `ajustar` | `take_profit` (%), `stop_loss` (`%` ou `+%`), `confirmar` | muda SL/TP da posicao aberta pelo popover `edit` (valores em $ = % do investimento); `stop_loss="+1.5"` (mais) = trava LUCRO de 1,5%; `confirmar=False` preenche e fecha SEM aplicar |
 | `ativo` | `nome` (EUR/USD, BTC, NVDA...) | busca no campo Ticker e clica a linha |
 | `vela` | `valor` = segundos (60, 300, 900, 3600...) | troca o Tempo de vela |
 | `intervalo` | `valor` = segundos (120..2592000) | troca o Intervalo do grafico |
@@ -28,6 +29,7 @@ Os cliques POR JS funcionam nestes botoes (nao precisa clique "real" do preview)
 - **Ticket avancado**: `allSettingsButton` abre; `AdvancedOpenPosition-header-closeButton` fecha; os campos sao `inputValue-input` (1o Investimento, 2o Alavancagem) e aceitam setter nativo + `input` + `change`; com o ticket aberto ha DOIS `buyButton` (um escondido) - escolher o visivel (`offsetParent !== null`).
 - **Lado no ticket avancado (medido 2026-12-21 00:24)**: com o ticket aberto o rodape so tem UM botao (`buyButton` visivel, "Comprar ..."). O lado escolhe-se em `[data-testid="PositionDirection"]` (SegmentedControl: `input[value="sell"]` / `input[value="buy"]`, clicar o `label[for]`). Depois de clicar "Vender" o rodape passa a `sellButton` visivel ("Vender ..."). **Trocar o lado ANTES de escrever TP/SL**: o preco equivalente de TP/SL depende da direcao (venda GBP/USD 1.27816: TP 3% -> 1.27701; SL 1.5% -> 1.27914). `tool_iqbroker` ja faz `_lado_no_ticket` antes dos campos.
 - **Fechar posicao**: procurar o botao cujo TEXTO e `Fechar` (nao usar `[data-testid="close"]`, que pega o X da aba); depois `confirmButton`.
+- **Ajustar SL/TP de posicao aberta (medido 2026-12-21 19:00)**: `[data-testid="edit"]` abre/fecha o `[data-testid="EditMarginalPositionForm"]` (Escape NAO fecha - clicar `edit` outra vez). Dentro: `TpslConfigurator-takeProfit` / `-stopLoss` com `input[data-testid="valueInput-input"]` em DINHEIRO (`$330` = 16,5% de $2000; `$30` = 1,5%) e `valueInput-description` ("Preco 1.27163 . Lucro +16.50%"). O `button[data-testid="signSwitch"]` do stopLoss troca o MODO (`aria-label` "Perda" <-> "Lucro"): no modo Lucro, `$30` vira "Preco 1.27802 . Lucro +1.50%" (trava lucro). Investimento em `[data-testid="investment"]` ("Investimento $2,000"). Aplicar = `[data-testid="applyButton"]`. `tool_iqbroker(acao="ajustar", ...)` faz tudo e aceita `confirmar=False` para so ver a descricao sem aplicar.
 - **Esperas**: as navegacoes do SPA (indicators -> categories -> popular -> indicador) precisam de POLLING do seletor (nao um sleep fixo); ex. esperar `[data-testid="categoryLink-menuItem"]` existir, depois `IndicatorMenuItem-*` > 3.
 
 
