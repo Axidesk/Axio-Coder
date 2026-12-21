@@ -6,10 +6,12 @@ e adiciona indicador. Usa a ponte do preview (avaliar) e cliques por JS nos
 botoes React do proprio app - sem print e sem mapa.
 """
 
+import base64
 import json
 import time
 
 from src.backend.services import ponte_preview
+from src.backend.services.imagem import codificar_para_envio
 from src.backend.state import emit_event
 from src.backend.tools.registry import register
 
@@ -173,11 +175,24 @@ def _botao(lado):
     )
 
 
+def _capturar_print():
+    dados, erro = ponte_preview.pedir("print", tela="preview")
+    if erro:
+        return None, f"ERRO ao tirar o print: {erro}."
+    if not dados.get("ok"):
+        return None, f"ERRO ao tirar o print: {dados.get('erro') or 'a pagina nao devolveu imagem'}."
+    bruto = base64.b64decode(dados.get("base64") or "")
+    if not bruto:
+        return None, "ERRO ao tirar o print: imagem vazia."
+    base64_img, mime, _ = codificar_para_envio(bruto)
+    return {"base64": base64_img, "mime": mime, "rotulo": "[Print do IQ Broker]"}, ""
+
+
 @register(
     "tool_iqbroker",
     "Opera o IQ Broker (trade.iqbroker.eu) pelo preview em 1 chamada: estado (preco, spread, saldo, posicoes), "
     "comprar/vender (valor $, alavancagem e take_profit/stop_loss em % do investimento), fechar, ativo (trocar pelo nome/ticker), vela (segundos), "
-    "intervalo (segundos) e indicador (ex. RSI). LEIA O MANUAL: tool_manual('tool_iqbroker').",
+    "intervalo (segundos) e indicador (ex. RSI). Com capturar=True tira um print do preview na mesma chamada. LEIA O MANUAL: tool_manual('tool_iqbroker').",
     {
         "acao": {"tipo": "STRING", "desc": "estado, comprar, vender, fechar, ativo, vela, intervalo ou indicador",
                  "enum": ["estado", "comprar", "vender", "fechar", "ativo", "vela", "intervalo", "indicador"], "padrao": "estado"},
@@ -187,9 +202,21 @@ def _botao(lado):
         "take_profit": {"tipo": "STRING", "desc": "Para comprar/vender: Take Profit em % do investimento (ex. '3' = +$0.03 em $1; a tela mostra o preco). Vazio = sem TP", "padrao": ""},
         "stop_loss": {"tipo": "STRING", "desc": "Para comprar/vender: Stop Loss em % do investimento (ex. '1.5'). Vazio = sem SL", "padrao": ""},
         "confirmar": {"tipo": "BOOLEAN", "desc": "Para comprar/vender/fechar: True (padrao) confirma o dialogo; False so abre o dialogo e para", "padrao": True},
+        "capturar": {"tipo": "BOOLEAN", "desc": "True = tira um print do preview logo depois de executar a acao e devolve a imagem na mesma chamada (poupa uma chamada extra)", "padrao": False},
     },
 )
-def tool_iqbroker(acao="estado", nome="", valor="", alavancagem="", take_profit="", stop_loss="", confirmar=True):
+def tool_iqbroker(acao="estado", nome="", valor="", alavancagem="", take_profit="", stop_loss="", confirmar=True, capturar=False):
+    texto = _executar_iqbroker(acao, nome, valor, alavancagem, take_profit, stop_loss, confirmar)
+    if not capturar:
+        return texto
+    time.sleep(0.5)
+    imagem, erro = _capturar_print()
+    if erro:
+        return texto + "\n" + erro
+    return {"texto": texto + "\n(Print do grafico anexado nesta resposta.)", "imagem": imagem}
+
+
+def _executar_iqbroker(acao="estado", nome="", valor="", alavancagem="", take_profit="", stop_loss="", confirmar=True):
     emit_event("executing", function=f"IQ Broker: {acao}")
     pedido = str(acao or "").strip().lower()
 

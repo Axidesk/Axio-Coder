@@ -61,18 +61,25 @@ def _agora():
     return time.time()
 
 
-def _ler():
+def _ler_alarmes():
+    """Todos os alarmes por area (migra o formato antigo de alarme unico)."""
     try:
         with open(_caminho(), "r", encoding="utf-8") as arquivo:
             dados = json.load(arquivo)
-        return dados if isinstance(dados, dict) else {}
     except (OSError, ValueError):
         return {}
+    if not isinstance(dados, dict):
+        return {}
+    if isinstance(dados.get("alarmes"), dict):
+        return {str(k): v for k, v in dados["alarmes"].items() if isinstance(v, dict)}
+    if dados.get("estado") or dados.get("gatilho"):
+        return {str(dados.get("area") or CHAVE_DO_PRINCIPAL): dados}
+    return {}
 
 
-def _gravar(agendamento):
+def _gravar_alarmes(alarmes):
     try:
-        gravar_json_atomico(_caminho(), agendamento or {})
+        gravar_json_atomico(_caminho(), {"alarmes": alarmes or {}})
     except Exception:
         pass
 
@@ -348,12 +355,8 @@ def _nota_com_verdade(nota, veredito):
     return "\n".join(partes).strip()
 
 
-def retrato():
-    """O que a interface e a ferramenta mostram sobre o agendamento."""
-    _garantir_vigia()
-    agendamento = _ler()
-    if not agendamento:
-        return {"armado": False, "estado": "nenhum", "descricao": "", "falta": 0, "nota": ""}
+def _retrato_de(area, agendamento):
+    """O retrato de UM alarme (o formato de sempre) + o nome da pasta."""
     estado_atual = agendamento.get("estado") or "armado"
     gatilho = agendamento.get("gatilho") or {}
     falta = 0
@@ -369,13 +372,16 @@ def retrato():
         alvo = _alvo_de(gatilho) if gatilho.get("tipo") == "tempo" else float(gatilho.get("limite_ts") or 0)
         if alvo > 0:
             total = max(1, int(alvo - criado))
+    pasta = agendamento.get("pasta", "")
+    nome = os.path.basename(os.path.normpath(pasta)) if pasta else ""
     return {
         "armado": estado_atual == "armado",
         "total": total,
         "estado": estado_atual,
         "id": agendamento.get("id", ""),
-        "area": agendamento.get("area", ""),
-        "pasta": agendamento.get("pasta", ""),
+        "area": area,
+        "nome": nome,
+        "pasta": pasta,
         "nota": agendamento.get("nota", ""),
         "descricao": _descricao(gatilho) if estado_atual == "armado" else "",
         "descricao_do_gatilho": _descricao(gatilho),
@@ -393,6 +399,31 @@ def retrato():
         "motivo_do_disparo": agendamento.get("motivo_do_disparo", ""),
         "detalhe_do_disparo": agendamento.get("detalhe_do_disparo", ""),
     }
+
+
+def _lista_viva(alarmes):
+    return [
+        _retrato_de(area, ag)
+        for area, ag in alarmes.items()
+        if (ag.get("estado") or "armado") in ("armado", "disparado")
+    ]
+
+
+def retrato(area=""):
+    """O alarme da area pedida (ou o primeiro vivo) + a lista de TODOS os vivos em 'todos'."""
+    _garantir_vigia()
+    alarmes = _ler_alarmes()
+    vivos = _lista_viva(alarmes)
+    alvo = (area or "").strip() or chave_do_workspace()
+    escolhido = next((r for r in vivos if r.get("area") == alvo), None)
+    if escolhido is None and vivos:
+        escolhido = vivos[0]
+    if escolhido is None:
+        return {"armado": False, "estado": "nenhum", "descricao": "", "falta": 0, "nota": "",
+                "area": alvo, "todos": []}
+    escolhido = dict(escolhido)
+    escolhido["todos"] = vivos
+    return escolhido
 
 
 def agendar(quando="", depois_de="", quando_processo="", quando_ficheiro="", nota="",
@@ -474,15 +505,9 @@ def agendar(quando="", depois_de="", quando_processo="", quando_ficheiro="", not
         "pasta": (pasta or "").strip() or estado.get("pasta_raiz") or "",
     }
     with _trava:
-        anterior = _ler()
-        if (anterior.get("estado") == "armado" and anterior.get("area")
-                and anterior.get("area") != agendamento["area"]):
-            return {"erro": (
-                f"ja ha um despertador armado na area '{anterior.get('area')}' "
-                f"({anterior.get('id', '')}: {_descricao(anterior.get('gatilho') or {})}). "
-                "So existe um alarme de cada vez: cancele-o (acao='cancelar') antes de armar outro."
-            )}
-        _gravar(agendamento)
+        alarmes = _ler_alarmes()
+        alarmes[agendamento["area"]] = agendamento
+        _gravar_alarmes(alarmes)
     _garantir_vigia()
     pronto = retrato()
     if sinal and quando_processo not in (estado.get("processos") or {}):
@@ -498,37 +523,39 @@ def agendar(quando="", depois_de="", quando_processo="", quando_ficheiro="", not
 
 
 def cancelar(motivo="", area=""):
-    """Desarma. Devolve o que ficou.
-
-    Com 'area', so desarma o alarme daquela area: quem manda uma mensagem numa area
-    nao pode apagar em silencio a hibernacao de outra.
-    """
-    area = (area or "").strip()
+    """Desarma o alarme de UMA area (sem 'area', o da area em uso) - os outros ficam."""
+    area = (area or "").strip() or chave_do_workspace()
     with _trava:
-        agendamento = _ler()
+        alarmes = _ler_alarmes()
+        agendamento = alarmes.get(area)
         if not agendamento:
-            return {"cancelado": False, "motivo": "nao havia nada agendado"}
-        dona = str(agendamento.get("area") or "").strip()
-        if area and dona and area != dona:
-            return {"cancelado": False, "motivo": f"o despertador em vigor e da area '{dona}' - nao foi cancelado"}
+            return {"cancelado": False, "motivo": f"nao havia alarme na area '{area}'"}
         agendamento["estado"] = "cancelado"
         agendamento["cancelado_em"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         agendamento["motivo"] = (motivo or "cancelado pelo utilizador").strip()
-        _gravar(agendamento)
+        alarmes[area] = agendamento
+        _gravar_alarmes(alarmes)
     emit_event("despertador", estado="cancelado", descricao="", nota="",
-               area=agendamento.get("area", ""), pasta=agendamento.get("pasta", ""))
-    return {"cancelado": True, "id": agendamento.get("id", ""), "motivo": agendamento["motivo"]}
+               area=area, pasta=agendamento.get("pasta", ""))
+    return {"cancelado": True, "id": agendamento.get("id", ""), "motivo": agendamento["motivo"], "area": area}
 
 
-def confirmar_entrega():
-    """O frontend avisa que mostrou a nota; o agendamento deixa de ser pendente."""
+def confirmar_entrega(area=""):
+    """O frontend avisa que mostrou a nota; o alarme daquela area deixa de ser pendente."""
+    area = (area or "").strip()
     with _trava:
-        agendamento = _ler()
-        if agendamento.get("estado") == "disparado":
+        alarmes = _ler_alarmes()
+        alvos = [area] if area else list(alarmes.keys())
+        for chave in alvos:
+            agendamento = alarmes.get(chave)
+            if not agendamento or agendamento.get("estado") != "disparado":
+                continue
             if not agendamento.get("rodada_iniciada"):
                 return {"ok": False, "motivo": "a rodada ainda nao arrancou - a nota continua a espera"}
             agendamento["estado"] = "entregue"
-            _gravar(agendamento)
+            alarmes[chave] = agendamento
+            _gravar_alarmes(alarmes)
+            break
     return {"ok": True}
 
 
@@ -638,12 +665,15 @@ def _arrancar_rodada(nota, turn_id, tentativa=0, area="", pasta="", escolha=None
 
 def _gravar_tentativa(agendamento, iniciou):
     with _trava:
-        atual = _ler()
-        if atual.get("id") != agendamento.get("id"):
+        alarmes = _ler_alarmes()
+        area = agendamento.get("area") or ""
+        atual = alarmes.get(area)
+        if not atual or atual.get("id") != agendamento.get("id"):
             return
         atual["rodada_iniciada"] = bool(iniciou)
         atual["ultima_tentativa"] = _agora()
-        _gravar(atual)
+        alarmes[area] = atual
+        _gravar_alarmes(alarmes)
 
 
 def _correr_a_rodada(agendamento, nota, turn_id):
@@ -702,7 +732,9 @@ def _disparar(agendamento, veredito=None):
     gatilho = agendamento.get("gatilho") or {}
     nota = _nota_com_verdade(agendamento.get("nota", ""), veredito)
     with _trava:
-        _gravar(agendamento)
+        alarmes = _ler_alarmes()
+        alarmes[agendamento.get("area") or chave_do_workspace()] = agendamento
+        _gravar_alarmes(alarmes)
     detalhe = str(veredito.get("detalhe") or "").strip()
     descricao = detalhe.splitlines()[0] if detalhe else _descricao(gatilho)
     emit_event("despertador", estado="disparado", descricao=descricao,
@@ -718,18 +750,17 @@ def _vigiar():
         time.sleep(_INTERVALO)
         _ultimo_ciclo = _agora()
         try:
-            agendamento = _ler()
-            if not agendamento:
-                continue
-            situacao = agendamento.get("estado")
-            if situacao == "armado":
-                veredito = _verificar(agendamento.get("gatilho") or {})
-                if veredito.get("acordou"):
-                    _disparar(agendamento, veredito)
-                continue
-            if situacao == "disparado" and not agendamento.get("rodada_iniciada"):
-                if _agora() - float(agendamento.get("ultima_tentativa") or 0) >= _NOVA_TENTATIVA:
-                    _retomar_pendente(agendamento)
+            for area, agendamento in list(_ler_alarmes().items()):
+                agendamento.setdefault("area", area)
+                situacao = agendamento.get("estado")
+                if situacao == "armado":
+                    veredito = _verificar(agendamento.get("gatilho") or {})
+                    if veredito.get("acordou"):
+                        _disparar(agendamento, veredito)
+                    continue
+                if situacao == "disparado" and not agendamento.get("rodada_iniciada"):
+                    if _agora() - float(agendamento.get("ultima_tentativa") or 0) >= _NOVA_TENTATIVA:
+                        _retomar_pendente(agendamento)
         except Exception:
             continue
 
@@ -747,12 +778,13 @@ def _garantir_vigia():
 def iniciar_vigia():
     """Arranca a vigia no arranque do backend e resolve o que ficou pendente com o programa fechado."""
     _garantir_vigia()
-    agendamento = _ler()
-    situacao = agendamento.get("estado")
-    if situacao == "armado":
-        veredito = _verificar(agendamento.get("gatilho") or {})
-        if veredito.get("acordou"):
-            _disparar(agendamento, veredito)
-    elif situacao == "disparado" and not agendamento.get("rodada_iniciada"):
-        _retomar_pendente(agendamento)
+    for area, agendamento in list(_ler_alarmes().items()):
+        agendamento.setdefault("area", area)
+        situacao = agendamento.get("estado")
+        if situacao == "armado":
+            veredito = _verificar(agendamento.get("gatilho") or {})
+            if veredito.get("acordou"):
+                _disparar(agendamento, veredito)
+        elif situacao == "disparado" and not agendamento.get("rodada_iniciada"):
+            _retomar_pendente(agendamento)
     return True

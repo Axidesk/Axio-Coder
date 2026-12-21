@@ -205,6 +205,83 @@ O texto do card ACTIVE-1: "EUR/USD 1.06701 1.06733 -$0.01 -1.00% $1.00" = ativo,
 - `[data-testid="themeToggleButton"]` (Tema), `paymentsButton` (Pagamentos), `FooterFullscreenButton`, `FooterSoundButton`, `FooterSupportButton`.
 - menu "Todos os ajustes" tambem tem `settingsButton`, `SettingsHint`, `HideBalanceToggle`.
 
+## INTERFACE COMPLETA (v3 - medido a 2026-12-20 23:45-23:52 UTC)
+
+### Print na MESMA chamada: `capturar=True`
+`tool_iqbroker(acao='vela', valor='300', capturar=True)` executa a acao, espera 0,5 s e tira o print do
+preview, devolvendo `{texto, imagem}` na mesma resposta (1 chamada em vez de 2). Se o print sai com o estado
+antigo, a pagina React pinta em ~200-400 ms: repetir o print. Nao usar quando a pagina esta a meio de uma
+navegacao do SPA.
+
+### Abas - fechar o que nao se usa (REGRA)
+- Abas internas de ativo: `[data-testid^="AssetTab-"]`, cada uma com `data-tab-id` (identidade real; o
+  `data-testid` repete quando ha dois EUR/USD) e um `button[data-testid="close"]` (20x20). A selecionada tem
+  `_selected_` na className. Fechar as nao selecionadas:
+  `[...document.querySelectorAll('[data-testid^="AssetTab-"]')].filter(t => !t.className.includes('_selected_')).forEach(t => t.querySelector('button[data-testid="close"]').click())`
+- Abas do preview do Axio: `#preview-tabs .preview-tab` -> `.preview-tab-x` (opacity 0 fora do hover; o clique
+  por JS funciona: `document.querySelector('[data-aba="paba-N"] .preview-tab-x').click()`).
+- Regra: manter SO a aba que esta em analise; fechar os pares descartados na hora (evita poluir e gastar chamadas).
+
+### Estado guardado no navegador (limpar pelo localStorage)
+- **Desenhos**: `localStorage['pwa.indicators.appliedgraphicaltools']` =
+  `{"<conta>": {"<assetId>": [{indicatorType:"Fibonacci", assetId:1, data:{v1,v2,t1,t2,color,width,id}}]}}`.
+  (Medido: 4 Fibonacci no EUR/USD = assetId 1, da conta demo 1914433073.)
+- **Indicadores aplicados**: `localStorage['pwa.indicators.appliedindicators']` =
+  `{"<conta>": [{indicatorType:"RSI", tabId:"<uuid>", data:{...}}, ...]}` (por tab interno).
+- **Abas internas**: `localStorage['pwa.traderoomtabs']` = `{"<conta>": {"tabs":[{assetId, id, selected, settings:{candleSize, timeframe, chartType, autoScale, heikenAshi, candleTimer}}]}}`.
+- **Limpar tudo**: `localStorage.removeItem('pwa.indicators.appliedgraphicaltools'); localStorage.removeItem('pwa.indicators.appliedindicators'); location.reload()`
+  -> medido: depois do reload o grafico fica sem indicadores (`AppliedIndicators` ausente, `timeframeIndicator`
+  some) e sem desenhos. Usar quando quiser o grafico limpo (sem o que nao se vai usar).
+
+### Barra de baixo do grafico (`[data-testid="BottomToolbar"]`)
+1o `timeframeIndicator` (numero de indicadores aplicados?) - `indicators` (abre Analise do grafico) -
+`chartSettings` (texto "1m" = tempo de vela) - `chartSettings` (icone, sem texto = tipo de grafico) -
+`timeframe` (texto "1h" = intervalo) - `DrawingTools` (11 ferramentas) - `decrease`/`increase` (zoom) -
+`buyButton`/`sellButton` - `allSettingsButton` - `FooterSupportButton` - `FooterSoundButton` - `FooterFullscreenButton`.
+
+### Ferramentas graficas (`[data-testid="DrawingTools"]` / painel Analise do grafico > Ferramentas graficas)
+Barra de baixo (11): `drawingTool-H-Line` (Horizontal), `drawingTool-Line` (Linha), `drawingTool-T-Line`
+(Tendencia), `drawingTool-Fibonacci` (Linhas = Fibonacci), `drawingTool-V-Line` (Vertical),
+`drawingTool-ArrowLine` (Seta), `drawingTool-Freehand` (Lapis), `drawingTool-Rectangle` (Retangulo),
+`drawingTool-FibonacciArc` (Linhas de arco), `drawingTool-FibonacciSpiral` (Espiral), `drawingTool-Triangle`.
+A mesma lista no painel (grupos: Linhas / Fibonacci / Formas) com itens `[data-testid="<Nome>-menuItem"]` e
+`[data-testid="IndicatorMenuItem-pwa-indicators.tool.<nome>"]` (h-line, line, t-line, v-line, arrow-line,
+freehand, fib, fib-arc, fib-spiral, rectangle, triangle) e `[data-testid="ArrowLine-menuItem"]` etc.
+Sao desenhos no canvas - nao ha DOM da linha: para apagar, limpar o localStorage acima + reload (nao
+existe botao de "excluir desenhos" visivel).
+
+### Painel Analise do grafico (`/traderoom/chart-analysis`)
+Itens: `graphicalTools-menuItem` (Ferramentas graficas), `indicators-menuItem` (Indicadores),
+`scripts-menuItem` (Scripts: "Documentacao", "Nenhum indicador de script adicionado", "Colar", "Importar"),
+`strategies-menuItem` (Estrategias: abas "Baseados em estrategia" / "Novo" - vazio no demo),
+`templates-menuItem` (Modelos), `widgets-menuItem` (Widgets). Fecha: `header-closeButton`.
+
+### Configuracoes do grafico (`[data-testid="chartSettings"]`)
+- Tempo de vela: `candleSize-5` a `candleSize-2592000`.
+- `autoscale` / `autoScaleSwitch`: "Escalonamento automatico" (liga/desliga).
+- `candleTimer` / `candleTimerSwitch`: "Cronometro de velas".
+- `chartType-closeButton`: fecha o menu.
+
+### Ticket completo - campos que existem (nem todos usados pela tool)
+`inputValue-input` (1o Investimento $, 2o Alavancagem), `TpslConfigurator-takeProfit` / `-stopLoss`,
+`PendingOrderPrice` (checkbox "Compre quando o preco =" - ordem pendente: ao ligar aparece um input),
+`keepPositionOpen` / checkbox "Usar o saldo para manter a posicao aberta", `DefaultViewSwitch`,
+`MarginModeSelect`, `presetButton` ($49.50, $99, Max.), `increment`/`decrement`, `buyButton`/`sellButton`.
+A `tool_iqbroker` preenche investimento, alavancagem, TP e SL (falta: preco pendente e "usar saldo").
+
+## RITMO: analisar, entrar, hibernar e voltar
+
+- **Nao ficar na chamada a esperar a operacao fechar.** Depois de abrir (ou fechar) a posicao, usar
+  `tool_agendar_despertar(depois_de='30m', nota='ver o resultado da posicao ...')` - a rodada encerra e o
+  Axio acorda sozinho para ver o L/P (o `estado` da tool le `positions-info`/`pnl`).
+- Para decidir no dia seguinte: `tool_agendar_despertar(quando='HH:MM', nota=...)`.
+- O despertador agora e **por area (workspace)**: varias areas podem ter alarmes ao mesmo tempo (ex.: VENDAS
+  + TRADER). Ao clicar no icone do relogio aparecem os cards de todas as areas; clicar num card troca o
+  anel/ponteiros do icone para o tempo daquele card.
+- **Antes de entrar, ler noticias/macro com `tool_buscar_web`** (calendario, decisao de juros, dados) -
+  a analise do grafico (velas, RSI, Bollinger, tendencia) diz o lado; a noticia explica o risco do momento.
+  O DOM nao tem as velas (canvas): a leitura visual e por `capturar=True` / print.
+
 ## Limites e armadilhas
 
 - **Nao existe MCP** para a plataforma (buscado no registry: "iqbroker trading" -> 0).

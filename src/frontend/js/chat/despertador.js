@@ -15,6 +15,8 @@ let _motivo = '';
 let _nota = '';
 let _areaDoAlarme = '';
 let _pastaDoAlarme = '';
+let _alarmes = [];
+let _assinatura = '';
 let _visivel = false;
 let _pillAberta = false;
 let _fechandoTimer = null;
@@ -53,6 +55,7 @@ function _elementos() {
         notas: _todos('nota'),
         titulos: _todos('titulo-linha'),
         relogios: _todos('relogio'),
+        cards: _todos('cards'),
         icone: document.getElementById('btn-despertador-icone'),
         anel: document.getElementById('despertador-icone-anel'),
     };
@@ -138,6 +141,48 @@ function _pintarProjeto() {
     }
 }
 
+function _pintarCards() {
+    const { cards } = _elementos();
+    if (!cards.length) return;
+    const lista = Array.isArray(_alarmes) ? _alarmes : [];
+    const mostrar = lista.length > 1;
+    for (const caixa of cards) {
+        caixa.innerHTML = '';
+        caixa.hidden = !mostrar;
+        if (!mostrar) continue;
+        for (const item of lista) {
+            const botao = document.createElement('button');
+            botao.type = 'button';
+            botao.className = 'despertador-card' + (item.area === _areaDoAlarme ? ' escolhido' : '');
+            botao.title = String(item.nota || item.descricao || '');
+            const nome = document.createElement('span');
+            nome.textContent = String(item.nome || item.area || '?');
+            const hora = document.createElement('span');
+            hora.className = 'despertador-card-hora';
+            hora.textContent = item.estado === 'disparado'
+                ? 'acordou'
+                : _humano(Math.max(0, Number(item.falta) || 0));
+            botao.append(nome, hora);
+            botao.addEventListener('click', (evento) => {
+                evento.stopPropagation();
+                _selecionarArea(item.area);
+            });
+            caixa.appendChild(botao);
+        }
+    }
+}
+
+async function _selecionarArea(area) {
+    if (!area) return;
+    try {
+        const resposta = await fetch('/api/despertador?area=' + encodeURIComponent(area));
+        const dados = await resposta.json();
+        if (dados && dados.ok && (dados.armado || dados.estado === 'disparado')) _mostrar(dados);
+    } catch (erro) {
+        return;
+    }
+}
+
 function _aplicarPill() {
     const { linhas, barras, icone } = _elementos();
     const aberta = _visivel && _pillAberta;
@@ -216,12 +261,17 @@ function _pararRelogio() {
 async function _sincronizar() {
     if (!_visivel) return;
     try {
-        const resposta = await fetch('/api/despertador');
+        const filtro = _areaDoAlarme ? '?area=' + encodeURIComponent(_areaDoAlarme) : '';
+        const resposta = await fetch('/api/despertador' + filtro);
         const dados = await resposta.json();
         if (!dados || !dados.ok) return;
-        if (!dados.armado) {
-            if (dados.estado === 'disparado') return;
+        const assinatura = (dados.todos || []).map((t) => `${t.area}:${t.estado || ''}`).join(',');
+        if (!dados.armado && dados.estado !== 'disparado') {
             _esconder();
+            return;
+        }
+        if (assinatura !== _assinatura) {
+            _mostrar(dados);
             return;
         }
         const noServidor = Number(dados.falta) || 0;
@@ -263,6 +313,9 @@ function _mostrar(dados) {
     _pintarNota();
     _areaDoAlarme = String((dados && dados.area) || '');
     _pastaDoAlarme = String((dados && dados.pasta) || '');
+    if (dados && Array.isArray(dados.todos) && dados.todos.length) _alarmes = dados.todos;
+    _assinatura = _alarmes.map((a) => `${a.area}:${a.estado || ''}`).join(',');
+    _pintarCards();
     const nomeDoAlarme = _nomeDoProjeto();
     for (const cancelar of cancelares) {
         cancelar.title = nomeDoAlarme
@@ -333,10 +386,23 @@ function _adotarTurno(turnId) {
     window.currentRoundStartedAt = Date.now();
 }
 
+async function _atualizarDoServidor() {
+    try {
+        const resposta = await fetch('/api/despertador');
+        const dados = await resposta.json();
+        if (!dados || !dados.ok) return;
+        if (dados.armado || dados.estado === 'disparado') _mostrar(dados);
+        else _esconder();
+    } catch (erro) {
+        return;
+    }
+}
+
 export function tratarDespertador(data) {
     const estado = String(data.estado || '');
     if (estado === 'armado') {
         _mostrar(data);
+        _atualizarDoServidor();
         return;
     }
     if (estado === 'disparado') {
@@ -352,18 +418,20 @@ export function tratarDespertador(data) {
         return;
     }
     if (estado === 'cancelado' || estado === 'entregue') {
-        _esconder();
+        _atualizarDoServidor();
     }
 }
 
 export async function cancelarDespertador() {
-    if (!_visivel) return false;
     const minha = _areaAtiva();
-    if (_areaDoAlarme && _areaDoAlarme !== minha) return false;
-    _pararRelogio();
-    _esconder();
     try {
-        await fetch('/api/despertador?area=' + encodeURIComponent(minha), { method: 'DELETE' });
+        const resposta = await fetch('/api/despertador?area=' + encodeURIComponent(minha), { method: 'DELETE' });
+        const dados = await resposta.json();
+        if (!dados || !dados.ok) return false;
+        const restante = await fetch('/api/despertador' + (minha ? '?area=' + encodeURIComponent(minha) : ''));
+        const outros = await restante.json();
+        if (outros && outros.ok && (outros.armado || outros.estado === 'disparado')) _mostrar(outros);
+        else _esconder();
         return true;
     } catch (e) {
         return false;
@@ -393,13 +461,17 @@ async function _carregar() {
 
 async function _cancelar() {
     try {
-        const resposta = await fetch('/api/despertador', { method: 'DELETE' });
+        const area = _areaDoAlarme || _areaAtiva();
+        const resposta = await fetch('/api/despertador?area=' + encodeURIComponent(area), { method: 'DELETE' });
         const dados = await resposta.json();
         if (!dados.ok) {
             showAlert('Nao consegui cancelar o despertar.');
             return;
         }
-        _esconder();
+        const restante = await fetch('/api/despertador' + (area ? '?area=' + encodeURIComponent(area) : ''));
+        const outros = await restante.json();
+        if (outros && outros.ok && (outros.armado || outros.estado === 'disparado')) _mostrar(outros);
+        else _esconder();
     } catch (erro) {
         showAlert('Servidor indisponivel para cancelar o despertar: ' + erro.message);
     }

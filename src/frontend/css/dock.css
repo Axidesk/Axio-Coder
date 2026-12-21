@@ -583,6 +583,45 @@
     pointer-events: auto;
     animation: despertador-entra 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+.despertador-cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.despertador-cards[hidden] {
+    display: none;
+}
+.despertador-card {
+    border: none;
+    background: transparent;
+    color: var(--text-suave, #a0a0b0);
+    font-size: 0.72rem;
+    line-height: 1.2;
+    padding: 3px 10px;
+    border-radius: 9999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: background var(--dur-7, 150ms) var(--ease-fluid, ease),
+                color var(--dur-7, 150ms) var(--ease-fluid, ease);
+}
+.despertador-card:hover {
+    background: var(--bg-hover-suave, rgba(255, 255, 255, 0.05));
+    color: var(--text, #ececf3);
+}
+.despertador-card.escolhido {
+    background: var(--bg-selecao, rgba(255, 255, 255, 0.08));
+    color: var(--text-branco, #fff);
+}
+.despertador-card-hora {
+    font-variant-numeric: tabular-nums;
+    color: var(--text-mutado, #8a8a99);
+}
 .despertador-topo {
     display: flex;
     align-items: center;

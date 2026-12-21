@@ -7,7 +7,8 @@ despertador_bp = Blueprint("despertador", __name__)
 
 @despertador_bp.route('/api/despertador', methods=['GET'])
 def ler_despertador():
-    return jsonify({"ok": True, **despertador.retrato()})
+    area = request.args.get("area", "")
+    return jsonify({"ok": True, **despertador.retrato(area)})
 
 
 @despertador_bp.route('/api/despertador', methods=['POST'])
@@ -39,4 +40,6 @@ def desarmar_despertador():
 
 @despertador_bp.route('/api/despertador/entregue', methods=['POST'])
 def marcar_entregue():
-    return jsonify(despertador.confirmar_entrega())
+    dados = request.get_json(silent=True) or {}
+    area = request.args.get("area", "") or dados.get("area", "")
+    return jsonify(despertador.confirmar_entrega(area))

@@ -52,15 +52,52 @@ A receita completa da plataforma (seletores, indicadores, armadilhas) vive na sk
 - O preview tem de estar em trade.iqbroker.eu (sessao Google ja logada; cookies persistem).
 - O estado tambem pode ser lido direto (sem ferramenta): a avaliacao JS da skill devolve JSON com os mesmos campos.
 
+- **`capturar=True` tira um print do preview logo depois da acao, na MESMA chamada** (espera 0,5 s para a
+  pagina repintar; devolve `{texto, imagem}`). Substitui o par `vela/indicador/ativo` + `tool_observar_preview(print)`:
+  uma chamada em vez de duas. Se o print sair com o estado antigo, repita com espera - a pagina React
+  pinta em ~200-400 ms.
+
+## Abas, desenhos e indicadores (estado da plataforma)
+
+- **Abas de ativos internas** (`AssetSelectorTabs`): cada `[data-testid^="AssetTab-"]` tem
+  `data-tab-id` e um `button[data-testid="close"]` (20x20). `data-testid` repete-se (`AssetTab-1-margin_forex`
+  para dois EUR/USD diferentes), entao a identidade e o `data-tab-id`. Fechar:
+  `[...document.querySelectorAll('[data-testid^="AssetTab-"]')].filter(t => !t.className.includes('_selected_'))`
+  -> `t.querySelector('button[data-testid="close"]').click()`. Manter so a aba em uso.
+- **Abas do preview do Axio**: `#preview-tabs .preview-tab` tem `.preview-tab-x` (opacity 0 fora do hover -
+  o clique por JS funciona: `document.querySelector('[data-aba="paba-N"] .preview-tab-x').click()`).
+- **Desenhos** ficam em `localStorage['pwa.indicators.appliedgraphicaltools']`
+  (`{"<conta>": {"<assetId>": [{indicatorType:"Fibonacci", assetId:1, data:{v1,v2,t1,t2,...}}]}}`) e os
+  **indicadores aplicados** em `localStorage['pwa.indicators.appliedindicators']` (`{"<conta>": [{indicatorType:"RSI", tabId:...}]}`).
+  Para limpar TUDO (o que nao quer manter): `localStorage.removeItem(...)` das duas chaves + recarregar a pagina.
+  Medido: depois do reload o grafico fica sem indicadores (`#AppliedIndicators` ausente) e sem desenhos.
+- **Ferramentas graficas** (painel Analise do grafico > Ferramentas graficas; 11 ferramentas em 3 grupos):
+  Linhas: `drawingTool-ArrowLine` (Seta), `drawingTool-H-Line` (Horizontal), `drawingTool-Line` (Linha),
+  `drawingTool-Freehand` (Lapis), `drawingTool-T-Line` (Tendencia), `drawingTool-V-Line` (Vertical);
+  Fibonacci: `drawingTool-FibonacciArc` (Linhas de arco), `drawingTool-Fibonacci` (Linhas), `drawingTool-FibonacciSpiral` (Espiral);
+  Formas: `drawingTool-Rectangle`, `drawingTool-Triangle`.
+  Sao a mesma barra do fundo do grafico (`[data-testid="DrawingTools"]`).
+- **Painel Analise do grafico** (`[data-testid="indicators"]` -> `/traderoom/chart-analysis`): itens
+  `graphicalTools-menuItem` (Ferramentas graficas), `indicators-menuItem` (Indicadores),
+  `scripts-menuItem` (Scripts - "Colar"/"Importar", lista vazia por omissao), `strategies-menuItem` (Estrategias),
+  `templates-menuItem` (Modelos), `widgets-menuItem` (Widgets). Fecha por `header-closeButton`.
+- **Configuracoes do grafico** (`[data-testid="chartSettings"]`): `candleSize-N` (5s..1M), `autoscale`/`autoScaleSwitch`
+  (Escalonamento automatico), `candleTimer`/`candleTimerSwitch` (Cronometro de velas).
+- **Ticket completo** (`allSettingsButton`): inputs `inputValue-input` (1o Investimento $, 2o Alavancagem),
+  `TpslConfigurator-takeProfit`/`stopLoss` (checkbox + `valueInput-input`), `PendingOrderPrice` (checkbox
+  "Compre quando o preco =" - ordem pendente, tem input depois de ligar) e "Usar o saldo para manter a posicao
+  aberta" (checkbox). A ferramenta ainda preenche so investimento/alavancagem/TP/SL.
+
 ## Exemplos
 
 ```
 tool_iqbroker(acao="estado")
-tool_iqbroker(acao="ativo", nome="BTC")
+tool_iqbroker(acao="estado", capturar=True)
+tool_iqbroker(acao="ativo", nome="BTC", capturar=True)
 tool_iqbroker(acao="vela", valor="60")         # 1m
 tool_iqbroker(acao="intervalo", valor="900")   # 15 min
-tool_iqbroker(acao="indicador", nome="RSI")
+tool_iqbroker(acao="indicador", nome="RSI", capturar=True)
 tool_iqbroker(acao="comprar", valor="1", alavancagem="2")
-tool_iqbroker(acao="comprar", valor="1", alavancagem="30", take_profit="3", stop_loss="1.5")
+tool_iqbroker(acao="comprar", valor="1", alavancagem="30", take_profit="3", stop_loss="1.5", capturar=True)
 tool_iqbroker(acao="fechar")
 ```
