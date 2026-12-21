@@ -1852,4 +1852,38 @@ se for 0, reescrever antes de medir qualquer coisa.
   `Variables|Skate|Blend|Get<Nome>` funciona na mesma.
 - `set_properties` esta no ObjectTools (nao no BlueprintTools).
 - read_graph_dsl continua a devolver "" no AnimGraph.
-- O sandbox do ProgrammaticToolset nao tem `type()` nem `set()` (builtins em falta).
+- O sandbox do ProgrammaticToolset nao tem `type()` nem `set()` (builtins em falta) e NAO da
+  para executar Python do editor por ali (só `execute_tool` e módulos math/json/re/time/datetime):
+  não há caminho pelo MCP para `ReconstructNode` nem para o Script Editor.
+
+### RESOLVIDO 2026-12-21: como misturar poses de um PoseAsset SEM ModifyCurve
+
+Usar o par da engine **Curve Source** (`Animation|Curves|CurveSource`) + **Pose Blender**
+(`Animation|Poses|EvalPosePose_<asset>`):
+
+1. **C++**: o ACTOR (APawn) implementa `ICurveSourceInterface` (`#include "Animation/CurveSourceInterface.h"`,
+   declarar `public ICurveSourceInterface` na UCLASS e as 3 `_Implementation`: `GetBindingName_Implementation`
+   devolve `ICurveSourceInterface::DefaultBinding`; `GetCurves_Implementation(TArray<FNamedCurveValue>&)`
+   preenche Nome/Valor; `GetCurveValue_Implementation(FName)` idem). O
+   `FAnimNode_CurveSource::PreUpdate` procura a interface no **Actor** (e nos seus componentes),
+   NUNCA no AnimInstance - por isso é no pawn.
+2. **AnimGraph**: SequencePlayer -> `CurveSource` (SourcePose=sequence; Alpha=1) -> `PoseBlender`
+   (SourcePose=CurveSource; o asset já vem do type_id `...EvalPosePose_Skate`) -> segue o grafo
+   normal (LocalToComponentSpace -> ModifyBone -> IK...).
+3. O PoseBlendNode lê as curvas do `SourceData.Curve` pelo NOME da pose
+   (`FCurveUtils::BulkGet(SourceData.Curve, ...)` -> `PoseExtractContext.PoseCurves[i].Value`) e
+   mistura as poses do asset por esses pesos; com pesos a somar 1 dá a pose exacta.
+4. Pinos: CurveSource tem `SourcePose` (in) e `Pose` (out); o PoseBlendNode só tem `SourcePose` (in)
+   e `Pose` (out) - nao tem pinos de Alpha.
+5. Ligar/desligar no grafo: `break_pins(output_pin, input_pin)` e `connect_pins(output_pin, input_pin)`
+   com PinID `{direction, index_id, node:{refPath}}`; `get_node_type_pins` mostra o refPath que o
+   nó TERIA (nao cria nó nenhum no grafo - o total de nos nao muda), e `get_node_infos` com os
+   refPaths reais. `compile_blueprint` compila; `AssetTools.is_dirty` + `save_assets(asset_paths=[...])`
+   para gravar o .uasset.
+6. Prova sem visão: o log `[POSE] ombros_vs_frente` (lido dos ossos do mesh, nao das variáveis C++)
+   distingue as poses: cruise 173.0 | carve_r 133.0 | carve_l 120.0 | agachar 131.0
+   (diferença carve_r-carve_l 13 graus = igual à da captura 13.4). Ajustes de teste:
+   `pose_teste_lado=±1` (CarveX) e `pose_teste_frente=1` (CrouchY).
+7. Os nomes das poses no PoseAsset sao os que o C++ de captura usou (`cruise`, `carve_l`,
+   `carve_r`, `agachar`). `PoseFNames`/`PoseNames` NAO aparecem no ObjectTools.get_properties
+   (nao estao expostos) - conferir no codigo que chamou `AddOrUpdatePose`.
