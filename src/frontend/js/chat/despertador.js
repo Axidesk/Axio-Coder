@@ -1,8 +1,11 @@
-import { showAlert } from './ui.js';
+import { resetSendButton, showAlert } from './ui.js';
 import { state } from './state.js';
+import { btnSend, inputText } from './dom.js';
 
 const INTERVALO_DE_SINCRONIA = 30000;
 const TOLERANCIA = 60;
+const TEXTO_DO_CADEADO = 'Agente hibernando — clique no cadeado para destravar';
+const SVG_CADEADO_DO_ENVIO = '<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
 
 let _alvo = 0;
 let _total = 0;
@@ -21,6 +24,8 @@ let _visivel = false;
 let _pillAberta = false;
 let _fechandoTimer = null;
 let _sincroniaAtrasada = null;
+let _travaAplicada = false;
+const _destravadas = new Set();
 
 function _areaAtiva() {
     return typeof window.__axioAreaAtiva === 'function' ? window.__axioAreaAtiva() : '';
@@ -104,18 +109,18 @@ function _pintarContagem() {
         quando.classList.toggle('expirou', acabou);
     }
     _pintarProjeto();
-    _pintarRelogio();
+    _pintarRelogio(_modo === 'fixo' ? 0 : _alvo);
     if (acabou) _pintarAnel(1);
     else if (_modo === 'restante' && _total > 0) _pintarAnel(1 - Math.max(0, restante) / _total);
     else _pintarAnel(0);
 }
 
-function _pintarRelogio() {
+function _pintarRelogio(instante) {
     const { relogios } = _elementos();
     if (!relogios.length) return;
-    const agora = new Date();
-    const minutos = agora.getMinutes() + agora.getSeconds() / 60;
-    const horas = (agora.getHours() % 12) + minutos / 60;
+    const quando = instante > 0 ? new Date(instante * 1000) : new Date();
+    const minutos = quando.getMinutes() + quando.getSeconds() / 60;
+    const horas = (quando.getHours() % 12) + minutos / 60;
     for (const relogio of relogios) {
         const ponteiroMinuto = relogio.querySelector('[data-despertador="ponteiro-minuto"]');
         const ponteiroHora = relogio.querySelector('[data-despertador="ponteiro-hora"]');
@@ -170,6 +175,48 @@ function _pintarCards() {
             caixa.appendChild(botao);
         }
     }
+}
+
+function _areaHibernando() {
+    const area = _areaAtiva();
+    if (!area) return false;
+    const vivos = Array.isArray(_alarmes) ? _alarmes : [];
+    const meu = vivos.find((item) => item && item.area === area);
+    return !!meu && meu.estado === 'armado';
+}
+
+function _travaDoEnvioDeveEstar() {
+    return !state.isGenerating && _areaHibernando() && !_destravadas.has(_areaAtiva());
+}
+
+function _aplicarTravaDoEnvio() {
+    if (!btnSend || !inputText) return;
+    const travar = _travaDoEnvioDeveEstar();
+    if (travar === _travaAplicada) return;
+    _travaAplicada = travar;
+    if (travar) {
+        btnSend.innerHTML = SVG_CADEADO_DO_ENVIO;
+        btnSend.title = 'O agente esta hibernando. Clique para destravar e escrever.';
+        btnSend.disabled = false;
+        btnSend.classList.remove('opacity-50', 'cursor-default');
+        inputText.disabled = true;
+        inputText.placeholder = TEXTO_DO_CADEADO;
+        inputText.blur();
+        return;
+    }
+    inputText.disabled = false;
+    inputText.placeholder = 'Digite seu comando aqui';
+    resetSendButton();
+}
+
+function _destravarEnvio() {
+    if (!_travaAplicada) return;
+    _destravadas.add(_areaAtiva());
+    _aplicarTravaDoEnvio();
+}
+
+export function atualizarTravaDoEnvio() {
+    _aplicarTravaDoEnvio();
 }
 
 async function _selecionarArea(area) {
@@ -336,10 +383,10 @@ function _mostrar(dados) {
         const novoAlvo = alvoDoServidor > 0 ? alvoDoServidor : Date.now() / 1000 + falta;
         _alvo = novoAlvo;
         _total = totalDoServidor > 0 ? totalDoServidor : falta;
-        _pintarRelogio();
         _pintarContagem();
         _aplicarPill();
         _rotularIcone();
+        _aplicarTravaDoEnvio();
         _relogio = setInterval(_pintarContagem, 1000);
         return;
     }
@@ -350,6 +397,7 @@ function _mostrar(dados) {
         _pintarContagem();
         _aplicarPill();
         _rotularIcone();
+        _aplicarTravaDoEnvio();
         _relogio = setInterval(_pintarContagem, 1000);
         return;
     }
@@ -360,6 +408,7 @@ function _mostrar(dados) {
     for (const quando of _elementos().quandos) quando.textContent = _rotulo;
     _aplicarPill();
     _rotularIcone();
+    _aplicarTravaDoEnvio();
     _relogio = setInterval(_pintarRelogio, 1000);
 }
 
@@ -376,6 +425,7 @@ function _esconder() {
     for (const barra of barras) barra.hidden = true;
     for (const linha of linhas) linha.hidden = true;
     _aplicarPill();
+    _aplicarTravaDoEnvio();
 }
 
 
@@ -401,12 +451,16 @@ async function _atualizarDoServidor() {
 export function tratarDespertador(data) {
     const estado = String(data.estado || '');
     if (estado === 'armado') {
+        _destravadas.delete(String(data.area || ''));
         _mostrar(data);
         _atualizarDoServidor();
         return;
     }
     if (estado === 'disparado') {
         _pillAberta = true;
+        _alarmes = (Array.isArray(_alarmes) ? _alarmes : []).map((item) => (
+            item && item.area === data.area ? Object.assign({}, item, { estado: 'disparado' }) : item
+        ));
         _mostrar({ descricao: 'acordei agora', area: data.area, pasta: data.pasta });
         if (!data.area || data.area === _areaAtiva()) {
             _adotarTurno(data.proximo_turno || '');
@@ -418,6 +472,7 @@ export function tratarDespertador(data) {
         return;
     }
     if (estado === 'cancelado' || estado === 'entregue') {
+        if (estado === 'cancelado') _destravadas.delete(String(data.area || ''));
         _atualizarDoServidor();
     }
 }
@@ -428,6 +483,7 @@ export async function cancelarDespertador() {
         const resposta = await fetch('/api/despertador?area=' + encodeURIComponent(minha), { method: 'DELETE' });
         const dados = await resposta.json();
         if (!dados || !dados.ok) return false;
+        _destravadas.delete(minha);
         const restante = await fetch('/api/despertador' + (minha ? '?area=' + encodeURIComponent(minha) : ''));
         const outros = await restante.json();
         if (outros && outros.ok && (outros.armado || outros.estado === 'disparado')) _mostrar(outros);
@@ -468,6 +524,7 @@ async function _cancelar() {
             showAlert('Nao consegui cancelar o despertar.');
             return;
         }
+        _destravadas.delete(area);
         const restante = await fetch('/api/despertador' + (area ? '?area=' + encodeURIComponent(area) : ''));
         const outros = await restante.json();
         if (outros && outros.ok && (outros.armado || outros.estado === 'disparado')) _mostrar(outros);
@@ -492,6 +549,19 @@ export function iniciarDespertador() {
     if (icone && icone.dataset.ligado !== '1') {
         icone.dataset.ligado = '1';
         icone.addEventListener('click', _alternarPill);
+    }
+    if (btnSend && btnSend.dataset.travaDoEnvio !== '1') {
+        btnSend.dataset.travaDoEnvio = '1';
+        btnSend.addEventListener('click', () => {
+            if (_travaAplicada) _destravarEnvio();
+        });
+    }
+    if (!window.__axioDespertadorAMudarDeArea) {
+        window.__axioDespertadorAMudarDeArea = true;
+        document.addEventListener('workspace:mudou', () => {
+            _atualizarDoServidor();
+            _aplicarTravaDoEnvio();
+        });
     }
     _vigiarSincronia();
     _carregar();

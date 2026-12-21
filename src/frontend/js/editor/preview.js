@@ -408,7 +408,7 @@ async function abrirAba(aba) {
         state.previewErroAtivo = false;
         pintarCarregando(false);
         pintarVazio();
-        await invocar('preview:descartar');
+        await invocar('preview:descartar', areaAtiva());
         agendar();
         return false;
     }
@@ -456,7 +456,7 @@ async function carregarNaVista(destino) {
     }
     state.previewErroAtivo = false;
     pintarVazio();
-    const resposta = await invocar('preview:carregar', destino);
+    const resposta = await invocar('preview:carregar', destino, areaAtiva());
     if (!resposta || !resposta.ok) {
         state.previewTemPagina = false;
         state.previewErroAtivo = true;
@@ -580,6 +580,10 @@ function ligarEventos() {
     };
     document.addEventListener('workspace:mudou', aplicarAbaDaArea);
     document.addEventListener('pasta:mudou', aplicarAbaDaArea);
+    document.addEventListener('workspace:fechada', (e) => {
+        const chave = e.detail && e.detail.chave;
+        if (chave) invocar('preview:descartar', chave);
+    });
     document.addEventListener('keydown', (e) => {
         if (e.ctrlKey && !e.shiftKey && !e.altKey && (e.key === 'l' || e.key === 'L')) {
             if (state.currentView !== 'preview' || !state.previewAddress) return;

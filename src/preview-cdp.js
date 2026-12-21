@@ -1606,7 +1606,7 @@ function identidadeDaView(view) {
   visivel = visibilidadeDe(view);
   try { url = wc.getURL(); } catch (e) { url = ''; }
   try { titulo = wc.getTitle(); } catch (e) { titulo = ''; }
-  return { aba: view.__axioAlvo || '', id: wc.id, url: url, titulo: titulo, visivel: visivel };
+  return { aba: view.__axioAlvo || '', area: view.__axioArea || '', id: wc.id, url: url, titulo: titulo, visivel: visivel };
 }
 
 function idDaView(view) {
@@ -2828,7 +2828,7 @@ async function executar(dados) {
     return { ok: false, erro: 'A acao ' + acao + ' so existe no preview - na janela do Axio nao se aplica.' };
   }
   try {
-    const view = naJanela ? obterJanela() : obterPreview();
+    const view = naJanela ? obterJanela() : obterPreview(params.area);
     if (!view && !SEM_PAGINA.has(acao)) {
       return {
         ok: false,

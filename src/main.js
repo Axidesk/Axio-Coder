@@ -48,8 +48,8 @@ let quitting = false;
 let flaskRestarts = 0;
 let reiniciandoBackend = false;
 let quedasDoDesenho = { instantes: [] };
-let previewViews = { node: null, web: null };
-let previewAtiva = null;
+const previewViews = new Map();
+const previewAtiva = new Map();
 let previewVisivel = false;
 let previewFerramentas = false;
 let previewLimites = null;
@@ -570,13 +570,19 @@ function estadoDoPreview(view) {
   };
 }
 
-function enviarEstadoDoPreview() {
-  const view = previewVivo();
-  if (!view) return;
-  avisarPreview('preview:estado', estadoDoPreview(view));
+function enviarEstadoDoPreview(view) {
+  const alvo = view || previewVivo();
+  if (!alvo) return;
+  if (areaDaPreview(alvo.__axioArea) !== areaDaPreview(raciocinioArea)) return;
+  avisarPreview('preview:estado', estadoDoPreview(alvo));
 }
 
-function ligarEventosDoPreview(view, precisaNode) {
+function ligarEventosDoPreview(view, precisaNode, area) {
+  const dona = areaDaPreview(area);
+  const avisarDaArea = (canal, dados) => {
+    if (dona !== areaDaPreview(raciocinioArea)) return;
+    avisarPreview(canal, dados);
+  };
   const wc = view.webContents;
   wc.setWindowOpenHandler(({ url }) => {
     if (/^https?:/i.test(url) && !precisaNode) {
@@ -589,15 +595,15 @@ function ligarEventosDoPreview(view, precisaNode) {
     return { action: 'deny' };
   });
   wc.on('did-start-loading', () => {
-    avisarPreview('preview:estado', Object.assign(estadoDoPreview(view), { carregando: true }));
+    avisarDaArea('preview:estado', Object.assign(estadoDoPreview(view), { carregando: true }));
   });
-  wc.on('did-stop-loading', enviarEstadoDoPreview);
-  wc.on('did-navigate', enviarEstadoDoPreview);
-  wc.on('did-navigate-in-page', enviarEstadoDoPreview);
-  wc.on('page-title-updated', enviarEstadoDoPreview);
+  wc.on('did-stop-loading', () => enviarEstadoDoPreview(view));
+  wc.on('did-navigate', () => enviarEstadoDoPreview(view));
+  wc.on('did-navigate-in-page', () => enviarEstadoDoPreview(view));
+  wc.on('page-title-updated', () => enviarEstadoDoPreview(view));
   wc.on('did-fail-load', (evento, codigo, descricao, url, principal) => {
     if (!principal || codigo === -3) return;
-    avisarPreview('preview:erro', { codigo: codigo, descricao: descricao, url: url });
+    avisarDaArea('preview:erro', { codigo: codigo, descricao: descricao, url: url });
   });
 }
 
@@ -618,19 +624,51 @@ function tipoDoAlvo(alvo) {
   return alvoPrecisaNode(resolvido ? resolvido.url : texto) ? 'node' : 'web';
 }
 
-function viewDoTipo(tipo) {
-  const view = tipo ? previewViews[tipo] : null;
+function areaDaPreview(area) {
+  return String(area || '').trim() || raciocinioArea || 'principal';
+}
+
+function vistasDaArea(area) {
+  const chave = areaDaPreview(area);
+  let lista = previewViews.get(chave);
+  if (!lista) {
+    lista = { node: null, web: null };
+    previewViews.set(chave, lista);
+  }
+  return lista;
+}
+
+function viewDoTipo(tipo, area) {
+  if (!tipo) return null;
+  const lista = previewViews.get(areaDaPreview(area));
+  const view = lista ? lista[tipo] : null;
   if (!webContentsVivo(view)) return null;
   return view;
 }
 
+function ativaDaArea(area) {
+  return previewAtiva.get(areaDaPreview(area)) || null;
+}
+
+function todasAsViews() {
+  const lista = [];
+  for (const conteudo of previewViews.values()) {
+    for (const chave of TIPOS_DE_VIEW) {
+      const view = conteudo[chave];
+      if (webContentsVivo(view)) lista.push(view);
+    }
+  }
+  return lista;
+}
+
 const vistasVisiveis = new Set();
 
-function previewVivo() {
-  const ativa = viewDoTipo(previewAtiva);
+function previewVivo(area) {
+  const dona = areaDaPreview(area);
+  const ativa = viewDoTipo(ativaDaArea(dona), dona);
   if (ativa && vistasVisiveis.has(ativa)) return ativa;
   for (const chave of TIPOS_DE_VIEW) {
-    const view = viewDoTipo(chave);
+    const view = viewDoTipo(chave, dona);
     if (view && vistasVisiveis.has(view)) return view;
   }
   return ativa;
@@ -646,25 +684,36 @@ function webContentsVivo(view) {
   }
 }
 
-function descartarPreviewView(tipo) {
-  const alvos = tipo ? [tipo] : TIPOS_DE_VIEW.slice();
-  for (const chave of alvos) {
-    const view = previewViews[chave];
-    if (!view) continue;
-    previewViews[chave] = null;
-    vistasVisiveis.delete(view);
-    if (previewAtiva === chave) previewAtiva = null;
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      try {
-        mainWindow.contentView.removeChildView(view);
-      } catch (e) {}
+function descartarPreviewView(tipo, area) {
+  const areas = area ? [areaDaPreview(area)] : Array.from(previewViews.keys());
+  for (const chaveArea of areas) {
+    const lista = previewViews.get(chaveArea);
+    if (!lista) continue;
+    const alvos = tipo ? [tipo] : TIPOS_DE_VIEW.slice();
+    for (const chave of alvos) {
+      const view = lista[chave];
+      if (!view) continue;
+      lista[chave] = null;
+      vistasVisiveis.delete(view);
+      if (ativaDaArea(chaveArea) === chave) previewAtiva.delete(chaveArea);
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        try {
+          mainWindow.contentView.removeChildView(view);
+        } catch (e) {}
+      }
+      if (webContentsVivo(view)) {
+        try {
+          view.webContents.close();
+        } catch (e) {}
+      }
     }
-    if (!webContentsVivo(view)) view.webContents.close();
+    if (!lista.node && !lista.web) previewViews.delete(chaveArea);
   }
 }
 
-function criarViewDoTipo(tipo) {
-  const existente = viewDoTipo(tipo);
+function criarViewDoTipo(tipo, area) {
+  const dona = areaDaPreview(area);
+  const existente = viewDoTipo(tipo, dona);
   if (existente) return existente;
   const querNode = tipo === 'node';
   const view = new WebContentsView({
@@ -681,22 +730,25 @@ function criarViewDoTipo(tipo) {
           sandbox: true
         }
   });
-  previewViews[tipo] = view;
+  vistasDaArea(dona)[tipo] = view;
   view.__axioAlvo = tipo;
+  view.__axioArea = dona;
   view.setBackgroundColor('#1e1e1e');
   view.setBounds(previewLimites || limitesDeArranque());
   aplicarVisibilidadeDaView(view, false);
-  ligarEventosDoPreview(view, querNode);
+  ligarEventosDoPreview(view, querNode, dona);
   view.webContents.on('did-finish-load', () => {
-    aplicarZoomAoPreview();
-    aplicarFerramentasDoPreview();
+    try {
+      view.webContents.setZoomFactor(zoomDaInterface);
+    } catch (erro) {}
+    aplicarFerramentasDaView(view);
   });
   prepararDepurador(view);
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.contentView.addChildView(view);
     garantirRaciocinioNoTopo();
   }
-  avisarPreview('preview:novo', {});
+  if (dona === areaDaPreview(raciocinioArea)) avisarPreview('preview:novo', { area: dona });
   return view;
 }
 
@@ -708,17 +760,31 @@ function aplicarVisibilidadeDaView(view, visivel) {
   else vistasVisiveis.delete(view);
 }
 
-function mostrarSoAVista(tipo) {
-  previewAtiva = tipo;
-  for (const chave of TIPOS_DE_VIEW) {
-    const view = viewDoTipo(chave);
-    if (!view) continue;
-    aplicarVisibilidadeDaView(view, previewVisivel && chave === tipo);
+function reaplicarVisibilidadeDoPreview() {
+  const ativa = areaDaPreview(raciocinioArea);
+  for (const [chaveArea, conteudo] of previewViews) {
+    const tipoAtivo = ativaDaArea(chaveArea);
+    for (const chave of TIPOS_DE_VIEW) {
+      const view = conteudo[chave];
+      if (!webContentsVivo(view)) continue;
+      const mostrar = previewVisivel && chaveArea === ativa && chave === tipoAtivo;
+      aplicarVisibilidadeDaView(view, mostrar);
+      if (mostrar && mainWindow && !mainWindow.isDestroyed() && !mainWindow.contentView.children.includes(view)) {
+        mainWindow.contentView.addChildView(view);
+        garantirRaciocinioNoTopo();
+      }
+    }
   }
 }
 
+function mostrarSoAVista(tipo, area) {
+  const dona = areaDaPreview(area);
+  if (tipo) previewAtiva.set(dona, tipo);
+  reaplicarVisibilidadeDoPreview();
+}
+
 function definirVisibilidadeDoPreview(visivel) {
-  const alguma = viewDoTipo('node') || viewDoTipo('web');
+  const alguma = todasAsViews().length > 0;
   if (!visivel && !alguma) return;
   previewVisivel = !!visivel;
   if (previewVisivel) {
@@ -727,16 +793,7 @@ function definirVisibilidadeDoPreview(visivel) {
   } else {
     esconderRaciocinioView(raciocinioEmTurno);
   }
-  for (const chave of TIPOS_DE_VIEW) {
-    const view = viewDoTipo(chave);
-    if (!view) continue;
-    aplicarVisibilidadeDaView(view, previewVisivel && chave === previewAtiva);
-    if (previewVisivel && mainWindow && !mainWindow.isDestroyed()) {
-      if (!mainWindow.contentView.children.includes(view)) {
-        mainWindow.contentView.addChildView(view);
-      }
-    }
-  }
+  reaplicarVisibilidadeDoPreview();
   garantirRaciocinioNoTopo();
 }
 
@@ -785,9 +842,8 @@ function limitesDoPreview() {
 
 function posicionarPreview(caixa) {
   if (!caixa) return;
-  for (const chave of TIPOS_DE_VIEW) {
-    const view = viewDoTipo(chave);
-    if (!view || mesmoRect(view.getBounds(), caixa)) continue;
+  for (const view of todasAsViews()) {
+    if (mesmoRect(view.getBounds(), caixa)) continue;
     view.setBounds(caixa);
   }
 }
@@ -1043,6 +1099,7 @@ function trocarAreaDoRaciocinio(chave) {
   _guardarAreaDoRaciocinio();
   raciocinioArea = alvo;
   _carregarAreaDoRaciocinio(alvo);
+  reaplicarVisibilidadeDoPreview();
   if (raciocinioOcioso) {
     clearTimeout(raciocinioOcioso);
     raciocinioOcioso = null;
@@ -1345,17 +1402,17 @@ function mesmoAlvoCarregado(wc, url) {
   }
 }
 
-function carregarNoPreview(alvo, mostrarVista) {
+function carregarNoPreview(alvo, mostrarVista, area) {
   const texto = String(alvo || '').trim();
   if (!texto) return { ok: false, erro: 'Endereco vazio.' };
   const destino = urlDoAlvo(texto);
   if (!destino) return { ok: false, erro: 'Endereco invalido: ' + texto };
   const tipo = tipoDoAlvo(texto);
-  const view = criarViewDoTipo(tipo);
-  if (mostrarVista !== false) mostrarSoAVista(tipo);
+  const view = criarViewDoTipo(tipo, area);
+  if (mostrarVista !== false) mostrarSoAVista(tipo, area);
   const wc = view.webContents;
   if (mesmoAlvoCarregado(wc, destino.url)) {
-    enviarEstadoDoPreview();
+    enviarEstadoDoPreview(view);
     return { ok: true, alvo: destino.url, reutilizado: true };
   }
   if (destino.remoto) wc.loadURL(destino.url);
@@ -1382,19 +1439,19 @@ function paginaResponde(view, limite) {
   return Promise.race([sonda, prazo]);
 }
 
-async function carregarRespeitandoPaginaPresa(alvo) {
+async function carregarRespeitandoPaginaPresa(alvo, area) {
   const destino = String(alvo || '').trim();
   const resolvido = urlDoAlvo(destino);
   const tipo = tipoDoAlvo(destino);
-  const view = viewDoTipo(tipo);
+  const view = viewDoTipo(tipo, area);
   const atual = view && resolvido ? view.webContents.getURL() : '';
   const mesma = !!atual && mesmaPagina(atual, resolvido.url);
   const repetida = mesma && mesmoAlvoCarregado(view.webContents, resolvido.url);
   if (mesma && !repetida) {
     const respondeu = await paginaResponde(view, PRAZO_DA_SONDA_MS);
-    if (!respondeu) descartarPreviewView(tipo);
+    if (!respondeu) descartarPreviewView(tipo, area);
   }
-  return carregarNoPreview(alvo);
+  return carregarNoPreview(alvo, true, area);
 }
 
 function recarregarPreview() {
@@ -1455,9 +1512,7 @@ function gravarZoom(valor) {
 }
 
 function aplicarZoomAoPreview() {
-  for (const chave of TIPOS_DE_VIEW) {
-    const view = viewDoTipo(chave);
-    if (!view) continue;
+  for (const view of todasAsViews()) {
     try {
       view.webContents.setZoomFactor(zoomDaInterface);
     } catch (erro) {}
@@ -1518,7 +1573,7 @@ function abrirPreviewNoNavegador() {
 }
 
 function abrirDevToolsDoPreview() {
-  const view = previewVivo() || criarViewDoTipo(previewAtiva || 'node');
+  const view = previewVivo() || criarViewDoTipo(ativaDaArea() || 'node', raciocinioArea);
   const wc = view.webContents;
   try {
     if (wc.debugger.isAttached()) wc.debugger.detach();
@@ -1544,15 +1599,16 @@ function executarAcaoDoPreview(acao, valor) {
   return executar(valor);
 }
 
-function aplicarFerramentasDoPreview() {
+function aplicarFerramentasDaView(view) {
+  if (!webContentsVivo(view)) return;
   const detalhe = previewFerramentas ? 'true' : 'false';
-  for (const chave of TIPOS_DE_VIEW) {
-    const view = viewDoTipo(chave);
-    if (!view) continue;
-    view.webContents
-      .executeJavaScript("document.dispatchEvent(new CustomEvent('axio-ferramentas', { detail: " + detalhe + " }))")
-      .catch(() => {});
-  }
+  view.webContents
+    .executeJavaScript("document.dispatchEvent(new CustomEvent('axio-ferramentas', { detail: " + detalhe + " }))")
+    .catch(() => {});
+}
+
+function aplicarFerramentasDoPreview() {
+  for (const view of todasAsViews()) aplicarFerramentasDaView(view);
 }
 
 function definirFerramentasDoPreview(ligado) {
@@ -1569,15 +1625,15 @@ app.on('ready', () => {
     return result.filePaths[0];
   });
 
-  ipcMain.handle('preview:carregar', (e, alvo) => (
-    veioDaJanelaPrincipal(e) ? carregarRespeitandoPaginaPresa(alvo) : { ok: false, erro: 'Origem nao autorizada.' }
+  ipcMain.handle('preview:carregar', (e, alvo, area) => (
+    veioDaJanelaPrincipal(e) ? carregarRespeitandoPaginaPresa(alvo, area) : { ok: false, erro: 'Origem nao autorizada.' }
   ));
   ipcMain.handle('preview:acao', (e, acao, valor) => (
     veioDaJanelaPrincipal(e) ? executarAcaoDoPreview(acao, valor) : { ok: false, erro: 'Origem nao autorizada.' }
   ));
-  ipcMain.handle('preview:descartar', (e) => {
+  ipcMain.handle('preview:descartar', (e, area) => {
     if (!veioDaJanelaPrincipal(e)) return { ok: false, erro: 'Origem nao autorizada.' };
-    descartarPreviewView();
+    descartarPreviewView(null, area);
     return { ok: true };
   });
   ipcMain.on('preview:limites', (e, limites) => {
@@ -1747,7 +1803,7 @@ app.on('ready', () => {
   setTema('dark', false);
 
   iniciarPonte({
-    obterPreview: () => previewVivo(),
+    obterPreview: (area) => previewVivo(area),
     obterJanela: () => (mainWindow && !mainWindow.isDestroyed() ? mainWindow : null),
     aoUsar: (acao, interage, area) => {
       const dona = String(area || '');
@@ -1763,11 +1819,12 @@ app.on('ready', () => {
     },
     acoesDeFora: {
       carregar: (view, params) => {
-        const daArea = daAreaAtiva(String((params && params.area) || ''));
+        const area = String((params && params.area) || '');
+        const daArea = daAreaAtiva(area);
         if (daArea) mostrarRaciocinioView();
-        const resultado = carregarNoPreview(params.alvo, daArea);
+        const resultado = carregarNoPreview(params.alvo, daArea, area);
         if (resultado && resultado.ok && resultado.alvo) {
-          avisarPreview('preview:alvo', { alvo: resultado.alvo });
+          if (daArea) avisarPreview('preview:alvo', { alvo: resultado.alvo });
           if (!daArea) resultado.aviso = 'A pagina ficou carregada na area dela e abre quando essa area estiver a frente.';
         }
         return resultado;

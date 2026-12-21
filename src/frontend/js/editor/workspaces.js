@@ -802,6 +802,7 @@ async function fecharAreaDeVez(chave, indice) {
     areas.splice(indice, 1);
     delete cenas[chave];
     delete pendentes[chave];
+    document.dispatchEvent(new CustomEvent('workspace:fechada', { detail: { chave } }));
     if (!eraAtiva) {
         guardar();
         desenhar();
