@@ -1,11 +1,16 @@
 import { state } from './state.js';
 import { setView } from './explorer.js';
 import { abreNoViewer, enderecoDoViewer } from './familia_ficheiro.js';
-import { abaAtiva, abrirAbaDeFicheiro, abrirAbaWeb, alternarHistorico, ativarAlvoJaCarregado, definirAoTrocarDeAba, esconderHistorico, limparAbasRepetidas, listarAbasDoPreview, marcarPreviewSujo, observarPastaDoProjeto, previewPrecisaRecarregar, sincronizarEndereco } from './preview_abas.js';
+import { abaAtiva, abrirAbaDeFicheiro, abrirAbaWeb, alternarHistorico, ativarAlvoJaCarregado, definirAoTrocarDeAba, escolherAba, esconderHistorico, fecharAbaPorTermo, limparAbasRepetidas, listarAbasDoPreview, marcarPreviewSujo, observarPastaDoProjeto, previewPrecisaRecarregar, sincronizarEndereco } from './preview_abas.js';
 import { caminhoRelativoAoProjeto } from './editor.js';
 import { areaAtiva } from '../js/area.js';
 
-window.__axioAbas = { listar: listarAbasDoPreview, limpar: limparAbasRepetidas };
+window.__axioAbas = {
+    listar: listarAbasDoPreview,
+    limpar: limparAbasRepetidas,
+    escolher: escolherAba,
+    fechar: fecharAbaPorTermo
+};
 
 const ESQUEMA_URL = /^[a-z][a-z0-9+.-]*:\/\//i;
 const HOST_SEM_PORTA = /^(localhost|127\.0\.0\.1|\d{1,3}(\.\d{1,3}){3})(:\d+)?([/?#]|$)/i;

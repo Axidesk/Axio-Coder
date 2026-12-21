@@ -53,14 +53,33 @@ def _avaliar(js, tempo=0):
     return dados.get("resultado"), ""
 
 
-def _ler_estado():
-    resultado, erro = _avaliar(_JS_ESTADO)
-    if erro:
-        return None, erro
-    try:
-        return (json.loads(resultado) if isinstance(resultado, str) else resultado), ""
-    except Exception as exp:
-        return None, f"estado ilegivel ({exp})"
+def _ler_estado(espera_max=8):
+    """Le o estado; espera a pagina acabar de carregar (depois de um reinicio o traderoom ainda esta a montar)."""
+    limite = time.time() + max(0, float(espera_max or 0))
+    estado = None
+    ultimo_erro = ""
+    while True:
+        resultado, erro = _avaliar(_JS_ESTADO)
+        if erro:
+            ultimo_erro = erro
+        else:
+            try:
+                estado = json.loads(resultado) if isinstance(resultado, str) else resultado
+            except Exception as exp:
+                estado = None
+                ultimo_erro = f"estado ilegivel ({exp})"
+        pronto = bool(estado) and (
+            estado.get("ativo") or estado.get("disponivel") or estado.get("posicoes")
+            or estado.get("compra") is not None
+        )
+        if pronto:
+            return estado, ""
+        if time.time() >= limite:
+            break
+        time.sleep(0.5)
+    if estado:
+        return estado, ""
+    return None, ultimo_erro
 
 
 def _texto_estado(est):

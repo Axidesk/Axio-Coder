@@ -761,6 +761,7 @@ function aplicarVisibilidadeDaView(view, visivel) {
   if (!webContentsVivo(view)) return;
   view.setVisible(!!visivel);
   view.webContents.setBackgroundThrottling(!visivel);
+  view.__axioVisivel = !!visivel;
   if (visivel) vistasVisiveis.add(view);
   else vistasVisiveis.delete(view);
 }
@@ -1822,6 +1823,14 @@ app.on('ready', () => {
         return;
       }
       enviarParaJanela('preview:inspecao', info);
+    },
+    revelarParaCaptura: async (view) => {
+      if (!webContentsVivo(view) || vistasVisiveis.has(view)) return false;
+      aplicarVisibilidadeDaView(view, true);
+      return true;
+    },
+    esconderDepoisDaCaptura: (view) => {
+      if (webContentsVivo(view)) aplicarVisibilidadeDaView(view, false);
     },
     acoesDeFora: {
       carregar: (view, params) => {

@@ -32,6 +32,8 @@ let obterPreview = () => null;
 let obterJanela = () => null;
 let donoDoRegisto = 0;
 let acoesDeFora = {};
+let revelarParaCaptura = null;
+let esconderDepoisDaCaptura = null;
 let aoUsar = null;
 let aoInspecionar = null;
 let inspecaoLigada = false;
@@ -2007,6 +2009,17 @@ async function acaoPrint(view, params) {
   const densidade = await densidadeDaVista(depurador);
 
 
+  let escondida = false;
+  if (view && view.__axioVisivel === false && typeof revelarParaCaptura === 'function') {
+    try { escondida = !!(await revelarParaCaptura(view)); } catch (e) { escondida = false; }
+    if (escondida) await aguardar(350);
+  }
+  const veioEscondida = escondida;
+  const terminarCaptura = () => {
+    if (!escondida) return;
+    escondida = false;
+    try { if (typeof esconderDepoisDaCaptura === 'function') esconderDepoisDaCaptura(view); } catch (e) {}
+  };
   const capturar = async (pedido) => {
     const resposta = await enviarComando(depurador, 'Page.captureScreenshot', pedido)
       .catch(() => null);
@@ -2018,9 +2031,10 @@ async function acaoPrint(view, params) {
 
   if (caixa) {
     const tela = await capturar({ format: 'png', fromSurface: true, captureBeyondViewport: false });
-    if (!tela) return { ok: false, erro: 'A pagina nao devolveu imagem.' };
+    if (!tela) { terminarCaptura(); return { ok: false, erro: 'A pagina nao devolveu imagem.' }; }
     const corte = recortarCaptura(tela, caixa, vista);
     if (corte.erro) {
+      terminarCaptura();
       return { ok: false, erro: 'A captura saiu, mas nao consegui recortar a area pedida: ' + corte.erro };
     }
     dados = corte.base64;
@@ -2045,6 +2059,11 @@ async function acaoPrint(view, params) {
         + 'continua para la do viewport. Para a pagina inteira, repita com regiao="pagina".';
   }
 
+  terminarCaptura();
+  if (veioEscondida) {
+    nota = (nota ? nota + ' ' : '') + 'A vista estava escondida e o canvas nao pinta nesse estado:'
+      + ' mostrei-a so durante a captura e voltei a esconde-la.';
+  }
   if (dados && uniformidadeDaCaptura(dados) === true) {
     nota = (nota ? nota + ' ' : '') + 'A imagem saiu praticamente de uma cor so:'
       + ' confirme com acao=estado e traga a vista a frente com acao=mostrar.';
@@ -2177,6 +2196,29 @@ async function dispararClique(depurador, x, y, botao) {
       type: tipo, x: x, y: y, button: botao, buttons: 1, clickCount: 1
     });
   }
+}
+
+async function cliquePorJs(depurador, seletor, x, y) {
+  const texto = JSON.stringify(String(seletor || ''));
+  const expr = `(function () {
+    var el = null;
+    if (${texto}) { try { el = document.querySelector(${texto}); } catch (e) { el = null; } }
+    if (!el) el = document.elementFromPoint(${Math.round(x)}, ${Math.round(y)});
+    if (!el) return { ok: false, erro: 'elemento nao encontrado' };
+    try { el.scrollIntoView({ block: 'center', inline: 'center' }); } catch (e) {}
+    try {
+      el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+      el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+      el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true }));
+      el.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true }));
+    } catch (e) {}
+    if (typeof el.click === 'function') el.click();
+    else el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    return { ok: true, tag: el.tagName || '', texto: String(el.textContent || '').trim().slice(0, 60) };
+  })()`;
+  const resposta = await avaliarNaPagina(depurador, expr).catch(() => null);
+  if (!resposta || resposta.erro) return { ok: false, erro: (resposta && resposta.erro) || 'falhou' };
+  return (resposta.valor && typeof resposta.valor === 'object') ? resposta.valor : { ok: false };
 }
 
 function pontosDoArrasto(params) {
@@ -2333,9 +2375,19 @@ async function acaoClicar(view, params) {
     apagarCursor(depurador, x, y);
   }
   let efeito = await efeitoDoGesto(depurador, marca, seletor);
+  let via = 'real';
   if (seletor && semReacao(efeito)) {
     await aguardar(ESPERA_REPETICAO_MS);
     efeito = await efeitoDoGesto(depurador, marca, seletor);
+    if (semReacao(efeito)) {
+      const porJs = await cliquePorJs(depurador, seletor, x, y);
+      if (porJs && porJs.ok) {
+        via = 'js';
+        await aguardar(ESPERA_EFEITO_MS);
+        efeito = await efeitoDoGesto(depurador, marca, seletor);
+        efeito.js = true;
+      }
+    }
     if (semReacao(efeito) && params.repetir === true) {
       await dispararClique(depurador, x, y, botao);
       efeito = await efeitoDoGesto(depurador, marca, seletor);
@@ -2345,7 +2397,7 @@ async function acaoClicar(view, params) {
     }
   }
   return {
-    ok: true, x: x, y: y, onde: onde, cursor: aVista,
+    ok: true, x: x, y: y, onde: onde, cursor: aVista, via: via,
     efeito: Object.assign(efeito, { repetido: Boolean(efeito.repetido) })
   };
 }
@@ -2899,6 +2951,8 @@ function iniciarPonte(opcoes, aoPronto) {
   obterPreview = (opcoes && opcoes.obterPreview) || (() => null);
   obterJanela = (opcoes && opcoes.obterJanela) || (() => null);
   acoesDeFora = (opcoes && opcoes.acoesDeFora) || {};
+  revelarParaCaptura = (opcoes && opcoes.revelarParaCaptura) || null;
+  esconderDepoisDaCaptura = (opcoes && opcoes.esconderDepoisDaCaptura) || null;
   aoUsar = (opcoes && opcoes.aoUsar) || null;
   aoInspecionar = (opcoes && opcoes.aoInspecionar) || null;
   servidor = http.createServer(tratarPedido);

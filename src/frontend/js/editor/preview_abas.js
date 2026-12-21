@@ -687,6 +687,33 @@ export function fecharAba(id) {
     if (aoTrocarDeAba) aoTrocarDeAba(abaAtiva());
 }
 
+export function escolherAba(termo) {
+    const texto = String(termo || '').trim();
+    if (!texto) return null;
+    const alvo = texto.toLowerCase();
+    const aba = state.previewAbas.find((outra) => outra.id === texto)
+        || state.previewAbas.find((outra) => String(outra.nome || '').toLowerCase() === alvo)
+        || state.previewAbas.find((outra) => String(outra.alvo || '').toLowerCase().includes(alvo));
+    if (!aba) return null;
+    return ativar(aba.id);
+}
+
+export function fecharAbaPorTermo(termo) {
+    const texto = String(termo || '').trim();
+    const alvo = texto.toLowerCase();
+    let aba = (!texto || alvo === 'ativa') ? abaAtiva() : null;
+    if (!aba && texto) {
+        aba = state.previewAbas.find((outra) => outra.id === texto)
+            || state.previewAbas.find((outra) => String(outra.nome || '').toLowerCase() === alvo)
+            || state.previewAbas.find((outra) => String(outra.alvo || '').toLowerCase().includes(alvo))
+            || null;
+    }
+    if (!aba) return null;
+    const copia = { id: aba.id, nome: aba.nome, alvo: aba.alvo, tipo: aba.tipo };
+    fecharAba(aba.id);
+    return copia;
+}
+
 function abrirMenuDaAba(aba, x, y) {
     if (!state.previewTabMenu) return;
     abaDoMenu = aba;

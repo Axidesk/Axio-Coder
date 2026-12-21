@@ -34,9 +34,11 @@ CAMPOS_DO_ALVO_NA_LINHA = {
     "ficheiro": "alvo",
     "roda": "ponto",
     "arrastar": "ponto",
+    "aba_escolher": "alvo",
+    "aba_fechar": "alvo",
 }
 CARACTERES_DE_LUZ = " .:-=+*#%@"
-ACOES_DE_OPERACAO = ("carregar", "mostrar", "clicar", "arrastar", "roda", "escrever", "teclar", "largar", "roteiro", "recarregar", "ficheiro", "imprimir")
+ACOES_DE_OPERACAO = ("carregar", "mostrar", "clicar", "arrastar", "roda", "escrever", "teclar", "largar", "roteiro", "recarregar", "ficheiro", "imprimir", "aba_listar", "aba_escolher", "aba_fechar")
 LIMITE_PASSOS_ROTEIRO = 12
 ESPERA_MAX_PASSO = 5000
 EXTENSOES_DE_PAGINA = (".html", ".htm")
@@ -297,6 +299,9 @@ CAMPOS_LIDOS_POR_ACAO = {
     "teclar": ("tecla", "seletor"),
     "roteiro": ("passos",),
     "ficheiro": ("alvo", "texto", "seletor"),
+    "aba_listar": (),
+    "aba_escolher": ("alvo", "texto"),
+    "aba_fechar": ("alvo", "texto"),
 }
 
 
@@ -985,6 +990,59 @@ _JS_DAS_ABAS = (
 )
 
 
+def _ponte_da_janela(expressao):
+    """Roda uma expressao no renderer da janela do Axio, onde vive a barra de abas do preview."""
+    ponte = _Ponte("janela")
+    dados, erro = ponte.pedir("avaliar", js=expressao, durante=0, intervalo=0, espera=0, tempo=0)
+    if erro:
+        return None, erro
+    if not isinstance(dados, dict) or not dados.get("ok"):
+        motivo = dados.get("erro") if isinstance(dados, dict) else ""
+        return None, motivo or "a janela do Axio nao respondeu"
+    return dados.get("resultado"), ""
+
+
+def _operar_abas_do_preview(pedido, termo):
+    """Lista, escolhe ou fecha uma aba do preview: a barra de abas vive no renderer da janela."""
+    if pedido == "aba_listar":
+        resultado, falha = _ponte_da_janela(_JS_DAS_ABAS)
+        if falha:
+            return f"ERRO: {falha}."
+        if resultado is None:
+            return "ERRO: a janela do Axio nao tem a lista de abas do preview (a interface ainda nao arrancou?)."
+        abas = resultado if isinstance(resultado, list) else []
+        if not abas:
+            return "ABAS DO PREVIEW: nenhuma aberta."
+        linhas = [f"ABAS DO PREVIEW: {len(abas)} aberta(s) - use aba_escolher ou aba_fechar com o nome."]
+        for aba in abas:
+            linhas.append(f"  - {aba.get('titulo') or '?'} :: {aba.get('url') or ''}")
+        return "\n".join(linhas)
+    metodo = "escolher" if pedido == "aba_escolher" else "fechar"
+    expressao = (
+        "(() => {"
+        " const api = window.__axioAbas;"
+        f" if (!api || typeof api.{metodo} !== 'function') return {{ ok: false, erro: 'a janela nao expoe api.{metodo} de abas' }};"
+        " try {"
+        f"  const r = api.{metodo}({json.dumps(termo)});"
+        "  if (!r) return { ok: false, sem_aba: true };"
+        "  return { ok: true, aba: { id: r.id, nome: r.nome, alvo: r.alvo, tipo: r.tipo } };"
+        " } catch (e) { return { ok: false, erro: String(e) }; }"
+        "})()"
+    )
+    resultado, falha = _ponte_da_janela(expressao)
+    if falha:
+        return f"ERRO: {falha}."
+    if not isinstance(resultado, dict):
+        return "ERRO: a janela do Axio respondeu de forma inesperada ao pedir a aba."
+    if not resultado.get("ok"):
+        if resultado.get("sem_aba"):
+            return f"ERRO: nenhuma aba do preview corresponde a '{termo}' (use acao='aba_listar' para ver as que existem)."
+        return f"ERRO: {resultado.get('erro') or 'nao consegui operar a aba'}."
+    aba = resultado.get("aba") or {}
+    acao = "Aba escolhida" if pedido == "aba_escolher" else "Aba fechada"
+    return f"{acao}: {aba.get('nome') or aba.get('alvo') or '?'} ({aba.get('tipo') or '?'}) - {aba.get('alvo') or ''}."
+
+
 def _resumo_das_abas():
     """Quantas abas o preview tem abertas e quais: a memoria que me falta entre rodadas.
 
@@ -1459,7 +1517,7 @@ def _quadro_do_canvas(dados):
 
 @register(
     "tool_operar_preview",
-    "Age num navegador a serio (clique e escrita do Chromium, nao JS simulado). Com acao='carregar' abre QUALQUER site da internet (login/cookies ficam na sessao do programa). Com tela='janela' age na propria interface do Axio. Acoes: clicar, escrever, teclar, roteiro, carregar, recarregar, ficheiro, arrastar, roda, mostrar, largar, imprimir. Devolve o EFEITO do gesto. Use tool_observar_preview antes para saber ONDE esta o elemento. LEIA O MANUAL: tool_manual('tool_operar_preview').",
+    "Age num navegador a serio (clique e escrita do Chromium, nao JS simulado). Com acao='carregar' abre QUALQUER site da internet (login/cookies ficam na sessao do programa). Com tela='janela' age na propria interface do Axio. Acoes: clicar, escrever, teclar, roteiro, carregar, recarregar, ficheiro, arrastar, roda, mostrar, largar, imprimir, aba_listar, aba_escolher, aba_fechar. Devolve o EFEITO do gesto. Use tool_observar_preview antes para saber ONDE esta o elemento. LEIA O MANUAL: tool_manual('tool_operar_preview').",
     {
         "acao": {
             "tipo": "STRING", "obrig": True, "padrao": "",
@@ -1540,6 +1598,9 @@ def tool_operar_preview(acao="", seletor="", ponto="", alvo="", texto="", limpar
     })
     if ignorado:
         return ignorado
+
+    if pedido in ("aba_listar", "aba_escolher", "aba_fechar"):
+        return _operar_abas_do_preview(pedido, (alvo or texto or "").strip())
 
     if pedido == "carregar":
         destino = (alvo or texto).strip()
