@@ -3,6 +3,7 @@ import { state as chatState } from '../chat/state.js';
 import { definirPastaDaArea } from '../chat/files.js';
 import { fotoDasAbasDoPreview, restaurarAbasDoPreview } from './preview_abas.js';
 import { renderImagePreviews } from '../chat/attach.js';
+import { setView } from './explorer.js';
 
 const CABECALHO = 'X-Axio-Workspace';
 const ELEMENTOS_DA_CENA = ['chat-inner-left', 'chat-inner-right', 'current-logs-wrapper', 'history-logs-wrapper', 'files-list-container', 'code-view-container', 'files-list-container-history', 'code-view-container-history', 'term-cards'];
@@ -389,8 +390,18 @@ function guardarCena(chave) {
         previewAbas: fotoDasAbasDoPreview(),
         colunas2: fotoDasColunas2(),
         arvore: { cwd: state.currentCwdRel || '', render: state.explorerRenderPath },
+        vista: state.currentView,
+        vistaDeTrabalho: state.vistaDeTrabalho,
         logs: Array.isArray(window.sessionLogsData) ? [...window.sessionLogsData] : [],
     };
+}
+
+function aplicarVistaDaCena(cena) {
+    if (cena && (cena.vistaDeTrabalho === 'editor' || cena.vistaDeTrabalho === 'preview')) {
+        state.vistaDeTrabalho = cena.vistaDeTrabalho;
+    }
+    const vista = cena && ['chat', 'editor', 'preview'].includes(cena.vista) ? cena.vista : 'chat';
+    if (vista !== state.currentView) setView(vista);
 }
 
 function trocarFicheiroDoEditor() {
@@ -496,6 +507,7 @@ function restaurarCena(chave) {
     const wv = window.WorkspaceView;
     if (wv && typeof wv.renderTabs === 'function') wv.renderTabs();
     trocarFicheiroDoEditor();
+    aplicarVistaDaCena(cena);
     setTimeout(atualizarSetasDasAbas, 30);
 }
 

@@ -213,7 +213,9 @@ export const INSTRUCAO_LIMPAR_CONTEXTO = 'Salve na memória de longo prazo o que
 
         const sidebar = document.querySelector('.w-14.shrink-0');
         const inSidebar = sidebar && sidebar.contains(target);
-        const espacoAcima = Math.max(margem, r.top - margem);
+        const barraTitulo = document.getElementById('title-bar');
+        const limiteSuperior = Math.max(margem, barraTitulo ? barraTitulo.getBoundingClientRect().bottom + margem : margem);
+        const espacoAcima = Math.max(0, r.top - limiteSuperior);
         const espacoAbaixo = Math.max(margem, vh - r.bottom - margem);
 
         if (!inSidebar) {
@@ -234,7 +236,7 @@ export const INSTRUCAO_LIMPAR_CONTEXTO = 'Salve na memória de longo prazo o que
             left = Math.min(Math.max(margem, left), Math.max(margem, vw - margem - w));
             if (h <= espacoAcima) top = r.top - h - margem;
             else if (h <= espacoAbaixo) top = r.bottom + margem;
-            else top = espacoAcima >= espacoAbaixo ? margem : Math.max(margem, vh - margem - h);
+            else top = espacoAcima >= espacoAbaixo ? limiteSuperior : Math.max(margem, vh - margem - h);
         }
         iconTooltip.style.left = left + 'px';
         iconTooltip.style.top = top + 'px';

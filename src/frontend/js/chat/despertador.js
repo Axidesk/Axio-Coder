@@ -4,7 +4,7 @@ import { btnSend, inputText } from './dom.js';
 
 const INTERVALO_DE_SINCRONIA = 30000;
 const TOLERANCIA = 60;
-const TEXTO_DO_CADEADO = 'Agente hibernando — clique no cadeado para destravar';
+const TEXTO_DO_CADEADO = 'Agente hibernando';
 const SVG_CADEADO_DO_ENVIO = '<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
 
 let _alvo = 0;
