@@ -671,7 +671,12 @@ function previewVivo(area) {
     const view = viewDoTipo(chave, dona);
     if (view && vistasVisiveis.has(view)) return view;
   }
-  return ativa;
+  if (ativa) return ativa;
+  for (const chave of TIPOS_DE_VIEW) {
+    const view = viewDoTipo(chave, dona);
+    if (view) return view;
+  }
+  return null;
 }
 
 function webContentsVivo(view) {
@@ -1410,6 +1415,7 @@ function carregarNoPreview(alvo, mostrarVista, area) {
   const tipo = tipoDoAlvo(texto);
   const view = criarViewDoTipo(tipo, area);
   if (mostrarVista !== false) mostrarSoAVista(tipo, area);
+  else previewAtiva.set(areaDaPreview(area), tipo);
   const wc = view.webContents;
   if (mesmoAlvoCarregado(wc, destino.url)) {
     enviarEstadoDoPreview(view);
