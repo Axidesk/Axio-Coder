@@ -1938,3 +1938,31 @@ Usar o par da engine **Curve Source** (`Animation|Curves|CurveSource`) + **Pose 
 - Trocar additive_anim_type para AAT_ROTATION_OFFSET_MESH_SPACE nao muda nada (corpo continua a sumir).
 - `Ajustes()` do SkaterPawn: agora so marca Lido=true quando LoadFileToString devolve texto nao vazio — o "ajustes lidos: 0" que cravava os defaults (acel=1) esta CURADO no C++ (Live Coding). Mesmo assim, o write do skate_ajustes.txt tem de ser atomico (tmp + os.replace).
 - Console do editor: o script pode ser escrito direto em Saved/ (nao precisa AssetTools.write_file) e gravar o JSON de volta em Saved/.
+
+## RESOLVIDO 2026-12-21: o clipe aditivo FAZIA O CORPO SUMIR — era a escala/ref pose do clipe (medido)
+
+SINTOMA: durante o push (PesoPush ~1 no ApplyAdditive) o corpo do skatista desaparecia do viewport; so a prancha ficava; voltava no fim. [POSE]/[DECK] continuavam normais.
+
+CAUSA (medida lendo as poses por python): o clipe skate_push, exportado do Blender, ficou com os dados **100x mais pequenos** que o esqueleto do UE. `get_bone_pose_for_frame` no frame 0:
+- skate_push: Hips T=[-0.001, -0.02, **0.88**] S=[1, 1, 1]
+- man-riggedwalk (o clipe que funciona): Hips T=[-0.475, -1.284, **95.84**] S=[**100**, 100, 100]
+Com `ABPT_REF_POSE` o delta do additive fica translação ~-95 cm e escala 0.01 -> o mesh colapsa para um ponto (o corpo "desaparece").
+
+NAO RESOLVEU: (a) trocar additive_anim_type para AAT_ROTATION_OFFSET_MESH_SPACE (o Mesh Space so muda a ROTACAO; a translacao segue local); (b) reexportar no Blender com `global_scale=100.0, apply_scale_options='FBX_SCALE_ALL'` — o UE importa exactamente igual (0.88 / 1.0).
+
+CURA (medida, a funcionar) — base pose = frame 0 do PROPRIO clipe, por python no console do editor:
+```python
+a = unreal.load_asset('/Game/Personagem/skate_push')
+a.set_editor_property('ref_pose_type', unreal.AdditiveBasePoseType.ABPT_ANIM_FRAME)
+a.set_editor_property('ref_pose_seq', a)
+a.set_editor_property('ref_frame_index', 0)
+unreal.EditorAssetLibrary.save_asset('/Game/Personagem/skate_push')
+```
+Assim o delta e so o que muda ENTRE frames (rotacoes do desenho); translacao e escala sao constantes em todos os frames -> delta zero. **Reiniciar o PIE** para o asset recarregar.
+Enum AdditiveBasePoseType: ABPT_NONE, ABPT_REF_POSE, ABPT_ANIM_SCALED, ABPT_ANIM_FRAME, ABPT_LOCAL_ANIM_FRAME.
+
+ISOLAR O CULPADO (o pulo que faltou): anular o PROCEDURAL pelos ajustes (`push_lado_dist=0, push_tras=0, push_corpo_roll=0, push_braco=0, ik_trace=0`) e disparar push_teste — se o corpo ainda sumir e o clipe; se nao, e o procedural. Depois repor os valores (42/6/5/1).
+
+ARMADILHA DA FOTO: ImageGrab com outra janela por cima (o Blender aberto) fotografa a de cima — fazer `win32gui.SetForegroundWindow(hwnd)` do editor antes da rajada.
+
+PROVA: gerados/unreal/imagens/isolB2_ante..t095 (so o clipe: corpo presente, braco direito avanca e o tronco inclina) e isolC_t045/t060 (clipe + procedural: pe direito desce ao chao). Commit 48a38f6 no projeto Teste (skate_push.uasset).
