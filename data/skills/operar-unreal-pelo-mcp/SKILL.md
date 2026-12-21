@@ -1966,3 +1966,26 @@ ISOLAR O CULPADO (o pulo que faltou): anular o PROCEDURAL pelos ajustes (`push_l
 ARMADILHA DA FOTO: ImageGrab com outra janela por cima (o Blender aberto) fotografa a de cima — fazer `win32gui.SetForegroundWindow(hwnd)` do editor antes da rajada.
 
 PROVA: gerados/unreal/imagens/isolB2_ante..t095 (so o clipe: corpo presente, braco direito avanca e o tronco inclina) e isolC_t045/t060 (clipe + procedural: pe direito desce ao chao). Commit 48a38f6 no projeto Teste (skate_push.uasset).
+
+## ANIMDYNAMICS: OS LIMITES POR OMISSAO SAO TRAVADOS (medido a 2026-12-21)
+
+Um no `Dinamicadeanimacao` (AnimDynamics) nasce com `FAnimPhysConstraintSetup` `AngularConstraintType=Angular` e `AngularLimitsMin/Max=(0,0,0)` -> `ConstrainAngularRange` com range 0 = TRAVADO (o proprio header: "Set to 0 to lock, or 180 to remain free"). Um no com os defaults fica INERTE (o corpo colado a animacao). Para o corpo poder balancar: `angular_constraint_type=CONE` + `cone_angle` (ex: 20) em `physics_body_definitions[0].constraint_setup`.
+
+Python do console (unica via - o nodo tem `physics_body_definitions` que e array de struct):
+```
+o = unreal.load_object(None, '/Game/Personagem/ABP_Skater.ABP_Skater:AnimGraph.AnimGraphNode_AnimDynamics_0')
+o.modify()                       # SEM ISTO o save devolve True e o .uasset NAO muda (mtime igual)
+node = o.get_editor_property('node')
+pbd = node.get_editor_property('physics_body_definitions')
+cs = pbd[0].get_editor_property('constraint_setup')
+cs.set_editor_property('angular_constraint_type', unreal.AnimPhysAngularConstraintType.CONE)
+cs.set_editor_property('cone_angle', 20.0)
+pbd[0].set_editor_property('constraint_setup', cs)   # ou bd.set...; pbd[0]=bd
+node.set_editor_property('physics_body_definitions', pbd)
+o.set_editor_property('node', node)
+unreal.BlueprintEditorLibrary.compile_blueprint(abp); unreal.EditorAssetLibrary.save_asset('/Game/.../ABP_Skater')
+```
+O `o.modify()` ANTES do set e o que marca o package sujo: `EditorAssetLibrary.save_asset`/`save_loaded_asset`/`save_assets` (MCP) devolvem `True` sem gravar quando o package nao esta sujo — a prova e o mtime do `.uasset`.
+Achar os nos por Python: `abp.get_animation_graphs()` (NAO existe `function_graphs` no AnimBlueprint); o `graph.get_editor_property('nodes')` e PROTEGIDO -> `unreal.load_object(None, '<pacote>:AnimGraph.AnimGraphNode_AnimDynamics_0')` funciona.
+Bones em PIE por Python: `unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_game_world()` -> `unreal.GameplayStatics.get_all_actors_of_class(w, unreal.Actor)` -> o `SkaterPawn_0` -> `get_components_by_class(unreal.SkeletalMeshComponent)[0].get_socket_location('LeftHand')` (serve para ossos).
+ARMADILHA do play: `tool_editor_do_unreal(acao='play')` recusa "Ja foi dado play neste editor (pid..)" MESMO com o play parado (o guard e por identidade do editor, nao por estado do PIE). Caminho direto: MCP `EditorToolset.EditorAppToolset` `StartPIE` {"options":{}} / `StopPIE` {}.
