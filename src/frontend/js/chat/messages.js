@@ -597,6 +597,7 @@ document.addEventListener('workspace:mudou', () => {
         resetSendButton();
         setLogsLoading(false);
     }
+    atualizarTravaDoEnvio();
 });
 
 

@@ -192,21 +192,23 @@ function _travaDoEnvioDeveEstar() {
 function _aplicarTravaDoEnvio() {
     if (!btnSend || !inputText) return;
     const travar = _travaDoEnvioDeveEstar();
-    if (travar === _travaAplicada) return;
-    _travaAplicada = travar;
     if (travar) {
+        const era = _travaAplicada;
+        _travaAplicada = true;
         btnSend.innerHTML = SVG_CADEADO_DO_ENVIO;
         btnSend.title = 'O agente esta hibernando. Clique para destravar e escrever.';
         btnSend.disabled = false;
         btnSend.classList.remove('opacity-50', 'cursor-default');
         inputText.disabled = true;
         inputText.placeholder = TEXTO_DO_CADEADO;
-        inputText.blur();
+        if (!era) inputText.blur();
         return;
     }
+    if (!_travaAplicada) return;
+    _travaAplicada = false;
     inputText.disabled = false;
     inputText.placeholder = 'Digite seu comando aqui';
-    resetSendButton();
+    if (!state.isGenerating) resetSendButton();
 }
 
 function _destravarEnvio() {
