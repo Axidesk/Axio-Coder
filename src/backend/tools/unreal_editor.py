@@ -102,12 +102,13 @@ def _guardar_play_pid(pid):
 
 
 def _recusa_de_segundo_play():
-    """O aviso quando este editor ja levou play, ou '' quando o play pode passar.
+    """O aviso quando o PIE JA esta a correr neste editor, ou '' quando pode passar.
 
-    Medido a 2026-12 no Teste: dois StartPIE no MESMO processo do editor matam o
-    Unreal com EXCEPTION_ACCESS_VIOLATION, e cada queda custou uma rodada inteira
-    (reabrir, recompilar shaders, refazer o nivel). O pid guardado e o que separa
-    'editor novo' de 'editor que ja levou play'.
+    O guard protege o caso de dois PIE de pe no mesmo processo (travava o editor).
+    Com o play PARADO o caminho e livre: medido a 2026-12-21 no Teste, o mesmo
+    editor recebeu 16 StartPIE (play -> stop -> play ...) sem uma queda depois das
+    curas de 2026-12-09 (TStrongObjectPtr e bRealTimeCapture). Recusar so pela
+    identidade do editor barrava um play legitimo com o play ja parado.
     """
     guardado = str(_ler_guardado().get("play_pid") or "")
     if not guardado:
@@ -115,9 +116,14 @@ def _recusa_de_segundo_play():
     atual = _identidade_do_editor()
     if not atual or atual != guardado:
         return ""
-    return (f"Ja foi dado play neste editor ({guardado}). Um segundo play derruba o Unreal "
-            "no CubemapCapture da SkyLight. Feche e reabra o editor (acao=abrir) antes de "
-            "voltar a dar play - nao adianta parar e dar play outra vez.")
+    try:
+        a_correr = (cena._chamar(cena.APP, "IsPIERunning", {}) or {}).get("returnValue")
+    except Exception:
+        return ""
+    if not a_correr:
+        return ""
+    return (f"O play ja esta a correr neste editor ({guardado}). Pare antes (acao='parar') "
+            "e so entao repita - dois PIE de pe no mesmo processo travam o editor.")
 
 
 def _achar_editor():
