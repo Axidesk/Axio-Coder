@@ -1887,3 +1887,33 @@ Usar o par da engine **Curve Source** (`Animation|Curves|CurveSource`) + **Pose 
 7. Os nomes das poses no PoseAsset sao os que o C++ de captura usou (`cruise`, `carve_l`,
    `carve_r`, `agachar`). `PoseFNames`/`PoseNames` NAO aparecem no ObjectTools.get_properties
    (nao estao expostos) - conferir no codigo que chamou `AddOrUpdatePose`.
+
+## ACOES QUE DISPARAM NO SKATE (push / desequilibrar) - fase 6 (medido 2026-12-21)
+
+- **Push por camada procedural (sem clipe novo)**: o effector do pe direito e levado para o lado
+  (`LadoDoDeck * push_lado_dist * Peso`) e DESCE ao chao pelo trace (`PrepararPe(..., bPodeDescer=true)`:
+  usa ZDoImpacto quando o hit fica abaixo do deck) e volta pela curva sin(u*PI) (`PesoDoPush`).
+  Chaves: `push_teste` (dispara por MUDANCA de valor: 0->1), `push_duracao=0.9`, `push_intervalo=0.6`,
+  `push_vel_max=2.5`, `push_lado=1`, `push_lado_dist=42`, `push_tras=6`, `push_desce=10`,
+  `push_corpo_roll=5`, `push_braco=0`. Logs: `[PUSH] inicio ...`,
+  `[PUSH] u=.. peso=.. peR_z=.. deck_z=.. ator_chao=.. lado_pe=.. lado_quadril=..`, `[PUSH] fim`.
+- **Desequilibrar**: `deseq_teste` (disparo unico); automatico quando |CarveX| >= `deseq_limite`
+  (1.5 = desligado) e VelocidadeAtual > `deseq_vel_min`; dura `deseq_duracao=0.8` com
+  `deseq_intervalo=1.5` de descanso; efeitos: braco em pendulo (`deseq_braco=18`, `deseq_freq=7`)
+  + roll do corpo (`deseq_corpo=6`) + desce (`deseq_desce=4`). Logs `[DESEQ] inicio duracao=.. carve=..`
+  / `[DESEQ] fim`.
+- **Medido (PIE)**: com push_lado_dist=42 o lado_pe=44.4 cm e o DECK peR cai de 15.25 para 5.75
+  (desce ~9.5 cm; o chao fica a -14.2 do deck na maioria dos sitios e a -8.8 em alguns (degraus)).
+  Volta a 15.25 no fim. Duracao real 0.83-0.97 s.
+- **Armadilhas medidas**:
+  1. Escrever o skate_ajustes.txt duas vezes a menos de ~1 s de distancia PERDE uma das mudancas
+     (o pawn so recarrega quando o timestamp muda; medido: deseq_teste 0->1 a 0,25 s nao fez nada,
+     com 1,5 s entre as escritas funcionou). Espacar >= 1 s entre escritas.
+  2. Se o ficheiro for lido VAZIO (`ajustes lidos: 0`), o default `acel=1` faz o skatista descer a
+     rua sozinho (medido: saiu de X=200 e foi a X=5844 em 2 min, Z caiu ~500 cm). Conferir a linha
+     no log depois de cada write e reescrever se vier 0.
+  3. `[PE2]` usa um `static double ProximoLogDoPe` PARTILHADO pelos dois pes: so o LeftFoot imprime.
+     Para sondar o chao noutro ponto: mexer `ik_pe_frente` (alongo do pe esquerdo) e `ik_pe_largura`
+     (lateral dos dois, mesmo sinal +LadoDoDeck) e ler o [PE2] LeftFoot.
+  4. Para foto de um push que dura 0.9 s: subir `push_duracao` (ex. 30) na hora, tirar o print e
+     repor; o print da janela nao chega a tempo do push normal (entre chamadas passam ~5-7 s).
