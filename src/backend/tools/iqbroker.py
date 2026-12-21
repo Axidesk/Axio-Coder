@@ -175,6 +175,20 @@ def _botao(lado):
     )
 
 
+def _lado_no_ticket(lado):
+    alvo = "sell" if lado == "venda" else "buy"
+    return _clicar_js(
+        "const pd = document.querySelector('[data-testid=\"PositionDirection\"]');"
+        "if (!pd) return 'sem PositionDirection';"
+        "const inp = pd.querySelector('input[value=\"" + alvo + "\"]');"
+        "if (!inp) return 'sem input " + alvo + "';"
+        "if (inp.checked) return 'lado " + alvo + " ja estava';"
+        "const etiqueta = inp.id ? pd.querySelector('label[for=\"' + inp.id + '\"]') : null;"
+        "(etiqueta || inp).click();"
+        "return 'lado " + alvo + " escolhido';"
+    )
+
+
 def _capturar_print():
     dados, erro = ponte_preview.pedir("print", tela="preview")
     if erro:
@@ -241,6 +255,12 @@ def _executar_iqbroker(acao="estado", nome="", valor="", alavancagem="", take_pr
             if "sem allSettingsButton" not in texto:
                 abriu_ticket = True
                 time.sleep(0.5)
+                texto_lado, falha_lado = _lado_no_ticket(lado)
+                if falha_lado:
+                    return f"ERRO ao escolher o lado no ticket: {falha_lado}."
+                if texto_lado.startswith("sem "):
+                    return f"ERRO: nao consegui escolher o lado no ticket ({texto_lado})."
+                time.sleep(0.45)
                 if str(valor).strip():
                     r, f = _avaliar(_set_input_js(valor, 0))
                     if f:

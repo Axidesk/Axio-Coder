@@ -96,6 +96,13 @@ def _data_de(texto):
             return datetime.strptime(texto, formato).timestamp()
         except ValueError:
             continue
+    if len(texto) <= 5 and ":" in texto:
+        try:
+            hora = datetime.strptime(texto, "%H:%M")
+        except ValueError:
+            return None
+        agora = datetime.now()
+        return agora.replace(hour=hora.hour, minute=hora.minute, second=0, microsecond=0).timestamp()
     return None
 
 
@@ -409,12 +416,52 @@ def _lista_viva(alarmes):
     ]
 
 
+def chave_da_area(area="", pasta=""):
+    """A chave REAL da area: aceita a chave, o nome do projeto ou a pasta (o agente as vezes manda o nome)."""
+    bruto = (area or "").strip()
+    pasta_alvo = os.path.normcase(os.path.normpath(pasta)) if (pasta or "").strip() else ""
+    if not bruto and not pasta_alvo:
+        return chave_do_workspace()
+    areas = listar_workspaces()
+    atual = chave_do_workspace()
+    atual_pasta = (estado.get("pasta_raiz") or "").strip()
+    if bruto and bruto == atual:
+        return atual
+    for w in areas:
+        if bruto and w.get("chave") == bruto:
+            return w.get("chave")
+    if pasta_alvo:
+        for w in areas:
+            wp = (w.get("pasta") or "").strip()
+            if wp and os.path.normcase(os.path.normpath(wp)) == pasta_alvo:
+                return w.get("chave")
+        if atual_pasta and os.path.normcase(os.path.normpath(atual_pasta)) == pasta_alvo:
+            return atual
+    if bruto:
+        alvo = bruto.lower()
+        if atual_pasta and os.path.basename(os.path.normpath(atual_pasta)).lower() == alvo:
+            return atual
+        for w in areas:
+            wp = (w.get("pasta") or "").strip()
+            nome = (w.get("nome") or "").strip() or (os.path.basename(os.path.normpath(wp)) if wp else "")
+            if nome.lower() == alvo or (wp and os.path.basename(os.path.normpath(wp)).lower() == alvo):
+                return w.get("chave")
+    return ""
+
+
+def _erro_de_area(area):
+    abertas = ", ".join(sorted({w.get("chave", "") for w in listar_workspaces() if w.get("chave")}))
+    return (f"nao conheco a area '{area}'. Deixe 'area' vazio (a area em uso) ou use uma das "
+            f"chaves abertas: {abertas}")
+
+
 def retrato(area=""):
     """O alarme da area pedida (ou o primeiro vivo) + a lista de TODOS os vivos em 'todos'."""
     _garantir_vigia()
     alarmes = _ler_alarmes()
     vivos = _lista_viva(alarmes)
-    alvo = (area or "").strip() or chave_do_workspace()
+    bruto = (area or "").strip()
+    alvo = (chave_da_area(bruto) if bruto else "") or chave_do_workspace()
     escolhido = next((r for r in vivos if r.get("area") == alvo), None)
     if escolhido is None and vivos:
         escolhido = vivos[0]
@@ -493,6 +540,10 @@ def agendar(quando="", depois_de="", quando_processo="", quando_ficheiro="", not
         gatilho["quando"] = datetime.fromtimestamp(gatilho["alvo_ts"]).strftime("%Y-%m-%d %H:%M:%S")
 
     nota = (nota or "").strip() or "Acorda: o que estava a esperar ja aconteceu. Verifica e continua de onde parou."
+    pasta_escolhida = (pasta or "").strip() or estado.get("pasta_raiz") or ""
+    chave_area = chave_da_area(area, pasta_escolhida)
+    if not chave_area:
+        return {"erro": _erro_de_area(area)}
     agendamento = {
         "id": "dsp_" + str(int(agora)),
         "criado": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -501,15 +552,24 @@ def agendar(quando="", depois_de="", quando_processo="", quando_ficheiro="", not
         "nota": nota,
         "motivo": motivo,
         "gatilho": gatilho,
-        "area": (area or "").strip() or chave_do_workspace(),
-        "pasta": (pasta or "").strip() or estado.get("pasta_raiz") or "",
+        "area": chave_area,
+        "pasta": pasta_escolhida,
     }
     with _trava:
         alarmes = _ler_alarmes()
-        alarmes[agendamento["area"]] = agendamento
+        if pasta_escolhida:
+            alvo_p = os.path.normcase(os.path.normpath(pasta_escolhida))
+            for outra in list(alarmes.keys()):
+                if outra == chave_area:
+                    continue
+                ag = alarmes.get(outra) or {}
+                p = (ag.get("pasta") or "").strip()
+                if p and os.path.normcase(os.path.normpath(p)) == alvo_p:
+                    alarmes.pop(outra, None)
+        alarmes[chave_area] = agendamento
         _gravar_alarmes(alarmes)
     _garantir_vigia()
-    pronto = retrato()
+    pronto = retrato(agendamento["area"])
     if sinal and quando_processo not in (estado.get("processos") or {}):
         pronto["aviso"] = (
             f"o pid {quando_processo} nao esta entre os processos desta sessao: o fim continua a ser "
@@ -524,7 +584,10 @@ def agendar(quando="", depois_de="", quando_processo="", quando_ficheiro="", not
 
 def cancelar(motivo="", area=""):
     """Desarma o alarme de UMA area (sem 'area', o da area em uso) - os outros ficam."""
-    area = (area or "").strip() or chave_do_workspace()
+    area = (area or "").strip()
+    area = chave_da_area(area) if area else chave_do_workspace()
+    if not area:
+        return {"cancelado": False, "motivo": f"nao conheco a area '{area}'"}
     with _trava:
         alarmes = _ler_alarmes()
         agendamento = alarmes.get(area)

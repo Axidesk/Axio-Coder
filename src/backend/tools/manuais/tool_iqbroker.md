@@ -25,6 +25,11 @@ A receita completa da plataforma (seletores, indicadores, armadilhas) vive na sk
   pequena (ex. 60) e depois o `intervalo`.
 - **Há `buyButton`/`sellButton` DUPLICADOS no DOM** quando o ticket avançado esta aberto (um escondido, w=0).
   A ferramenta escolhe o visivel (`offsetParent !== null`), entao nao caia no erro de clicar no escondido.
+- **O lado no ticket avançado escolhe-se em `[data-testid="PositionDirection"]`** (SegmentedControl com radios
+  `value="sell"`/`"buy"`, clicar o `label[for]`) — o rodapé so tem UM botao, que nasce "Comprar" e passa a
+  "Vender" (`sellButton`) depois de trocar o lado. A ferramenta troca o lado ANTES de escrever TP/SL (o preço
+  equivalente de TP/SL depende da direção: vender -> TP abaixo do preço, SL acima). Medido 00:24: venda
+  GBP/USD 1.27816, TP 3% -> 1.27701, SL 1.5% -> 1.27914.
 - **`[data-testid="close"]` nao e o botao Fechar da posicao** (ha varios X de abas) - a ferramenta acha pelo TEXTO
   "Fechar" do botao.
 - **Cliques por JS funcionam** nestes botoes React (medido: comprar/vender/fechar/confirmar, busca de ativo com

@@ -63,6 +63,8 @@ CABECALHO_PENDENTES = (
     "\n"
 )
 
+_LINHAS_DO_CABECALHO = {linha.strip() for linha in CABECALHO_PENDENTES.splitlines() if linha.strip()}
+
 _radar = {"chamadas": [], "lock": threading.Lock()}
 _rodadas = {"fechadas": 0, "ultimos_fatos": [], "pendentes_mostradas": False}
 
@@ -158,7 +160,8 @@ def _ler_pendentes():
                 crua = linha.strip()
                 m = _LINHA_PENDENTE.match(crua)
                 if not m:
-                    if crua and not crua.startswith("#"):
+                    texto_sem_marca = crua.lstrip("-* ").strip()
+                    if crua and not crua.startswith("#") and texto_sem_marca not in _LINHAS_DO_CABECALHO:
                         itens.append({"chave": f"livre:{crua[:120].lower()}", "projeto": "",
                                       "vezes": 1, "facto": crua[:LIMITE_DO_FACTO], "livre": True})
                     continue

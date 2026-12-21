@@ -8,6 +8,7 @@ sozinho, com a nota do agente como primeira mensagem da rodada nova.
 from datetime import datetime
 
 from src.backend.services import despertador
+from src.backend.state import chave_do_workspace
 from src.backend.tools.registry import register
 
 
@@ -80,11 +81,11 @@ def tool_agendar_despertar(acao="agendar", depois_de="", quando="", quando_proce
                            area="", pasta=""):
     acao = (acao or "agendar").strip().lower()
     if acao == "estado":
-        return _texto_do_retrato(despertador.retrato())
+        return _texto_do_estado(area)
     if acao == "cancelar":
-        resultado = despertador.cancelar("o agente desarmou o despertador")
+        resultado = despertador.cancelar("o agente desarmou o despertador", area=area)
         if not resultado.get("cancelado"):
-            return "Nao havia nada agendado."
+            return f"Nao havia nada agendado ({resultado.get('motivo', '')})."
         return f"Despertador desarmado ({resultado.get('id', '')})."
     resultado = despertador.agendar(
         quando=quando,
@@ -109,6 +110,22 @@ def tool_agendar_despertar(acao="agendar", depois_de="", quando="", quando_proce
     if resultado.get("aviso"):
         texto += "\nAVISO: " + resultado["aviso"]
     return texto
+
+
+def _texto_do_estado(area=""):
+    dados = despertador.retrato(area)
+    alvo = (area or "").strip()
+    alvo = despertador.chave_da_area(alvo) if alvo else chave_do_workspace()
+    if dados.get("estado") in ("nenhum", "", None) or dados.get("area") != alvo:
+        outros = [o for o in (dados.get("todos") or []) if o.get("area") != alvo]
+        texto = "Nada agendado nesta area."
+        if outros:
+            texto += "\nOutras areas com alarme: " + "; ".join(
+                f"{o.get('nome') or o.get('area')} ({o.get('falta_humano') or o.get('estado')})"
+                for o in outros
+            )
+        return texto
+    return _texto_do_retrato(dados)
 
 
 def _texto_do_retrato(dados):
