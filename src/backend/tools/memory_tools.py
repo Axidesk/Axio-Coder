@@ -103,7 +103,7 @@ def tool_gerenciar_memoria(acao: str, titulo: str = None, conteudo: str = None, 
 
 @register(
     "tool_ajustar_contexto",
-    "Controla o teto de tokens do historico desta sessao - quanto de conversa cabe antes de o Axio resumir e perder detalhe. Sem 'limite' devolve o valor em uso, o padrao do .env e o maximo do modelo. Use quando a tarefa for longa (modelagem com varias iteracoes, refatoracao grande, depuracao de varias voltas): suba o teto ANTES de chegar ao padrao, para nao compactar a conversa a meio do trabalho. O ajuste vale so para esta sessao e a interface reflete-o na hora (anel, barras e rotulo da memoria).",
+    "Mostra ou define o teto de tokens do historico desta sessao (quanto de conversa cabe antes de resumir). Sem 'limite' devolve o valor em uso, o padrao e o maximo do modelo; com 'limite' ajusta so para esta sessao e a interface reflete. Suba o teto ANTES de tarefa longa. LEIA O MANUAL: tool_manual('tool_ajustar_contexto').",
     {
         'limite': {"tipo": "INTEGER", "desc": "Novo teto em tokens. Omita para consultar o valor atual."},
     },

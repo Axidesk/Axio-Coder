@@ -576,11 +576,7 @@ def _juntar_imagens(resultados, assunto="ficheiro"):
 
 @register(
     "tool_preparar_captura",
-    "Prepara uma captura de ecra para publicar (README, documentacao, repositorio): diz ONDE esta o "
-    "conteudo da imagem e grava a versao final, recortada e reduzida. Sem 'destino' so mede - e esse "
-    "o primeiro passo, porque o mapa de atividade mostra o que esta aceso e o que e espaco vazio, em "
-    "vez de se recortar as cegas. Com 'destino' recorta por 'caixa' e grava. So ESCREVE dentro do "
-    "projeto: a origem pode estar fora (ex: a pasta institucional), o destino nao.",
+    "Prepara uma captura de ecra para publicar (README, docs): diz ONDE esta o conteudo e grava a versao final recortada e reduzida. Sem 'destino' so mede (o mapa de atividade mostra o que esta aceso e o que e vazio); com 'destino' recorta por 'caixa' e grava. So ESCREVE dentro do projeto. LEIA O MANUAL: tool_manual('tool_preparar_captura').",
     {
         "origem": {
             "tipo": "STRING",

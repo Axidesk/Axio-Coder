@@ -72,12 +72,7 @@ def _varrer(raiz, desde, filtro, achados, prazo):
 
 @register(
     "tool_arquivos_recentes",
-    "Diz O QUE O DISCO RECEBEU nos ultimos minutos: onde um programa gravou os ficheiros dele, o "
-    "que um build, uma instalacao ou um export acabaram de escrever, e o que mudou numa pasta "
-    "desde uma certa hora. Varre as raizes pedidas (a pasta do projeto por omissao) e devolve os "
-    "ficheiros escritos dentro da janela de tempo, do mais novo para o mais antigo e agrupados "
-    "pela pasta que os recebeu, com a hora e o tamanho. Use quando a pergunta for 'onde isto foi "
-    "parar?' em vez de andar a adivinhar pastas.",
+    "Diz o que o disco recebeu nos ultimos minutos (o que um build, instalacao ou export acabaram de escrever). Varre as raizes pedidas (a pasta do projeto por omissao), agrupado por pasta, com hora e tamanho. Use quando a pergunta for 'onde isto foi parar?'. LEIA O MANUAL: tool_manual('tool_arquivos_recentes').",
     {
         "raizes": {
             "tipo": "STRING",

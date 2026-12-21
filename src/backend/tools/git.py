@@ -624,12 +624,7 @@ def tool_publicar_git(mensagem, ficheiros="", tag="", empurrar=True, caminho="",
 
 @register(
     "tool_publicar_release",
-    "Publica no GitHub o Release de uma etiqueta que ja existe no repositorio. E o Release que "
-    "notifica quem segue o repositorio e aparece na aba /releases - a etiqueta empurrada sozinha "
-    "fica invisivel para quem nao usa a linha de comandos. A chave do GitHub vive no cofre, no "
-    "cartao 'github' campo 'chave' (classic token com o escopo 'repo'). Sem 'notas', o corpo sai "
-    "das mensagens dos commits desde a etiqueta anterior. Correr duas vezes na mesma etiqueta "
-    "atualiza o Release em vez de falhar.",
+    "Publica no GitHub o Release de uma etiqueta que ja existe no repositorio (e o Release que notifica quem segue o repo e aparece em /releases). A chave vive no cofre, cartao 'github' campo 'chave'. Sem 'notas', o corpo sai das mensagens dos commits desde a etiqueta anterior; correr 2x atualiza. LEIA O MANUAL: tool_manual('tool_publicar_release').",
     {
         'etiqueta': {"tipo": "STRING", "desc": "Etiqueta ja empurrada para o remoto (ex: 'v3.1.3')"},
         'titulo': {"tipo": "STRING", "desc": "Titulo do Release (padrao: a propria etiqueta)", "padrao": ""},
@@ -906,12 +901,7 @@ def _linhas_da_conferencia(raiz, ficheiro, ramo, max_frases):
 
 @register(
     "tool_conferir_publicacao",
-    "Le o que esta PUBLICADO no remoto e confere-o contra o disco, sem depender dos olhos de ninguem: "
-    "pede o ficheiro de texto no endereco de leitura do remoto, pede CADA imagem que ele referencia "
-    "(com o status HTTP e as dimensoes reais, que denunciam a imagem servida por um endereco em cache) e "
-    "lista os blocos que existem no disco e ainda nao aparecem inteiros no publicado. Use DEPOIS de "
-    "publicar e antes de dizer que a pagina esta pronta: foi o que provou que uma imagem tida como "
-    "'desatualizada' no GitHub era, afinal, cache da URL - o ficheiro publicado era byte a byte o do disco."
+    "Le o que esta PUBLICADO no remoto e confere contra o disco: pede o ficheiro de texto, CADA imagem que ele referencia (status HTTP e dimensoes reais, que denunciam cache de URL) e lista os blocos do disco que ainda nao aparecem inteiros. Use DEPOIS de publicar e antes de dizer que a pagina esta pronta. LEIA O MANUAL: tool_manual('tool_conferir_publicacao')."
     ,
     {
         'ficheiro': {"tipo": "STRING", "desc": "Ficheiro de texto a conferir no remoto (padrao: README.md)", "padrao": "README.md"},

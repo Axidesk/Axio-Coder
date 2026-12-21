@@ -71,7 +71,7 @@ def tool_planejar_arquitetura(stack: str, urls_pesquisadas: str, estrutura_pasta
 
 @register(
     "tool_iniciar_plano",
-    "Exibe o plano na coluna 3 E grava em gerados/<projeto>/planos/<ficheiro>.md, reescrevendo sempre o mesmo ficheiro (nunca acumula). plano_json: [{'id','titulo','tarefas':[...],'corpo':'texto da fase'}]. 'objetivo' e o paragrafo do topo; 'ficheiro' fixa o nome - repetir o mesmo nome continua o MESMO plano, com as caixas ja marcadas lidas do ficheiro. Para ajustar uma fase, chame de novo com o JSON completo. 'projeto' escolhe a gaveta de gerados (ex: 'unreal' com o Axio aberto) e fixa-a na sessao.",
+    "Exibe o plano na coluna 3 E grava em gerados/<projeto>/planos/<ficheiro>.md, reescrevendo sempre o mesmo ficheiro. plano_json: [{'id','titulo','tarefas':[...],'corpo':'...'}]; 'objetivo' e o paragrafo do topo; 'ficheiro' continua o MESMO plano (caixas lidas do ficheiro); 'projeto' escolhe/fixa a gaveta de gerados. LEIA O MANUAL: tool_manual('tool_iniciar_plano').",
     {
         'plano_json': {"tipo": "STRING", "obrig": True, "padrao": ""},
         'objetivo': {"tipo": "STRING", "obrig": False, "padrao": ""},

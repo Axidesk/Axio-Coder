@@ -12,12 +12,7 @@ from src.backend.tools.registry import register
 
 @register(
     "tool_gerenciar_preferencias",
-    "Le e escreve as preferencias PERMANENTES de layout e estilo do utilizador (bordas, cores, transicoes, "
-    "scrollbar, gestos). O bloco e injetado em todas as rodadas e vale em qualquer projeto, porque vive no "
-    "DATA_DIR do Axio e nao na pasta aberta. 'listar' mostra o que ja esta registado; 'escrever' grava uma "
-    "preferencia (a 'area' e a chave - escrever na mesma area SUBSTITUI o texto, nao acumula); 'remover' apaga. "
-    "Use 'escrever' SEMPRE que o utilizador corrigir um detalhe ou revelar um gosto: e o mecanismo que faz o "
-    "estilo dele sobreviver a esta conversa.",
+    "Le, grava e remove as preferencias PERMANENTES de layout e estilo do utilizador (o bloco entra em todas as rodadas e vale em qualquer projeto). 'listar' mostra; 'escrever' grava (a 'area' e a chave - substitui, nao acumula); 'remover' apaga. Use 'escrever' SEMPRE que o utilizador corrigir um detalhe. LEIA O MANUAL: tool_manual('tool_gerenciar_preferencias').",
     {
         "acao": {
             "tipo": "STRING",

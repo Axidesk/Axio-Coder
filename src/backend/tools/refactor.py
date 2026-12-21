@@ -315,7 +315,7 @@ def _emitir_diff_movido(arquivo_origem, arquivo_destino, conteudo_orig, novo_ori
 
 @register(
     "tool_mover_funcao_verbatim",
-    'Move uma função/classe inteira de um arquivo para outro copiando os bytes exatos do disco (verbatim, sem redigitar, sem simplificar). Detecta o range completo da função (início e fim) por AST no Python, por balanceamento de chaves no JavaScript e pela arvore (tree-sitter) no C/C++ e no Rust. Recusa funções aninhadas, porque o destino recebe o corpo no topo do módulo e a indentação herdada o invalidaria. Opcionalmente remove a função do arquivo de origem. Use preview=true para dry-run (mostra linhas + SHA-256 sem escrever/remover nada). Retorna o SHA-256 do corpo movido para verificação.',
+    'Move uma funcao/classe inteira de um arquivo para outro copiando os bytes exatos do disco (AST no Python, chaves no JS, tree-sitter no C/C++/Rust). Recusa funcoes aninhadas. preview=true faz dry-run (linhas + SHA-256 sem escrever); retorna o SHA-256 do corpo movido. LEIA O MANUAL: tool_manual(\'tool_mover_funcao_verbatim\').',
     {
         'arquivo_origem': {"tipo": "STRING", "obrig": True, "padrao": ""},
         'nome_funcao': {"tipo": "STRING", "obrig": True, "padrao": ""},

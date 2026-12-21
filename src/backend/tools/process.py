@@ -1156,7 +1156,7 @@ def escrever_stdin_processo(pid, texto, timeout=2.0):
 
 @register(
     "tool_parar_processo",
-    'Para (mata) um processo em segundo plano pelo pid, com a arvore inteira. Use para encerrar servidores e processos longos antes de reinicia-los. Obtenha os pids em /api/processos. A resposta PROVA o que aconteceu: diz quantos processos a arvore tinha, quais morreram e se algum sobreviveu (com pid e nome) - sao os que seguram a porta que voce acha livre. Com arvore=false mata SO o processo pedido e deixa os filhos de pe - e o caminho para libertar um executavel que esta preso (um painel que segura o proprio exe para recompilar) sem derrubar o que ele lancou.',
+    'Mata um processo em segundo plano pelo pid, com a arvore inteira. A resposta PROVA o que aconteceu: quantos processos a arvore tinha, quais morreram e se algum sobreviveu. arvore=false mata SO o processo pedido (liberta um executavel preso sem derrubar os filhos). LEIA O MANUAL: tool_manual(\'tool_parar_processo\').',
     {
         'pid': {"tipo": "STRING", "desc": 'Identificador do processo (ex: proc_1)', "obrig": True, "padrao": ""},
         'arvore': {"tipo": "BOOLEAN", "desc": 'True (padrao) mata a arvore inteira; false mata so este processo e deixa os filhos a correr (continuam agrupados na junta do Axio, logo fecham com ele)', "padrao": True},
@@ -1211,7 +1211,7 @@ def _texto_da_paragem(pid, relato):
 
 @register(
     "tool_listar_processos",
-    'Lista os processos em segundo plano iniciados pelo Axio (pid, comando, estado). Use para saber o que esta a correr antes de parar ou reiniciar algo. Com saida>0 mostra tambem as ultimas linhas que cada processo escreveu - o caminho para ler a resposta de um processo que continua a correr (um depurador, um servidor) sem o parar. Com pid= mostra so esse processo, em vez de despejar a lista toda; com esperar= aguarda que ele termine antes de responder - e assim que se acompanha um build ou uma instalacao longa numa chamada so, em vez de sondar a lista repetidas vezes.',
+    'Lista os processos em segundo plano iniciados pelo Axio (pid, comando, estado). saida>0 mostra as ultimas linhas de cada um; pid= mostra so esse; esperar= aguarda que ele termine antes de responder (acompanha build/instalacao numa chamada so). LEIA O MANUAL: tool_manual(\'tool_listar_processos\').',
     {
         "pid": {
             "tipo": "STRING",

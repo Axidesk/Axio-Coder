@@ -38,12 +38,7 @@ _motor_com_gpu = None
 
 @register(
     "tool_ler_texto_imagem",
-    "Le o TEXTO escrito numa imagem ou numa pagina de PDF - print, prancha, planta, documento "
-    "fotografado, painel de interface - e devolve cada trecho com a caixa (em % da imagem) e a "
-    "confianca. 'motor'='auto' usa o RapidOCR local e cai para o OCR da API DeepSeek se a leitura "
-    "sair vazia ou insegura. E o caminho para tirar as COTAS de uma prancha ou o texto de um print "
-    "em vez de adivinhar pela forma das letras. Nao descreve cenas nem mede geometria: para isso "
-    "use tool_ver_imagem e tool_medir_referencia.",
+    "Le o TEXTO escrito numa imagem ou pagina de PDF (print, prancha, planta, painel) e devolve cada trecho com caixa (% da imagem) e confianca. 'motor'='auto' usa RapidOCR local e cai para o OCR da API DeepSeek se sair vazio ou inseguro; 'local'/'deepseek' forcam. Nao descreve cena nem mede geometria. LEIA O MANUAL: tool_manual('tool_ler_texto_imagem').",
     {
         "caminho_relativo": {
             "tipo": "STRING",

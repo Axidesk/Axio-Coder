@@ -105,11 +105,7 @@ def _ler(caminho_relativo):
 
 @register(
     "tool_equirectangular_para_faces",
-    "Corta uma panoramica equirectangular (2:1) nas 6 faces de um cubo, e o caminho de volta. Serve a "
-    "estimativa de profundidade de uma panoramica: no equirectangular inteiro o modelo (treinado em "
-    "perspetiva) devolve um manto ondulado; estimando face a face e voltando a juntar, a geometria fica "
-    "lisa. Com 'recompor' faz o contrario: pega nas 6 faces (pasta 'origem') e reconstroi o "
-    "equirectangular. Prove com 'largura' na recomposicao: 2:1 e a proporcao de uma panoramica.",
+    "Corta uma panoramica equirectangular (2:1) nas 6 faces de um cubo e o caminho de volta. Serve para estimar profundidade face a face (no equirectangular inteiro a geometria sai ondulada). Com 'recompor' junta as 6 faces (pasta 'origem') e reconstroi o equirectangular; prove com 'largura' (2:1). LEIA O MANUAL: tool_manual('tool_equirectangular_para_faces').",
     {
         "origem": {
             "tipo": "STRING", "obrig": True, "padrao": "",

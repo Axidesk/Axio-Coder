@@ -463,7 +463,7 @@ def _contrato_da_ferramenta(nome):
 
 @register(
     "tool_verificar_ferramentas",
-    "Checkup do proprio registo de ferramentas (use logo depois de reiniciar o backend): confirma que todos os modulos com @register estao a ser importados pelo loop, que a assinatura de cada handler casa com o esquema declarado, que as declaracoes enviadas ao modelo saem coerentes e prova o mecanismo de despacho com uma sonda pura. Nao escreve nada nem chama ferramentas reais. Com 'ferramenta', mostra o CONTRATO de uma so (descricao, cada parametro com tipo, obrigatoriedade e padrao, e o ficheiro:linha onde vive) - use em vez de procurar o modulo no projeto para lembrar-se de um parametro.",
+    "Checkup do proprio registo de ferramentas: confirma modulos @register importados pelo loop, assinatura vs esquema, declaracoes coerentes e prova o despacho com uma sonda pura. Nao escreve nada nem chama ferramentas reais. 'ferramenta' mostra o CONTRATO de uma so (parametros, tipo, obrigatoriedade, ficheiro:linha). LEIA O MANUAL: tool_manual('tool_verificar_ferramentas').",
     {
         "detalhado": {
             "tipo": "BOOLEAN",

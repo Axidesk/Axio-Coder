@@ -38,7 +38,7 @@ def _formato_tamanho(num):
 
 @register(
     "tool_listar_pasta",
-    "Lista o conteúdo de uma pasta. Use sem argumentos para a raiz ou passe 'caminho_relativo' para explorar subpastas. Ignora por predefinicao pastas de build/sistema (Release, Debug, obj, node_modules, .git, nomes com ponto inicial) e binarios, mas DIZ quantos ficaram de fora: com incluir_ocultos=true lista-os tambem, marcados. Uma pasta com mais de 200 itens mostra os primeiros 200 e diz quantos ficaram de fora - para achar um ficheiro numa pasta enorme use tool_localizar_arquivos.",
+    "Lista o conteudo de uma pasta ('caminho_relativo'; vazio = raiz). Ignora por predefinicao build/sistema (Release, Debug, obj, node_modules, .git, ocultos) e binarios, mas DIZ quantos ficaram de fora; incluir_ocultos=true lista-os tambem. Mais de 200 itens: mostra 200 e diz quantos faltam. LEIA O MANUAL: tool_manual('tool_listar_pasta').",
     {
         'caminho_relativo': {"tipo": "STRING", "desc": 'Subpasta opcional', "padrao": ""},
         'incluir_ocultos': {"tipo": "BOOLEAN", "obrig": False, "padrao": False, "desc": "Mostra tambem o que a listagem esconde por predefinicao (pastas de build/sistema, nomes com ponto inicial, binarios), cada item marcado com (oculto). E o caminho para auditar uma pasta de build sem ela deixar de estar fora das varreduras normais."},
@@ -90,7 +90,7 @@ def tool_listar_pasta(caminho_relativo="", incluir_ocultos=False):
 
 @register(
     "tool_listar_arvore",
-    "Mapeia recursivamente a árvore/estrutura de pastas e arquivos do projeto em formato de árvore (com ramos e indentação), já ignorando pastas inúteis (node_modules, .git, __pycache__, binários etc.). USE ESTA ferramenta (não tool_listar_pasta) quando precisar descobrir a estrutura geral do projeto ou localizar onde um arquivo/pasta está, sem navegar pasta a pasta. Pastas muito grandes são truncadas com aviso explícito '( +N itens ocultos)'. Binários e pastas de build ficam fora da árvore por desenho: para auditar um diretório exato (e saber quantos itens foram ocultados) use tool_listar_pasta.",
+    "Mapeia recursivamente a arvore de pastas e arquivos em formato de arvore (ramos e indentacao), ignorando node_modules, .git, __pycache__, binarios. USE ESTA para a estrutura geral ou localizar onde algo esta; binarios e build ficam fora (para auditar um diretorio exato use tool_listar_pasta). LEIA O MANUAL: tool_manual('tool_listar_arvore').",
     {
         'caminho_relativo': {"tipo": "STRING", "desc": 'Pasta inicial (padrão: raiz do projeto)', "padrao": ""},
         'profundidade_max': {"tipo": "INTEGER", "desc": 'Profundidade máxima (padrão 4)', "padrao": 4},

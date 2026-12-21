@@ -361,11 +361,7 @@ def tool_diagnosticar_execucao():
 
 @register(
     "tool_reiniciar_interface",
-    "Pede o reinicio no FIM desta rodada, para o codigo que acabaste de escrever entrar em vigor. Se mexeste "
-    "so no frontend/backend, a janela recarrega e o Flask arranca de novo; se mexeste no processo principal "
-    "(src/main.js, preview-cdp.js, overlay.js, raciocinio_preload.js), fecha e REABRE a aplicacao inteira, "
-    "porque o Ctrl+Shift+B nao rele esses ficheiros. A conversa volta nos dois casos. Use no fim de uma rodada "
-    "que melhorou alguma ferramenta tua; NAO use a meio do trabalho.",
+    "Pede o reinicio no FIM desta rodada para o codigo novo entrar em vigor: so frontend/backend recarrega a janela e o Flask; o processo principal (main.js, preview-cdp.js, overlay.js, raciocinio_preload.js) fecha e REABRE a aplicacao. A conversa volta. Use no FIM, nunca a meio. LEIA O MANUAL: tool_manual('tool_reiniciar_interface').",
     {},
     disponivel="edicao",
 )
