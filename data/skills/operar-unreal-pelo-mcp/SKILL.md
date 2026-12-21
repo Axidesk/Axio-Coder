@@ -1802,3 +1802,33 @@ e sem reiniciar o editor. Se a troca falhar, sai `[SKATE] sem USkaterAnimInstanc
 **Armadilha irma, no `ConstruirPersonagem`**: o bloco da luz do skatista estava DEPOIS de dois
 `return true` (o do ABP e o do `anim=0`), por isso a luz nunca era criada nesses dois casos. Foi
 movido para antes dos returns.
+
+## LIVE CODING TRAVADO NO UBA: cl.exe IDLE -> MATAR A ARVORE E LIMPAR O CACHE (medido 2026-12-21, projeto Teste)
+
+Sintoma: Ctrl+Alt+F11 abre a janela "Teste - Live Coding", ela imprime
+"Using Unreal Build Accelerator local executor to run 1 action(s)" e nao sai disso.
+NAO e lentidao: e TRAVADO. A prova esta no processo, nao no olhar:
+
+- `cl.exe ... SkaterPawn.cpp.obj.lc.rsp` com **cpu ~0,06 s/s e io 0 B/s** ha 10 min = parado.
+- `dotnet.exe UnrealBuildTool.dll ... -LiveCoding` ocioso e `UbaServer - Listening on 0.0.0.0:1345`.
+- Ver em 2 s: psutil — cpu_times() duas vezes (diferenca ~0) e io_counters() (0 B/s).
+
+Cura (provada: depois dela o mesmo ficheiro compilou em 139 s + link 4,1 s, "Live coding succeeded"):
+1. Matar a arvore do build: `cl.exe` (cmdline com SkaterPawn), `dotnet.exe` (UnrealBuildTool) e o `cmd.exe` do Build.bat -Target=TesteEditor ... -LiveCoding.
+2. Esvaziar `C:\ProgramData\Epic\UnrealBuildAccelerator\{cas,castemp,sessions,memgroups}` (as pastas ficam).
+3. Ctrl+Alt+F11 outra vez. A janela do Live Coding mostra "Live coding failed" do compile morto — ignorar.
+
+Antes de esperar mais de ~2 min: MEDIR o cl.exe. Se estiver idle, nao ha paciencia que resolva.
+
+## POR QUE E LENTO AQUI: HDD EXTERNO USB (D: = Intenso External USB 3.0) — 1 .cpp = 139 s
+
+Medido 2026-12-21: o projeto e a engine (UE_5.8) estao no D: (HD externo USB, MediaType Unspecified, 62 MB/s; SSD NVMe C: com ~8,6 GB livres). 1 ficheiro compilado = 139 s; link do patch = 4,1 s. Mover so o projeto nao adianta (a engine tambem sai do USB); o que resolve e libertar espaco no SSD e passar engine+projeto para la. O Live Coding NAO grava o .dll do disco: antes de FECHAR o editor (fim da sessao) corre o build completo (editor fechado).
+
+## O skate_ajustes.txt AS VEZES E LIDO VAZIO (0 chaves) DEPOIS DE REESCREVER — CONFERIR O LOG
+
+Medido 2026-12-21: escrever `Saved/skate_ajustes.txt` (mesmo atomico, .tmp + os.replace) e o log
+mostrar `[SKATE] ajustes lidos: 0` e o pawn cair nos DEFAULTS do codigo (acel=1 -> o skatista
+desce a rua sozinho; deck_teste=0; ik_pe_tras=-26...), sem erro nenhum. A cura e reescrever o
+MESMO conteudo uma segunda vez (touch) -> `ajustes lidos: 131` e os valores voltam.
+Regra: depois de cada write do skate_ajustes.txt, LER no log a linha "ajustes lidos: N" —
+se for 0, reescrever antes de medir qualquer coisa.
