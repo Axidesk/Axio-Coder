@@ -2007,3 +2007,24 @@ ARMADILHA do play: `tool_editor_do_unreal(acao='play')` recusa "Ja foi dado play
 - `deseq_limite` NO skate_ajustes.txt estava a 1.5 — IMPOSSIVEL de atingir porque `CarveX` e clampado a [-1,1] (o default do codigo ja e 0.92). Com 0.92 o desequilibrar dispara sozinho: W 1.1 s (dispara [PUSH] automatico) + D 1.4 s -> `[DESEQ] inicio duracao=0.80 carve=0.92` (vel=14.55 m/s) -> `[DESEQ] fim` 0.80 s depois.
 - VELOCIDADE: segurar W acelera 7.5 m/s2 (ForcaDoImpulso) ate perto de 15 m/s; em ~3 s o skatista anda ~40 m (posicao X 200 -> 4500) — o teste de teclado longo acaba por sair do trecho de rua comeca.
 - `[POSE] joelho=` imprime o PARAMETRO `pose_joelho` (nao um angulo medido): comparar com o criterio do LEITURA exige lembrar disso (o 30.0 e o ajuste).
+
+
+## LIVE CODING SOZINHO (medido 2026-12-22): o agente dispara Ctrl+Alt+F11 SEM o utilizador
+- Achar a janela 'Teste - Unreal Editor' visivel (win32gui.EnumWindows), ShowWindow(SW_RESTORE) + SetForegroundWindow, sleep 0.8 s.
+- win32api.keybd_event(VK_CONTROL 0x11, VK_MENU 0x12, VK_F11 0x7A) com MapVirtualKey; soltar ao contrario.
+- Confirmar no Teste.log: 'Starting Live Coding compile.' e depois 'Live coding succeeded' (leva 1-4 min: sondar ate ~220 s).
+- O PIE TEM DE ESTAR PARADO: com play a correr o compile fica pendurado e o 'play' seguinte derruba o editor. Parar antes (EditorToolset EditorAppToolset / tool_editor_do_unreal acao='parar'), compilar, e so entao play.
+- Depois de compilar e antes do play: o AnimInstance e criado de novo, logo o PoseBlender reconstroi a lista de curvas (se o PoseAsset ganhou uma pose nova NAO precisa recompilar o ABP - o rebuild acontece na inicializacao do node).
+
+## CRASH DA THREAD DE ANIMACAO (2026-12-22, custou 4 min de reabertura - NAO REPETIR)
+- CAUSA: chamar Ajuste() (le o TMap GAjustes) de dentro de GetCurves_Implementation/GetCurveValue_Implementation, que correm na thread da animacao. O game thread faz Rehash no TMap ao reler o skate_ajustes -> EXCEPTION_ACCESS_VIOLATION no TSet<TTuple<FString,float>>::Rehash (CrashContext.runtime-xml).
+- REGRA: nada da thread da animacao pode tocar no mapa de ajustes. O pawn (game thread) passa os valores por UPROPERTY do SkaterAnimInstance (ex: PoseAssetLigado) e o GetCurves le do AnimInstance.
+- Crash dump fica em Saved/Crashes/UECC-Windows-<GUID>/CrashContext.runtime-xml (CallStack); o log da sessao morta e o Teste.log da mesma pasta.
+
+## EIXOS DO RIG (MEDIDO 2026-12-22, corrigido): no braco, o 'tras' tem de ser ROLL (flexao), nunca PITCH (torcao)
+- Pitch no braco/antebraco e TORCAO do osso (gira a manga/ombro - o bolso da jaqueta virava para baixo); Roll e a FLEXAO (swing); Yaw abre para o lado.
+- O codigo antigo somava pose_braco_l_tras (50) ao PITCH -> ombro 'deslocado' nas poses capturadas. Passou para o Roll e as 4 poses foram RECAPTURADAS.
+- Antebraco: Cotovelo no Roll (SinalDoJoelho*(Cotovelo+CotoveloL) + MaoRoll para a esquerda, espelhado na direita).
+- Para recapturar poses limpas (sem a pose antiga assada por baixo): ajuste pose_asset=0 -> GetCurves devolve zeros -> o PoseBlender passa o source (FAnimNode_PoseBlendNode::Evaluate_AnyThread: bValidPose=false -> Output=SourceData). Captura-se (capturar_pose 1..5) e volta-se pose_asset=1.
+- Depois de capturar, os parametros ESTATICOS que ficaram assados nas poses voltam a 0 no ajustes (senao somam duas vezes).
+- CrouchY tem de ser suavizado (FInterpTo com pose_suave): cru dava salto de 1 quadro ao apertar W.
