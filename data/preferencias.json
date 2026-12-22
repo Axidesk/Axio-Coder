@@ -499,6 +499,16 @@
       "area": "esperas-e-mensagens-ao-vivo",
       "texto": "NUNCA BLOQUEAR O TURNO COM ESPERA LONGA (pedido a 2026-12-09, depois de o utilizador escrever no chat ao vivo e eu so ver 5 minutos depois).\n\n1. Uma chamada de ferramenta bloqueia o turno: enquanto ela corre, eu NAO vejo o que ele escreve no chat ao vivo. Ele reparou: \"tive q encerrar o processo manualmente senao vc n acordava\".\n2. TETO DE ESPERA POR CHAMADA: ~90 segundos. Nunca time.sleep de 300s, nunca tool_executar_processo(aguardar) com timeout acima de ~120s, nunca laco de sondagem longo. Se a operacao e mais longa, lanca em SEGUNDO PLANO e verifica em chamadas curtas.\n3. tool_listar_processos(pid=..., esperar=N) com N ate ~120s e o caminho certo para acompanhar um build/instalacao: devolve logo quando termina.\n4. Se ele escrever no chat ao vivo, a mensagem entra como instrucao imediata - mas so apos a chamada corrente devolver. Por isso as chamadas tem de ser curtas.\n\nBUILD DO UNREAL COM EDITOR ABERTO PENDURA PARA SEMPRE (medido a 2026-12-09): o Build.bat usa -WaitMutex e fica a espera do .dll que o editor tem aberto - nao da erro, fica pendurado. Dois builds assim estouraram 300s sem gravar nada. COM O EDITOR FECHADO o mesmo build faz-se em 31 SEGUNDOS (compila 1 .cpp e linka). Regra: fechar o editor, build em segundo plano, acompanhar com tool_listar_processos(esperar=120), reabrir. E a prova e sempre a DATA do UnrealEditor-<Projeto>.dll.",
       "atualizado": "2026-12-09 23:16:04"
+    },
+    {
+      "area": "testar-alteracoes",
+      "texto": "TESTAR SEMPRE que criar ou alterar codigo/ferramenta (pedido a 2026-12-21): depois de editar, provar com execucao real ou teste de unidade (tool_executar_python / tool_executar_js) e, quando envolver a interface, medir no preview/janela. Nao anunciar como pronto sem prova.",
+      "atualizado": "2026-12-21 19:14:18"
+    },
+    {
+      "area": "deixar-nada-aberto",
+      "texto": "NUNCA deixar coisa aberta ou acumulada para tras (pedido a 2026-12-21): ao terminar de usar, fechar. Vale para qualquer programa (Blender, editor, jogo, navegador), qualquer janela, qualquer aba do preview, qualquer arquivo temporario/script de sonda que eu criei (apagar no fim) e qualquer processo em segundo plano. O que eu abri, eu fecho - e confirmo que fechou (a janela sumiu, o processo morreu). Nada de deixar uma janela minimizada \"para depois\" sem dizer numa linha que ficou aberta e por que. Antes de fechar a rodada, conferir: o que abri nesta rodada continua aberto? Se sim e nao e preciso, fechar agora. Excecao unica: o que o utilizador deixou aberto (nao tocar) e o que o trabalho seguinte depende (dizer numa linha qual e por que).",
+      "atualizado": "2026-12-21 22:46:05"
     }
   ]
 }
