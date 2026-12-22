@@ -2108,3 +2108,33 @@ ARMADILHA do play: `tool_editor_do_unreal(acao='play')` recusa "Ja foi dado play
 - ESTADO APROVADO PELO UTILIZADOR (20:48, "isso!"): pose_braco_l_twist=30, pose_braco_l_cotovelo_yaw=60,
   pose_braco_l_twist_antebraco=0. Commit 05ac3d6 no projeto Teste.
 - NOTA: esse patch entrou por Live Coding (so memoria do editor) - antes de fechar o editor, build completo.
+
+
+## LOG POR QUADRO E CALLBACK PYTHON ESQUECIDO (lag de 2,5 fps) — medido 2026-12-22 21:00
+
+- SINTOMA: o PIE cai de ~45 para 2,5 fps (dt do log = 0,15 a 0,40 s). O log Teste.log chegou a 100 MB e
+  um backup a 1,73 GB.
+- CAUSA 1 (C++): cinco blocos de diagnostico tinham a condicao INVERTIDA (do checkpoint 172e86b):
+      if (TempoAcumulado < ProximoX) { ProximoX = 0.0f; }
+      if (TempoAcumulado >= ProximoX) { ProximoX = TempoAcumulado + 2.0f; UE_LOG(... [PE]/[TERRENO]/[IK]/[DECK]/[POSE] ...); }
+  O primeiro if zerava o prazo em todo quadro que ainda nao tinha chegado -> o segundo if logava TODO QUADRO.
+  CURA: apagar o primeiro if inteiro (regex: r'[ \t]*if \(TempoAcumulado < (Proximo\w+)\)\s*\{\s*\1 = 0\.0f;\s*\}\s*\n').
+- CAUSA 2 (Python): um script de medicao que registou unreal.register_slate_post_tick_callback(fn)
+  SEM limite de tempo continua a correr DEPOIS de parar o PIE e reescreve o JSON a cada quadro (cresce).
+  NAO HA COMO DESREGISTAR SEM O HANDLE: o handle e um object opaco devolvido pelo register, e cada
+  `py arquivo.py` corre num namespace proprio (o __main__ NAO tem as variaveis do script; gc nao acha).
+  CURA: fechar e REABRIR o editor (mata tudo).
+  REGRA: script de medicao que registe tick callback TEM de parar sozinho por tempo (t > N -> unregister) e
+  os arquivos sao apagados no fim da rodada.
+- FECHAR O EDITOR: tool_operar_janela(acao='fechar', janela='Teste - Unreal Editor') — confirmar com psutil
+  que UnrealEditor.exe sumiu (tasklist no shell por vezes rebenta com UnicodeDecodeError — usar psutil).
+- BUILD COMPLETO em 17 s: limpar C:\ProgramData\Epic\UnrealBuildAccelerator\{cas,castemp,sessions}
+  e rodar Build.bat TesteEditor Win64 Development -Project=...\Teste.uproject -WaitMutex -NoUBA
+  (o -NoUBA funcionou). Conferir a DATA do Binaries/Win64/UnrealEditor-Teste.dll.
+- REABRIR: tool_editor_do_unreal(acao='abrir', projeto='D:/.../Teste.uproject') volta sozinho quando o MCP responde.
+- CAMERA "subindo e descendo" (medido): camZ-atorZ oscilava 50 cm (109..159) porque `camera_suave=5` faz a
+  camera atrasar na descida (arrasto = v_z / k; a 1,4 m/s na ladeira de -6,3 graus da ~27 cm). Com
+  `camera_suave=20` (AJUSTE ao vivo, sem compilar) a amplitude caiu para 3,6 cm (136,4..140,1) com o
+  personagem a 1,2 m/s. Medicao: script de slate tick 8 s que le sk.get_actor_location().z e o componente
+  CameraComponent (sk.get_components_by_class(unreal.CameraComponent)[0].get_world_location()) -> Saved/camprobe.json.
+- Apagar de vez em quando os Saved/Logs/Teste-backup-*.log (1,7 GB!!) e Teste_2.log.
