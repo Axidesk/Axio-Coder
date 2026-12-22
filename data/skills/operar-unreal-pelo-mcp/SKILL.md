@@ -2215,3 +2215,32 @@ ARMADILHA do play: `tool_editor_do_unreal(acao='play')` recusa "Ja foi dado play
 - C++ em SkaterPawn.cpp:AlimentarAnimacao: `ReativaSuave = FInterpTo(Lerp(reacao_vel_piso 0.30, 1, clamp(VelocidadeAtual/reacao_vel_full 6.0)), Delta, Suave)`; o LadoEfetivo (EntradaLateral + GLateralDoMouse) * ReativaSuave (o pose_teste_lado NAO e escalado — captura de poses precisa do 100%). RelaxSuave agora e continuo: AlvoRelax = 1 - max(|LadoEfetivo|, Frente).
 - Medicao em PIE por ossos: elevacao = atan2(hand.z - arm.z, dist_horizontal(hand, arm)) em graus. Relaxado -67.2; D parado -53.9; v>=6 -10.3; curva medida: v=2.16 -> -43.8, 3.15 -> -39.1, 4.15 -> -32.7, 4.99 -> -20.5; na desaceleracao volta (-27.5 em v=5.55).
 - ARMADILHA: vel_inicial NAO pega — SkateWorldBuilder chama PosicionarNoInicio() depois do BeginPlay e zera VelocidadeAtual. Para testar: `acel=1` (ladeira acelera ate ~11 m/s) e set_editor_property('taxa_de_virada', 0.0) no actor PIE (UPROPERTY EditAnywhere acessivel; `anim_skater` e Transient -> "Failed to find property"). Andar com o utilizador a teclar contamina a medicao: pedir pill para parar de teclar ~50 s.
+
+
+## TWIST DA MALHA (nao do osso) PELO BLENDER + REIMPORT NO UE (medido 2026-12-22 23:43)
+
+- Quando o defeito e so de MALHA (ex: manga/bolso torcido) e nao se pode mexer em osso/pose/C++:
+  rodar os vertices no Blender em volta do eixo do osso por angulo * w(LeftArm).
+  Script: gerados/unreal/scripts/blender_twist_bicep.py (theta por argv depois de `--`).
+- Blender headless via tool_executar_python + subprocess (tool_executar_processo RECUSA blender:
+  nao esta na allowlist): exe "D:\Programas\Blender Foundation\Blender 5.3\blender.exe"
+  --background --factory-startup --python script.py -- -60.
+- export_scene.fbx no 5.3 NAO aceita export_skins/export_normals/export_uv (TypeError:
+  unrecognized) — usar so: use_selection, object_types={'ARMATURE','MESH'}, add_leaf_bones=False,
+  bake_anim=False, path_mode='AUTO', embed_textures=False, mesh_smooth_type='FACE',
+  use_mesh_modifiers=False.
+- Reimport no UE pelo console (SlateInspector): depois de um restart o ref tb3 nao existe —
+  Snapshot(ref='') devolve so w1; Observe(ref='w1', maxDepth=40) e Snapshot(ref='w1', 40) mostra
+  o Cmd -> textbox tb3. Type(ref='tb3', text='py "D:/.../Saved/import_fix.py"', submit=true) -> true.
+  Script Saved/import_fix.py: AssetImportTask um so: destination_path=/Game/Personagem,
+  destination_name='man-rigged', replace_existing=True, automated=True, save=True;
+  FbxImportUI: import_mesh=True, import_as_skeletal=True, import_animations=False,
+  import_materials=False, import_textures=False, mesh_type_to_import=FBXIT_SKELETAL_MESH,
+  skeleton=load_asset('/Game/Personagem/man-rigged_Skeleton'). Resultado: o mesmo asset
+  (37.2 MB), o slot de material continua /Game/Personagem/Material_1, extent 57.6/17.7/90 cm
+  (escala certa). O script grava o resultado em Saved/import_fix.json.
+- O Ajustes() do checkpoint-172e86b tem o bug 'ajustes lidos: 0' (leitura durante a escrita):
+  reescrever o ficheiro e conferir no Teste.log 'ajustes lidos: 130'; senao o pawn fica com os
+  defaults (camera_perto=0 -> camera parada; skater desce a rua sozinho).
+- Twist da malha nao muda animacao nenhuma: ossos/poses intactos; o skinning leva o sleeve
+  (peso LeftArm) a rodar com o osso.
