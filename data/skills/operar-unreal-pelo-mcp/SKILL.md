@@ -2192,3 +2192,26 @@ ARMADILHA do play: `tool_editor_do_unreal(acao='play')` recusa "Ja foi dado play
 - CURA: `static float AcelerarSuave` com FInterpTo ate `Ajuste("pose_suave_w", Suave)` (default = pose_suave) e esse valor passou a alimentar Acelerando/AceleraParaOlhar/Acelerar.
 - `pose_suave` baixado de 7 para 5 no skate_ajustes (o mesmo FInterpTo do Carve/Crouch e das reacoes A/D). Ambos editaveis ao vivo: subir = mais suave/lento.
 - PROVA (fotos em gerados/unreal/imagens/suave_antes/t140/t280/t550/t1300.png): com pose_teste_frente 0->1 escrito no txt, a pose passou por estados intermediarios (140ms ~meio, 280ms mais agachado, 550ms fundo) em vez de saltar.
+
+
+## POSE RELAXADA (bracos baixos) + JOELHO QUASE RETO + W COMPENSADO (medido 2026-12-22 22:52)
+
+- `corpo_z` e o Z base do componente; `corpo_z_w` e CONSTANTE (sempre aplicado: corpo = corpo_z - AgachoSuave, AgachoAlvo = corpo_z_w + corpo_z_w_input*Clamp(EntradaFrente)). Ex.: corpo_z=-70, corpo_z_w=10 -> corpo em -80 (em pe mais alto, joelho quase reto). Para o W (tecla) agachar na MESMA posicao de antes (corpo -99): `corpo_z_w_input=19` (10+19=29 -> -70-29=-99).
+- Bracos baixos/relaxados SO em repouso (sem A/D/W): C++ `RelaxSuave` (FInterpTo; AlvoRelax=1 quando |LadoEfetivo|<0.02 e FrenteEfetiva<0.02) multiplica os ajustes novos `relax_braco_l_tras/lado/alto`, `relax_braco_r_tras/lado/alto` e `relax_cotovelo_l/r` (pitch do antebraco). Com W/A/D o relax vai a 0 -> poses aprovadas intactas. Valores que deixam o braco esquerdo pendurado/quase reto: relax_braco_l_tras=-60, relax_braco_l_alto=60 (mantendo twist 30, cotovelo_yaw 30, cotovelo 15).
+- Rejeitaram `pose_braco_l_alto` (sempre aplicado): mudaria tambem W/carve. O gate RelaxSuave resolve.
+- Head/cabeca nao foi tocada (olhando para a frente/esquerda do horizonte, como antes).
+- Console `py` pelo SlateInspector Type: se o campo tb3 tiver lixo do utilizador (ex: "SO Qwpy ...") o comando nao corre - rodar de novo (o Enter limpa o campo). Conferir no Teste.log a linha `Cmd: py ...`.
+- Varrer ajustes ao vivo sem gastar chamadas: script em Saved com unreal.register_slate_post_tick_callback que escreve o skate_ajustes (tmp+os.replace), espera ~2.8 s por valor, le get_socket_location e grava JSON; unregister no fim (handle guardado na variavel do modulo).
+
+
+## APROVADO 2026-12-22 23:02: POSE RELAXADA COM CABECA A ESQUERDA (skate)
+- Estado aprovado (commit Teste 8d11e4c): relax_braco_l_tras=-60, relax_braco_l_alto=60, relax_cabeca_yaw=-75 (NeckRot/HeadRot Yaw * RelaxSuave), corpo_z=-70, corpo_z_w=10, corpo_z_w_input=19.
+- Medicoes: relax_cotovelo_l=-20 -> joelho do braco esquerdo 165 graus (quase reto); pose_braco_r_forearm_roll=30/60 -> cotovelo direito 156.6/166.4 (nao aplicados - utilizador aprovou o estado sem eles).
+- C++ so em Live Coding: build completo antes de fechar o editor.
+
+
+## REACAO LATERAL PROPORCIONAL A VELOCIDADE (medido 2026-12-22 23:17)
+
+- C++ em SkaterPawn.cpp:AlimentarAnimacao: `ReativaSuave = FInterpTo(Lerp(reacao_vel_piso 0.30, 1, clamp(VelocidadeAtual/reacao_vel_full 6.0)), Delta, Suave)`; o LadoEfetivo (EntradaLateral + GLateralDoMouse) * ReativaSuave (o pose_teste_lado NAO e escalado — captura de poses precisa do 100%). RelaxSuave agora e continuo: AlvoRelax = 1 - max(|LadoEfetivo|, Frente).
+- Medicao em PIE por ossos: elevacao = atan2(hand.z - arm.z, dist_horizontal(hand, arm)) em graus. Relaxado -67.2; D parado -53.9; v>=6 -10.3; curva medida: v=2.16 -> -43.8, 3.15 -> -39.1, 4.15 -> -32.7, 4.99 -> -20.5; na desaceleracao volta (-27.5 em v=5.55).
+- ARMADILHA: vel_inicial NAO pega — SkateWorldBuilder chama PosicionarNoInicio() depois do BeginPlay e zera VelocidadeAtual. Para testar: `acel=1` (ladeira acelera ate ~11 m/s) e set_editor_property('taxa_de_virada', 0.0) no actor PIE (UPROPERTY EditAnywhere acessivel; `anim_skater` e Transient -> "Failed to find property"). Andar com o utilizador a teclar contamina a medicao: pedir pill para parar de teclar ~50 s.
