@@ -2028,3 +2028,15 @@ ARMADILHA do play: `tool_editor_do_unreal(acao='play')` recusa "Ja foi dado play
 - Para recapturar poses limpas (sem a pose antiga assada por baixo): ajuste pose_asset=0 -> GetCurves devolve zeros -> o PoseBlender passa o source (FAnimNode_PoseBlendNode::Evaluate_AnyThread: bValidPose=false -> Output=SourceData). Captura-se (capturar_pose 1..5) e volta-se pose_asset=1.
 - Depois de capturar, os parametros ESTATICOS que ficaram assados nas poses voltam a 0 no ajustes (senao somam duas vezes).
 - CrouchY tem de ser suavizado (FInterpTo com pose_suave): cru dava salto de 1 quadro ao apertar W.
+
+
+## VER A POSE DE PERTO: F8 (eject) + SetCameraTransform + print da viewport (medido 2026-12-22)
+
+- O F8 NAO pega por `tool_operar_janela(acao='teclas')`. O que funcionou: `tool_computador(tela='desktop', objetivo='clique no meio da viewport e aperte F8')`. Depois disso a viewport ganha a barra do editor (Perspective/Lit) = camera livre.
+- A camera do viewport muda por MCP: `tool_mcp(servidor='Unreal Editor (MCP oficial da Epic)', ferramenta='call_tool', argumentos='{"toolset_name":"EditorToolset.EditorAppToolset","tool_name":"SetCameraTransform","arguments":{"transform":{"location":{"x":..,"y":..,"z":..},"rotation":{"pitch":..,"yaw":..,"roll":0},"scale":{"x":1,"y":1,"z":1}}}}')` — o `call_tool` leva tool_name + toolset_name + arguments (sem toolset_name = "Tool not found").
+- Onde esta o skatista no PIE: ler do log a linha `[SKATE] t=2.0 ... skatista=(x y z)` (o ATOR; o corpo fica ~10 abaixo). No PIE limpo nasce em (200, 0, 68.1), chao em z=-21.9.
+- Olhar para o alvo: yaw=atan2(dy,dx) em graus; pitch=atan2(dz, hypot(dx,dy)). Camera a 110-260 cm do ator, z = ator_z + 25..55 da o close-up do tronco/braco.
+- Foto: `tool_operar_janela(acao='print', janela='Teste - Unreal Editor', regiao='210,100,660,440')` (a regiao do viewport na janela 1005x836).
+- Para CONGELAR uma pose sem teclado: `pose_teste_lado`/`pose_teste_frente` no skate_ajustes.txt (nao move o ator) e esperar ~2,5 s (o pawn rele o ficheiro).
+- NAO usar `EditorAppToolset.CaptureViewport`: devolve o PNG em base64 no texto do resultado e inunda o contexto.
+- `EditorAppToolset` tem ainda GetCameraTransform, WorldPosToScreenCoords, ScreenCoordsToWorld, StartPIE, StopPIE, GetVisibleActors, CaptureEditorImage.
