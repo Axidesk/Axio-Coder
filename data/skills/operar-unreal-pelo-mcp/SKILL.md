@@ -2170,3 +2170,25 @@ ARMADILHA do play: `tool_editor_do_unreal(acao='play')` recusa "Ja foi dado play
 - ARMADILHA 3: os estaticos dos throttles de log (ProximoDiagnosticoPose...) persistem entre PIEs no
   MESMO editor: depois de um restart o [POSE] pode calar muito tempo (TempoAcumulado recomeca em 0).
   Para medir carve em PIE usar script de slate tick (anim.get_editor_property('carve_x')), nao o log.
+
+## BLEND DE POSES DOBRANDO A REACAO (medido 2026-12-22 21:30)
+
+- Se uma pose do PoseAsset for CAPTURADA COM A REACAO (pose_teste_lado/frente) ligada e o runtime
+  ja somar a mesma reacao (pose_max_cabeca/lado, pose_tronco_yaw...), o resultado sai ~2x
+  (no skate: Spine yaw -40.5 vs -18.2, Head -124.6 vs -64.1 no A).
+- CURA: recapturar as poses com as REACOES A 0 (max_*, tronco_yaw, pescoco_w, cabeca_contra,
+  braco_w, braco_l_w, braco_r_w, braco_pitch_w), pose_asset=0 + estaticas da stance ON,
+  mouse_lateral=0, deseq_limite=2, push_vel_max=0, prof_limite=2 (para as teclas do utilizador
+  nao sujarem a captura), capturar_pose=1..5, depois repor o txt todo.
+- Leitura de ossos em espaco do componente: mesh.get_socket_transform(bone,
+  unreal.RelativeTransformSpace.RTS_COMPONENT).rotation -> QUAT (.rotator() para frustrar).
+- Console do editor: FillForm NAO foca o tb3; usar Type(ref='tb3', text='py "..."', submit=true).
+  (o texto pode apanhar teclas do utilizador -> a linha sai com lixo mas o py roda.)
+
+
+## TRANSICAO SUAVE DO W (medido 2026-12-22 22:31)
+
+- O QUE ERA BRUSCO: em AlimentarAnimacao o `Acelerar = Clamp(FrenteEfetiva,0,1)` era CRU -> pescoco (PescocoW), braco (LW/RW, ElevaDoBraco, ElevaNoPitch) e tronco saltavam num quadro ao apertar/soltar W.
+- CURA: `static float AcelerarSuave` com FInterpTo ate `Ajuste("pose_suave_w", Suave)` (default = pose_suave) e esse valor passou a alimentar Acelerando/AceleraParaOlhar/Acelerar.
+- `pose_suave` baixado de 7 para 5 no skate_ajustes (o mesmo FInterpTo do Carve/Crouch e das reacoes A/D). Ambos editaveis ao vivo: subir = mais suave/lento.
+- PROVA (fotos em gerados/unreal/imagens/suave_antes/t140/t280/t550/t1300.png): com pose_teste_frente 0->1 escrito no txt, a pose passou por estados intermediarios (140ms ~meio, 280ms mais agachado, 550ms fundo) em vez de saltar.
