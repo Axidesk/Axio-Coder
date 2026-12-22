@@ -2138,3 +2138,35 @@ ARMADILHA do play: `tool_editor_do_unreal(acao='play')` recusa "Ja foi dado play
   personagem a 1,2 m/s. Medicao: script de slate tick 8 s que le sk.get_actor_location().z e o componente
   CameraComponent (sk.get_components_by_class(unreal.CameraComponent)[0].get_world_location()) -> Saved/camprobe.json.
 - Apagar de vez em quando os Saved/Logs/Teste-backup-*.log (1,7 GB!!) e Teste_2.log.
+
+## TEXTURA DO CORPO: `corpo_material=0` (medido 2026-12-22 21:10)
+
+- O skatista saia LISO (azul) porque o C++ trocava o material quando `corpo_material >= 0.5` (default 1):
+  `Corpo->SetMaterial(0, MID(BasicShapeMaterial))`. O material proprio do mesh e `/Game/Personagem/Material_1`
+  e ja tem man-rigged_basecolor / _normal / _metallic-roughness_roughness.
+- CURA: `corpo_material=0` no skate_ajustes.txt + reiniciar o PIE (aplicado no arranque do pawn).
+  Verificado por print: jaqueta, calca, cabelo e rosto texturados.
+- Diagnostico: script no console `py` a ler `Corpo.get_materials()` e
+  `get_skeletal_mesh_asset().get_editor_property('materials')` - o override aparecia como
+  `MID_BasicShapeMaterial_8` no componente.
+
+## CORPO PELO MOUSE (`mouse_lateral`), SEM VIRAR O SKATE (medido 2026-12-22 21:12)
+
+- Pedido: mexer o rato para esquerda/direita faz o MESMO movimento de corpo que A/D (tronco, cabeca,
+  bracos, pose carve) mas SEM virar o ator, SEM inclinar o deck e SEM mexer a camera.
+- C++ (SkaterPawn.cpp:Entrada): `PC->GetMousePosition(MX, MY)` (coordenadas LOCAIS da viewport -
+  FSceneViewport::GetMousePos devolve CachedCursorPos com bLocalPosition=true) + `PC->GetViewportSize(VX, VY)`;
+  Norm = (MX - VX/2)/(VX/2); zona morta `mouse_zona` (0.08) e ganho `mouse_lateral` (1.0); clamp -1..1
+  -> `GLateralDoMouse` (static no .cpp: mudar o header obriga a build completo).
+- `GLateralDoMouse` entra SO no `LadoEfetivo` de AlimentarAnimacao (SuaveRoll, AlvoCabeca, CarveX/PoseBlender).
+  `InclinacaoAtual` continua so teclado -> steering, deck e camera ficam parados.
+  Medido: yaw do ator constante (-126.85) enquanto o carve ia de -1.0 a +1.0 com o rato; e
+  os prints centro/esq/dir mostram o corpo a virar (e o centro volta ao neutral).
+- ARMADILHA: `PC->GetViewportSize(...)` devolve void -> `GetMousePosition(...) && GetViewportSize(...)`
+  nao compila (C2297: '&&' com operando direito de tipo 'void') -> chamar em separado.
+- ARMADILHA 2: Ctrl+A enviado por keybd_event para limpar o campo `tb3` LEAK para a viewport do PIE:
+  o 'A' fica premido e o skatista vira (log: giro=-1.000, yaw mudou de repente). Conferir que o tb3
+  esta [focused] no Snapshot antes de Ctrl+A; ou usar so Backspace.
+- ARMADILHA 3: os estaticos dos throttles de log (ProximoDiagnosticoPose...) persistem entre PIEs no
+  MESMO editor: depois de um restart o [POSE] pode calar muito tempo (TempoAcumulado recomeca em 0).
+  Para medir carve em PIE usar script de slate tick (anim.get_editor_property('carve_x')), nao o log.
