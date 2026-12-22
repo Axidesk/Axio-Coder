@@ -2076,3 +2076,35 @@ ARMADILHA do play: `tool_editor_do_unreal(acao='play')` recusa "Ja foi dado play
 - Para guardar o print da viewport em ficheiro (para zoom com PIL): ImageGrab.grab(bbox=(l+210,tp+100,
   l+870,tp+540)) com win32gui.SetForegroundWindow(h) antes — a regiao 210,100,660,440 e a viewport na
   janela 964x879.
+
+
+## TWIST DO BRACO: 30-45 GRAUS ESTAVEL, 90 GIRA (medido 2026-12-22 20:00)
+- O twist (pose_braco_l_twist) calcula o eixo a cada tick pela pose JA deformada (realimentacao). Varredura 10/30/45/60/90: 10 deriva devagar; 30 e 45 assentam (45 estavel 25 s, variacao <= 3.2 graus, so o balanco do tronco); 90 entra em ciclo (4 orientacoes, saltos de ~120 graus entre amostras, antebraco fixo) - o usuario ve "girando" e o cotovelo "fino".
+- Aprovado pelo utilizador: em 30 "isso, assim, mais um pouco pra cima" -> 45 (bolso da manga voltado pra cima, braco suspenso).
+- Medir sem gastar chamadas: script python no console que escreve o skate_ajustes (tmp + os.replace) e amostra get_socket_rotation(LeftArm/LeftForeArm) num slate_post_tick_callback -> JSON em Saved/.
+
+
+## TWIST ESTAVEL: eixo pelo quaternion do osso (medido 2026-12-22 noite)
+- Com EixoOsso = (GetBoneLocation("LeftForeArm") - GetBoneLocation("LeftArm")) o twist realimentava (a posicao ja inclui o delta do quadro anterior): a 60 graus o braco GIRAVA sem parar.
+- Cura: EixoOsso = Corpo->GetBoneQuaternion("LeftArm", ComponentSpace).RotateVector(FVector(0,-1,0)) (o eixo longitudinal do osso e o Y local, dot=-1; rodar em volta de si nao o muda -> ponto fixo exato).
+- Prova: duas fotos 8 s depois -> diff medio 0.4/255 (regiao do braco 1.1).
+- Param novo: pose_braco_l_cotovelo_yaw (soma no ForeArmLRot.Yaw em ComponentSpace) -> manda o antebraco pra frente. Estado aprovado: pose_braco_l_twist=60, pose_braco_l_twist_antebraco=60, pose_braco_l_cotovelo_yaw=60, pose_braco_l_cotovelo=0. Commits Teste aa8557e + 11b8747.
+
+## TWIST DO BRACO QUE "GIRA COMO VENTILADOR": A CAUSA E O EIXO RECALCULADO (medido 2026-12-22 20:48)
+
+- SINTOMA: com pose_braco_l_twist != 0 o braco gira sem parar (o usuario chamou "ventilador").
+- CAUSA: o eixo do twist saia de GetBoneQuaternion(LeftArm) = o resultado JA TORCIDO da frame anterior.
+  Esse ponto fixo e MARGINAL (a perturbacao circula em volta sem convergir): qualquer variacao do
+  delta dinamico (BracoL) ou da pose empurra o eixo a precessar PARA SEMPRE. Tentei recuperar a pose
+  por inversa (BracoAnterior^-1 * TAnterior^-1 * QArmL) - TAMBEM GIRAVA. Nao usar.
+- CURA (a que funcionou): CACHEAR O EIXO NA PRIMEIRA VEZ que o twist fica ativo:
+    static FVector EixoAnterior = FVector::ZeroVector;
+    if (EixoAnterior.IsNearlyZero()) { QArmL = GetBoneQuaternion(LeftArm, ComponentSpace); EixoAnterior = QArmL.RotateVector(FVector(0,-1,0)); }
+  e no ramo else (twist 0 nos dois) zerar EixoAnterior. T passa a ser CONSTANTE -> sem realimentacao.
+- MEDICAO QUE ENGANOU (nao repetir): amostrar get_socket_rotation a cada 0.25 s DAVA UMA SENOIDE LENTA
+  (aliasing) e parecia estavel. Para ver se gira: amostrar TODO QUADRO (register_slate_post_tick_callback
+  sem sleep), a direcao LeftForeArm - LeftArm em cada tick. Com twist=0 a direcao fica constante
+  (21.3, 12.0, -10.4); com o bug variava de (-3,-14,-26) a (25,26,15) em quadros seguidos.
+- ESTADO APROVADO PELO UTILIZADOR (20:48, "isso!"): pose_braco_l_twist=30, pose_braco_l_cotovelo_yaw=60,
+  pose_braco_l_twist_antebraco=0. Commit 05ac3d6 no projeto Teste.
+- NOTA: esse patch entrou por Live Coding (so memoria do editor) - antes de fechar o editor, build completo.
