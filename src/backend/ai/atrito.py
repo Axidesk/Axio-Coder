@@ -67,7 +67,7 @@ CABECALHO_PENDENTES = (
 _LINHAS_DO_CABECALHO = {linha.strip() for linha in CABECALHO_PENDENTES.splitlines() if linha.strip()}
 
 _radar = {"chamadas": [], "lock": threading.Lock()}
-_rodadas = {"fechadas": 0, "ultimos_fatos": [], "pendentes_mostradas": False}
+_rodadas = {"fechadas": 0, "ultimos_fatos": []}
 
 
 def _caminho():
@@ -453,17 +453,6 @@ def _bloco_fora():
 
 def _bloco_casa():
     return _bloco_registro_da_rodada() + _bloco_pendentes()
-
-
-def ao_abrir_projeto():
-    """Reabre a janela do caderno quando a pasta aberta muda sem reiniciar o backend.
-
-    Sem isto, quem trabalha num projeto, volta ao Axio e troca outra vez de pasta
-    na mesma sessao veria o caderno uma unica vez, na primeira pasta de todas.
-    """
-    _rodadas["pendentes_mostradas"] = False
-
-
 def _bloco_registro_da_rodada():
     registros = _ler_registros()
     if not registros:
@@ -486,39 +475,15 @@ def _bloco_registro_da_rodada():
     )
 
 
-def _alerta_de_novas(novas, caminho):
-    """O 'git status' do caderno: avisa o que outro workspace anotou desde a ultima leitura."""
-    projetos = []
-    for p in novas:
-        nome = (p.get("projeto") or "?").strip() or "?"
-        if nome not in projetos:
-            projetos.append(nome)
-    linhas = []
-    for p in novas[-LIMITE_PENDENTES_MOSTRADAS:]:
-        vezes = int(p.get("vezes") or 1)
-        contagem = f" (x{vezes})" if vezes > 1 else ""
-        linhas.append(f"- [{p.get('projeto', '?')}]{contagem} {p.get('facto', '')}")
-    corpo = "\n".join(linhas)
-    return (
-        f"=== ALERTA: AUTO-MELHORIA NOVA NO CADERNO ({len(novas)} de {', '.join(projetos)}) ===\n"
-        f"{corpo}\n"
-        f"Caderno: '{caminho}'.\n"
-        "Funciona como um 'git status': um agente de outro workspace anotou melhoria(s) desde a ultima\n"
-        "vez que o caderno foi lido. NAO aplique em silencio: diga ao utilizador em UMA linha curta que\n"
-        "ha melhoria nova (de que workspace veio) e pergunte se quer que voce aplique agora. Aplicada\n"
-        "(ou descartada) a melhoria, APAGUE a linha do caderno - o ficheiro fica vazio ate surgir outra.\n"
-        "==============================\n"
-    )
-
-
 def _bloco_pendentes():
-    """Injeta o caderno de melhorias ao abrir o Axio, e depois mantem-no a vista.
+    """Injeta o caderno de melhorias EM TODA mensagem enquanto houver linha nele.
 
-    A lista completa sai uma vez por abertura de pasta (custa contexto); a partir
-    dai o lembrete e uma linha, para o trabalho pendente nao desaparecer so porque
-    eu ainda nao o acabei. O que CHEGOU de novo (outro workspace anotou enquanto eu
-    trabalhava) sai sempre como um alerta proprio - como um 'git status' -, e so uma
-    vez por linha (as chaves ja avisadas ficam em .axio/caderno_visto.json).
+    E um 'git status' que nao se consume: o alerta so desaparece quando a linha e
+    aplicada (ou descartada) e apagada do caderno. O alerta anterior era one-shot
+    (gravava as chaves em .axio/caderno_visto.json e nunca repetia) - uma leitura
+    de prompt que nao chegasse ao chat gastava-o e 19 linhas ficaram paradas sem
+    o utilizador saber. Agora a lista sai sempre, com as chaves vistas a servirem
+    so para o titulo distinguir o que e NOVO desde a ultima leitura.
     """
     pendentes = _ler_pendentes()
     if not pendentes:
@@ -528,35 +493,34 @@ def _bloco_pendentes():
     caminho = _caminho_pendentes()
     vistas = _ler_vistas()
     novas = [p for p in pendentes if p.get("chave") not in vistas]
-    alerta = ""
     if novas:
         _gravar_vistas([p.get("chave") for p in pendentes])
-        alerta = _alerta_de_novas(novas, caminho)
-        _rodadas["pendentes_mostradas"] = True
-    if _rodadas["pendentes_mostradas"]:
-        return alerta + (
-            f"=== CADERNO DO AXIO: {len(pendentes)} melhoria(s) pendente(s) ===\n"
-            f"Lista em '{caminho}'. Aplique as que faltam depois de atender o pedido do utilizador\n"
-            "e apague do ficheiro cada linha resolvida. Nao repita esta lista no chat.\n"
-            "==============================\n"
-        )
-    _rodadas["pendentes_mostradas"] = True
+    projetos = []
+    for p in pendentes:
+        nome = (p.get("projeto") or "?").strip() or "?"
+        if nome not in projetos:
+            projetos.append(nome)
     linhas = []
     for p in pendentes[-LIMITE_PENDENTES_MOSTRADAS:]:
         vezes = int(p.get("vezes") or 1)
         contagem = f" (x{vezes})" if vezes > 1 else ""
         linhas.append(f"- [{p.get('projeto', '?')}]{contagem} {p.get('facto', '')}")
     corpo = "\n".join(linhas)
+    if novas:
+        titulo = (f"=== ALERTA: AUTO-MELHORIA NOVA NO CADERNO "
+                  f"({len(novas)} nova(s); {len(pendentes)} no total, de {', '.join(projetos)}) ===")
+    else:
+        titulo = (f"=== ALERTA: AUTO-MELHORIA PENDENTE NO CADERNO "
+                  f"({len(pendentes)} de {', '.join(projetos)}) ===")
     return (
-        f"=== MELHORIAS PENDENTES DO AXIO ({len(pendentes)} no caderno) ===\n"
+        f"{titulo}\n"
         f"{corpo}\n"
         f"Caderno: '{caminho}' (ficheiro de texto, editavel).\n"
-        "Isto e o que eu proprio anotei enquanto trabalhava noutros projetos. Fluxo, por esta ordem:\n"
-        "1. O pedido do utilizador vem PRIMEIRO; nada disto se faz antes de ele estar atendido.\n"
-        "2. No FIM desta resposta, diga em uma linha que ha N melhorias pendentes e que comeca por\n"
-        "   elas na rodada seguinte - sem parar o trabalho pedido agora.\n"
-        "3. A partir da rodada seguinte, aplique as que renderem mais (com a prova de sempre) e APAGUE\n"
-        "   do ficheiro cada linha resolvida (tool_substituir_texto no proprio caderno).\n"
-        "4. Linha que ja nao se aplica tambem sai: apague-a em vez de a deixar envelhecer la.\n"
+        "Funciona como um 'git status': enquanto houver linha neste bloco HA melhoria pendente que outro\n"
+        "workspace anotou e o utilizador ainda nao decidiu - o bloco sai em TODA mensagem ate o ficheiro\n"
+        "ficar vazio. NAO aplique em silencio e NAO deixe a rodada terminar sem avisar.\n"
+        "OBRIGATORIO no FIM da sua resposta: diga ao utilizador em UMA linha curta que ha N melhoria(s)\n"
+        "pendente(s) (e de que workspace veio) e pergunte se quer que voce aplique agora. Aplicada (ou\n"
+        "descartada) a melhoria, APAGUE a linha do caderno - e o alerta desaparece sozinho.\n"
         "==============================\n"
     )

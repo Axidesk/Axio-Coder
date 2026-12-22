@@ -37,7 +37,7 @@ _ultimo_ciclo = 0.0
 _FORMATOS = ("%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%dT%H:%M")
 _PROCESSO_CONSULTA_LIMITADA = 0x1000
 _PROCESSO_AINDA_ATIVO = 259
-_ESPERA_MINIMA = 600
+_ESPERA_MINIMA = 60
 _NOVA_TENTATIVA = 15
 
 _LEMBRETE_DE_MEMORIA = (
@@ -517,8 +517,9 @@ def agendar(quando="", depois_de="", quando_processo="", quando_ficheiro="", not
         if segundos < _ESPERA_MINIMA:
             return {"erro": (f"{_humano(segundos)} e curto demais para dormir: operacao curta (compilar, instalar, "
                              "rodar um teste) resolve-se NA MESMA RODADA, com tool_listar_processos ou "
-                             "tool_executar_processo em modo 'aguardar'. O despertador e para operacoes longas - "
-                             "30 min ou mais - e para EVENTOS DO MUNDO (esperar um email, ver um anuncio amanha). "
+                             "tool_executar_processo em modo 'aguardar'. O despertador e para EVENTOS DO MUNDO "
+                             "(esperar um email, o fechamento de uma vela, ver um anuncio amanha) e aceita de "
+                             "1 minuto para cima. "
                              "Para o que esta a correr agora, arme em quando_processo=<pid>.")}
         gatilho = {"tipo": "tempo", "alvo_ts": agora + segundos}
     elif quando:

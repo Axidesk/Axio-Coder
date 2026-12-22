@@ -82,12 +82,40 @@ def _ler_estado(espera_max=8):
     return None, ultimo_erro
 
 
+_URL_TRADEROOM = "https://trade.iqbroker.eu/traderoom"
+
+
+def _no_traderoom(est):
+    return "traderoom" in str((est or {}).get("url") or "").lower()
+
+
+def _garantir_traderoom(espera=8):
+    """Le o estado e, se o preview estiver noutra pagina do IQ Broker, abre o traderoom de volta."""
+    est, erro = _ler_estado(espera_max=espera)
+    if erro:
+        return None, erro
+    if est.get("ativo") or est.get("compra") is not None or _no_traderoom(est):
+        return est, ""
+    dados, falha = ponte_preview.pedir("carregar", alvo=_URL_TRADEROOM)
+    if falha or not (dados or {}).get("ok"):
+        motivo = falha or (dados or {}).get("erro") or "sem resposta"
+        return est, (f"o preview esta em {est.get('url')} (fora do traderoom) e nao abriu o traderoom: {motivo}")
+    time.sleep(1.0)
+    est2, erro2 = _ler_estado(espera_max=10)
+    if erro2:
+        return None, erro2
+    return est2, ""
+
+
 def _texto_estado(est):
     linhas = []
     preco = ""
     if est.get("compra") is not None and est.get("venda") is not None:
         preco = f" | compra {est['compra']} | venda {est['venda']} | spread {est.get('spread')}"
     linhas.append(f"IQ Broker ({est.get('url')}) | {est.get('ativo') or 'sem ativo'}{preco}")
+    if not est.get("ativo"):
+        linhas.append("NOTA: a pagina nao mostrou ativo/precos - se nao for o traderoom, "
+                      "confirme com capturar=True antes de concluir que nao ha posicao.")
     linhas.append(
         f"vela {est.get('vela') or '-'} | intervalo {est.get('intervalo') or '-'} | "
         f"{est.get('investimento') or '-'} | {est.get('disponivel') or '-'}"
@@ -271,8 +299,15 @@ def _fechar_ticket():
     return _clicar_js("const x = document.querySelector('[data-testid=\"AdvancedOpenPosition-header-closeButton\"]'); if (!x) return ''; x.click(); return 'fechado';")
 
 
-def _confirmar():
+def _confirmar(espera=5.0):
+    if not _esperar('[data-testid="confirmButton"]', tentativas=max(1, int(espera / 0.3)), pausa=0.3):
+        return "sem confirmButton", ""
     return _clicar_js("const c = document.querySelector('[data-testid=\"confirmButton\"]'); if (!c) return 'sem confirmButton'; c.click(); return 'confirmado';")
+
+
+def _dialogo_fechou(espera=5.0):
+    return _esperar("!document.querySelector('[data-testid=\"confirmButton\"]')",
+                    tentativas=max(1, int(espera / 0.3)), pausa=0.3)
 
 
 def _botao(lado):
@@ -341,18 +376,16 @@ def tool_iqbroker(acao="estado", nome="", valor="", alavancagem="", take_profit=
 def _executar_iqbroker(acao="estado", nome="", valor="", alavancagem="", take_profit="", stop_loss="", confirmar=True):
     emit_event("executing", function=f"IQ Broker: {acao}")
     pedido = str(acao or "").strip().lower()
+    est_ini, erro_ini = _garantir_traderoom()
+    if erro_ini:
+        return f"ERRO: {erro_ini}."
 
     if pedido == "estado":
-        est, erro = _ler_estado()
-        if erro:
-            return f"ERRO: {erro}."
-        return _texto_estado(est)
+        return _texto_estado(est_ini)
 
     if pedido in ("comprar", "vender"):
         lado = "compra" if pedido == "comprar" else "venda"
-        est, erro = _ler_estado()
-        if erro:
-            return f"ERRO: {erro}."
+        est = est_ini
         if est.get("compra") is None and est.get("venda") is None:
             return "ERRO: o traderoom do IQ Broker nao parece aberto no preview (sem buyButton/sellButton)."
         abriu_ticket = False
@@ -404,6 +437,7 @@ def _executar_iqbroker(acao="estado", nome="", valor="", alavancagem="", take_pr
             return f"ERRO ao confirmar: {falha_c}."
         if "sem confirmButton" in texto_c:
             return "ERRO: o dialogo de confirmacao nao apareceu - nada foi confirmado."
+        fechou = _dialogo_fechou(espera=5.0)
         time.sleep(0.8)
         if abriu_ticket:
             _fechar_ticket()
@@ -412,6 +446,9 @@ def _executar_iqbroker(acao="estado", nome="", valor="", alavancagem="", take_pr
         if erro:
             return f"Ordem confirmada, mas nao consegui reler o estado: {erro}."
         res = f"Ordem de {lado} confirmada ({texto})."
+        if not fechou:
+            res += ("\nAVISO: o botao Confirmar continua na pagina - a ordem PODE ter sido processada. "
+                    "NAO clique outra vez; confira as posicoes abaixo antes de tentar de novo.")
         if dialogo:
             res += f"\nConfirmacao: {dialogo}"
         return res + "\n" + _texto_estado(est)
@@ -448,9 +485,7 @@ def _executar_iqbroker(acao="estado", nome="", valor="", alavancagem="", take_pr
         if not str(take_profit).strip() and not str(stop_loss).strip():
             return ("ERRO: diga o que ajustar: take_profit e/ou stop_loss, em % do investimento "
                     "(ex. take_profit='5'; stop_loss='-1.5' = perda; stop_loss='+1.5' = trava lucro).")
-        est, erro = _ler_estado()
-        if erro:
-            return f"ERRO: {erro}."
+        est = est_ini
         if not est.get("posicoes"):
             return "ERRO: nao ha posicao aberta para ajustar."
         _, falha_e = _abrir_formulario_edicao()

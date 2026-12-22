@@ -45,6 +45,10 @@ def tool_gerenciar_memoria(acao: str, titulo: str = None, conteudo: str = None, 
             return (f"Memória '{titulo}' atualizada (.md). Indexação no vetor ADIADA "
                     f"- {status_vetor[8:]}: entra sozinha na fila assim que o vetor libertar. "
                     "Não é preciso repetir a gravação.")
+        if str(status_vetor).startswith("timeout"):
+            return (f"Memória '{titulo}' atualizada (.md). A indexação no vetor passou do tempo "
+                    "(continua em segundo plano; a nota já está no disco e entra na busca na próxima "
+                    "indexação). Não é preciso repetir a gravação.")
         return f"Memória '{titulo}' atualizada (.md). Gravação no vetor: {status_vetor}."
     elif acao == "ler" and titulo:
         nome_seguro = nome_arquivo_seguro(titulo)

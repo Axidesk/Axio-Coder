@@ -44,7 +44,6 @@ def stream():
 @chat_bp.route('/api/set_folder', methods=['POST'])
 def set_folder():
     from google.genai import types
-    from src.backend.ai.atrito import ao_abrir_projeto
     from src.backend.services.git_projeto import preparar_ao_abrir
     from src.backend.services.aquecimento import aquecer_contexto_do_turno
     from src.backend.tools.projeto_info import preaquecer_info_projeto
@@ -64,7 +63,6 @@ def set_folder():
         if pasta == pasta_anterior:
             preaquecer_info_projeto(pasta)
             return jsonify({"folder": pasta, "status": "ready"})
-        ao_abrir_projeto()
         estado["pasta_raiz"] = pasta
         nomear_workspace(chave_do_workspace(), os.path.basename(os.path.normpath(pasta)))
         for linha in preparar_ao_abrir(pasta):

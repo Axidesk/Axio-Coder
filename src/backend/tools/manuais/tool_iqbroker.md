@@ -122,3 +122,21 @@ tool_iqbroker(acao="ajustar", stop_loss="+1.5", confirmar=False)   # ve como fic
 tool_iqbroker(acao="ajustar", stop_loss="+1.5")                  # trava lucro de 1.5% ($30 em $2000)
 tool_iqbroker(acao="ajustar", take_profit="16.5", stop_loss="-7.65")
 ```
+
+## Robustez do estado e do confirmar (2026-12-22)
+
+- **Fora do traderoom, a ferramenta volta sozinha**: se o preview estiver no portfolio
+  (`/traderoom/trades`) ou no detalhe de uma posicao fechada, `estado`/`comprar`/`vender`/`fechar`/
+  `ajustar`/`ativo`/`vela`/`intervalo`/`indicador` abrem `https://trade.iqbroker.eu/traderoom`
+  antes de ler (`_garantir_traderoom`). Era a causa do "sem ativo / posicoes: nenhuma" com a
+  posicao aberta.
+- **`_confirmar` espera o `confirmButton` aparecer (ate 5 s)** antes de clicar - o dialogo do
+  IQ Broker as vezes so monta depois de o ticket/fechar responder.
+- **Depois de confirmar, a ferramenta espera o dialogo FECHAR** (`_dialogo_fechou`). Se o botao
+  Confirmar continuar na pagina, o retorno traz um AVISO: **nao clique outra vez** - o clique
+  anterior PODE ter processado a ordem (aconteceu 2x no TRADER: duas posicoes abertas, -$22,52 e
+  -$13,60).
+- **Nunca misture `operar_preview(clicar)` com `tool_iqbroker(comprar/vender)` sobre o mesmo
+  botao Confirmar**: o clique por JS processa a ordem SEM fechar o dialogo; o clique real
+  seguinte (no mesmo botao) abre uma SEGUNDA posicao. Depois de um clique por JS num botao
+  que grava, leia o estado/posicoes antes de qualquer novo gesto.

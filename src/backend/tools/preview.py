@@ -659,6 +659,11 @@ def _texto_do_efeito(efeito):
         )
     else:
         linha = "Nada detetavel mudou na pagina (nao consegui olhar para ela depois do gesto)."
+    if efeito.get("js"):
+        linha += (" O clique real nao produziu mudanca e a ferramenta fez um CLIQUE POR JS no alvo"
+                  " (dispara os handlers do React sem o gesto do rato). NAO repita o clique para"
+                  " confirmar: num botao que grava (ex. Confirmar/Comprar) o JS pode ter processado"
+                  " a acao SEM fechar o dialogo - leia o estado/posicoes antes de clicar outra vez.")
     if efeito.get("repetido"):
         linha += (" O gesto foi repetido a seu pedido (repetir=true) e a segunda tentativa"
                   " mexeu na pagina.")
