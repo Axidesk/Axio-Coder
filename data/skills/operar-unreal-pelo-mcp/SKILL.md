@@ -2056,3 +2056,23 @@ ARMADILHA do play: `tool_editor_do_unreal(acao='play')` recusa "Ja foi dado play
 - CURA provada: cone_angle = 0 (inerte) — a pose fica exatamente a capturada. Fora isso o cone tambem limita um twist pedido por ModifyBone (~20 graus max: ver a seccao TORCAO acima).
 - ARMADILHA DO SAVE: o script python do console com o PIE a correr RETORNA sem erro mas o .uasset NAO grava (mtime igual). Parar o PIE antes; preparar script em Saved, correr pelo console (SlateInspector Snapshot + Type ref=tb3), conferir mtime do .uasset.
 - Reacoes suaves (dinamicas) do checkpoint para lembrar quando as poses forem assadas: pose_max_frente=10, pose_max_lado=10, pose_max_cabeca=64, pose_tronco_yaw=30, pose_braco_w=18, pose_braco_l_w=30, pose_pescoco_w=18, pose_cabeca_contra=0.65 (as estaticas ficam 0 — estao na pose).
+
+
+## 2026-12-22 (19:10) — BRACO ESQUERDO: A STANCE APROVADA E A QUE RESTAURA A POSE
+- A pose aprovada de 11/12 (checkpoint-1, 172e86b; arquivo 4dc6e04) reconstroi-se aplicando a
+  stance original no skate_ajustes (pose_braco_tras=6, pose_braco_lado=30, pose_cotovelo=10,
+  pose_mao_roll=30, pose_pulso_pitch=30, pose_braco_l_tras=50, pose_braco_l_alto=-18,
+  pose_braco_l_cotovelo=50, pose_braco_l_pulso_yaw=20, pose_braco_l_pulso_roll=-30) sobre o
+  Pose_Skate das poses-do-zero (05c38ec). O braco esquerdo fica suspenso (a frente) e o bolso da
+  manga voltado pra cima (visto do topo). Recapturar as 5 poses com a stance (pose_asset=0;
+  capturar_pose 1..5; pose_teste_lado/frente; prof_vel_min=0 na 5a) e depois ZERAR os estaticos —
+  o metodo de sempre. (Teste 6e2b0c1.)
+- SlateInspectorToolset.Type(ref='tb3', ...) devolve false se a janela do editor NAO estiver em
+  primeiro plano: win32gui.SetForegroundWindow(hwnd) antes resolve (devolve true e corre o py).
+- Ler ossos em PIE pelo console Python: script em Saved/ gravado com open() normal;
+  get_editor_subsystem(UnrealEditorSubsystem).get_game_world() -> GameplayStatics.get_all_actors_of_class
+  (w, Actor) -> achar 'SkaterPawn' -> get_components_by_class(SkeletalMeshComponent)[0].get_socket_location(nome)
+  (e get_socket_rotation). Os valores sao coordenadas de mundo.
+- Para guardar o print da viewport em ficheiro (para zoom com PIL): ImageGrab.grab(bbox=(l+210,tp+100,
+  l+870,tp+540)) com win32gui.SetForegroundWindow(h) antes — a regiao 210,100,660,440 e a viewport na
+  janela 964x879.
