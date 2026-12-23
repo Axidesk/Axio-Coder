@@ -8,11 +8,11 @@
       "inicio": 1798052017.3935862,
       "voltas": 0,
       "sem_progresso": 0,
-      "concluido": false,
-      "motivo_fim": "",
+      "concluido": true,
+      "motivo_fim": "concluido",
       "pausado": false,
       "motivo_pausa": "",
-      "prova_final": "",
+      "prova_final": "Projeto Teste commits d713111 e 52b29cf (DLL 19:33:39, build ok) + skill operar-unreal-pelo-mcp + plano skate_animacoes.md 16/16. (1) CAMINHADA: causa raiz era USkeletalMeshComponent::SetAnimation -> SetPlaying(false) (clipe congelado); curado com Corpo->Play(bLoop) e taxa VelocidadeAtual/(pe_vel*0.01)=1,0. Medido em PIE: LeftLeg/RightLeg roll variam ~90-120 graus por ciclo (passada real) e actor anda 1,5 m/s; fotos em gerados/unreal/imagens/seq_v3 e seq_antes/zoom_walk_full.png. (2) DESMONTE/MONTAGEM: clipe skate_desmonte v3 (Blender, 48f/1,6s: passo para o lado, agacha, mao direita agarra a prancha em (-0.43,-0.27,0.15), levanta com pulso -100 -> prancha vertical) ligado nas duas direcoes; prancha segue a mao por relacao quaternion (medi: mao 219,-1,9 -> prancha 195,-3,-17 no agarrao; a pe idle com prancha na mao em seq_v3/idle.png; montagem devolve a prancha ao chao em (192,0,-12) vs repouso (191,0,-11)). (3) CARRO: clipe carro_entrar (60f/2,0s: anda ate a porta, gira 90, entra, agacha, senta) e saida ao contrario; porta abre nos 10 primeiros quadros e fecha nos ultimos 0,3s; log [CARRO] a entrar -> dentro do carro (2,01s) -> a sair -> saiu do carro (1,99s); folhas carro_v1/folha_entrar.png e folha_sair.png. (4) Camera mantida (enquadramento 'a pe' agora tambem em Modo 1..3; arco do carro igual) e mouse-so-corpo intacto. Ressalva honesta: a metade de baixo do viewport ficou tapada pelo painel Output Log nas fotos do PIE (as poses foram conferidas nos renders do Blender desmonte_v3 e carro_v1 + numeros).",
       "ultima_volta_em": 0,
       "aviso_saldo_em": 0,
       "aviso_piso_em": 0,
@@ -23,7 +23,7 @@
         "use_deepseek": true,
         "ai_model": "deepseek"
       },
-      "fim": 1797996064.4226973
+      "fim": 1798054611.9326675
     }
   }
 }

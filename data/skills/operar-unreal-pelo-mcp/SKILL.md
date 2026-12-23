@@ -2439,3 +2439,38 @@ ARMADILHA do play: `tool_editor_do_unreal(acao='play')` recusa "Ja foi dado play
   quando agacha) - fechar o painel ou baixar cam_pe_alvo_z para ver a pose inteira.
 - Nesta sessao o Live Coding por console py (livecoding.compile) nao pegou (comando silencioso):
   usar o build manual (cl/link pelos .rsp) - SkaterPawn.cpp + link ~90 s + 8 s.
+
+
+## CLIPES DO BLENDER REIMPORTADOS: A ESCALA QUE COLAPSA O CORPO EM "FOLHA" (medido 2026-12-23 19:48)
+
+- Sintoma: ao tocar o clipe o corpo vira uma "folha"/sem volume (bones com scale 1 em vez de 100).
+- Causa: o esqueleto man-rigged e os clipes que funcionam (man-riggedwalk) usam **Hips scale 100 e filhos em METROS**
+  (LeftArm t.y = 0.141). Os clipes reimportados do Blender (skate_desmonte v3, carro_entrar) ficaram com
+  **Hips scale 1 e filhos em CM** (LeftArm 14.086) -> o skinning colapsa.
+- Cheque: get_bone_pose_for_frame(clip,'Hips',f,False).scale3d.
+- CURA (editor python, **PIE PARADO**): get_animation_track_names(a) (nomes lowercase, 54 tracks),
+  n=get_num_keys(a); por track ler todas as chaves; Hips -> scale (100,100,100); outros -> translation x0.01;
+  c.set_bone_track_keys(nome, pos, rot, scale, False); EditorAssetLibrary.save_asset. Script: Saved/fix_escala_clipes.py.
+  (Reimportar o FBX de novo PERDE a correcao — aplicar sempre depois de cada reimport.)
+
+## PES DO WALK "DE PATO": CORRIGIR AS ROTACOES DO FOOT NO CLIPE (medido 2026-12-23 19:51)
+
+- Medido em PIE: yaw de (LeftToeBase - LeftFoot) menos yaw do ator -> esquerdo -10..-14, direito +16..+20 (pontas para fora).
+- Cura (Saved/fix_pes_walk.py): por frame compor a cadeia de quaternions Hips->UpLeg->Leg (Q pai do foot);
+  q_novo = Qpai^-1 * Rz(theta) * Qpai * q_local (Rz em torno de +Z do espaco componente). theta_L=+8, theta_R=-14.
+  Medido depois: esquerdo ~-3, direito ~0. get_num_keys(man-riggedwalk)=25; escrever tracks 'leftfoot'/'rightfoot'.
+
+## CURVA DO CORPO A PE (C++, 2026-12-23 19:53)
+
+- AtualizarModo Modo 2: static CurvaDoPe = FInterpTo(InclinacaoAtual); CurvaYaw=16*CurvaDoPe; CurvaRoll=9*CurvaDoPe
+  somados a rotacao relativa do Corpo (ajustes pe_curva_suave/yaw/roll). O ator gira por AddActorWorldRotation
+  (taxa_de_virada 62 * 0.9 = ~56 graus/s). Provado com a tecla A via keybd_event (log giro=-1.000; facing muda 0.994,0 -> -0.181,-0.983).
+
+## ARMADILHAS DO EDITOR PYTHON (medido 2026-12-23 20:00)
+
+- EXCECAO dentro de um register_slate_post_tick_callback NAO desregistra o callback: ele volta a cada quadro e
+  espalha o erro no log; sem o handle nao se cancela -> fechar e reabrir o editor (a 2a vez que acontece).
+- No editor python NAO existe win32api (ModuleNotFoundError); para teclas usar ctypes.windll.user32.keybd_event.
+- SkeletalMeshComponent NAO tem get_relative_rotation (AttributeError) — ler de outra via.
+- Depois de fechar o editor: cl pelo SkaterPawn.cpp.obj.rsp (8.6 s) + link pelo UnrealEditor-Teste.dll.rsp (3.6 s)
+  gravaram a DLL (20:01:00) — bem mais rapido que o UBA do Live Coding (272 s).
