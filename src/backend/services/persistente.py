@@ -438,6 +438,10 @@ def bloco_para_prompt(workspace=None):
         "esperar outro resultado, nem gaste voltas a rodar o mesmo teste que ja falhou.\n"
         "- QUALIDADE: a entrega e o resultado final, nunca a de teste; prove com evidencia (rodou, mediu, olhou). "
         "Otimize e evite desperdicio: cada volta tem de deixar o projeto mais perto do criterio de fim.\n"
+        "- SEM PENDENCIAS PARA A PROXIMA ETAPA: enquanto o modo persistente estiver ativo NAO se entrega com "
+        "'limites', 'proxima etapa', 'ficou para depois' nem lista de trabalho que cabia nesta rodada. O que o "
+        "utilizador pediu e o criterio de fim tem de sair feito e provado NESTA missao; se algo e mesmo impossivel "
+        "sem uma decisao dele ou sem algo externo, diz-se em uma linha o que e e porque, e faz-se todo o resto.\n"
     )
 
 
