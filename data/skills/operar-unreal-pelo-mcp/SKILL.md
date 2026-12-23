@@ -2540,3 +2540,17 @@ ARMADILHA do play: `tool_editor_do_unreal(acao='play')` recusa "Ja foi dado play
   DLL em D:\Programas\UE4\PROJETOS\Teste\Binaries\Win64\UnrealEditor-Teste.dll (conferir mtime/tamanho).
 - Depois de reabrir o editor: Snapshot(ref='w1', maxDepth=40) para achar o tb3; Click(ref='tb3') ANTES do
   Type (sem o Click o Type devolve false / "Could not focus widget for typing"); SetForegroundWindow na janela.
+
+
+## RETARGET GASP -> man-rigged PELO PYTHON DO EDITOR (medido 2026-12-23)
+
+- IK Rigs: `unreal.AssetToolsHelpers.get_asset_tools().create_asset(nome, '/Game/Retarget', unreal.IKRigDefinition, unreal.IKRigDefinitionFactory())`; `ctrl = unreal.IKRigController.get_controller(ik)`; `ctrl.set_skeletal_mesh(mesh)`; `ctrl.apply_auto_generated_retarget_definition()` -> True para o UEFN mannequin e para o man-rigged (Mixamo). Chains geradas: 29 e 21, com os mesmos nomes (Spine, Neck, Head, LeftLeg, LeftFoot, LeftClavicle, LeftArm...).
+- IKRetargeter: `create_asset(..., unreal.IKRetargeter, unreal.IKRetargetFactory())`; props `source_ik_rig_asset` e `target_ik_rig_asset` (NAO existem `source_ik_rig` nem `chain_map` — deprecated em 5.8).
+- SEM `unreal.IKRetargeterController.get_controller(ret).add_default_ops()` o batch gera animacoes ESTATICAS (so a ref pose). `add_default_ops()` cria 5 ops (Pelvis Motion, FK Chains, IK Chains, IK Solve, Root Motion) e faz o mapeamento das chains por nome.
+- Batch: `inputs = unreal.IKRetargetBatchOperationInputs()` (assets_to_retarget=[find_asset_data(path)], source_mesh, target_mesh, ik_retarget_asset, target_path, overwrite_existing_files=True, include_referenced_assets=False) -> `unreal.IKRetargetBatchOperation.run_batch_retarget(inputs)`; depois `save_directory(target_path, only_if_is_dirty=False, recursive=True)` (sem isto nada vai para o disco).
+- Prova de movimento: `unreal.AnimationLibrary.get_bone_pose_for_frame(anim, bone, frame, extract_root_motion=False).rotation.rotator()` em 10+ frames; se der tudo igual o retarget esta estatico (falta add_default_ops). Atencao ao wrap +-180 do euler.
+- overwrite_existing_files=True cria em memoria um duplicado com sufixo '1' (X1) mas grava por cima do nome base — confirmar no disco pelo tamanho.
+- Console py nesta sessao: SlateInspectorToolset.Type deu 'Could not focus widget for typing'; a via que funcionou foi `FillForm(ref='tb3', fields=[{ref:'tb3', value:'py "..."', fieldType:'textbox'}])` + `PressKey('Enter')`.
+- Live Coding (lc.py) travou no UBA outra vez (cl.exe 0.02 s/1.2 s) -> matar LiveCodingConsole.exe (+ filhos cl/dotnet) por psutil e usar build manual com o editor fechado (cl+link pelos .rsp).
+- Alternativa sem recompilar: `rename_asset('man-riggedwalk','man-riggedwalk_old')` + `duplicate_asset('.../GASP/M_Neutral_Walk_Loop_F','/Game/Personagem/man-riggedwalk')` — o DLL ja carregado passa a tocar o clipe novo.
+- Fab/launcher grava em C: (AppData\Local\com.epicgames.eglv2\FabLibrary) mesmo com 'Local de instalacao de jogos' no D:. Apagar FabLibrary depois de copiar (7,4 GB).
