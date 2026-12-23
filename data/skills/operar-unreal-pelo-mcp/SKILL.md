@@ -2474,3 +2474,44 @@ ARMADILHA do play: `tool_editor_do_unreal(acao='play')` recusa "Ja foi dado play
 - SkeletalMeshComponent NAO tem get_relative_rotation (AttributeError) — ler de outra via.
 - Depois de fechar o editor: cl pelo SkaterPawn.cpp.obj.rsp (8.6 s) + link pelo UnrealEditor-Teste.dll.rsp (3.6 s)
   gravaram a DLL (20:01:00) — bem mais rapido que o UBA do Live Coding (272 s).
+
+## ANIMACOES REALISTAS 2026-12-23 (noite): MAOS, PRANCHA NA MAO, CARRO ABERTO E COLISAO
+
+- EIXO DO OSSO: no rig Mixamo/man-rigged o eixo LOCAL X e o comprimento do osso; o Y e o eixo da
+  DOBRADICA (cotovelo/joelho). Rodar 180 graus em Y no ForeArm entorta o braco (o antebraco vira
+  para tras). Para girar a palma em volta do proprio braco usar ROTACAO EM X:
+  q_novo = q_velho * Quat(1,0,0,0)  -> (w1, z1, -y1, -x1). Aplicado nas tracks lefthand/righthand
+  do man-riggedwalk via a.controller.set_bone_track_keys (25 chaves cada) + save_asset com PIE parado.
+- MEDIR A PALMA (o que o utilizador chama "mao virada para tras"): pegar as posicoes de
+  lefthand/lefthandindex1/lefthandpinky1 (nomes minusculos no socket) e crozar (fingers x index-pinky);
+  com sinal anatomicamente correto deu dot_frente -0.69/-0.82 = palmas para tras; depois do twist 180
+  as palmas viram para a frente/dentro (natural).
+- COMPENSACAO: um objeto preso a mao (prancha) definido com a pose do clipe skate_desmonte (mao sem
+  twist) tem de usar GiroDaMao = MaoT.GetRotation() * FQuat(1,0,0,0) no Modo 2 (a mao do walk e a
+  mesma 180 graus virada). Sem isso a prancha roda 180 e fica atravessada.
+- PRANCHA NA MAO: posicao = MaoT.Loc + GiroDaMao.RotateVector(GRelPranchaPos); rotacao = slerp
+  entre GiroDaMao*GRelPranchaRot e a orientacao ESTAVEL (ator yaw * GPranchaRotAtor, a do fim do
+  desmonte) com pe_prancha_estab=0.65 — sem isto o pulso do walk faz a prancha girar em volta da mao.
+- SEM TELEPORTE: Modo 1 interpola Corpo de Base->APe em pe_mover_t=0.45 s (InterpEaseInOut) e Modo 3
+  interpola APe->Base nos ultimos 0.45 s. Antes era snap de 45 cm.
+- VIRADA A PE (A/D sem W): tocar o walk num rate minimo (pe_giro_rate=0.8) enquanto |InclinacaoAtual|>0.15;
+  CurvaDoPe yaw 24 / roll 11 no Corpo; Fator de virada 0.65 (pe_giro_taxa) parado.
+- CARRO (reconstruido como carroceria ABERTA): CarroCorpo chao (4.3,1.85,0.34) z38, teto (2.2,1.85,0.10)
+  z126, bloco frente e tras (1.0,1.85,0.68) em x+-165 z89, paredes laterais de 0.66 de altura
+  (LadoDir y+90.5, LadoEsqF x+83.5 y-90.5, LadoEsqT x-83.5 y-90.5) e vao da porta em x -52..52.
+  As pecas extra vivem em Partes (procuradas por nome no PosicionarCarro: ExtraPorNome).
+  PORTA abre PARA FORA: yaw CarroYaw + Ang (antes era CarroYaw - Ang e abria para dentro, dentro do corpo).
+- ENTRADA/Saida sem saltos: AlvoAtor = C - 165*Lado (JuntoPorta) porque o clipe carro_entrar anda
+  -127 em X local (= +127 Lado) e termina no assento (C-38 Lado). No fim do clipe: congelar
+  (SetPlayRate(0)) e guardar CarroPontoEntrada = local do ator no carro; em Modo 5 posicionar o ator
+  por CarroPontoEntrada => o corpo (clip congelado) anda com o carro. E so entra do lado da porta
+  (dot(ator-CarroPos, Lado) < 0).
+- COLISAO com o carro a pe: em Tick (Modo==2) caixa orientada |local.X|<243 e |local.Y|<120.5
+  (carro 430x185 + 28 de margem), testando o Corpo (nao o ator); se bloqueado tenta so X, so Y,
+  senao fica; zera VelocidadeAtual. Medido: andou 200 -> 349 e parou com o carro em x=600.
+- BUILD MANUAL RAPIDO: .bat em Saved com call vcvars64 -> cd Engine/Source -> cl @SkaterPawn.cpp.obj.rsp
+  -> cd Engine/Binaries -> link @UnrealEditor-Teste.dll.rsp. Lançado com tool_executar_processo
+  modo=segundo_plano (pid) levou 6 s (cl ja tinha pch) e a DLL ficou de 20:43:04 (513.536 B).
+- Script reutilizavel de teste/captura: gerados/unreal/scripts/axio_ue.py (achar_janela, capturar
+  por PrintWindow, ler/mudar ajustes atomico, folha). Testar teclas: SetForegroundWindow + click no
+  centro da viewport (mouse_event) + keybd_event(W=0x57, A=0x41, S=0x53) dentro do MESMO tool_executar_python.
