@@ -1,0 +1,131 @@
+# 03 Clipes Blender Retarget
+
+## PES DO PERSONAGEM NO DECK: ALVO ABSOLUTO, NAO RELATIVO (medido a 2026-12-08)
+
+O IK dos pes comecou por usar a posicao ATUAL do pe:
+`Alvo = (PeMundo.X, PeMundo.Y, topo_do_deck)`. Duas doencas:
+1. os dois pes ficavam no centro do deck (o clipe poe-nos la), e um skatista tem um em cada truck;
+2. somar um offset a posicao atual **foge**, porque no frame seguinte o osso ja esta no effector e
+   o offset empurra outra vez.
+
+A cura e construir o alvo em coordenadas do MUNDO a partir do proprio deck:
+
+```cpp
+const FVector PontoDoDeck = Prancha->GetComponentLocation();
+FVector FrenteDoDeck = Prancha->GetForwardVector(); FrenteDoDeck.Z = 0; FrenteDoDeck.Normalize();
+const FVector LadoDoDeck = FVector::CrossProduct(FVector::UpVector, FrenteDoDeck);
+const FVector AlvoMundo = PontoDoDeck
+    + FrenteDoDeck * AoLongoDoDeck      // +26 a frente, -26 atras (deck de 80: sobra 14 de margem)
+    + LadoDoDeck * PelaLargura          // 0 = eixo do deck
+    + FVector(0, 0, (TopoDoDeck - PontoDoDeck.Z) + AlturaDaSola);
+Effector = DoCorpo.InverseTransformPosition(AlvoMundo);   // o pino do TwoBoneIK e Component Space
+```
+
+Resultado medido: effecctors de `L=(19.7) R=(0.0)` (juntos ao centro) para `L=(-26.1) R=(25.6)`,
+com `vao=3.1` a manter-se. As chaves `ik_pe_frente`, `ik_pe_tras`, `ik_pe_largura` e
+`ik_pe_sinal` no `skate_ajustes.txt` afinam-no sem compilar.
+- `EditorAppToolset` **nao tem** `execute_console_command` ("Unknown tool").
+- O comando de consola existe e chama-se **`livecoding.compile`** (confirmado em duas fontes
+  independentes: o plugin ULG.nvim usa-o, e a library `LiveCodingOperationLibrary` expoe
+  `Compile`/`IsCompiling`/`IsLiveCodingEnabled`). Se um dia houver um caminho para escrever num
+  campo do Slate, e esse o texto a mandar.
+- `ExecuteConsoleCommand` pelo `ProgrammaticToolset` **nao** e viavel: o Python em sandbox do MCP
+  so deixa `json, math, datetime, copy, re, time` - sem `unreal`.
+
+**O unico caminho provado:** `AttachThreadInput` + `BringWindowToTop` + `SetForegroundWindow` +
+`SendInput` (dentro de `tool_operar_janela(acao='teclas')` desde 2026-12-08), e **funciona uma vez
+por arranque de editor**: depois de a consola "Live Coding" nascer, as tentativas seguintes no mesmo
+editor nao voltam a disparar. Se falhar, fechar-compilar-reabrir e o que resta (35 s de build com o
+editor fechado, medido).
+
+### O CRASH DO SEGUNDO PLAY: CAUSA E CURA (medido a 2026-12-09)
+
+Isto valeu varias sessoes perdidas. O crash era `EXCEPTION_ACCESS_VIOLATION` com breadcrumb
+`RenderGraphExecute / CubemapCapture` - e a causa era uma **cache estatica de UObject sem
+UPROPERTY** no `SkateWorldBuilder.cpp`:
+
+```cpp
+static TMap<FString, UTexture2D*> Cache;      // ERRADO: o GC nao ve esta referencia
+static TMap<FString, TStrongObjectPtr<UTexture2D>> Cache;   // CERTO
+```
+
+As texturas importadas por `FImageUtils::ImportFileAsTexture2D` ficam referenciadas **so** por um
+ponteiro C++ cru. O GC recolhe-as; o material (`TexturePaint_2Tex_Color`, parametro `Normal`) fica
+a apontar para memoria libertada; a SkyLight captura a cena em cubemap e a render thread rebenta.
+No 1.o play funciona porque as texturas acabaram de ser criadas - por isso o padrao "abre, da play,
+funciona; stop, play, crash".
+
+**Regra:** em qualquer cache estatica de UObject (malhas, texturas, materiais) usar
+`TStrongObjectPtr<T>`; nunca o ponteiro cru. Aplicado tambem a `MaterialBase()` e
+`MaterialTexturizado()`.
+
+**Provado a 2026-12-09:** 3 plays seguidos no mesmo editor (play -> stop -> StartPIE -> stop ->
+StartPIE) sem crashar. O guard do segundo play continua certo como rede, mas a causa esta curada.
+
+**Cuidado com o contador de objetos:** `ObjetosCriados` (namespace do .cpp) acumula entre plays -
+1166 -> 2332 -> 3498. Nao significa que a cena duplicou (o mundo PIE e recriado); e o contador que
+nunca e zerado. Zerar no `BeginPlay`.
+3. Aparece sozinha a janela **"Teste - Live Coding"** a compilar. Acompanhar com
+   `tool_operar_janela(acao='print', janela='Teste - Live Coding')`.
+4. Fim esperado: `Result: Succeeded` e
+   `Patch creation for module ...UnrealEditor-Teste.dll successful`.
+
+Medido no projeto Teste (UE 5.8): **16,07 s** no Unreal Build Accelerator, 22,13 s no total,
+sem fechar o editor e **sem parar o PIE** - e o patch ENTROU no play a correr (a pose mudou na
+imagem seguinte, sem reiniciar nada).
+
+Regra: mudanca so de `.cpp` -> Live Coding (segundos). Mudanca de header -> fechar/build/reabrir.
+
+## DESMONTE COM CLIPE: A ESCALA DO RIG (medido 2026-12-23 01:05)
+
+- O clipe skate_desmonte (Blender, 1.5 s, 45 frames) fazia o corpo sumir/ficar GIGANTE porque a escala
+  do rig nao batia com a do esqueleto do UE: no man-riggedwalk (que funciona) o Hips tem scale 100 e os
+  FILHOS tem translacoes em METROS (Spine -0.144, LeftArm -0.141); no clipe do Blender o Hips estava 1
+  e os filhos em CM (Spine -14.37, LeftArm -14.09) -> 100x maior.
+- CURA (via editor python, sem reimportar): a = unreal.load_asset(path); c = a.controller;
+  c.set_bone_track_keys(nome, pos, rot, scale) por track (46 chaves cada):
+  Hips: escala (100,100,100) em todas as chaves; todos os outros 53 ossos: translacao x 0.01.
+  Depois unreal.EditorAssetLibrary.save_asset(path, False) -> SO grava com o PIE PARADO
+  (com o PIE a correr o log diz 'The Editor is currently in play mode.' e devolve False).
+- Ler chaves por osso: unreal.AnimationLibrary.get_bone_pose_for_frame(anim, 'Hips', f, False);
+  get_animation_track_names da nomes lowercase; get_raw_track_* devolve 0 e nao serve;
+  get_num_keys(anim) = 46 (frames 0..45).
+- C++ (SkaterPawn.cpp): Modo 1 toca o clipe (playrate 1.0) e no fim (1.5 s) troca para o walk clip do
+  Modo 2; Modo 3 toca o clipe ao contrario (SetPlayRate(-1.0) + SetPosition(GetPlayLength())).
+  pe_desmonte_tempo=1.5, pe_montagem_tempo=1.5; a prancha so vai para a mao a partir de pe_agarrar_t=0.62 s.
+- PROVA: prints desm_v8_0/1/2 (a pe com o skate na mao, corpo visivel no tamanho certo) e log
+  [MODO] a desmontar -> a pe -> a montar -> no skate, cada um a 1.5 s.
+- PARA FOTOS DO VIEWPORT: win32 PrintWindow(hwnd, dc, 2) da 0,05 s e le a janela MESMO TAPADA
+  (ImageGrab apanha o que esta a frente, ex: janela Live Coding/Codex). Script: ver rodada 01:04.
+
+## CLIPES DO BLENDER REIMPORTADOS: A ESCALA QUE COLAPSA O CORPO EM "FOLHA" (medido 2026-12-23 19:48)
+
+- Sintoma: ao tocar o clipe o corpo vira uma "folha"/sem volume (bones com scale 1 em vez de 100).
+- Causa: o esqueleto man-rigged e os clipes que funcionam (man-riggedwalk) usam **Hips scale 100 e filhos em METROS**
+  (LeftArm t.y = 0.141). Os clipes reimportados do Blender (skate_desmonte v3, carro_entrar) ficaram com
+  **Hips scale 1 e filhos em CM** (LeftArm 14.086) -> o skinning colapsa.
+- Cheque: get_bone_pose_for_frame(clip,'Hips',f,False).scale3d.
+- CURA (editor python, **PIE PARADO**): get_animation_track_names(a) (nomes lowercase, 54 tracks),
+  n=get_num_keys(a); por track ler todas as chaves; Hips -> scale (100,100,100); outros -> translation x0.01;
+  c.set_bone_track_keys(nome, pos, rot, scale, False); EditorAssetLibrary.save_asset. Script: Saved/fix_escala_clipes.py.
+  (Reimportar o FBX de novo PERDE a correcao — aplicar sempre depois de cada reimport.)
+
+## PES DO WALK "DE PATO": CORRIGIR AS ROTACOES DO FOOT NO CLIPE (medido 2026-12-23 19:51)
+
+- Medido em PIE: yaw de (LeftToeBase - LeftFoot) menos yaw do ator -> esquerdo -10..-14, direito +16..+20 (pontas para fora).
+- Cura (Saved/fix_pes_walk.py): por frame compor a cadeia de quaternions Hips->UpLeg->Leg (Q pai do foot);
+  q_novo = Qpai^-1 * Rz(theta) * Qpai * q_local (Rz em torno de +Z do espaco componente). theta_L=+8, theta_R=-14.
+  Medido depois: esquerdo ~-3, direito ~0. get_num_keys(man-riggedwalk)=25; escrever tracks 'leftfoot'/'rightfoot'.
+
+## RETARGET GASP -> man-rigged PELO PYTHON DO EDITOR (medido 2026-12-23)
+
+- IK Rigs: `unreal.AssetToolsHelpers.get_asset_tools().create_asset(nome, '/Game/Retarget', unreal.IKRigDefinition, unreal.IKRigDefinitionFactory())`; `ctrl = unreal.IKRigController.get_controller(ik)`; `ctrl.set_skeletal_mesh(mesh)`; `ctrl.apply_auto_generated_retarget_definition()` -> True para o UEFN mannequin e para o man-rigged (Mixamo). Chains geradas: 29 e 21, com os mesmos nomes (Spine, Neck, Head, LeftLeg, LeftFoot, LeftClavicle, LeftArm...).
+- IKRetargeter: `create_asset(..., unreal.IKRetargeter, unreal.IKRetargetFactory())`; props `source_ik_rig_asset` e `target_ik_rig_asset` (NAO existem `source_ik_rig` nem `chain_map` — deprecated em 5.8).
+- SEM `unreal.IKRetargeterController.get_controller(ret).add_default_ops()` o batch gera animacoes ESTATICAS (so a ref pose). `add_default_ops()` cria 5 ops (Pelvis Motion, FK Chains, IK Chains, IK Solve, Root Motion) e faz o mapeamento das chains por nome.
+- Batch: `inputs = unreal.IKRetargetBatchOperationInputs()` (assets_to_retarget=[find_asset_data(path)], source_mesh, target_mesh, ik_retarget_asset, target_path, overwrite_existing_files=True, include_referenced_assets=False) -> `unreal.IKRetargetBatchOperation.run_batch_retarget(inputs)`; depois `save_directory(target_path, only_if_is_dirty=False, recursive=True)` (sem isto nada vai para o disco).
+- Prova de movimento: `unreal.AnimationLibrary.get_bone_pose_for_frame(anim, bone, frame, extract_root_motion=False).rotation.rotator()` em 10+ frames; se der tudo igual o retarget esta estatico (falta add_default_ops). Atencao ao wrap +-180 do euler.
+- overwrite_existing_files=True cria em memoria um duplicado com sufixo '1' (X1) mas grava por cima do nome base — confirmar no disco pelo tamanho.
+- Console py nesta sessao: SlateInspectorToolset.Type deu 'Could not focus widget for typing'; a via que funcionou foi `FillForm(ref='tb3', fields=[{ref:'tb3', value:'py "..."', fieldType:'textbox'}])` + `PressKey('Enter')`.
+- Live Coding (lc.py) travou no UBA outra vez (cl.exe 0.02 s/1.2 s) -> matar LiveCodingConsole.exe (+ filhos cl/dotnet) por psutil e usar build manual com o editor fechado (cl+link pelos .rsp).
+- Alternativa sem recompilar: `rename_asset('man-riggedwalk','man-riggedwalk_old')` + `duplicate_asset('.../GASP/M_Neutral_Walk_Loop_F','/Game/Personagem/man-riggedwalk')` — o DLL ja carregado passa a tocar o clipe novo.
+- Fab/launcher grava em C: (AppData\Local\com.epicgames.eglv2\FabLibrary) mesmo com 'Local de instalacao de jogos' no D:. Apagar FabLibrary depois de copiar (7,4 GB).
