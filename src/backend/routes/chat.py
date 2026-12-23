@@ -161,7 +161,7 @@ def desanexar_pasta():
     return jsonify({"folder": "", "status": "desanexado", "processos_parados": parados,
                     "arvore_morta": arvore_morta, "sobreviventes": sobreviventes})
 
-def _correr_loop(mensagem, modo, imagens_b64, use_deepseek, turn_id, ai_model="gemini", chave_ws=CHAVE_DO_PRINCIPAL, multi_agentes=False):
+def _correr_loop(mensagem, modo, imagens_b64, use_deepseek, turn_id, ai_model="gemini", chave_ws=CHAVE_DO_PRINCIPAL, multi_agentes=False, persistente=False):
     """Corre o loop do turno com a marca de ocupacao, limpa em QUALQUER saida.
 
     O loop tem varios returns antecipados (cancelamento) e pode estourar excecao:
@@ -178,7 +178,7 @@ def _correr_loop(mensagem, modo, imagens_b64, use_deepseek, turn_id, ai_model="g
     inicio = time.time()
     try:
         emit_event("status", message="A chamar o modelo...", workspace=chave_ws)
-        loop_raciocinio_ia(mensagem, modo, imagens_b64, use_deepseek, turn_id, ai_model, multi_agentes)
+        loop_raciocinio_ia(mensagem, modo, imagens_b64, use_deepseek, turn_id, ai_model, multi_agentes, persistente)
     except Exception as erro:
         falha = f"A rodada nao chegou ao fim: {erro}"
         try:
@@ -312,6 +312,7 @@ def chat():
     ai_model = data.get("ai_model", "gemini")
     imagens_b64 = data.get("images", [])
     multi_agentes = bool(data.get("multi_agentes", False))
+    persistente = bool(data.get("persistente", False))
     turn_id = data.get("turn_id") or str(int(time.time() * 1000))
     if not estado.get("pasta_raiz"):
         emit_event("status", message="Sem pasta de projeto: o Axio vai perguntar onde criar.")
@@ -354,7 +355,7 @@ def chat():
     estado["ultimo_modelo"] = {"use_deepseek": bool(use_deepseek), "ai_model": ai_model}
     chave_ws = chave_do_workspace()
     threading.Thread(target=_correr_loop,
-                     args=(mensagem, modo, imagens_b64, use_deepseek, turn_id, ai_model, chave_ws, multi_agentes),
+                     args=(mensagem, modo, imagens_b64, use_deepseek, turn_id, ai_model, chave_ws, multi_agentes, persistente),
                      daemon=True).start()
     return jsonify({"status": "processing", "turn_id": turn_id})
 

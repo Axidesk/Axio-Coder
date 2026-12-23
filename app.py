@@ -27,6 +27,7 @@ from src.backend.services.arranque import registar_arranque
 from src.backend.services.aquecimento import aquecer_contexto_do_turno
 from src.backend.services.envio_automatico import iniciar_vigia_do_envio
 from src.backend.services.despertador import iniciar_vigia as iniciar_vigia_do_despertador
+from src.backend.services.persistente import retomar_no_arranque as retomar_modo_persistente
 from src.backend.services.vigia_janelas import iniciar_vigia as iniciar_vigia_de_janelas
 from src.backend.services.session import pasta_session_logs_em
 from src.backend.services.settings import migrar_automatico_padrao
@@ -43,6 +44,7 @@ from src.backend.routes.cofre import cofre_bp
 from src.backend.routes.projeto import projeto_bp
 from src.backend.routes.viewer import viewer_bp
 from src.backend.routes.despertador import despertador_bp
+from src.backend.routes.persistente import persistente_bp
 from src.backend.routes.mcp import mcp_bp
 
 for _stream in (sys.stdout, sys.stderr):
@@ -83,6 +85,7 @@ app.register_blueprint(cofre_bp)
 app.register_blueprint(projeto_bp)
 app.register_blueprint(viewer_bp)
 app.register_blueprint(despertador_bp)
+app.register_blueprint(persistente_bp)
 app.register_blueprint(mcp_bp)
 
 log = logging.getLogger('werkzeug')
@@ -100,6 +103,8 @@ if __name__ == '__main__':
     iniciar_vigia_do_envio()
     iniciar_vigia_do_despertador()
     iniciar_vigia_de_janelas()
+    from src.backend.services.aquecimento import depois_do_arranque as _depois_do_arranque_persistente
+    _depois_do_arranque_persistente(PORTA_DO_SERVIDOR, retomar_modo_persistente, espera=2.0, nome="persistente-retomada")
     carregar_ferramentas_em_segundo_plano(PORTA_DO_SERVIDOR)
     from src.backend.services.cena import aquecer_a_cena as _aquecer_a_cena
     _aquecer_a_cena(PORTA_DO_SERVIDOR)

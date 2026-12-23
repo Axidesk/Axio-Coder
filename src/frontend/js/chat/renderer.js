@@ -160,6 +160,44 @@ import './busca_chat.js';
         });
     }
 
+    const btnModoPersistente = document.getElementById('btn-modo-persistente');
+    if (btnModoPersistente) {
+        const areaDoPersistente = () => {
+            if (typeof window.__axioAreaAtiva === 'function') return window.__axioAreaAtiva() || 'principal';
+            try {
+                const guardado = JSON.parse(localStorage.getItem('axio-workspaces') || '{}');
+                return guardado.ativa || 'principal';
+            } catch (err) {
+                return 'principal';
+            }
+        };
+        const chaveDoPersistente = (area) => 'axio-modo-persistente:' + (area || 'principal');
+        const lerPersistente = () => {
+            try { return localStorage.getItem(chaveDoPersistente(areaDoPersistente())) === '1'; } catch (err) { return false; }
+        };
+        const pintarPersistente = () => {
+            btnModoPersistente.classList.toggle('aceso', !!state.persistente);
+            btnModoPersistente.title = state.persistente
+                ? 'Modo persistente: ligado neste projeto — continua sozinho ate a missao terminar'
+                : 'Modo persistente: desligado neste projeto';
+        };
+        state.persistente = lerPersistente();
+        pintarPersistente();
+        btnModoPersistente.addEventListener('click', (e) => {
+            e.stopPropagation();
+            state.persistente = !state.persistente;
+            try { localStorage.setItem(chaveDoPersistente(areaDoPersistente()), state.persistente ? '1' : '0'); } catch (err) {}
+            pintarPersistente();
+            if (plusMenu) plusMenu.classList.remove('menu-open');
+        });
+        const sincronizarPersistente = () => {
+            state.persistente = lerPersistente();
+            pintarPersistente();
+        };
+        document.addEventListener('workspace:mudou', sincronizarPersistente);
+        document.addEventListener('workspace:fechada', sincronizarPersistente);
+    }
+
     if (btnModeSelect && modeSubmenu) {
         btnModeSelect.addEventListener('click', (e) => {
             e.stopPropagation();

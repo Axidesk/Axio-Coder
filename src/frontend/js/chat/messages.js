@@ -16,6 +16,7 @@ import { alimentarRaciocinio } from '../editor/preview_raciocinio.js';
 import { alimentarRaciocinioDoChat, esconderRaciocinioDoChat } from './raciocinio_chat.js';
 import { aoRestaurar, esquecerConversa, guardarConversa, reiniciarAInterface, registrarBloco } from './conversa_viva.js';
 import { atualizarTravaDoEnvio, cancelarDespertador, iniciarDespertador, tratarDespertador } from './despertador.js';
+import { iniciarPersistente, tratarPersistente } from './persistente.js';
 
 const { alertPopup, alertPopupContent, btnSend, chatContainerLeft, chatContainerRight, chatInnerLeft, chatInnerRight, contextAcumuladaFill, contextInfoLimite, contextSessaoFill, contextUsage, contextUsageAcumulada, contextUsageFill, contextUsageLabel, contextUsageSessao, currentLogsList, currentLogsWrapper, inputText, lblExecuting, lblFolder, lblMetrics, lblStatus, terminalMode } = dom;
 
@@ -188,7 +189,7 @@ async function sendMessage() {
 
         state.currentTurnId = Date.now() + '-' + Math.random().toString(36).slice(2);
         state.areaDoTurnoDoEstado = window.__axioAreaAtiva ? window.__axioAreaAtiva() : '';
-        const payload = { message: text, mode: state.currentMode, use_deepseek: state.selectedModel === 'deepseek' || state.selectedModel === 'deepseek-v4-pro', ai_model: state.selectedModel, turn_id: state.currentTurnId, multi_agentes: !!state.multiAgentes };
+        const payload = { message: text, mode: state.currentMode, use_deepseek: state.selectedModel === 'deepseek' || state.selectedModel === 'deepseek-v4-pro', ai_model: state.selectedModel, turn_id: state.currentTurnId, multi_agentes: !!state.multiAgentes, persistente: !!state.persistente };
         if (state.attachedImages.length > 0) {
             payload.images = state.attachedImages.map(img => ({ base64: img.base64, name: img.name, mime: img.mime }));
         }
@@ -508,6 +509,7 @@ function startSSE() {
     if (!viva) state.eventSource = new EventSource('/api/stream');
     if (!state.isGenerating) resetEstadoDoTurno();
     iniciarDespertador();
+    iniciarPersistente();
     state.eventSource.onmessage = async function(event) {
         if (!event.data || event.data.trim() === '') return;
         let data;
@@ -1527,6 +1529,7 @@ const HANDLERS = {
     error: tratar_error,
     instrucao_lida: tratar_instrucao_lida,
     despertador: tratarDespertador,
+    persistente: tratarPersistente,
 };
 
 function resetEstadoDoTurno() {

@@ -5,6 +5,7 @@ export const state = {
     currentMode: 'auto',
     selectedModel: localStorage.getItem('axio-selected-model') || 'deepseek',
     multiAgentes: localStorage.getItem('axio-multi-agentes') === '1',
+    persistente: false,
     isGenerating: false,
     currentTurnId: null,
     historySearchInlineActive: false,

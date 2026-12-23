@@ -342,9 +342,19 @@
                             </div>
                             <div id="agentes-faixa" class="agentes-faixa" hidden></div>
                         </div>
+                        <div class="context-popup-section" id="context-popup-persistente" hidden>
+                            <div class="context-popup-row">
+                                <span class="context-popup-label">Modo Persistente</span>
+                            </div>
+                            <div id="persistente-detalhe" class="context-popup-info-text"></div>
+                        </div>
                     </div>
 
                     <div id="chat-pills" class="pills-zona" data-vista="chat">
+                        <div id="persistente-barra" class="persistente-barra" hidden>
+                            <span class="persistente-ponto" aria-hidden="true"></span>
+                            <span id="persistente-texto" class="persistente-texto"></span>
+                        </div>
                         <div class="despertador-linha" data-despertador="linha" hidden>
                             <div id="despertador-barra" class="despertador-barra" data-despertador="barra" hidden>
                                 <div class="despertador-cards" data-despertador="cards" hidden></div>
@@ -383,6 +393,12 @@
                                             <button id="btn-attach-image" class="w-full text-left px-4 py-2 hover:bg-[var(--border-suave)] flex items-center gap-2" title="Anexar imagens">
                                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-[var(--text-suave)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/></svg>
                                                 <span>Carregar Ficheiros</span>
+                                            </button>
+                                        </li>
+                                        <li>
+                                            <button id="btn-modo-persistente" class="w-full text-left px-4 py-2 hover:bg-[var(--border-suave)] flex items-center gap-2" title="Modo persistente: continua sozinho, volta apos volta, at&eacute; entregar a miss&atilde;o completa">
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-[var(--text-suave)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.178 8c5.096 0 5.096 8 0 8-5.095 0-7.133-8-12.739-8-4.585 0-4.585 8 0 8 5.606 0 7.644-8 12.74-8z"/></svg>
+                                                <span>Modo Persistente</span>
                                             </button>
                                         </li>
                                         <li>

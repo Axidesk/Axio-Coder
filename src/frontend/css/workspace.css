@@ -484,7 +484,9 @@
     transform-origin: right top;
 }
 #btn-multi-agentes.aceso,
-#btn-multi-agentes.aceso svg {
+#btn-multi-agentes.aceso svg,
+#btn-modo-persistente.aceso,
+#btn-modo-persistente.aceso svg {
     color: var(--oliva);
 }
 .agentes-faixa {

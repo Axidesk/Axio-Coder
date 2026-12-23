@@ -509,6 +509,11 @@
       "area": "deixar-nada-aberto",
       "texto": "NUNCA deixar coisa aberta ou acumulada para tras (pedido a 2026-12-21): ao terminar de usar, fechar. Vale para qualquer programa (Blender, editor, jogo, navegador), qualquer janela, qualquer aba do preview, qualquer arquivo temporario/script de sonda que eu criei (apagar no fim) e qualquer processo em segundo plano. O que eu abri, eu fecho - e confirmo que fechou (a janela sumiu, o processo morreu). Nada de deixar uma janela minimizada \"para depois\" sem dizer numa linha que ficou aberta e por que. Antes de fechar a rodada, conferir: o que abri nesta rodada continua aberto? Se sim e nao e preciso, fechar agora. Excecao unica: o que o utilizador deixou aberto (nao tocar) e o que o trabalho seguinte depende (dizer numa linha qual e por que).",
       "atualizado": "2026-12-21 22:46:05"
+    },
+    {
+      "area": "olhar-antes-de-mexer",
+      "texto": "ANTES DE QUALQUER AJUSTE NOVO, VISUALIZAR O EFEITO DO AJUSTE ANTERIOR (print/foto/medicao que prove o estado atual). NUNCA ficar mexendo as cegas: ajusta, fica certo, e depois sem olhar ajusta de novo e estraga o que estava certo (pedido do utilizador a 2026-12-22: 'vc precisa aprender a parar de ficar mexendo sem antes visualizar o q esta fazendo! qd fizer ajustes vc deve ser obrigado a olhar o q fez antes de continuar mudando! pq vc fica mexendo nas cegas, ai ajusta, fica certo, depois n olha ai ajusta de novo e deixa errado o q ja estava certo!!!!'). Regra pratica: um ajuste por vez -> esperar o efeito -> OLHAR (foto/print) e confirmar com os olhos (nao so numero) -> so entao o proximo ajuste. Se o estado atual esta aprovado pelo utilizador, NAO tocar mais nele sem pedido explicito.",
+      "atualizado": "2026-12-22 20:51:40"
     }
   ]
 }

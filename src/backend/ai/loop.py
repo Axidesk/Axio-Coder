@@ -16,7 +16,7 @@ from src.backend.memory.vector import wing_da_pasta, espelhar_notas_existentes, 
 from src.backend.services.session import (carregar_checkpoint, emitir_diffs_dos_scripts,
                                           formatar_checkpoint, salvar_checkpoint,
                                           registar_rodada_de_fundo)
-from src.backend.ai.context import ErroContextoExcedido, compactar_historico, contar_tokens, texto_de_ferramentas, medir_contexto, podar_historico_global, truncar_mensagem_historico
+from src.backend.ai.context import ErroContextoExcedido, eh_erro_transitorio, compactar_historico, contar_tokens, texto_de_ferramentas, medir_contexto, podar_historico_global, truncar_mensagem_historico
 from src.backend.ai.coleta import coletar_contexto
 from src.backend.ai.atrito import registrar_uso_ferramenta, fechar_rodada
 from src.backend.ai import paralelo, subagentes
@@ -25,6 +25,7 @@ from src.backend.ai.turno import (config_do_turno, extrair_pensamentos_e_textos,
                                   partes_das_imagens, separar_imagem_do_resultado)
 from src.backend.services.imagem import partes_da_imagem
 from src.backend.ai.instructions import build_system_instructions
+from src.backend.services import persistente as servico_persistente
 from src.backend.tools.bootstrap import tool_gerenciar_bootstrap
 from src.backend.tools.web import busca_configurada
 from src.backend.tools.code_index import disparar_indexacao_background
@@ -67,6 +68,7 @@ from src.backend.tools import (
     midia,
     modelagem,
     modelos3d,
+    modo_persistente,
     ocr,
     orcamento,
     otbm,
@@ -488,6 +490,70 @@ def _montar_bloco_continuidade():
         )
     return contexto_continuidade, bloco_continuidade
 
+
+_FERRAMENTAS_DE_PROGRESSO = {
+    "tool_salvar_arquivo", "tool_substituir_texto", "tool_substituir_tudo",
+    "tool_substituir_lote", "tool_substituir_regex", "tool_deletar_arquivo",
+    "tool_mover_funcao_verbatim", "tool_mover_bloco_verbatim", "tool_remover_funcao",
+    "tool_executar_comando", "tool_gerir_projeto", "tool_publicar_git",
+    "tool_atualizar_plano", "tool_iniciar_plano", "tool_gerar_modelo",
+    "tool_gerar_imagem", "tool_baixar_arquivo", "tool_editor_do_unreal",
+    "tool_publicar_artigo", "tool_publicar_release", "tool_executar_processo",
+}
+
+
+def _pausar_persistente_pelo_stop():
+    """O botao de parar do utilizador pausa a missao - nao a da por concluida."""
+    try:
+        if servico_persistente.ativo():
+            servico_persistente.pausar("parado pelo utilizador (botao de parar)")
+    except Exception:
+        pass
+
+
+def _decidir_continuacao_persistente(nomes_das_ferramentas, ultimo_texto):
+    """O que fazer quando o modelo tenta fechar com a missao persistente aberta.
+
+    Devolve ("continuar", texto_para_injetar) ou ("finalizar", motivo).
+    """
+    resultado_saldo = servico_persistente.ler_saldo()
+    nivel, _valor = servico_persistente.avaliar_saldo(resultado_saldo)
+    if nivel == "piso":
+        if not servico_persistente.aviso_de_piso_ja_dado():
+            servico_persistente.marcar_aviso_de_piso()
+            emit_event("status", message=(
+                f"Modo persistente: saldo da API no piso ({servico_persistente.texto_do_saldo(resultado_saldo)}). "
+                "Vou consolidar e entregar o estado final."
+            ))
+            texto_do_piso = (
+                "[MODO PERSISTENTE - SALDO DA API NO PISO]\n"
+                f"O credito da API chegou ao piso ({servico_persistente.texto_do_saldo(resultado_saldo)}). "
+                "Esta e a ultima volta: consolide TUDO o que esta feito, grave o estado da missao em nota de memoria "
+                "(tool_gerenciar_memoria), atualize o plano (tool_atualizar_plano) e entregue no texto final o estado "
+                "atual honesto: o que esta pronto, o que falta e como retomar. Depois pare."
+            )
+            servico_persistente.proxima_volta()
+            return ("continuar", texto_do_piso)
+        servico_persistente.pausar("saldo da API no piso")
+        emit_event("status", message="Modo persistente pausado: saldo da API esgotado. Recarregue o credito para retomar.")
+        return ("finalizar", "saldo")
+    if nivel == "aviso":
+        ultimo_aviso = float(servico_persistente.estado_atual().get("aviso_saldo_em") or 0)
+        if time.time() - ultimo_aviso > 1800:
+            servico_persistente.marcar_aviso_de_saldo()
+            emit_event("status", message=f"Modo persistente: saldo da API baixo ({servico_persistente.texto_do_saldo(resultado_saldo)}).")
+    houve_progresso = any(nome in _FERRAMENTAS_DE_PROGRESSO for nome in nomes_das_ferramentas)
+    serie, _aviso_estagnacao, deve_pausar = servico_persistente.registar_progresso(houve_progresso)
+    if deve_pausar:
+        servico_persistente.pausar(f"estagnado: {serie} voltas sem progresso")
+        emit_event("status", message=(
+            f"Modo persistente pausado: {serie} voltas seguidas sem alteracao no projeto. "
+            "Retome com tool_modo_persistente(acao='retomar') depois de rever o plano."
+        ))
+        return ("finalizar", "estagnado")
+    servico_persistente.proxima_volta()
+    return ("continuar", servico_persistente.mensagem_de_continuacao(ultimo_texto))
+
 def _bruto_da_imagem_anexada(img_data):
     """(bytes, nome) de um anexo do frontend: o dict {base64, name, mime} ou a propria string base64."""
     if isinstance(img_data, dict):
@@ -625,7 +691,7 @@ def _executar_chamada(call):
     return parte, imagens_resultado, resumos
 
 
-def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepseek=False, turn_id=None, ai_model="gemini", multi_agentes=False):
+def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepseek=False, turn_id=None, ai_model="gemini", multi_agentes=False, persistente=False):
     set_turn_id(turn_id)
     # Uma rodada pedida pelo UTILIZADOR recomeca a cadeia de entregas automaticas; uma
     # rodada que nos proprios abrimos para ler o resumo dos subagentes nao (senao a
@@ -639,6 +705,7 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
     estado["urls_navegadas_turno"] = set()
     estado["indice_antes_do_script"] = None
     estado["multi_agentes"] = bool(multi_agentes)
+    estado["modo_persistente"] = bool(persistente)
     estado["modelo_do_turno"] = {"modo": modo, "use_deepseek": bool(use_deepseek), "ai_model": ai_model}
     _podar_instrucoes_vencidas()
 
@@ -662,6 +729,7 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
 
     if estado.get("cancel_requested"):
         estado["cancel_requested"] = False
+        _pausar_persistente_pelo_stop()
         emit_event("status", message=" ")
         emit_event("cancel")
         return
@@ -710,12 +778,15 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
     
     ferramentas_usadas_rodada = []
     pensamentos_da_rodada = []
+    ferramentas_desde_a_volta = []
+    tentativas_transitorias = 0
     contador_chamadas_api = 0
     tempo_inicio_rodada = time.time()
     
     while True:
         if estado.get("cancel_requested"):
             estado["cancel_requested"] = False
+            _pausar_persistente_pelo_stop()
             emit_event("status", message=" ")
             emit_event("cancel")
             return
@@ -723,14 +794,25 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
         try:
             contador_chamadas_api += 1
             decorrido_s = int(time.time() - tempo_inicio_rodada)
-            aviso_relogio = (
-                f"[SISTEMA-RELÓGIO] Chamada de API nº {contador_chamadas_api} desta rodada | "
-                f"Data e hora: {_relogio_do_prompt()} | Tempo decorrido desde o início da tarefa: "
-                f"{decorrido_s // 60}min {decorrido_s % 60}s. "
-                "Se já tentou a MESMA estratégia 2+ vezes sem progresso, PARE de insistir: "
-                "troque de abordagem, use tool_buscar_web ou seja honesto com o usuário. "
-                "15 minutos é tempo mais que suficiente para resolver algo simples."
-            )
+            if servico_persistente.ativo():
+                _dados_p = servico_persistente.estado_atual()
+                _total_s = int(time.time() - float(_dados_p.get("inicio") or time.time()))
+                aviso_relogio = (
+                    f"[SISTEMA-RELÓGIO] Chamada de API nº {contador_chamadas_api} | Data e hora: {_relogio_do_prompt()} | "
+                    f"Modo persistente: volta {int(_dados_p.get('voltas') or 0) + 1} | missão com "
+                    f"{_total_s // 3600}h{(_total_s % 3600) // 60:02d}min | saldo da API: {servico_persistente.texto_do_saldo()}. "
+                    "Com o modo persistente ativo, tempo e gasto NÃO são a tua preocupação enquanto houver saldo: foco na "
+                    "entrega final fiel ao pedido. Só encerra de verdade com tool_modo_persistente(acao='concluir', prova=...)."
+                )
+            else:
+                aviso_relogio = (
+                    f"[SISTEMA-RELÓGIO] Chamada de API nº {contador_chamadas_api} desta rodada | "
+                    f"Data e hora: {_relogio_do_prompt()} | Tempo decorrido desde o início da tarefa: "
+                    f"{decorrido_s // 60}min {decorrido_s % 60}s. "
+                    "Se já tentou a MESMA estratégia 2+ vezes sem progresso, PARE de insistir: "
+                    "troque de abordagem, use tool_buscar_web ou seja honesto com o usuário. "
+                    "15 minutos é tempo mais que suficiente para resolver algo simples."
+                )
             texto_aviso = aviso_relogio
             plano_pendente = _formatar_plano_pendente()
             if plano_pendente:
@@ -759,6 +841,7 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
             else:
                 emit_event("status")
             response = chamar_api_com_retry(historico_sessao, config, use_deepseek=use_deepseek, ai_model=ai_model)
+            tentativas_transitorias = 0
             
             if response is None:
                 emit_event("error", message="Erro: A API não retornou uma resposta válida.")
@@ -766,6 +849,7 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
                 
             if estado.get("cancel_requested"):
                 estado["cancel_requested"] = False
+                _pausar_persistente_pelo_stop()
                 emit_event("status", message=" ")
                 emit_event("cancel")
                 return
@@ -804,6 +888,7 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
                 
                 if estado.get("cancel_requested"):
                     estado["cancel_requested"] = False
+                    _pausar_persistente_pelo_stop()
                     emit_event("status", message=" ")
                     emit_event("cancel")
                     return
@@ -812,6 +897,7 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
                     partes_resposta.append(parte)
                     imagens_das_ferramentas.extend(imagens_resultado)
                     ferramentas_usadas_rodada.extend(resumos)
+                ferramentas_desde_a_volta.extend(getattr(chamada, "name", "") for chamada in response.function_calls)
                 
                 historico_sessao.append(types.Content(role="user", parts=partes_resposta))
                 if imagens_das_ferramentas:
@@ -847,6 +933,21 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
                     historico_sessao.append(types.Content(role="user", parts=partes_pendentes))
                     emit_event("status", message="A instrucao chegou antes de eu fechar - a continuar a rodada.")
                     continue
+
+                if servico_persistente.ativo():
+                    acao_persistente, detalhe_persistente = _decidir_continuacao_persistente(
+                        ferramentas_desde_a_volta, "\n".join(textos_finais).strip())
+                    if acao_persistente == "continuar":
+                        try:
+                            if response.candidates and response.candidates[0].content:
+                                historico_sessao.append(response.candidates[0].content)
+                        except Exception:
+                            pass
+                        historico_sessao.append(types.Content(
+                            role="user", parts=[types.Part.from_text(text=detalhe_persistente)]))
+                        ferramentas_desde_a_volta = []
+                        emit_event("status", message=servico_persistente.resumo_curto() or "Modo persistente: a continuar.")
+                        continue
 
                 texto_final = "\n".join(textos_finais).strip()
                 
@@ -929,6 +1030,14 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
             emit_event("done")
             break
         except Exception as e:
+            if servico_persistente.ativo() and eh_erro_transitorio(str(e)) and tentativas_transitorias < 6:
+                tentativas_transitorias += 1
+                espera_retry = min(120, 15 * tentativas_transitorias)
+                emit_event("status", message=(
+                    f"Modo persistente: erro transitorio da API ({mensagem_amigavel_de_erro(e) or type(e).__name__}). "
+                    f"Tento de novo em {espera_retry}s."))
+                time.sleep(espera_retry)
+                continue
             salvar_checkpoint(prompt_usuario, use_deepseek, e, ferramentas_usadas_rodada, historico_sessao)
             amigavel = mensagem_amigavel_de_erro(e)
             emit_event("status", message=f"Erro: {amigavel or str(e)}")

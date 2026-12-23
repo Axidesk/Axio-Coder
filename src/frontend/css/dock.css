@@ -561,6 +561,43 @@
 .status-caminho:hover {
     color: var(--text-branco);
 }
+.persistente-barra {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 6px 12px;
+    border-radius: 12px;
+    background: var(--bg-selecao, rgba(255, 255, 255, 0.08));
+    color: var(--text, #ececf3);
+    font-size: 0.74rem;
+    font-style: normal;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.3;
+    pointer-events: auto;
+}
+.persistente-barra[hidden] {
+    display: none;
+}
+.persistente-ponto {
+    width: 8px;
+    height: 8px;
+    border-radius: 9999px;
+    background: var(--oliva, #90a015);
+    flex-shrink: 0;
+    animation: despertador-pulsa 2.4s ease-in-out infinite;
+}
+.persistente-barra.persistente-pausada .persistente-ponto {
+    background: var(--text-mutado, #8a8a99);
+    animation: none;
+}
+.persistente-texto {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
 .despertador-linha {
     display: flex;
     order: -1;

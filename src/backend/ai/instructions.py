@@ -6,7 +6,7 @@ from src.backend.ai.atrito import bloco_atrito
 from src.backend.memory.glossary import load_glossary
 from src.backend.memory.manutencao import agendar_manutencao, pendencias_de_memoria
 from src.backend.services import materiais
-from src.backend.services import preferencias
+from src.backend.services import persistente, preferencias
 from src.backend.services import mcp as servico_mcp
 from src.backend.tools.pacotes import bloco_dependencias
 from src.backend.tools.process import bloco_processos
@@ -714,6 +714,10 @@ def _bloco_sessao():
     return "\n".join(linhas) + "\n"
 
 
+def _bloco_modo_persistente():
+    return persistente.bloco_para_prompt()
+
+
 def build_system_instructions(modo, contexto_memoria, contexto_ai_memory, bloco_continuidade, contexto_projeto="", contexto_codigo="", contexto_edicoes="", tem_web_search=True, use_deepseek=False, mensagem_usuario="", ai_model="gemini", contexto_skills=""):
     bloco_skills = f"{contexto_skills}\n" if contexto_skills else ""
     contexto_mcp = servico_mcp.bloco()
@@ -798,6 +802,7 @@ def build_system_instructions(modo, contexto_memoria, contexto_ai_memory, bloco_
     bloco_preferencias = preferencias.bloco()
     bloco_pendencias = _bloco_pendencias()
     bloco_plano = _bloco_plano()
+    bloco_persistente = _bloco_modo_persistente()
     bloco_deps = bloco_dependencias()
     bloco_procs = bloco_processos()
     bloco_atrito_rodada = bloco_atrito()
@@ -1095,6 +1100,7 @@ def build_system_instructions(modo, contexto_memoria, contexto_ai_memory, bloco_
         f"{bloco_sessao}"
         f"{bloco_pendencias}"
         f"{bloco_plano}"
+        f"{bloco_persistente}"
         f"{bloco_deps}"
         f"{bloco_procs}"
         f"{bloco_atrito_rodada}"
