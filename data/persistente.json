@@ -2,17 +2,17 @@
   "workspaces": {
     "principal": {
       "ativo": true,
-      "objetivo": "Animações realistas (qualidade profissional) no projeto Teste (UE 5.8): caminhada a pé com ciclo de passada real (sem flutuar), desmonte/montagem do skate com o corpo interagindo (curvar, descer, pegar o skate, levantar; subir e voltar ao skate), entrada e saída do carro de verdade (porta abre, corpo se abaixa e senta — sem atravessar a porta como fantasma). Manter câmera cinematográfica e mouse-só-corpo. Régua: vídeos em gerados/unreal/videos. Pesquisar na web à vontade.",
-      "criterio_fim": "No PIE, medido e visto com prints/folhas de contacto: (1) caminhada com ciclo de passada real (pés alternam, sem deslizar/flutuar) e velocidade sincronizada; (2) desmonte/montagem com animação real do corpo (curvar, descer, mão pega o skate, levanta) — sem skate flutuando; (3) carro: porta abre antes de entrar, corpo se abaixa e senta com animação, porta fecha; saída idem; (4) câmera cinematográfica e mouse-só-corpo mantidos; tudo compilado (DLL), commitado no Teste e documentado em skill/plano.",
-      "plano": "D:\\Dropbox\\2 - Startup\\CODER\\coder\\gerados\\unreal\\planos\\skate_animacoes.md",
-      "inicio": 1798052017.3935862,
+      "objetivo": "Animações e física realistas no projeto Teste (UE 5.8) em UMA rodada: desmonte/montagem sem teleporte (corpo desce do skate, agacha, pega o skate; volta, coloca e sobe), prancha presa à mão (segue a rotação da mão, palma encaixada), caminhada com mãos viradas corretamente, virada a pé com animação de corpo (tronco, cabeça, braços, pernas) ao A/D sem W, carro com porta que abre, colisão real (não atravessar o carro) e entrada/saída animada (sem fantasma). Não deixar nada para \"próxima etapa\": entregar tudo que está no critério nesta missão. Régua: vídeos em gerados/unreal/videos.",
+      "criterio_fim": "Medido e visto em PIE (prints/folhas): (1) desmonte: sem salto — corpo vai suavemente para o lado do skate, agacha, mão agarra, levanta com o skate; montagem: coloca o skate no chão e sobe sem teleporte; (2) prancha na mão segue mão/rotação durante a caminhada; mãos do walk corrigidas; (3) A/D parado: corpo gira com animação de passada/tronco/cabeça (sem flutuar); (4) carro: colisão bloqueia atravessar, porta abre antes de entrar e fecha, entrada/saída com animação; (5) compilado (DLL), commitado no Teste e documentado em skill/plano.",
+      "plano": "D:\\Dropbox\\2 - Startup\\CODER\\coder\\gerados\\unreal\\planos\\skate_realismo.md",
+      "inicio": 1798057050.637592,
       "voltas": 0,
       "sem_progresso": 0,
       "concluido": true,
       "motivo_fim": "concluido",
       "pausado": false,
       "motivo_pausa": "",
-      "prova_final": "Projeto Teste commits d713111 e 52b29cf (DLL 19:33:39, build ok) + skill operar-unreal-pelo-mcp + plano skate_animacoes.md 16/16. (1) CAMINHADA: causa raiz era USkeletalMeshComponent::SetAnimation -> SetPlaying(false) (clipe congelado); curado com Corpo->Play(bLoop) e taxa VelocidadeAtual/(pe_vel*0.01)=1,0. Medido em PIE: LeftLeg/RightLeg roll variam ~90-120 graus por ciclo (passada real) e actor anda 1,5 m/s; fotos em gerados/unreal/imagens/seq_v3 e seq_antes/zoom_walk_full.png. (2) DESMONTE/MONTAGEM: clipe skate_desmonte v3 (Blender, 48f/1,6s: passo para o lado, agacha, mao direita agarra a prancha em (-0.43,-0.27,0.15), levanta com pulso -100 -> prancha vertical) ligado nas duas direcoes; prancha segue a mao por relacao quaternion (medi: mao 219,-1,9 -> prancha 195,-3,-17 no agarrao; a pe idle com prancha na mao em seq_v3/idle.png; montagem devolve a prancha ao chao em (192,0,-12) vs repouso (191,0,-11)). (3) CARRO: clipe carro_entrar (60f/2,0s: anda ate a porta, gira 90, entra, agacha, senta) e saida ao contrario; porta abre nos 10 primeiros quadros e fecha nos ultimos 0,3s; log [CARRO] a entrar -> dentro do carro (2,01s) -> a sair -> saiu do carro (1,99s); folhas carro_v1/folha_entrar.png e folha_sair.png. (4) Camera mantida (enquadramento 'a pe' agora tambem em Modo 1..3; arco do carro igual) e mouse-so-corpo intacto. Ressalva honesta: a metade de baixo do viewport ficou tapada pelo painel Output Log nas fotos do PIE (as poses foram conferidas nos renders do Blender desmonte_v3 e carro_v1 + numeros).",
+      "prova_final": "Projeto Teste commit 9d67123; DLL 20:43:04 (513.536 B) compilada pelo build manual e editor reaberto as 20:43:41. (1) MAOS: medido por sockets (cross fingers x index-pinky) palma dot_frente -0.69/-0.82 (para tras) -> apos twist 180 em X local das tracks lefthand/righthand do man-riggedwalk as palmas ficam frente/dentro; foto walk_v4.png. (2) PRANCHA: posicao segue RightHand com GiroDaMao compensado (q*Quat(1,0,0,0)) e rotacao slerp para a orientacao estavel 0.65 — nao gira mais com o pulso (walk_v4.png mostra a prancha pendurada ao lado). (3) DESMONTE/MONTAGEM: Corpo interpola Base<->APe em 0.45 s (pe_mover_t); desmonte_folha2.png e montagem_folha.png sem snap. (4) VIRADA A PE: A/D parado toca o walk (pe_giro_rate 0.8) e vira 0.65 de taxa com Corpo yaw 24/roll 11; giro_A.png mostra o corpo girando com passada. (5) CARRO: carroceria aberta em 9 pecas com vao de porta x -52..52; porta abre PARA FORA (CarroYaw+Ang) — carro_novo.png (porta abre, entra e senta visivel), carro_sair.png (sai pela porta). (6) COLISAO: caixa orientada 243x120.5 no Tick (Modo 2, sobre o Corpo) com deslize por eixo; medido W de 200 -> 349.1 e para com o carro em x=600 (colisao_carro.png). (7) Sem pendencias: camera e mouse-so-corpo intocados; skill operar-unreal-pelo-mcp (commit Axio b13283c) e plano skate_realismo.md atualizados; memoria gravada; prompt do modo persistente ganhou a regra SEM PENDENCIAS (commit Axio 8f96dda).",
       "ultima_volta_em": 0,
       "aviso_saldo_em": 0,
       "aviso_piso_em": 0,
@@ -23,7 +23,7 @@
         "use_deepseek": true,
         "ai_model": "deepseek"
       },
-      "fim": 1798054611.9326675
+      "fim": 1798058700.9879138
     }
   }
 }

@@ -2515,3 +2515,28 @@ ARMADILHA do play: `tool_editor_do_unreal(acao='play')` recusa "Ja foi dado play
 - Script reutilizavel de teste/captura: gerados/unreal/scripts/axio_ue.py (achar_janela, capturar
   por PrintWindow, ler/mudar ajustes atomico, folha). Testar teclas: SetForegroundWindow + click no
   centro da viewport (mouse_event) + keybd_event(W=0x57, A=0x41, S=0x53) dentro do MESMO tool_executar_python.
+
+## TWIST 180 DAS MAOS REVERTIDO E DESMONTE/MONTAGEM SEM SALTO (medido 2026-12-23 21:44)
+
+- O twist 180 em X local das tracks lefthand/righthand do man-riggedwalk (commit 9d67123) era ERRADO:
+  no osso da MAO o X local NAO e o comprimento do osso (isso vale para o ForeArm) -> o 180 virou o pulso
+  (mao aberta "acenando", palma para tras vista de tras; foto do utilizador). Reverter = aplicar o MESMO
+  q*qx de novo nas tracks (180 e o seu proprio inverso) - Saved/fix_maos_reverter.py, com PIE parado.
+  E tirar o fator FQuat(1,0,0,0) do GiroDaMao no Modo 2 (senao a prancha fica atravessada 180).
+- Com GiroDaMao = MaoT.GetRotation() (sem fator) e pe_prancha_estab=0.65 a prancha fica vertical ao lado
+  direito (segue o slerp para a orientacao estavel); com estab 0.15 rodava com o pulso a cada passo.
+- DESMONTE/MONTAGEM COM TELEPORTE DE 45 cm: o clipe skate_desmonte tem o passo lateral gravado nos Hips
+  (x do Hips: 45->30->7->0 cm em 0/0.2/0.4/0.6 s) e o C++ ainda movia o Corpo Base->APe em 0.45 s: o
+  corpo saltava 45 cm no 1.o quadro (medido y 0.3 -> -44.7 em 0.1 s) e depois ficava parado.
+  CURA (AtualizarModo, lambda DeslocDoClipes(t) = piecewise 45/30/7/0):
+    Modo 1: Corpo.Y = Lerp(Base.Y, APe.Y, ease(t/0.6)) + DeslocDoClipes(t)
+    Modo 3: Corpo.Y = Lerp(APe.Y, Base.Y, ease((t-(Dur-0.6))/0.6)) + DeslocDoClipes(Dur - t)
+  Medido depois: desmonte y 0 -> -44.7 em 0.6 s suave (Saved/med_desmonte_pos.json, amostras a cada
+  0.025 s); fim da montagem cai em y=0 (em cima do skate) sem saltar.
+- O clipe skate_desmonte tem 49 chaves (get_num_keys=49) e 1.6 s; get_bone_pose_for_frame(desm,'RightHand',48,False)
+  da a rotacao do pulso no fim (usada numa tentativa de por o pulso de "segurar" no walk - ficou feio,
+  foram revertidas as 25 chaves originais de righthand gravadas em Saved/walk_righthand_antes.json).
+- Build manual com editor fechado (Saved/build_ambos.bat, cl+link pelos .rsp): 17-19 s quando o pch existe;
+  DLL em D:\Programas\UE4\PROJETOS\Teste\Binaries\Win64\UnrealEditor-Teste.dll (conferir mtime/tamanho).
+- Depois de reabrir o editor: Snapshot(ref='w1', maxDepth=40) para achar o tb3; Click(ref='tb3') ANTES do
+  Type (sem o Click o Type devolve false / "Could not focus widget for typing"); SetForegroundWindow na janela.
