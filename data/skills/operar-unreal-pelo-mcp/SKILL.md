@@ -2366,3 +2366,76 @@ ARMADILHA do play: `tool_editor_do_unreal(acao='play')` recusa "Ja foi dado play
   Tempo: SkaterPawn 78,7 s, SkateWorldBuilder 21,1 s, link 5,8 s -> DLL 476160 -> 476672 bytes (01:29:55).
 - O editor continua a abrir e responder ao MCP com a DLL nova. O ActionHistory do UBT nao fica atualizado -
   o proximo Build.bat normal pode querer recompilar de novo, sem problema.
+
+
+## BUILD MANUAL: RE COMPILAR TAMBEM O Module.Teste.gen.cpp (medido 2026-12-23 03:15)
+
+- Mudou um header com UPROPERTY novo (SkaterPawn.h: CarroCorpo/CarroRodas...) -> o UHT gera `Intermediate/Build/Win64/UnrealEditor/Inc/Teste/UHT/SkaterPawn.gen.cpp` novo (02:21),
+  mas o `Intermediate/Build/Win64/x64/UnrealEditor/Development/Teste/Module.Teste.gen.cpp.obj` fica VELHO (o Live Coding compila so para `.lc.obj`).
+- Se o link usar o gen.cpp.obj velho, o UClass tem o sizeof/property-list antigo e o editor MORRE no arranque:
+  EXCEPTION_ACCESS_VIOLATION em UnrealEditor-Projects -> CoreUObject (por vezes antes: "Trying to recreate changed class 'UConsoleInputBoxMenuContext'").
+- CURA: antes do link recompilar pelo .obj.rsp TAMBEM `Module.Teste.gen.cpp` e `PerModuleInline.gen.cpp` (6 s + 19 s), depois link.exe pelo UnrealEditor-Teste.dll.rsp.
+  Ver a data de cada .obj vs o .cpp: todos os .cpp mais novos que o .obj tem de passar por cl.exe.
+- Abrir o editor com subprocess.Popen dentro do tool_executar_python: o processo MORRE quando o script termina (job object). Usar tool_editor_do_unreal(acao='abrir').
+
+## STATIC DE THROTTLE SOBREVIVE AO PIE (medido 2026-12-23)
+
+- `static float ProximoLog = 0; if (TempoAcumulado >= ProximoLog) {...}` — TempoAcumulado zera em cada PIE, o static ficou em (t+2) do PIE anterior -> os logs somem ate t alcancar o valor antigo (minutos).
+- Foi o que escondeu [POSE]/[IK]/[PE]/[TERRENO] depois de "consertar" o throttle invertido (com o bug antigo o static era sempre zerado).
+- CURA: `if (TempoAcumulado >= Proximo || Proximo - TempoAcumulado > 60.0f)`.
+
+## ESCREVER AJUSTES: ESPACAR AS GRAVACOES (> 1 tick)
+
+- O Ajustes() recarrega por timestamp do ficheiro; duas gravacoes seguidas em <1 quadro (ex: carro_teste=2 e logo 0/1) fazem o valor do meio nunca ser lido. Escrever um valor, esperar ~0.4 s, escrever o proximo.
+
+## CAMERA E CARRO NO PROJETO TESTE (2026-12-23)
+
+- `USkateCameraDirector` reescrito: `DefinirEnquadramento(dist, alt, lado, lookZ, fovMin, fovMax, velFov, antecipacao, antecVel, distVel)` (alvo suavizado por FInterpTo, `SuavidadeDoEnquadramento`) e `DefinirCine(ativo, pos, olhar, fov)` (shot absoluto, RigidezDoCine). A velocidade usa delta de posicao (`GetVelocity()` e 0 porque o pawn anda por SetActorLocation).
+- Ajustes da camera: cam_dist/cam_alt/cam_lado/cam_alvo_z/cam_fov/cam_fov_vel/cam_vel_fov/cam_antec/cam_antec_vel/cam_dist_vel/cam_rigidez/cam_rigidez_rot; a pe: cam_pe_*.
+- Camera do carro em ARCO POLAR (theta 270->180, raio 520->610): interpolar em linha reta entre lado e tras corta POR DENTRO do carro (tela cheia de verde).
+- Carro: componentes criados no pawn (NewObject<UStaticMeshComponent> + RegisterComponent, sem attach -> SetWorldLocationAndRotation); sem colisao. Modos 4/5/6 em AtualizarCarro (Tick faz `if (Modo >= 4) { AtualizarCarro; return; }`).
+- Malha do walk (man-riggedwalk) e do skate_desmonte olha para -Y: `pe_yaw=-90` no `Corpo->SetRelativeRotation` em Modo 2/1/3 (e no carro).
+- `pe_vel` era multiplicado como m/s (150 -> 15 m/s): usar `pe_vel*0.01`.
+
+
+## ANIMACOES DE PERSONAGEM NO PROJETO TESTE (medido 2026-12-23)
+
+- CAUSA RAIZ do "andar flutuando" e dos "bracos abertos": USkeletalMeshComponent::SetAnimation()
+  chama SingleNodeInstance->SetPlaying(false). O codigo so chamava SetPlayRate -> o clipe ficava
+  CONGELADO no frame 0. Cura: chamar sempre Corpo->Play(bLoop) depois de SetAnimation
+  (Play(false) para clipes de transicao; Play(true) para o walk em loop).
+- Taxa do walk: VelocidadeAtual esta em m/s (pe_vel*0.01). A taxa e
+  pe_anim_rate * VelocidadeAtual / (pe_vel*0.01) (antes dividia por 150 -> 0,007 = parado).
+- Rig: Hips -> Spine02 -> Spine01 -> Spine -> {Left/RightShoulder -> Arm..., neck -> Head}.
+  O "Spine" e o de CIMA (junto aos ombros). Para dobrar o tronco reparte pelos tres
+  (Spine02 45% / Spine01 35% / Spine 20%); rodar so "Spine" gira o tronco em volta dos ombros
+  (as maos vao para tras e o ombro nao anda).
+- Braco (Blender, eixos do armature): Y abaixa o braco (+ esquerdo, - direito; +-33 = pendurado);
+  X leva para a frente (-) ou para tras (+); com tronco dobrado theta, o braco aponta para baixo
+  com X = -theta.
+- Escala: no walk (Mixamo) Hips scale 100 e filhos em m; nos clipes do Blender Hips scale 1 e
+  filhos em cm -> mesma geometria, mas o bone scale difere (1 vs 100) e GetSocketTransform
+  devolve 100 no walk. NUNCA usar FTransform operator* com socket transform: a escala da Prancha
+  (0.8/0.22/0.022) e a do osso entram e o produto explode. Guardar a relacao mao->prancha como
+  FQuat+FVector: Pos = Mao.GetLocation() + Mao.GetRotation().RotateVector(RelPos);
+  Rot = Mao.GetRotation() * RelRot.
+- Prancha presa a mao: no instante do agarrao, RelPos = Qm^-1*(PranchaNoInicio.Loc - Mao.Loc),
+  RelRot = Qm^-1 * PranchaNoInicio.Rot. No Modo 2 (andar) usar offset no espaco do ATOR (yaw),
+  senao o pulso do walk faz a prancha rodar na mao.
+- Clipe skate_desmonte (1,6 s, 48 f, 30 fps): passo para a esquerda (hips x +0.45 -> 0 em Blender X,
+  que e o lado esquerdo), agacha (hips z -0.70, coxa -98, joelho 155, pe -67, tronco 75
+  repartido), mao DIREITA agarra em (-0.43,-0.27,0.15) m (a prancha fica em x=-0.45 do corpo),
+  pulso RightHand -100 ao levantar (prancha fica vertical pendurada), braco -20 (pendurado) no
+  fim. Montagem = mesmo clipe ao contrario (PlayRate -1, Play(false)); a prancha larga em
+  pe_solta_t=0.6 s e fica no chao.
+- Clipe carro_entrar (2,0 s, 60 f): gira o corpo yaw -90 (fica de frente para o carro = +Y do
+  ator), avanca hips x -1.27 (lado do carro), desce -0.45 e senta (coxa -86, joelho 98), volta
+  yaw 0. Modo 4: anda ate a porta com o walk (ate 12 cm), depois toca o clipe; porta abre nos
+  10 primeiros quadros e fecha nos ultimos 0.3 s; camera do arco igual. Modo 6: clipe ao contrario.
+  Ao entrar a prancha fica no chao junto a porta (guardar a transform e repor em Modo 5/6).
+- PIE: pe_modo_teste=1/2 dispara desmonte/montagem; pe_anda_teste=1 anda sem teclado;
+  carro_teste=1/2 forca entrar/sair. O Ajustes() recarrega por mtime e pode atrasar ~0.5-0.8 s.
+- Fotografar o PIE com o Output Log aberto corta a parte de baixo do viewport (o pe escondido
+  quando agacha) - fechar o painel ou baixar cam_pe_alvo_z para ver a pose inteira.
+- Nesta sessao o Live Coding por console py (livecoding.compile) nao pegou (comando silencioso):
+  usar o build manual (cl/link pelos .rsp) - SkaterPawn.cpp + link ~90 s + 8 s.

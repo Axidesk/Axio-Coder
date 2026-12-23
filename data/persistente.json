@@ -1,0 +1,29 @@
+{
+  "workspaces": {
+    "principal": {
+      "ativo": true,
+      "objetivo": "Animações realistas (qualidade profissional) no projeto Teste (UE 5.8): caminhada a pé com ciclo de passada real (sem flutuar), desmonte/montagem do skate com o corpo interagindo (curvar, descer, pegar o skate, levantar; subir e voltar ao skate), entrada e saída do carro de verdade (porta abre, corpo se abaixa e senta — sem atravessar a porta como fantasma). Manter câmera cinematográfica e mouse-só-corpo. Régua: vídeos em gerados/unreal/videos. Pesquisar na web à vontade.",
+      "criterio_fim": "No PIE, medido e visto com prints/folhas de contacto: (1) caminhada com ciclo de passada real (pés alternam, sem deslizar/flutuar) e velocidade sincronizada; (2) desmonte/montagem com animação real do corpo (curvar, descer, mão pega o skate, levanta) — sem skate flutuando; (3) carro: porta abre antes de entrar, corpo se abaixa e senta com animação, porta fecha; saída idem; (4) câmera cinematográfica e mouse-só-corpo mantidos; tudo compilado (DLL), commitado no Teste e documentado em skill/plano.",
+      "plano": "D:\\Dropbox\\2 - Startup\\CODER\\coder\\gerados\\unreal\\planos\\skate_animacoes.md",
+      "inicio": 1798052017.3935862,
+      "voltas": 0,
+      "sem_progresso": 0,
+      "concluido": false,
+      "motivo_fim": "",
+      "pausado": false,
+      "motivo_pausa": "",
+      "prova_final": "",
+      "ultima_volta_em": 0,
+      "aviso_saldo_em": 0,
+      "aviso_piso_em": 0,
+      "workspace": "principal",
+      "pasta": "D:\\Dropbox\\2 - Startup\\CODER\\coder",
+      "modelo": {
+        "modo": "auto",
+        "use_deepseek": true,
+        "ai_model": "deepseek"
+      },
+      "fim": 1797996064.4226973
+    }
+  }
+}
