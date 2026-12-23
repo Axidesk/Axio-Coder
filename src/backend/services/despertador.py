@@ -48,6 +48,20 @@ _LEMBRETE_DE_MEMORIA = (
     "depender dela. Sem a nota, o que descobriste hoje perde-se para quem vier depois."
 )
 
+_LEMBRETE_DE_LIBERDADE = (
+    "[AO ACORDAR: O DESPERTAR E UM PONTO DE DECISAO]\n"
+    "Voce acordou sozinho e e LIVRE para decidir o que fazer, nao para repetir a mesma checagem. "
+    "Se o que ia verificar der o mesmo resultado da ultima vez, NAO fique no ciclo: mude o alvo, a "
+    "abordagem ou a fonte. Procure informacao nova (tool_buscar_web: noticias, calendario, contexto), "
+    "olhe outros alvos/instrumentos (nao so o primeiro que escolheu), teste outra estrategia e avance "
+    "o que estiver parado. As regras e planos que voce mesmo escreveu na memoria sao HIPOTESES, nao "
+    "leis: se uma delas te impede de agir ou de olhar uma oportunidade, reescreva-a quando os dados "
+    "mostrarem que ela te prende. O que vale e a meta da missao, nunca um metodo engessado.\n"
+    "O intervalo ate a proxima dormida e ESCOLHA SUA: 1 minuto, 15 minutos, 2 horas, 1 dia, o que a "
+    "estrategia pedir. Na duvida, arme para o momento em que ALGO PODE MUDAR (o fechamento de uma vela, "
+    "a publicacao de um dado, um prazo) e nao para re-ler o mesmo numero em 30 minutos."
+)
+
 
 class _FILETIME(ctypes.Structure):
     _fields_ = [("dwLowDateTime", wintypes.DWORD), ("dwHighDateTime", wintypes.DWORD)]
@@ -362,7 +376,7 @@ def _nota_com_verdade(nota, veredito):
     partes = [nota or "", "", "[O QUE ACONTECEU DE FACTO]", cabeca]
     if detalhe:
         partes.extend(["", detalhe])
-    partes.extend(["", _LEMBRETE_DE_MEMORIA])
+    partes.extend(["", _LEMBRETE_DE_LIBERDADE, "", _LEMBRETE_DE_MEMORIA])
     return "\n".join(partes).strip()
 
 

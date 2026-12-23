@@ -14,7 +14,7 @@ from src.backend.tools.registry import register
 
 @register(
     "tool_agendar_despertar",
-    "Agenda um despertar: FECHA a rodada e o Axio volta sozinho quando a condicao se cumprir, com a 'nota' como primeira mensagem da rodada nova. SO serve para operacao LONGA (30 min ou mais) ou evento do mundo - nunca para compilar, instalar ou testar, que se resolvem na mesma rodada. Gatilhos: depois_de, quando, quando_processo (o preferido para o que ja corre), quando_ficheiro; 'sinal' acorda mais cedo e 'prazo' e o teto. Detalhe de cada um: tool_manual('tool_agendar_despertar').",
+    "Agenda um despertar: FECHA a rodada e o Axio volta sozinho quando a condicao se cumprir, com a 'nota' como primeira mensagem da rodada nova. O intervalo e escolha sua: de 1 minuto a dias ('30m', '2h', '2d'), o que a estrategia pedir - nunca para compilar, instalar ou testar, que se resolvem na mesma rodada. Gatilhos: depois_de, quando, quando_processo (o preferido para o que ja corre), quando_ficheiro; 'sinal' acorda mais cedo e 'prazo' e o teto. Detalhe de cada um: tool_manual('tool_agendar_despertar').",
     {
         "acao": {
             "tipo": "STRING",
@@ -24,7 +24,7 @@ from src.backend.tools.registry import register
         },
         "depois_de": {
             "tipo": "STRING",
-            "desc": "Intervalo ate acordar: '90' (minutos), '45s', '30m', '2h' ou '1h30'.",
+            "desc": "Intervalo ate acordar, de 1 minuto a dias: '90' (minutos), '45s', '30m', '2h', '2d' ou '1h30'.",
             "padrao": "",
         },
         "quando": {
@@ -56,7 +56,7 @@ from src.backend.tools.registry import register
         },
         "nota": {
             "tipo": "STRING",
-            "desc": "A instrucao que eu vou ler ao acordar: o que estava a esperar, o que ja esta feito e o que fazer a seguir.",
+            "desc": "A instrucao que eu vou ler ao acordar: o que estava a esperar, o que ja esta feito e o que fazer a seguir (o que olhar/pesquisar se o resultado for o mesmo).",
             "padrao": "",
         },
         "motivo": {
