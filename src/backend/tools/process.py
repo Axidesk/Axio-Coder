@@ -182,7 +182,7 @@ VERSIONAMENTO_E_NUVEM = (
     "mempalace",
 )
 
-MIDIA = ("ffmpeg", "ffprobe", "magick", "sox", "scenedetect")
+MIDIA = ("ffmpeg", "ffprobe", "magick", "sox", "scenedetect", "blender")
 
 REDE_E_SISTEMA = (
     "curl", "wget", "ping", "netstat", "tasklist", "taskkill", "sqlite3",

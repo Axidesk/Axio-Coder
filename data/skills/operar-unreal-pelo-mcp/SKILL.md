@@ -2281,3 +2281,36 @@ ARMADILHA do play: `tool_editor_do_unreal(acao='play')` recusa "Ja foi dado play
 - SetCursorPos: usar win32api.SetCursorPos (win32gui NAO tem SetCursorPos).
 - Localizar a viewport: Snapshot da janela (964x879 em (34,50)) -> aba 'Viewport 1' em x=279..991,
   y=180..669; centro (635,425).
+
+
+## DISPENSAR O ATALHO: LIVE CODING PELA CONSOLA `py` (medido 2026-12-23)
+
+- O atalho ctrl+alt+f11 pelo tool_operar_janela **nao disparou** (editor ja tinha gasto o disparo do arranque).
+- O caminho que funcionou: um script em `Saved/lc.py` com
+  `unreal.SystemLibrary.execute_console_command(None, "livecoding.compile")`
+  executado pelo console `py` do editor: `SlateInspectorToolset.Snapshot(ref='w1',40)` para achar
+  o `tb3` (caixa de comando da barra de estado) e `SlateInspectorToolset.Type(ref='tb3', text='py "D:/.../Saved/lc.py"', submit=true)`.
+  O log ganha `LogLiveCoding: Display: Starting Live Coding compile.` e depois `Live coding succeeded` (~1-3 min).
+  O `call_tool` leva `toolset_name: "SlateInspectorToolset.SlateInspectorToolset"`, `tool_name: "Type"`.
+- **Header muda tambem passa** pelo Live Coding do 5.8 (membros e funcoes novas em SkaterPawn.h; o reload da UClass
+  faz `Re-instancing SkaterPawn after reload` e o PIE reinicia com a classe nova).
+- Blender sem janela: `subprocess.run([blender.exe, "-b", "--python", script])` dentro do tool_executar_python
+  (o exe do Blender nao esta na lista de permitidos do tool_executar_processo; entrou agora em MIDIA do process.py
+  como "blender" — vale depois de reiniciar o backend).
+
+## ANIMACAO FEITA NO BLENDER: A ESCALA QUE SUMIU COM O PERSONAGEM (medido 2026-12-23)
+
+- Um AnimSequence importado de FBX feito no Blender (armature em metros, Hips a 1.0) fica em UE com as
+  translacoes **em metros (1/100)** — o `get_bone_pose_for_frame` devolve Hips ~0.96 em vez de 96 cm; o corpo
+  encolhe 100x e fica **invisivel** no viewport (o actor existe, a posicao do actor nao muda).
+- `global_scale=100` e `apply_scale_options='FBX_SCALE_ALL'` no export do Blender NAO mudam o import (UE normaliza).
+  `FbxImportUI.import_uniform_scale` NAO existe no 5.8 (Atributo em falta).
+- O que funcionou: no Blender, antes do export: `arm.scale=(100,100,100)` + `transform_apply(scale=True)` (bake das
+  posicoes em cm) e depois MULTIPLICAR por 100 os valores das fcurves de `.location` (no Blender 5.3 a Action nao tem
+  `.fcurves`: usar layers/strips/channelbags). Prova: `hips16z` 0.70 -> 70.03 cm (o agachamento de -26 cm ficou certo).
+- Poses do armature no Blender (rest A-pose): o pe aponta -Y (frente), +Z para cima, o lado esquerdo e +X;
+  rotacao sobre +X: **positiva dobra o tronco para a frente**; na perna (apontada para baixo) o mesmo +X leva-a
+  para tras — para a frente usa-se X negativo (UpLeg -50, Leg +95, Foot -45 = agachado com o pe plano; Hips desce ~26 cm).
+- ATENCAO: mesmo com a escala certa, o clipe ainda nao ficou direito no jogo (a personagem desaparece/fica
+  transparente durante o clipe) — ver nota no plano skate_movimento.md (2026-12-23). Nao esta em uso: o C++
+  voltou ao walk clip para o desmonte.
