@@ -129,3 +129,20 @@ Regra: mudanca so de `.cpp` -> Live Coding (segundos). Mudanca de header -> fech
 - Live Coding (lc.py) travou no UBA outra vez (cl.exe 0.02 s/1.2 s) -> matar LiveCodingConsole.exe (+ filhos cl/dotnet) por psutil e usar build manual com o editor fechado (cl+link pelos .rsp).
 - Alternativa sem recompilar: `rename_asset('man-riggedwalk','man-riggedwalk_old')` + `duplicate_asset('.../GASP/M_Neutral_Walk_Loop_F','/Game/Personagem/man-riggedwalk')` — o DLL ja carregado passa a tocar o clipe novo.
 - Fab/launcher grava em C: (AppData\Local\com.epicgames.eglv2\FabLibrary) mesmo com 'Local de instalacao de jogos' no D:. Apagar FabLibrary depois de copiar (7,4 GB).
+
+
+## ESCALA DOS CLIPES GASP RETARGETED / man-riggedwalk (medido 2026-12-23 23:46)
+
+- Sintoma: ao tocar o clipe em PIE o corpo "estica" num papel (pe atinge z~9000 cm).
+- Causa medida: o clipe esta com Hips scale=1 e os 3 ossos spine02/leftupleg/rightupleg com translacao ~75-93 (cm);
+  o esqueleto/runtime espera Hips scale=100 e filhos em METROS (como o skate_desmonte: Hips scale 100, leftupleg 0.09).
+  Com Hips 100 aplicado a filhos 93 -> 9300 cm de deslocamento.
+- CURA (python editor, PIE parado): por clipe: Hips -> scale (100,100,100); ossos com max|trans| > 5 -> trans x 0.01; gravar
+  com controller.set_bone_track_keys + save_asset. Feito em man-riggedwalk, GASP/M_Neutral_Walk_Loop_F e M_Neutral_Stand_Idle_Loop.
+  DEPOIS: fechar e reabrir o editor (senao a compressed data fica velha e a pose fica congelada).
+- TRAP de medicao: get_bone_pose_for_frame(a, bone, frame, ...) usa INDICE DE FRAME INTEIRO. Passar 0.0/0.25/0.5
+  (segundos) devolve sempre o frame 0 -> parece "clipe estatico". Foi o falso "clipes GASP estaticos" de 23:22.
+- Root motion: GASP Walk tem root motion no Hips (0->687 cm em 100 frames) - zerado no proprio clipe;
+  bForceRootLock=true com RootMotionRootLock::RefPose tambem forca o topo para a ref pose.
+- ABP_Pe (BlendSpacePlayer 'BS_LocoPe' X<-Speed -> Root) compilou e os nos estao ligados mas a pose sai CONGELADA no
+  PIE (mesmo com X fixo 150) - investigar; o modo a pe usa SingleNode com man-riggedwalk (playrate pela velocidade).
