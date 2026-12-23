@@ -53,6 +53,7 @@ NOME_ARQUIVO = "atrito.json"
 NOME_PENDENTES = "pendentes.md"
 NOME_PENDENTES_ANTIGO = "melhorias_pendentes.json"
 NOME_CADERNO_VISTO = "caderno_visto.json"
+NOME_DESCARTADAS = "caderno_descartadas.json"
 PASTA_ESTADO_AXIO = ".axio"
 PASTA_PENDENTES = os.path.join("gerados", "coder", "documentos", "auto-melhoria")
 CABECALHO_PENDENTES = (
@@ -103,10 +104,36 @@ def _ler_vistas():
     return set(chaves) if isinstance(chaves, list) else set()
 
 
+def _caminho_descartadas():
+    """Chaves de melhoria ja resolvidas: o radar/outro workspace nao as reabre."""
+    return os.path.join(APP_ROOT, PASTA_ESTADO_AXIO, NOME_DESCARTADAS)
+
+
+def _ler_descartadas():
+    try:
+        with open(_caminho_descartadas(), "r", encoding="utf-8") as arquivo:
+            dados = json.load(arquivo)
+    except (OSError, ValueError):
+        return set()
+    chaves = dados.get("chaves") if isinstance(dados, dict) else None
+    return set(chaves) if isinstance(chaves, list) else set()
+
+
 def _gravar_vistas(chaves):
     try:
         os.makedirs(os.path.dirname(_caminho_visto()), exist_ok=True)
         gravar_json_atomico(_caminho_visto(), {
+            "chaves": sorted(set(chaves)),
+            "quando": time.strftime("%Y-%m-%d %H:%M:%S"),
+        })
+    except OSError:
+        pass
+
+
+def _gravar_descartadas(chaves):
+    try:
+        os.makedirs(os.path.dirname(_caminho_descartadas()), exist_ok=True)
+        gravar_json_atomico(_caminho_descartadas(), {
             "chaves": sorted(set(chaves)),
             "quando": time.strftime("%Y-%m-%d %H:%M:%S"),
         })
@@ -138,16 +165,10 @@ def _normalizar_facto(facto):
     texto = str(facto or "").strip()
     if not texto or _RE_VOLUME.match(texto):
         return None
-    m = _RE_MESMA_FERRAMENTA.match(texto) or _RE_LOTE_RESUMIDO.match(texto)
-    if m:
-        return f"ferramenta:{m.group(1)}", f"{m.group(1)}: ate {m.group(2)}x numa rodada (falta lote ou melhor retorno?)"
-    m = _RE_IDENTICAS.match(texto) or _RE_IDENTICAS_RESUMIDO.match(texto)
-    if m:
-        cauda = _argumentos_da_chamada(texto)
-        return (f"identicas:{m.group(1)}",
-                f"{m.group(1)}: ate {m.group(2)}x com os mesmos argumentos"
-                + (f" {cauda}" if cauda else "")
-                + " (nao devolveu o que era preciso?)")
+    if _RE_MESMA_FERRAMENTA.match(texto) or _RE_LOTE_RESUMIDO.match(texto):
+        return None
+    if _RE_IDENTICAS.match(texto) or _RE_IDENTICAS_RESUMIDO.match(texto):
+        return None
     return f"facto:{texto[:120].lower()}", texto[:LIMITE_DO_FACTO]
 
 
@@ -304,6 +325,7 @@ def _registar_no_caderno(factos):
     cinco linhas iguais que escondem o resto.
     """
     pendentes = _ler_pendentes()
+    descartadas = _ler_descartadas()
     por_chave = {p["chave"]: p for p in pendentes}
     projeto = os.path.basename(os.path.normpath(estado.get("pasta_raiz", ""))) or "?"
     for facto in factos:
@@ -311,6 +333,8 @@ def _registar_no_caderno(factos):
         if not normal:
             continue
         chave, texto = normal
+        if chave in descartadas:
+            continue
         existente = por_chave.get(chave)
         if existente is None:
             registro = {"chave": chave, "projeto": projeto, "vezes": 1, "facto": texto}
@@ -524,3 +548,28 @@ def _bloco_pendentes():
         "descartada) a melhoria, APAGUE a linha do caderno - e o alerta desaparece sozinho.\n"
         "==============================\n"
     )
+
+
+def aviso_de_pendentes_no_texto(texto):
+    """Rodape que o backend garante no fim da resposta quando eu esqueci de avisar.
+
+    O bloco do prompt ja manda avisar o utilizador no fim da resposta; isto e a
+    rede de seguranca para o caso de o aviso nao sair (aconteceu 2x). Se o texto
+    ja fala em melhoria pendente, nada e acrescentado.
+    """
+    if not no_diretorio_do_axio():
+        return ""
+    pendentes = _ler_pendentes()
+    if not pendentes:
+        return ""
+    corpo = str(texto or "")
+    if re.search(r"melhoria", corpo, re.IGNORECASE) and re.search(r"pendente", corpo, re.IGNORECASE):
+        return ""
+    projetos = []
+    for p in pendentes:
+        nome = (p.get("projeto") or "?").strip() or "?"
+        if nome not in projetos:
+            projetos.append(nome)
+    return ("\n\n---\nAviso automatico do Axio: ha "
+            f"{len(pendentes)} melhoria(s) pendente(s) no caderno ({', '.join(projetos)}) — "
+            "quer que eu aplique agora?")

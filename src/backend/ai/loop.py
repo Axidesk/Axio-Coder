@@ -18,7 +18,7 @@ from src.backend.services.session import (carregar_checkpoint, emitir_diffs_dos_
                                           registar_rodada_de_fundo)
 from src.backend.ai.context import ErroContextoExcedido, eh_erro_transitorio, compactar_historico, contar_tokens, texto_de_ferramentas, medir_contexto, podar_historico_global, truncar_mensagem_historico
 from src.backend.ai.coleta import coletar_contexto
-from src.backend.ai.atrito import registrar_uso_ferramenta, fechar_rodada
+from src.backend.ai.atrito import registrar_uso_ferramenta, fechar_rodada, aviso_de_pendentes_no_texto
 from src.backend.ai import paralelo, subagentes
 from src.backend.ai.base import chamar_api_com_retry, mensagem_amigavel_de_erro
 from src.backend.ai.turno import (config_do_turno, extrair_pensamentos_e_textos,
@@ -1007,6 +1007,9 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
                     texto_exibicao, bloco_fontes = _injetar_citacoes_inline(texto_final, citacoes_grounding)
                     if bloco_fontes:
                         texto_exibicao += bloco_fontes
+                rodape_caderno = aviso_de_pendentes_no_texto(texto_exibicao)
+                if rodape_caderno:
+                    texto_exibicao += rodape_caderno
                 emit_event("ai_response", message=texto_exibicao)
                 emit_event("ai_question", text=prompt_usuario)
                 emitir_diffs_dos_scripts()
