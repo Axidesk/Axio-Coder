@@ -2314,3 +2314,34 @@ ARMADILHA do play: `tool_editor_do_unreal(acao='play')` recusa "Ja foi dado play
 - ATENCAO: mesmo com a escala certa, o clipe ainda nao ficou direito no jogo (a personagem desaparece/fica
   transparente durante o clipe) — ver nota no plano skate_movimento.md (2026-12-23). Nao esta em uso: o C++
   voltou ao walk clip para o desmonte.
+
+
+## DESMONTE COM CLIPE: A ESCALA DO RIG (medido 2026-12-23 01:05)
+
+- O clipe skate_desmonte (Blender, 1.5 s, 45 frames) fazia o corpo sumir/ficar GIGANTE porque a escala
+  do rig nao batia com a do esqueleto do UE: no man-riggedwalk (que funciona) o Hips tem scale 100 e os
+  FILHOS tem translacoes em METROS (Spine -0.144, LeftArm -0.141); no clipe do Blender o Hips estava 1
+  e os filhos em CM (Spine -14.37, LeftArm -14.09) -> 100x maior.
+- CURA (via editor python, sem reimportar): a = unreal.load_asset(path); c = a.controller;
+  c.set_bone_track_keys(nome, pos, rot, scale) por track (46 chaves cada):
+  Hips: escala (100,100,100) em todas as chaves; todos os outros 53 ossos: translacao x 0.01.
+  Depois unreal.EditorAssetLibrary.save_asset(path, False) -> SO grava com o PIE PARADO
+  (com o PIE a correr o log diz 'The Editor is currently in play mode.' e devolve False).
+- Ler chaves por osso: unreal.AnimationLibrary.get_bone_pose_for_frame(anim, 'Hips', f, False);
+  get_animation_track_names da nomes lowercase; get_raw_track_* devolve 0 e nao serve;
+  get_num_keys(anim) = 46 (frames 0..45).
+- C++ (SkaterPawn.cpp): Modo 1 toca o clipe (playrate 1.0) e no fim (1.5 s) troca para o walk clip do
+  Modo 2; Modo 3 toca o clipe ao contrario (SetPlayRate(-1.0) + SetPosition(GetPlayLength())).
+  pe_desmonte_tempo=1.5, pe_montagem_tempo=1.5; a prancha so vai para a mao a partir de pe_agarrar_t=0.62 s.
+- PROVA: prints desm_v8_0/1/2 (a pe com o skate na mao, corpo visivel no tamanho certo) e log
+  [MODO] a desmontar -> a pe -> a montar -> no skate, cada um a 1.5 s.
+- PARA FOTOS DO VIEWPORT: win32 PrintWindow(hwnd, dc, 2) da 0,05 s e le a janela MESMO TAPADA
+  (ImageGrab apanha o que esta a frente, ex: janela Live Coding/Codex). Script: ver rodada 01:04.
+
+## AJUSTES LIDOS: 0 — RETRY (2026-12-23)
+
+- Ao reescrever o skate_ajustes.txt o pawn pode ler a meio e cair nos defaults (acel=1 -> desce a rua
+  sozinho). No checkpoint 172e86b o Ajustes() marcava Lido=true mesmo com leitura vazia.
+- CURA: if (LoadFileToString(Texto, Caminho) && !Texto.IsEmpty()) { Lido = true; ... }
+  Escrever SEMPRE atomico (tmp + os.replace).
+- ARMADILHA: save de asset pelo console py so com o PIE parado.
