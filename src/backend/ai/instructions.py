@@ -715,7 +715,12 @@ def _bloco_sessao():
 
 
 def _bloco_modo_persistente():
-    return persistente.bloco_para_prompt()
+    if persistente.ativo():
+        return persistente.bloco_para_prompt()
+    from src.backend.state import estado
+    if estado.get("modo_persistente"):
+        return persistente.bloco_armado()
+    return ""
 
 
 def build_system_instructions(modo, contexto_memoria, contexto_ai_memory, bloco_continuidade, contexto_projeto="", contexto_codigo="", contexto_edicoes="", tem_web_search=True, use_deepseek=False, mensagem_usuario="", ai_model="gemini", contexto_skills=""):

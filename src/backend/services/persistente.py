@@ -225,7 +225,7 @@ def retomar_no_arranque(porta=0):
         return 0
     arrancadas = 0
     for chave, dados in ativos:
-        nota = "[RETOMADA APOS REINICIO DO PROGRAMA]\n" + mensagem_de_continuacao("", chave)
+        nota = "[RETOMADA APOS REINICIO DO PROGRAMA]\n" + mensagem_de_continuacao(dados.get("ultimo_texto") or "", chave)
         modelo = dados.get("modelo") or {}
         escolha = (bool(modelo.get("use_deepseek", True)), modelo.get("ai_model") or "deepseek")
         turn_id = f"persistente-{int(time.time())}-{arrancadas}"
@@ -239,11 +239,13 @@ def retomar_no_arranque(porta=0):
     return arrancadas
 
 
-def proxima_volta(workspace=None):
+def proxima_volta(workspace=None, ultimo_texto=""):
     with _trava:
         dados = estado_atual(workspace)
         dados["voltas"] = int(dados.get("voltas") or 0) + 1
         dados["ultima_volta_em"] = _agora()
+        if str(ultimo_texto or "").strip():
+            dados["ultimo_texto"] = str(ultimo_texto).strip()[:700]
         _guardar_ws(dados, workspace)
     publicar_estado(workspace)
     return dados["voltas"]
@@ -383,14 +385,15 @@ def mensagem_de_continuacao(ultimo_texto="", workspace=None):
         partes.append(f"Ultimo trecho que voce escreveu antes de tentar fechar: {recorte}")
     partes.extend([
         "Regras da volta:",
-        "- Avance no que FALTA; nao repita etapas ja concluidas.",
+        "- Avance no que FALTA; nao repita etapas ja concluidas: confie no plano marcado e no disco, nao na lembranca.",
+        "- PLANO: releia o plano na fonte antes de escolher o proximo passo e marque cada tarefa concluida com tool_atualizar_plano.",
+        "- MEMORIA: o disco e a verdade. Antes de afirmar o estado de algo, leia o arquivo ou rode a medicao. Se perceber que esta a esquecer ou a inventar detalhes, pare, releia o plano/notas e grave um checkpoint (tool_gerenciar_memoria) com o que ficou feito, os numeros medidos e o proximo passo.",
         "- Prove cada passo com evidencia (rodou, mediu, olhou o resultado). A entrega e o resultado final, nunca a de teste.",
-        "- Se uma abordagem falhar, troque de abordagem: tool_buscar_web em fonte oficial, leia o projeto, teste outro caminho.",
+        "- ANTI-LOOP: duas tentativas falhas na MESMA estrategia = pare e troque de abordagem (tool_buscar_web em fonte oficial, outra ferramenta, outra parte do plano). Nunca repita a mesma chamada com os mesmos argumentos a esperar outro resultado.",
         "- A entrega final tem de ser fiel ao pedido e com a qualidade pedida; otimize o que for preciso.",
         f"- Saldo da API: {saldo_txt}.",
         "- So encerre de verdade quando o criterio de fim estiver cumprido: chame tool_modo_persistente(acao='concluir', prova='<o que foi entregue e como se verifica>').",
         "- Se faltar uma decisao que so o utilizador pode dar, chame tool_pedir_ao_utilizador; se ele nao responder, siga com o que der.",
-        "- Grave o estado da missao em nota de memoria (tool_gerenciar_memoria) de tempos em tempos para nao perder o essencial.",
     ])
     nivel_saldo, valor_saldo = avaliar_saldo()
     if nivel_saldo == "aviso" and valor_saldo is not None:
@@ -407,7 +410,7 @@ def mensagem_de_continuacao(ultimo_texto="", workspace=None):
 
 
 def bloco_para_prompt(workspace=None):
-    """Bloco curto que entra no system prompt quando ha missao persistente ativa."""
+    """Bloco que entra no system prompt quando ha missao persistente ativa."""
     if not ativo(workspace):
         return ""
     dados = estado_atual(workspace)
@@ -422,5 +425,33 @@ def bloco_para_prompt(workspace=None):
         "chame tool_modo_persistente(acao='concluir', prova='...'). Se tentar fechar sem isso, o sistema devolve-te "
         "uma mensagem de continuacao no mesmo turno. Quando faltar uma decisao que so o utilizador pode dar, pergunte "
         "com tool_pedir_ao_utilizador e siga com o que nao dependa dela.\n"
+        "Disciplina da missao longa:\n"
+        "- PLANO: releia o plano na fonte (.md) antes de escolher o proximo passo e marque cada tarefa concluida com "
+        "tool_atualizar_plano; etapa nova entra no plano. O plano e a memoria de fora: nao decidas de cabeca o que "
+        "ja foi feito.\n"
+        "- MEMORIA: o disco e a verdade, nao a lembranca. Antes de afirmar o estado de algo, leia o arquivo ou rode a "
+        "medicao. De volta em volta grave um checkpoint curto em nota (tool_gerenciar_memoria): o que ficou feito, os "
+        "numeros/decisoes medidos e o proximo passo - reinicio ou compactacao de contexto nao podem apagar o essencial. "
+        "Se perceber que esta a repetir leituras ou a inventar detalhes, pare, releia a fonte e as notas.\n"
+        "- ANTI-LOOP: duas tentativas falhas na MESMA estrategia = pare e troque de abordagem (tool_buscar_web em fonte "
+        "oficial, outra ferramenta, outra parte do plano). Nunca repita a mesma chamada com os mesmos argumentos a "
+        "esperar outro resultado, nem gaste voltas a rodar o mesmo teste que ja falhou.\n"
+        "- QUALIDADE: a entrega e o resultado final, nunca a de teste; prove com evidencia (rodou, mediu, olhou). "
+        "Otimize e evite desperdicio: cada volta tem de deixar o projeto mais perto do criterio de fim.\n"
+    )
+
+
+def bloco_armado(workspace=None):
+    """Aviso quando o interruptor esta LIGADO mas ainda nao existe missao neste workspace."""
+    if ativo(workspace):
+        return ""
+    return (
+        "=== MODO PERSISTENTE LIGADO (ainda sem missao) ===\n"
+        "O utilizador ligou o Modo Persistente neste workspace e ainda nao ha missao iniciada. "
+        "O pedido que ele mandar agora E a missao: antes de executar, crie o plano com tool_iniciar_plano "
+        "(etapas, tarefas e como se prova) e chame tool_modo_persistente(acao='iniciar', objetivo=..., "
+        "criterio_fim=..., plano='<ficheiro>.md'). A partir dai trabalhe ate cumprir o criterio de fim e "
+        "conclua com tool_modo_persistente(acao='concluir', prova=...). Se o pedido for so uma conversa ou "
+        "uma pergunta sem tarefa a executar, responda normal e nao inicie missao.\n"
     )
 

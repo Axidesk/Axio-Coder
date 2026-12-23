@@ -532,7 +532,7 @@ def _decidir_continuacao_persistente(nomes_das_ferramentas, ultimo_texto):
                 "(tool_gerenciar_memoria), atualize o plano (tool_atualizar_plano) e entregue no texto final o estado "
                 "atual honesto: o que esta pronto, o que falta e como retomar. Depois pare."
             )
-            servico_persistente.proxima_volta()
+            servico_persistente.proxima_volta(ultimo_texto=ultimo_texto)
             return ("continuar", texto_do_piso)
         servico_persistente.pausar("saldo da API no piso")
         emit_event("status", message="Modo persistente pausado: saldo da API esgotado. Recarregue o credito para retomar.")
@@ -551,7 +551,7 @@ def _decidir_continuacao_persistente(nomes_das_ferramentas, ultimo_texto):
             "Retome com tool_modo_persistente(acao='retomar') depois de rever o plano."
         ))
         return ("finalizar", "estagnado")
-    servico_persistente.proxima_volta()
+    servico_persistente.proxima_volta(ultimo_texto=ultimo_texto)
     return ("continuar", servico_persistente.mensagem_de_continuacao(ultimo_texto))
 
 def _bruto_da_imagem_anexada(img_data):
@@ -802,7 +802,10 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
                     f"Modo persistente: volta {int(_dados_p.get('voltas') or 0) + 1} | missão com "
                     f"{_total_s // 3600}h{(_total_s % 3600) // 60:02d}min | saldo da API: {servico_persistente.texto_do_saldo()}. "
                     "Com o modo persistente ativo, tempo e gasto NÃO são a tua preocupação enquanto houver saldo: foco na "
-                    "entrega final fiel ao pedido. Só encerra de verdade com tool_modo_persistente(acao='concluir', prova=...)."
+                    "entrega final fiel ao pedido. Só encerra de verdade com tool_modo_persistente(acao='concluir', prova=...). "
+                    "Mas a regra anti-loop continua: 2 tentativas falhas na MESMA estratégia = pare, troque de abordagem ou "
+                    "use tool_buscar_web em fonte oficial; nunca repita a mesma chamada à espera de outro resultado; releia "
+                    "o plano e as notas antes de decidir o próximo passo (o disco é a verdade, não a lembrança)."
                 )
             else:
                 aviso_relogio = (
