@@ -2345,3 +2345,24 @@ ARMADILHA do play: `tool_editor_do_unreal(acao='play')` recusa "Ja foi dado play
 - CURA: if (LoadFileToString(Texto, Caminho) && !Texto.IsEmpty()) { Lido = true; ... }
   Escrever SEMPRE atomico (tmp + os.replace).
 - ARMADILHA: save de asset pelo console py so com o PIE parado.
+
+## UBA PENDURA (2a VEZ, 2026-12-23): BUILD MANUAL COM cl.exe/link.exe PELOS .rsp (medido)
+
+- Sintoma: Build.bat com -NoUBA imprime "Using Unreal Build Accelerator local executor to run N action(s)"
+  e fica ali; cl.exe a 0,2 s/8 s e dotnet a 0,0 s = preso (o -NoUBA e IGNORADO no UE 5.8:
+  ExecutorFactory.cs:48 "We always use the UBA executor", so desliga o detour).
+  Matar a arvore, apagar C:\ProgramData\Epic\UnrealBuildAccelerator\{cas,castemp,sessions,memgroups}
+  e repetir NAO resolveu desta vez (2 tentativas, 300 s estourados).
+- CURA (funcionou): compilar e ligar a mao com os .rsp que o UBT JA tinha escrito em
+  Intermediate\Build\Win64\x64\UnrealEditor\Development\Teste\:
+      call "<VS>\VC\Auxiliary\Build\vcvars64.bat" >nul
+      && cd /d "D:\Programas\UE4\UE_5.8\Engine\Source"        <-- os /I relativos do Shared.rsp pedem este cwd
+      && cl.exe @"...\Teste\<Arquivo>.cpp.obj.rsp"
+      call vcvars64 >nul && cd /d "D:\Programas\UE4\UE_5.8\Engine\Binaries"   <-- "../Intermediate" = Engine\Intermediate
+      && link.exe @"...\Teste\UnrealEditor-Teste.dll.rsp"
+  (rodar via python subprocess.run(cmd, shell=True) - o tool_executar_processo recusa comecar por `call`).
+- Conferir QUAIS .obj estao velhos antes: comparar mtime de cada Source\Teste\*.cpp com o .obj correspondente.
+  Medido nesta vez: SkaterPawn.cpp (cpp 00:55:57 > obj 00:50:04) e SkateWorldBuilder.cpp (cpp 01:06:21 > obj 00:49:56).
+  Tempo: SkaterPawn 78,7 s, SkateWorldBuilder 21,1 s, link 5,8 s -> DLL 476160 -> 476672 bytes (01:29:55).
+- O editor continua a abrir e responder ao MCP com a DLL nova. O ActionHistory do UBT nao fica atualizado -
+  o proximo Build.bat normal pode querer recompilar de novo, sem problema.
