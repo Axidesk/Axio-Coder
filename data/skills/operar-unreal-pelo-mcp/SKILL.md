@@ -2244,3 +2244,40 @@ ARMADILHA do play: `tool_editor_do_unreal(acao='play')` recusa "Ja foi dado play
   defaults (camera_perto=0 -> camera parada; skater desce a rua sozinho).
 - Twist da malha nao muda animacao nenhuma: ossos/poses intactos; o skinning leva o sleeve
   (peso LeftArm) a rodar com o osso.
+
+## MOUSE COM BOTAO APERTADO: CORPO COMO A/D SEM VIRAR O SKATE, NO CHECKPOINT 172e86b (medido 2026-12-23 00:00)
+
+- Pedido: com o botao ESQUERDO apertado, o cursor a esquerda/direita da viewport move o corpo
+  (tronco/cabeca/bracos, o mesmo que A/D) mas NAO gira o ator; A/D/W ficam iguais.
+- C++ (SkaterPawn.cpp do checkpoint): global `float GLateralDoMouse` no namespace anonimo (junto a
+  GAjustes); em Entrada() apos `EntradaLateral = Lateral`:
+    BotaoDoMouse = RoundToInt(Ajuste("mouse_botao", 0)); 0=esq 1=dir 2=qualquer
+    bApertado = IsInputKeyDown(LeftMouseButton/RightMouseButton)
+    se apertado: GetMousePosition(MX, MY) (locais da viewport) + GetViewportSize(VX, VY);
+      Norm = (MX - VX/2)/(VX/2); zona morta `mouse_zona` (0.08); ganho `mouse_lateral` (1)
+      LateralDoMouse = sinal * clamp((|Norm|-zona)/(1-zona),0,1) * ganho
+    GLateralDoMouse = clamp(...); em bPausado -> 0.
+  Em AlimentarAnimacao: `LadoEfetivo = TesteLado ? TesteLado : Clamp(EntradaLateral + GLateralDoMouse, -1, 1)`.
+  InclinacaoAtual continua SO teclado -> steering/deck/camera parados.
+- Ajustes: mouse_lateral=1, mouse_zona=0.08, mouse_botao=0 no skate_ajustes.txt.
+- PROVA (amostra de ossos a cada 0.1 s, med_mouse3.py): botao+esq -> Spine yaw 4.9 -> -4.2,
+  Head -2.6 -> -27, LeftArm Y 52.7 -> 24.2; botao+dir -> Spine +13.9 / Head +21.7;
+  bordas da viewport (290/985 px, viewport 279..991) -> Spine -17.1/+27.0 (deltas -22/+22),
+  Head -61.3/+57.1 (iguais ao A/D do teclado); SEM botao: nada muda; yaw do ator FICOU 0.00
+  durante todo o teste do mouse; tecla A depois: yaw 0 -> -17.57 (steering intacto).
+- ARMADILHA 1 (custo 2 tentativas): depois do Live Coding a janela 'Teste - Live Coding' FICA
+  ABERTA e em primeiro plano, por cima do viewport (rect (357,196)-(1563,836) contra a janela do
+  editor (34,50)-(998,929)). Os cliques "no viewport" caiam nela -> a tecla A e o mouse NAO
+  chegavam ao jogo. Fechar com PostMessage(h_live, WM_CLOSE) e confirmar o foreground; o rect da
+  janela do editor em win32gui.GetWindowRect == Snapshot DIP (escala 1).
+- ARMADILHA 2: no checkpoint o `sk.get_editor_property('anim_skater')` falha ('Failed to find
+  property') -> ler os ossos pelo mesh: comp.get_socket_transform('Spine'|'Neck'|'Head'|'LeftArm'|
+  'LeftForeArm', unreal.RelativeTransformSpace.RTS_COMPONENT).rotation.rotator(). Os nomes validos
+  (com valor) no checkpoint: Spine, Neck, Head, LeftArm, LeftForeArm, LeftHand, RightArm, Hips;
+  Spine1/Spine2 devolvem zeros (nome errado para o rig).
+- ARMADILHA 3 (do checkpoint, nao tocado): o log [POSE] imprime TODO QUADRO (5 blocos de throttle
+  invertidos) — `lateral=0.00 frente=0.00` nao reflete o mouse (so EntradaLateral); e o log cresce
+  ~100 MB/dia (~40 fps com o log ligado).
+- SetCursorPos: usar win32api.SetCursorPos (win32gui NAO tem SetCursorPos).
+- Localizar a viewport: Snapshot da janela (964x879 em (34,50)) -> aba 'Viewport 1' em x=279..991,
+  y=180..669; centro (635,425).
