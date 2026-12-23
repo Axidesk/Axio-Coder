@@ -993,6 +993,17 @@ async function reidratarPastaDaAreaAtiva() {
     if (!arvoreNaPasta(chave)) recarregarVista(true);
 }
 
+async function reidratarAreasAbertas() {
+    const outras = areas.filter(a => a && a.chave && a.chave !== ativa && a.pasta);
+    for (const area of outras) {
+        try {
+            await garantirPastaNoBackend(area.chave);
+        } catch (e) {
+            continue;
+        }
+    }
+}
+
 function iniciar() {
     lerGuardado();
     instalarFetch();
@@ -1046,7 +1057,10 @@ function iniciar() {
         if (filtrarSSE(chatState.eventSource) || tentativas > 40) clearInterval(relogio);
     }, 250);
     respeitarDesanexado().then(desanexado => {
-        if (!desanexado) reidratarPastaDaAreaAtiva();
+        if (!desanexado) {
+            reidratarPastaDaAreaAtiva();
+            reidratarAreasAbertas();
+        }
     });
 }
 

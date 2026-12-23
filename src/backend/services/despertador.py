@@ -879,6 +879,63 @@ def _garantir_vigia():
     threading.Thread(target=_vigiar, daemon=True, name="despertador-vigia").start()
 
 
+def _rodada_nos_logs(pasta, turn_id):
+    """O turno deixou rasto no log da sessao da area (prova de que a rodada correu).
+
+    Um alarme 'disparado' com rodada_iniciada=True pode ser uma rodada que morreu
+    com o reinicio do backend: so o log da sessao prova que ela chegou ao fim.
+    """
+    if not pasta or not turn_id:
+        return False
+    from src.backend.services.session import pasta_session_logs_em
+    pasta_logs = pasta_session_logs_em(pasta)
+    if not os.path.isdir(pasta_logs):
+        return False
+    try:
+        corte = int(str(turn_id)) / 1000.0 - 5.0
+    except (TypeError, ValueError):
+        corte = 0.0
+    marca = str(turn_id)
+    for nome in os.listdir(pasta_logs):
+        if not (nome.startswith("sessionlog_") and nome.endswith(".json")):
+            continue
+        caminho = os.path.join(pasta_logs, nome)
+        try:
+            if corte and os.path.getmtime(caminho) < corte:
+                continue
+            with open(caminho, "r", encoding="utf-8", errors="ignore") as f:
+                resto = ""
+                while True:
+                    pedaco = f.read(1024 * 1024)
+                    if not pedaco:
+                        break
+                    bloco = resto + pedaco
+                    if marca in bloco:
+                        return True
+                    resto = bloco[-len(marca):]
+        except OSError:
+            continue
+    return False
+
+
+def _reabrir_alarme(agendamento):
+    """Devolve ao estado 'disparado' um alarme cuja rodada morreu com o processo."""
+    area = agendamento.get("area") or ""
+    with _trava:
+        alarmes = _ler_alarmes()
+        atual = alarmes.get(area)
+        if not atual or atual.get("id") != agendamento.get("id"):
+            return False
+        atual["estado"] = "disparado"
+        atual["rodada_iniciada"] = False
+        atual["ultima_tentativa"] = 0
+        alarmes[area] = atual
+        _gravar_alarmes(alarmes)
+    agendamento["estado"] = "disparado"
+    agendamento["rodada_iniciada"] = False
+    return True
+
+
 def iniciar_vigia():
     """Arranca a vigia no arranque do backend e resolve o que ficou pendente com o programa fechado."""
     _garantir_vigia()
@@ -889,6 +946,12 @@ def iniciar_vigia():
             veredito = _verificar(agendamento.get("gatilho") or {})
             if veredito.get("acordou"):
                 _disparar(agendamento, veredito)
-        elif situacao == "disparado" and not agendamento.get("rodada_iniciada"):
-            _retomar_pendente(agendamento)
+        elif situacao == "disparado":
+            correu = _rodada_nos_logs(agendamento.get("pasta", ""), agendamento.get("turn_id", ""))
+            if not agendamento.get("rodada_iniciada") or not correu:
+                _retomar_pendente(agendamento)
+        elif (situacao == "entregue" and agendamento.get("pasta") and agendamento.get("turn_id")
+              and not _rodada_nos_logs(agendamento.get("pasta", ""), agendamento.get("turn_id", ""))):
+            if _reabrir_alarme(agendamento):
+                _retomar_pendente(agendamento)
     return True
