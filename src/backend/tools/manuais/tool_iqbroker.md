@@ -15,7 +15,8 @@ A receita completa da plataforma (seletores, indicadores, armadilhas) vive na sk
 | `fechar` | `confirmar` | clica o primeiro botao "Fechar" visivel e confirma; repete ate 5 |
 | `ajustar` | `take_profit` (%), `stop_loss` (% ou `+%`), `confirmar` | abre o popover `edit` da posicao aberta (`EditMarginalPositionForm`), escreve TP/SL em $ (pct x investimento), clica `applyButton`. `stop_loss='+1.5'` = trava LUCRO de 1,5% (o form tem dois modos do SL, Perda/Lucro, no `signSwitch`); sem sinal = perda. `confirmar=False` preenche e fecha SEM aplicar |
 | `ativo` | `nome` (ex. `EUR/USD`, `BTC`, `NVDA`) | busca no campo Ticker, clica a 1a linha que casa |
-| `vela` | `valor` = segundos (60, 300, 900, 3600...) | troca o Tempo de vela (candleSize-N) |
+| `vela` | `valor` = segundos (60, 300, 900, 3600...) | troca o Tempo de vela (candleSize-N) e devolve o **OHLC das ultimas 6 velas** do ativo (fonte publica, ver abaixo) |
+| `velas` | `valor` = segundos (padrao 3600) | nao mexe no grafico: so le o estado e devolve o **OHLC das ultimas 6 velas** |
 | `intervalo` | `valor` = segundos (120, 300, 900, 1800, 3600, 10800, 86400, 2592000) | troca o Intervalo do grafico (timeframe-N) |
 | `indicador` | `nome` (ex. `RSI`, `MACD`, `Bollinger`) | painel Indicadores -> Popular -> 1o item que casa -> Aplicar -> fecha o painel |
 
@@ -122,6 +123,33 @@ tool_iqbroker(acao="ajustar", stop_loss="+1.5", confirmar=False)   # ve como fic
 tool_iqbroker(acao="ajustar", stop_loss="+1.5")                  # trava lucro de 1.5% ($30 em $2000)
 tool_iqbroker(acao="ajustar", take_profit="16.5", stop_loss="-7.65")
 ```
+
+## OHLC das velas (2026-12-23)
+
+O grafico do IQ Broker e um canvas (nao ha DOM de velas) e a pagina nao expoe os candles; por isso
+`vela` le o OHLC de fonte publica (Yahoo Finance, `v8/finance/chart`) para o **ativo ativo**
+(`assetInfo-name`) e devolve 6 velas no fim da resposta:
+
+```
+Velas OHLC - GBPUSD=X - 1h (Yahoo Finance)
+23/12 16:00 UTC  O 1.27369  H 1.27520  L 1.27369  C 1.27465  D +0.08% +9.6 pips
+23/12 17:00 UTC  O 1.27465  H 1.27515  L 1.27405  C 1.27504  D +0.03% +3.9 pips
+23/12 18:00 UTC  O 1.27496  H 1.27533  L 1.27486  C 1.27497  D +0.00% +0.2 pips (em formacao)
+```
+
+- Simbolo: `AAA/BBB` -> `AAABBB=X` (forex); cripto (`BTC/USD`) -> `BTC-USD`; ouro/prata
+  (`XAU/USD`, `XAG/USD`) -> `GC=F` / `SI=F`; ticker de acao (`NVDA`) -> `NVDA`.
+- Intervalo: a fonte tem 1m, 2m, 5m, 15m, 30m, 1h, 1d, 1sem, 1mes. Pedido sem equivalente
+  (ex. 10m=600) usa o suportado mais proximo e o cabecalho diz `[pedido 600s; a fonte usa 5m]`.
+- `(em formacao)` = a vela ainda nao fechou. A vela extra do minuto corrente que a fonte devolve
+  no fim e descartada (mesmo balde da vela real).
+- `pips` so para pares de moeda fiat; cripto/metal/acao mostram so a variacao `%`.
+- Se a fonte falhar (rede, simbolo desconhecido/404), o estado normal vem e a ultima linha diz
+  `OHLC: sem velas (...)` — a acao `vela` em si nao falha por isso.
+- Trocar a fonte/ativo nao muda o feed do broker: os numeros podem diferir por 1 pip do grafico.
+- **Menu de candles preso (medido 2026-12-23)**: o popover `Suas contas` (mantine `role="dialog"`) as vezes fica
+  aberto e o `chartSettings` deixa de abrir a lista (`ERRO: sem candleSize-N`). Recarregar o traderoom
+  resolve; e para nao depender do menu, `velas` devolve o OHLC sem tocar no grafico.
 
 ## Robustez do estado e do confirmar (2026-12-22)
 

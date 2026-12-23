@@ -318,3 +318,8 @@ A `tool_iqbroker` preenche investimento, alavancagem, TP e SL (falta: preco pend
 - Compra USD/JPY $1 x30 em 161.78350 com `take_profit=3` (161.94528) e `stop_loss=1.5` (161.67365) - pelo ticket completo (checkboxes TP/SL + inputs `valueInput-input`).
 - Confirmacao mostrou "Preco de abertura 161.78150 .. Take Profit +3% (161.94328) Stop Loss -1.5% (161.67365)".
 - Posicao apareceu no cabecalho do grafico (`positions-info`) com L/P `-$0.01 (-1.00%)`; `HeaderBalanceInvestment` = $1.00, `disponivel` $9,998.98.
+
+## OHLC das velas e menu de candles preso (2026-12-23)
+
+- O grafico e canvas: nao ha DOM de velas e a pagina nao expoe os candles. **`tool_iqbroker(acao='vela')` agora devolve o OHLC das ultimas 6 velas** (fonte publica Yahoo Finance, `v8/finance/chart`) junto com o estado; `velas` (valor=segundos, padrao 3600) le o OHLC sem mexer no grafico. Simbolo: `AAA/BBB` -> `AAABBB=X`; cripto `BTC-USD`; ouro/prata `GC=F`/`SI=F`; acao = ticker.
+- **Armadilha medida (2026-12-23)**: o popover `Suas contas` (mantine `role="dialog"`) pode ficar aberto e o `chartSettings` deixa de abrir a lista -> `ERRO: sem candleSize-N`; o `balanceSelectorHeader-closeButton` e o Escape por JS nao fecham. Recarregar o traderoom resolve. Para nao depender do menu, use `acao='velas'`.

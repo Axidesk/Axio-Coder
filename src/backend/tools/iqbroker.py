@@ -13,6 +13,7 @@ import time
 from src.backend.services import ponte_preview
 from src.backend.services.imagem import codificar_para_envio
 from src.backend.state import emit_event
+from src.backend.tools.iqbroker_velas import texto_velas
 from src.backend.tools.registry import register
 
 _JS_ESTADO = r"""
@@ -302,7 +303,7 @@ def _fechar_ticket():
 def _confirmar(espera=5.0):
     if not _esperar('[data-testid="confirmButton"]', tentativas=max(1, int(espera / 0.3)), pausa=0.3):
         return "sem confirmButton", ""
-    return _clicar_js("const c = document.querySelector('[data-testid=\"confirmButton\"]'); if (!c) return 'sem confirmButton'; c.click(); return 'confirmado';")
+    return _clicar_js("const c = [...document.querySelectorAll('[data-testid=\"confirmButton\"]')].find(e => e.offsetParent !== null); if (!c) return 'sem confirmButton'; c.click(); return 'confirmado';")
 
 
 def _dialogo_fechou(espera=5.0):
@@ -348,11 +349,12 @@ def _capturar_print():
 @register(
     "tool_iqbroker",
     "Opera o IQ Broker (trade.iqbroker.eu) pelo preview em 1 chamada: estado (preco, spread, saldo, posicoes), "
-    "comprar/vender (valor $, alavancagem e take_profit/stop_loss em % do investimento), fechar, ativo (trocar pelo nome/ticker), vela (segundos), "
-    "intervalo (segundos) e indicador (ex. RSI). Com capturar=True tira um print do preview na mesma chamada. LEIA O MANUAL: tool_manual('tool_iqbroker').",
+    "comprar/vender (valor $, alavancagem e take_profit/stop_loss em % do investimento), fechar, ativo (trocar pelo nome/ticker), "
+    "vela (segundos; troca o tempo e devolve o OHLC das ultimas 6 velas), velas (segundos; so o OHLC), intervalo (segundos) e indicador (ex. RSI). "
+    "Com capturar=True tira um print do preview na mesma chamada. LEIA O MANUAL: tool_manual('tool_iqbroker').",
     {
-        "acao": {"tipo": "STRING", "desc": "estado, comprar, vender, fechar, ajustar (muda TP/SL de posicao aberta, em % do investimento), ativo, vela, intervalo ou indicador",
-                 "enum": ["estado", "comprar", "vender", "fechar", "ajustar", "ativo", "vela", "intervalo", "indicador"], "padrao": "estado"},
+        "acao": {"tipo": "STRING", "desc": "estado, comprar, vender, fechar, ajustar (muda TP/SL de posicao aberta, em % do investimento), ativo, vela, velas, intervalo ou indicador",
+                 "enum": ["estado", "comprar", "vender", "fechar", "ajustar", "ativo", "vela", "velas", "intervalo", "indicador"], "padrao": "estado"},
         "nome": {"tipo": "STRING", "desc": "Para acao 'ativo': nome/ticker a procurar (ex. EUR/USD, BTC, NVDA). Para 'indicador': nome (ex. RSI, MACD)", "padrao": ""},
         "valor": {"tipo": "STRING", "desc": "Para comprar/vender: investimento em $ (ex. '1', '5'). Para vela/intervalo: segundos (60, 300, 900, 3600...)", "padrao": ""},
         "alavancagem": {"tipo": "STRING", "desc": "Para comprar/vender: alavancagem (ex. '30' no forex, '2' cripto). Vazio = a que estiver no ticket", "padrao": ""},
@@ -634,7 +636,18 @@ def _executar_iqbroker(acao="estado", nome="", valor="", alavancagem="", take_pr
         est, erro = _ler_estado()
         if erro:
             return f"Cliquei em {seg}s, mas nao consegui reler o estado: {erro}."
+        if pedido == "vela":
+            return _texto_estado(est) + "\n" + texto_velas(est.get("ativo"), int(seg))
         return _texto_estado(est)
+
+    if pedido == "velas":
+        seg = str(valor or "").strip()
+        if not seg.isdigit():
+            seg = "3600"
+        est, erro = _ler_estado()
+        if erro:
+            return f"nao consegui ler o estado: {erro}."
+        return _texto_estado(est) + "\n" + texto_velas(est.get("ativo"), int(seg))
 
     if pedido == "indicador":
         alvo = str(nome or "").strip()
