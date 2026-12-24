@@ -864,3 +864,12 @@ Nao existe no UE "colisao por dedo" pronta: a receita de mercado e **line trace 
 - PENDENTE (bug aberto): depois de sair do carro (Modo 6 -> 2) o ABP_Pe liga mas a marcha fica em pose IDLE
   estatica (hips yaw pico-a-pico 1.7 graus; apos desmonte 16 graus) e o corpo desliza parado.
   Repro: gerados/unreal/telemetria/t_aposcarro.json vs t_aposdesmonte.json. Falta a cura no C++.
+
+
+## MARCHA DEPOIS DO CARRO "ESTRANHA" (2026-12-24 20:35) — FORCE ROOT LOCK NO CLIPE DO BLEND SPACE
+
+- Sintoma: depois de sair do carro (Modo 6 -> 2) o corpo andava a 1,96 m/s mas a pose ficava parada (telemetria: hips yaw 1.7 deg, UpLeg yaw 0.3).
+- Causa: no fim do Modo 6 o C++ fazia `Passo = LoadObject(.../M_Neutral_Walk_Loop_F); Passo->bForceRootLock = true; Passo->RootMotionRootLock = RefPose;` — isso altera o ASSET EM MEMORIA que o BlendSpace do ABP_Pe usa. Com o root (Hips) travado a pose morre.
+- Cura: o Modo 6 nao toca em propriedades do clipe; usa o M_Neutral_Stand_Idle_Loop so para o frame de transicao (PlayRate 0) e o ABP_Pe liga no tick seguinte.
+- Medicao A/B (telemetria 20 Hz, 5 s): A (sem carro) vel 196.4, hipsYaw 11.9, spineYaw 12.8, LUpLeg pitch 15.7; B (depois do carro) vel 196.5, hipsYaw 12.2, spineYaw 12.8, LUpLeg pitch 15.8 — identicos. Antes do fix: vel 0.7, hipsYaw 1.7.
+- Regra: NUNCA mudar propriedades de um UAnimSequence partilhado com o AnimGraph em runtime (bForceRootLock, RootMotionRootLock, etc.). Se precisar de outro comportamento, usar uma copia.
