@@ -159,7 +159,14 @@ ARMADILHAS DE PROCESSO:
 - O editor so deixa UM play por sessao: cada iteracao = parar -> fechar janela -> build (Saved/build_sb.bat ~20 s) -> abrir -> play.
 - `FLinearColor`/`FColor` de `SetVolumetricFogAlbedo` e FColor (0-255), nao FLinearColor.
 
-## LUZ DO POR-DO-SOL: A CAUSA DO "TUDO LARANJA" (medido 2026-12-24 22:46)
+## LUZ DO POR-DO-SOL: A CAUSA DO "TUDO LARANJA" (medido 2026-12-24 22:46) — REVERTIDA 22:53
+
+> O estado BOM e o commit Teste `fa5881d`. A rodada de luz (5be6bcb, a476a1f: contraste quente/frio, morros de
+> esfera, vale, specular baixo) foi REJEITADA pelo utilizador e revertida com `git reset --hard fa5881d` +
+> `Saved/nuvens_ajustes.txt` reposto aos valores de antes. O que fica desta seccao:
+> (1) a lista de valores quentes que o `ceu_sunset.py` deixou no mapa (ColorGain 1.30/0.84/0.55 etc.) - serve
+> para diagnosticar "tudo laranja" noutra cena; (2) a licao: medir a CAUSA (qual valor quente esta no nivel)
+> antes de mexer em 15 parametros de uma vez; (3) nunca inventar geometria de horizonte por conta propria.
 
 Sintoma: a cena ficava laranja/marrom mesmo com o sol a 20-35 graus e o pos-processo neutro.
 O `ceu_sunset.py` (que criou o mapa CeuSunset) deixou valores quentes nos ATORES que o AjustarNuvens
