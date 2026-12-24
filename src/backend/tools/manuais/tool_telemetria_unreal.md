@@ -63,3 +63,14 @@ traz a tabela A x B com delta percentual e marca melhor/pior.
 
 Ver `gerados/unreal/scripts/telemetria_pie.py`: registra um tick callback, amostra os ossos
 + camera a ~20 Hz durante N segundos e grava no formato acima.
+
+
+## SECAO MARCHA (2026-12-24)
+
+Quando o log tem Hips + pernas + dedos (telemetria C++ do pawn: 30 ossos), o relatorio ganha
+uma secao MARCHA (src/backend/tools/telemetria_marcha.py) com: velocidade, cadencia, deslize do pe
+no contacto, rotacao da pelve e dos ombros (pico-a-pico), contra-rotacao, obliquidade da pelve,
+bobbing vertical (detrend), sway lateral, balanco do braco, joelho maximo, orientacao da palma
+(plano da mao: frente/direita/cima + lado do indicador) e dobra do pulso. Cada numero vem
+classificado contra referencias (Perry 'Normal Gait'; Fang & Jiang 2020 PMC7350916).
+Com comparar_com, a secao MARCHA A -> B mostra o delta de cada metrica.

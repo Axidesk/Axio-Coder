@@ -7,6 +7,7 @@ import os
 
 from src.backend.services.file_service import resolver_caminho
 from src.backend.state import emit_event
+from src.backend.tools import telemetria_marcha
 from src.backend.tools.registry import register
 
 LIMIARES_PADRAO = {"deslize": 15.0, "zigzag": 2.0, "reversao": 6.0, "jerk": 1500.0, "roll": 2.0, "folga": 3.0}
@@ -250,6 +251,7 @@ def _analisar(frames, limites):
     _analisar_jerk(frames, limites, anomalias, metricas)
     _analisar_camera(frames, limites, anomalias, metricas)
     _analisar_folgas(frames, limites, anomalias, metricas)
+    metricas["marcha"] = telemetria_marcha.medir(frames)
     return metricas, anomalias
 
 
@@ -504,6 +506,7 @@ def _relatorio(metricas, anomalias, limites, meta, quantas_janelas, nome):
         linhas.append(f"  penetracao: {metricas['penetracao_quadros']} quadro(s) com sobreposicao (limiar 0) RUIM")
     else:
         linhas.append("  penetracao: 0 quadros NAO")
+    linhas.extend(telemetria_marcha.texto(metricas.get("marcha")))
     linhas.append("")
     if not anomalias:
         linhas.append("NENHUMA ANOMALIA: todas as metricas ficaram dentro do limiar.")
@@ -557,4 +560,5 @@ def _comparacao(metricas_a, metricas_b, nome_a, nome_b):
         linhas.append(f"  {'jerk angular (max)':36} {a:10.2f} {b:10.2f} {delta:+9.1f}%  {marca}")
     pa, pb = metricas_a.get("penetracao_quadros", 0), metricas_b.get("penetracao_quadros", 0)
     linhas.append(f"  {'penetracao (quadros)':36} {pa:10d} {pb:10d}   {'melhor' if pb < pa else ('pior' if pb > pa else 'igual')}")
+    linhas.extend(telemetria_marcha.comparar(metricas_a.get("marcha"), metricas_b.get("marcha")))
     return "\n".join(linhas)

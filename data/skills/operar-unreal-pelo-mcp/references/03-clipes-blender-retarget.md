@@ -409,3 +409,37 @@ Estado: pe_abp=0 (modo a pe em SingleNode com man-riggedwalk, pe_vel=198, pe_cor
 - torcao do tronco vs pelvis: spine ±13,75 (amplitude 27,5), neck/head seguem (±11) sem estabilizar -> e este o "S".
 - ordem real da coluna neste rig: Hips -> spine02 -> spine01 -> spine -> neck -> head (NAO spine01 antes de spine02).
 - `get_bone_pose_for_frame`/rotators tem offset de repouso por osso: o zigzag da coluna tem de descontar a media por osso (feito no tool).
+
+
+## MAOS NA CAMINHADA: A PALMA VIRADA E O TWIST DO ANTEBRACO (medido 2026-12-24)
+
+- COMO MEDIR A MAO (sem olhar): a telemetria C++ precisa dos ossos dos dedos
+  (LeftHandIndex1/Middle1/Pinky1/Thumb1 e os Right*). Com eles:
+    F = middle1 - hand; A = index1 - pinky1; N = normalize(cross(F, A))
+  e no referencial do ator (frente = direcao do movimento do Hips; DIREITA = (-f.y, f.x) -
+  no UE o +Y e o lado DIREITO do ator: confirmado por LeftUpLeg.y < RightUpLeg.y andando para +X).
+  Mao natural caminhando: A.frente ~ +0.9 (polegar a frente) e |N.direita| > 0.8 (plano vertical,
+  palma para a coxa). O N do cross sozinho NAO diz qual lado e a palma: use A.frente para o sinal.
+- O QUE ESTAVA: no Walk/Idle/Run retargeted do GASP a mao estava rodada ~100 graus: A apontava
+  ~65 graus (frente-esquerda) e N para tras = palma para tras.
+- CURA: girar SO o antebraco em torno do proprio eixo (pronacao):
+  q_local_novo = q_local * qpitch(theta), qpitch(theta) = (0, -sin(theta/2), 0, cos(theta/2)).
+  Feito nos 3 clipes do BlendSpace (M_Neutral_Walk_Loop_F, _Stand_Idle_Loop, _Run_Loop_F).
+  TOTAL final: LEFT +296 (= -64), RIGHT -299 (= +61) graus.
+  Passos: +-65 -> palma ainda para tras; +-116 -> palma para FORA ("ao contrario"); +180 ->
+  A.frente=+0.95, N.direita=-0.96 = mao natural. O sinal de 65/116 engana - medir A.frente e
+  N.direita a cada tentativa.
+- TWIST PURO (provado): pulso 10,9/11,2 graus; cotovelo 25,3/26,2; balanco do braco 30,9 - iguais ao
+  antes. O Y do antebraco continua alinhado com a linha do braco (dot -0.99).
+- ARMADILHA: girar o ForeArm 90-116 graus torce a MALHA da manga no cotovelo (le-se "cotovelo
+  torcido"); ~64 graus e pronacao normal.
+- CAPTURA: telemetria=0 -> espera >1 s -> telemetria=N (a troca e por BORDA; regravar o mesmo valor
+  nao dispara). pe_modo_teste tambem e por borda, com static que sobrevive ao PIE no mesmo editor:
+  0 -> espera -> 1.
+- Depois de salvar os clipes pelo console py (SlateInspector Click tb3 -> Type submit), o PIE novo
+  ja le o asset salvo: nao precisa reabrir o editor.
+- METRICAS DE MARCHA (src/backend/tools/telemetria_marcha.py, chamado por tool_telemetria_unreal):
+  velocidade, cadencia, deslize, pelve/ombros/contra-rotacao, obliquidade, bobbing, sway, braco,
+  joelho, palma; referencias Perry 'Normal Gait' e Fang & Jiang 2020 PMC7350916.
+  Cuidados: escolher o MAIOR trecho continuo andando (nao misturar transicao); sway com direcao
+  MEDIA e posicao relativa a origem; cadencia com histerese (senao conta 160+).
