@@ -38,6 +38,7 @@ description: Opera o Unreal Editor (UE 5.8) de dentro: MCP oficial, console Pyth
 | clipes do Blender, retarget GASP 5.8, walk mocap, escala dos clipes | `references/03-clipes-blender-retarget.md` |
 | câmera cinematográfica, carro, colisão, desmonte/montagem | `references/04-camera-carro-desmonte.md` |
 | MCP: nomes das ferramentas, criar ator/cor/câmera, log, custo, subagentes | `references/05-mcp-e-ferramentas.md` |
+| material PBR por script (asfalto, faixas no material, import de texturas, decals) | `references/06-materiais-e-texturas.md` |
 
 Os ficheiros são a memória medida completa (números, causas, receitas). Ler só o que a tarefa pede — e o bloco da secção certa antes de agir.
 
