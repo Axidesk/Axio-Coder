@@ -146,3 +146,37 @@ Regra: mudanca so de `.cpp` -> Live Coding (segundos). Mudanca de header -> fech
   bForceRootLock=true com RootMotionRootLock::RefPose tambem forca o topo para a ref pose.
 - ABP_Pe (BlendSpacePlayer 'BS_LocoPe' X<-Speed -> Root) compilou e os nos estao ligados mas a pose sai CONGELADA no
   PIE (mesmo com X fixo 150) - investigar; o modo a pe usa SingleNode com man-riggedwalk (playrate pela velocidade).
+
+## RECEITA QUE FUNCIONOU (2026-12-24 00:06) — ANIMACAO DO MODO A PE (GASP)
+
+1. ESCALA: o "fix de escala" (Hips x100, filhos x0.01) deixou leftupleg/rightupleg/spine02
+   com a MESMA translacao errada (~0.026,-0.749,0.435 = valores de perna 10x grandes).
+   Valores CERTOS (lidos de man-riggedwalk_old e skate_desmonte, que sao bons):
+     LeftUpLeg  (0.095, 0.089, -0.036)
+     RightUpLeg (-0.103, 0.071, -0.047)
+     Spine02    (0.007, -0.117, 0.084)
+   Gravar esses como translacao CONSTANTE (mantendo rotacao e escala) em
+   man-riggedwalk, GASP/M_Neutral_Walk_Loop_F e GASP/M_Neutral_Stand_Idle_Loop.
+   Sintoma quando errado: boneco "flutuando" com as pernas dobradas para cima (parecia folha).
+
+2. HIPS/ROOT MOTION: o clipe retargeted da Hips (0,0,0)->(0,825,0) (root motion).
+   Com ClipeWalkPe->bForceRootLock=true + RootMotionRootLock=RefPose o Hips fica no
+   ref (~96cm) e nao anda -> nao precisa zerar a trilha do Hips.
+
+3. RE-ARMAR O CLIPE A CADA ENTRADA NO MODO 2: o static ClipePeAtual==ClipeWalkPe
+   fazia o 2o desmonte ficar com o skate_desmonte (terminado) congelado -> pernas paradas.
+   Condicao: ... || ClipePeAtual != DesejadoPe || TempoModo < 0.08f.
+   Parado = GASP/M_Neutral_Stand_Idle_Loop (rate pe_idle_rate); andando = man-riggedwalk
+   (rate = Velocidade/pe_vel_ref).
+
+4. ALTURA: depois do conserto medido (get_socket_transform RTS_WORLD):
+   hips 105cm acima do chao, cabeca 168, LeftToeBase min 11.9cm acima do chao no ciclo da
+   caminhada -> baixar o mesh com pe_corpo_z: -81.5 -> -93.5 (pe no chao).
+
+5. PRANCHA: com pe_prancha_fixa=1 o skate vai para o lado do ator
+   (pe_prancha_x=8, pe_prancha_y=-20, pe_prancha_z=-2) com a rotacao do ator (deck horizontal
+   debaixo do braco) em vez de seguir a mao (que o virava nas costas).
+
+6. MEDIR ASSIM: script de slate tick escrito em Saved e chamado pelo console
+   (FillForm tb1 + PressKey Enter — o ref do campo Cmd e tb1, nao tb3; tb3 e o Output Log).
+   Ler actor_loc + get_socket_transform(bone, RTS_WORLD) e comparar com (actorZ - 90 = chao).
