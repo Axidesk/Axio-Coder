@@ -579,3 +579,37 @@ Estado: pe_abp=0 (modo a pe em SingleNode com man-riggedwalk, pe_vel=198, pe_cor
 - EIXOS: abducao/adução do UpperArm e do ForeArm = rotacao em torno de F (frente, norm(cross(R,U)));
   bend do cotovelo = rotacao em torno de n=cross(up,fo) (up=ForeArm-Arm, fo=Hand-ForeArm).
 - v12/v13 mudam SO o LeftForeArm (o LeftArm ficou como no v11).
+
+## ESTADO APROVADO (v14-v17, 2026-12-24 16:49-17:00): BRACOS, PUNHO FIRME E TORCAO DO TRONCO
+
+O utilizador aprovou apos v17 ("isso ai finalmente!! bem melhor!"). Scripts: `gerados/unreal/scripts/fix_marcha_v15.py`, `v16.py`, `v17.py` (e `med_braco3.py`, `diag_torcao.py` para medir). Commits Teste: 5613db0 (v15), d894651 (v16+v17).
+
+### v14 — bend extra no antebraco esquerdo
++6 deg de bend (eixo n=cross(up,fo)) no LeftForeArm: bend 24 -> ~26-29 (Walk), so ForeArm.
+
+### v15 — aproximar a mao esq, alinhar o braco direito, punho firme
+- `LeftForeArm` +5 deg em torno de F (sinal que AUMENTA lat_mao, i.e. aproxima a mao): lat_mao medio -26.56 -> -24.48 cm (Walk), -28.15 -> -26.02 (Idle). Cotovelo intacto (-24.92 -> -24.97). "sem mexer na parte superior do braco" = nao tocar em LeftArm.
+- `RightArm` +4.5 deg abducao (sinal que AUMENTA lat_cot) e `RightForeArm` bend alvo 24 (antes oscilava 13.9..41.4 -> 23.8..24.4).
+- PUNHO: "quando o braco vai pra tras a mao eh levada pra fora". Medido no Walk: back-swing punho ~15 deg e desvio lateral desv_R -0.25 (esq) / +0.24 (dir); front-swing ~5/0.1.
+  CURA (clamp): hv = hl - proj(hl, hd); excesso = s0*dot(hv,R) - 0.10; se >0: hl_nova = normalize(hl - excesso*s0*R); girar `Hand` em torno de cross(hl, hl_nova) pelo angulo entre eles (s0 = -1 esq, +1 dir).
+  Resultado: punho max 18.5 -> 9.0 deg, devR -0.31 -> -0.11 (Walk); Idle 9.5 -> 8.5.
+
+### v16 — alinhar o braco DIREITO ao esquerdo (espelho)
+- Alvos: lat_cot = 24.97 (cotovelo do esq) e lat_mao = 24.48 (mao do esq).
+- Solucao iterativa (3 passos), alavanca = sqrt(dot(v,R)^2 + dot(v,U)^2) de Arm->ForeArm e ForeArm->Hand:
+  `aa += degrees((ALVO_COT - mean_cot)/L_arm)`, `af += degrees((ALVO_MAO - mean_mao)/L_fore)` — com s_arm/s_fore medidos no frame 0 (sinal que aumenta cada lat).
+- Resultado: aa=+4.59, af=-20.29 -> cot 25.0, mao 24.54 (Walk); Idle 24.97 / 24.48. Bend dir 24.0.
+
+### v17 — torcao do THORAX repartida da cintura ao peito
+Pedido do utilizador: "o torax tb precisa projetar junto com o balanco dos bracos... torce cada lado das costas partindo da cintura ate o pescoco".
+- MEDIDA CERTA: `yaw_de(b,t) = atan2(dot(v,F), dot(v,R))` com `v = qrot(Qb(t)*qinv(Qb(frame0)), R)`.
+- `aplica(fr, osso, U, +delta)` MUDA yaw_de em **-delta** (SINAL INVERTIDO!) e move todos os descendentes igual. Logo `delta_aplicar = atual - alvo`. (v16 usou o sinal ao contrario e DOBROU o erro: spine02 pp 12.6 -> 28.2.)
+- A medida `twist(qinv(Hips)*Qbone, U)` em quaternion NAO e aditiva (aplicar +5 deg em spine01 mudou so +0.8): nao serve para corrigir.
+- Reparticao: `Trel = 1.15*(ys - mean(ys))`; alvo spine02 = m2 + 0.33*Trel; spine01 = m1 + 0.66*Trel; spine = ms + Trel; neck: `dN = -(d2+d1+dS)` (mantem a cabeca com o mesmo yaw).
+- Resultado Walk (pp): spine02 4.07 | spine01 8.14 | spine 12.33 (progressivo 33/66/100); neck inalterado.
+- Nota: `EditorAssetLibrary.unload_asset` NAO existe neste UE (AttributeError) — remover ou try/except.
+
+### Numeros finais aprovados (Walk, medidos com med_braco3)
+- Esq: bend 26.2 (v14) -> 28.9; lat_cot -24.97; lat_mao -24.48; desv_R max -0.11; punho max 9.0.
+- Dir: bend 24.0; lat_cot 25.0; lat_mao 24.54; desv_R max 0.11; punho max 12.4.
+- Foto: gerados/unreal/imagens/v17_walk.png (folha) e v17_crop.png; telemetria Saved/telemetria_v17.json.
