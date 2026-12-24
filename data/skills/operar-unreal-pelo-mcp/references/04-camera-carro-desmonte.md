@@ -75,3 +75,19 @@ ARMADILHAS:
 - Teste real do E: focar a janela "Teste Preview" (SetForegroundWindow + clique no centro) e keybd_event(0x45, MapVirtualKeyW(0x45,0))
   — sem o clique o keybd_event nao chega (fg pode nao ter pegado).
 - Para medir a camera: telemetria=N no skate_ajustes grava Saved/telemetria.json (20 Hz) com camera.pos+rot.
+
+
+## PAUSA NO LATERAL + VOLTA DRAMATICA (2026-12-24 19:29)
+
+Pedido: a entrada ter pausa no close lateral antes de orbitar para tras e, na saida, a volta para as costas do boneco ser "se afastando e depois se aproximando".
+
+- ENTRADA (Modo 4): a Mistura so comeca depois de `carro_cam_pausa_lat` (0.9 s) -> o lateral fica parado enquanto abre a porta; orbita 0.9..2.0 s (clipe `carro_entrar_tempo`=2.0).
+- SAIDA (Modo 6 -> 2): `DefinirTempoDeBlend(carro_cam_blend_saida=3.0)` + `DefinirArcoDeBlend(carro_cam_arco_saida=220)` antes de `DefinirCine(false)`.
+  O arco vive em SkateCameraDirector.cpp (blend nao-cine): soma `radial * sin(pi*Ablend) * arco` afastando do dono (+30% em Z) no meio do blend -> afasta e depois aproxima.
+- MEDIDO (telemetria 20 Hz, gerados/unreal/telemetria/depois_cam_carro_drama_1929.json):
+  retorno ao pe: dist ao Hips 355 -> 450 (max t=6.55) -> 317 (repouso t=8.17 = 2.9 s); v pico 483 cm/s (antes 562 com 2.4 s/180);
+  w pico 69 deg/s (antes 121); termina a 0 cm/s.
+  entrada (teste forcado carro_teste=1 teleporta o ator): orbita comeca ~0.95 s apos o inicio do clipe e acaba em 2.0 s.
+  NOTA: no fluxo real (E) a camera ja esta no lateral durante a caminhada ate a porta (CameraDoCarro(0) no Modo 4), logo a pausa de 0.9 s e vista.
+  O teste carro_teste=1 teleporta o ator e o blend de 1.1 s come a pausa.
+- Ajustes novos: carro_cam_pausa_lat=0.9, carro_cam_blend_saida=3.0, carro_cam_arco_saida=220 (defaults no codigo: 0.9 / 2.4 / 180).
