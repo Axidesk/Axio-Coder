@@ -496,3 +496,30 @@ Estado: pe_abp=0 (modo a pe em SingleNode com man-riggedwalk, pe_vel=198, pe_cor
   terreno_roll_suave=3, terreno_pitch_max=12. Build manual 16:11:24 (CL_RC=0 LINK_RC=0; DLL 519.680 B).
 - Medicao pos-mudanca: gerados/unreal/telemetria/depois_rebolado2_1612.json (198 quadros, 20 Hz).
   Roll da camera 0.00; folga mao-coxa minima 9.55 cm (era 14? medido com forcar desmonte).
+
+
+## O "FLICKER" DO BRACO: SINAL ESCOLHIDO FRAME A FRAME (medido 2026-12-24 16:20)
+
+- SINTOMA (do utilizador): "o braco fica dando um flicker, quando afasta do corpo quase teleporta para outra posicao".
+- CAUSA MEDIDA (no proprio clipe, `Saved/diag_braco.py`): nos scripts fix_lombar/fix_rebolado_braco/fix_rebolado2 a
+  abducao do braco escolhia o SINAL por frame (testava +ang e -ang e ficava com o que dava maior |lat|).
+  No walk isso alterna a cada ~30 frames (= 1 passo): saltos de 7.8 deg entre frames consecutivos e
+  +-3.4 cm no cotovelo lateral (serie em Saved/diag_braco_serie.json: +3.4/-3.4 em pares, 1x por passo).
+  Com o ANTES em 3.54 cm/quadro o runtime dava picos de 83 cm/s no cotovelo lateral; depois, 50 cm/s.
+- REGRA: qualquer ajuste por frame tem de ser CONTINUO. NADA de "testar os dois sinais e ficar com o melhor"
+  por frame. O sinal do eixo (sensibilidade) mede-se UMA VEZ (frame 0 ou pose media) e fica fixo no clipe;
+  o angulo pode variar por frame desde que seja funcao continua da medida.
+- CURA: restaurar os 3 clipes GASP de `bad7111` (antes do fix_lombar/fix_rebolado) e reaplicar tudo num script
+  so com sinais fixos: `Saved/fix_marcha_v2.py` (Hips k_yaw/k_roll/k_sway/k_vert, spine02 pitch +2.5 e
+  lean k=0.40, spine yaw dos ombros k=0.62, bracos abd=6 deg nos dois lados com sinal fixo). Resultado:
+  salto do clipe Walk 3.54->1.29 cm/quadro (braco 7.76->3.44 deg/quadro); Idle 0.06; Run 4.41 (passada de corrida
+  e rapida, natural). Telemetria: cotovelo lateral max 83->50 cm/s (p95 64->38).
+  IMPORTANTE: reabrir o editor depois do git checkout (senao load_asset devolve o asset antigo em memoria).
+- V2 numeros (Saved/fix_marcha_v2.json): ombro yaw 21.2->13.0; lean_l 2.7->1.6; cot_L medio -17.8->-20.7 cm;
+  cot_R 18.0->20.9 cm (afastou do corpo nos dois lados) e cotovelo natural (nao forcar extensao: o mocap
+  original tem ~25 deg e foi isso que ficou; forcar a 13 deg deixava o braco rigido).
+- V3 (tilt/ombro a "gangorra"): `Saved/fix_marcha_v3.py` reduz a metade a inclinacao lateral da linha dos ombros
+  (eixo F no 'spine', sinal fixo): Walk 12.3->6.2 deg, Run 20.5->10.3, Idle 1.5->0.8; yaw dos ombros fica igual
+  (13.24->13.23). No runtime: seesaw 10.9->7.2 deg.
+- NOTA DE MEDICAO: comparar saltos entre capturas diferentes so em VELOCIDADE (deg/s ou cm/s), nunca por
+  quadro: as capturas tem fps diferentes (13-17.5 Hz; dt 0.076 vs 0.057).
