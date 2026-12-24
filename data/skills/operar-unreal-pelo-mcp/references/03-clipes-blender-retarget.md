@@ -250,3 +250,38 @@ Estado: pe_abp=0 (modo a pe em SingleNode com man-riggedwalk, pe_vel=198, pe_cor
   morreu. Prova: `gerados/unreal/imagens/mao_agora.png` e `walk_mao_folha.png` (8 quadros a andar).
 - Compilar com o editor FECHADO (matar UnrealEditor antes): `Saved/build_ambos.bat` (cl + link pelos .rsp)
   -> a DLL sai em `PROJETOS\Teste\Binaries\Win64\UnrealEditor-Teste.dll` (NAO em Engine/Binaries).
+
+## COSTAS DA JAQUETA AMASSADAS: O TWIST TEM DE SER MASCARADO (2026-12-24)
+
+- Sintoma: depois do twist -60 do bolso (`blender_twist_bicep.py`, que roda TODO vertice com peso LeftArm),
+  as costas da jaqueta mostram um vinco/rasgo (via-se o lado de dentro) quando o tronco torce no walk GASP.
+- Causa: o casaco tem peso residual do LeftArm nas costas e no ombro; rodar por w todos esses vertices
+  abre a costura.
+- CURA (`gerados/unreal/scripts/blender_twist_manga.py`): filtro duplo:
+  `f = clamp((w-0.45)/0.35,0,1) * clamp(a/0.05,0,1)`, com `a = (v.co - head) dot eixo do LeftArm`.
+  `a<=0` = atras do ombro (costas) -> f=0 (NAO roda). So a manga (w>=0.8 e a>5cm) roda 60.
+  Medido: 9931 vertices rodados (contra 32083 do twist sem mascara). Reimportar no UE com
+  `Saved/import_fix2.py` (AssetImportTask: destination_path /Game/Personagem, destination_name
+  'man-rigged', replace_existing, FbxImportUI import_mesh=True import_as_skeletal=True
+  import_animations=False import_materials=False import_textures=False
+  mesh_type_to_import=FBXIT_SKELETAL_MESH, skeleton=man-rigged_Skeleton). Resultado: 37.1 MB, save ok.
+- PROVA: captura da janela do PIE (PrintWindow) + crop/zoom da zona das costas em PIL.
+
+## A "FOLHA" QUE VOLTOU COM O BLENDSPACE: O CLIPE RUN ESTAVA COM HIPS SCALE 1 (2026-12-24)
+
+- Sintoma: com `pe_abp=1` (BS_LocoPe: Idle@0 Walk@150 Run@400), o corpo colapsa em folha quando o
+  blend mistura Run (a 198 cm/s o Run ja tem ~19%: 150->198).
+- Causa: `M_Neutral_Run_Loop_F` continuava com Hips scale 1 e filhos em cm (Idle e Walk ja estavam
+  normalizados); o blend com peso parcial faz o skinning colapsar. Verificar SEMPRE os 3 clipes do BS.
+- CURA (`Saved/fix_bs_tudo.py`, no editor com o PIE PARADO): por clipe do BS, se
+  `get_bone_pose_for_frame(a,'Hips',0,False).scale3d.x < 10` -> Hips scale (100,100,100), todos os
+  outros tracks trans x0.01, e os 3 ossos fixos (leftupleg 0.095,0.089,-0.036; rightupleg
+  -0.103,0.071,-0.047; spine02 0.007,-0.117,0.084); enable_root_motion=False; force_root_lock=True;
+  save_asset; depois `compile_blueprint(ABP_Pe)` + `save_asset`.
+- Como correr um script NO CONSOLE PY do editor sem refs: `tool_mcp` SlateInspector Click no botao
+  "Output Log" do rodape (arvore: `button "Output Log" [ref=b16]`) -> abre o drawer -> Snapshot
+  `ref='w1'` -> o campo Cmd e o `textbox [focused] [pos=147,872] [ref=tb3]` -> FillForm tb3 com
+  `py "D:/.../Saved/script.py"` -> PressKey `Enter`.
+- FALTA AFINAR: com o BS a trabalhar, a 198 cm/s o blend mistura Run e o personagem aparece
+  agachado/inclinado. Caminhos: por Walk@198 e Run@400 no BS (samples no eixo), ou pe_speed_ganho<1
+  para o Speed ficar em 150 (testado 0.75: o efeito manteve-se -> investigar o proprio clipe Walk/BS).
