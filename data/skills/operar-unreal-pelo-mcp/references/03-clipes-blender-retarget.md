@@ -340,3 +340,17 @@ Estado: pe_abp=0 (modo a pe em SingleNode com man-riggedwalk, pe_vel=198, pe_cor
   "parados" no Walk: so hips, head_end, headfront (helper bones de malha).
 - Depois de mudar o rig, o canvas do editor fica com os clipes antigos em memoria: testar em PIE novo.
 - Ficheiros: `Saved/probe7a.py` (set chain), `probe7b.py` (batch+medicao), `probe8.py` (varredura de todos os ossos).
+
+
+## COSTAS AMASSADAS (2026-12-24 12:00) — o que foi TESTADO e DESCARTADO
+
+- Estado de referencia: commit Teste 7214231 (restaurado). Foto de costas parado a pe: `est_721_zoom.png` — jaqueta lisa salvo um vinco/ombra na ombreira ESQUERDA (o "amassado" que o utilizador ve).
+- Hipotese 1 (spine chain): IKRig_ManRigged tinha chain Spine start=Spine end=Spine (1 osso) vs UEFN spine_01..05.
+  Corrigido para spine02..spine + re-retarget de Idle+Walk (GASP_T) medido: spine02 10.4..13.7, spine01 -8.4..-9.2, spine -7.9..-8.6
+  (bem mais estavel). MAS ao aplicar no jogo as costas ficaram MUITO PIOR (em espiral: `v2_parado_zoom.png`) -> REVERTIDO.
+  Nota: o script tem de usar nomes EXATOS do esqueleto (spine02/spine01/spine, nao Spine2).
+- Hipotese 2 (twist do bolso no ombro): refazer o twist com rampa a=10..25cm (blender_twist_manga_v3.py, 4619 verts versus 5640 no v2)
+  -> resultado visual IGUAL ao 721 (`est_v3_zoom.png`). O vinco do ombro NAO e o twist da manga.
+- Hipotese 3 (malha original): importar o man-rigged.fbx original por cima -> personagem deixou de aparecer na captura (nao investigado).
+  Estado reposto com `git checkout 7214231 -- .`.
+- ABP_Pe usa BS_LocoPe (Idle/Walk/Run); Run ainda tem Hips scale 1 (nao normalizado) - a speed 198 so Walk entra, mas se o BS misturar Run colapsa.
