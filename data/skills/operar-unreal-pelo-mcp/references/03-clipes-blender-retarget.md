@@ -471,3 +471,28 @@ Estado: pe_abp=0 (modo a pe em SingleNode com man-riggedwalk, pe_vel=198, pe_cor
   copia o .obj por cima do oficial e linka. ~40 s.
 - Capturas de referencia: gerados/unreal/telemetria/antes_lombar_1543.json (walk), antes_idle_1544.json,
   antes_curva_1546.json, depois_idle_1558.json, depois_walk_1559.json, depois_curva_1559.json, depois2_walk_1603.json.
+
+
+## REBOLADO (pelve) + BRACOS "de homem" + INCLINACAO DO TERRENO A PE (2026-12-24 16:10)
+
+- Scripts: Saved/fix_rebolado_braco.py (Hips) e Saved/fix_rebolado2.py (ombro + braco), correm pelo console py
+  (PIE parado; o campo Cmd era tb4). Metricas gravadas em Saved/fix_rebolado_braco.json e fix_rebolado2.json.
+- HIPS (rebolado): para cada frame, dq = q * q_ref^-1 (q_ref = media iterativa dos quats do Hips); o vetor de
+  rotacao (2*v) tem componente em U = yaw e em F = roll. Escalar: k_yaw=0.62, k_roll=0.50, k_sway=0.60 (trans
+  em R), k_vert=0.80. Walk medido: pelvis yaw 21.7->13.5 deg, obliquidade 13.3->6.7, sway lateral 7.4->4.4 cm,
+  vert 11.2->9.0. Run idem (k_yaw=0.65). Idle nao mexe.
+- OMBRO: reduzir o yaw dos ombros SEM mexer no Hips -> por frame, alvo = media + (y-edia)*k (k=0.62 no Walk,
+  0.70 no Run); girar o osso 'spine' em volta de U com o sinal que deixa a linha dos ombros no alvo (testar os
+  dois sinais). Walk: ombro 21.4->13.3 deg (ref 6-15).
+- BRACO (o erro que deu "manequim"): abduzir = escolher o sinal da rotacao em volta de F que MAXIMIZA
+  |cotovelo_lat| (ForeArm - spine dot R) -- NAO maximizar a variacao (maximizar |lat-base| pode ADUZIR e
+  colar o braco no corpo: foi o que aconteceu a 16:10, corretura em fix_rebolado2). Aplicar abducao de 5 deg
+  em LeftArm (e RightArm) e endireitar o cotovelo: rotacionar LeftForeArm em volta de cross(upper,fore) para
+  o angulo entre (ForeArm-Arm) e (Hand-ForeArm) ir para 10 + 0.45*(bend-10): Walk 25.4->13.1 deg,
+  cotovelo lateral -26.9..-16.9 -> -26.1..-18.2 (esq) e 18.7..26.3 (dir) = +2.5 cm de folga.
+- INCLINACAO DO TERRENO A PE: terreno_roll aplicava roll de ate 14 deg ao ATOR inteiro (normal (0.109,0,0.994)
+  = 6.2 deg de rampa lateral); ao virar 180 deg o roll mudava de sinal -> "entorta estranho". Curado em
+  SkaterPawn.cpp (Terrain): se Modo==2, RollDoTerreno *= terreno_roll_ape (0.25). Ajustes: terreno_roll_max=4,
+  terreno_roll_suave=3, terreno_pitch_max=12. Build manual 16:11:24 (CL_RC=0 LINK_RC=0; DLL 519.680 B).
+- Medicao pos-mudanca: gerados/unreal/telemetria/depois_rebolado2_1612.json (198 quadros, 20 Hz).
+  Roll da camera 0.00; folga mao-coxa minima 9.55 cm (era 14? medido com forcar desmonte).
