@@ -722,3 +722,15 @@ DESENHO PARA O PROJETO (3 camadas, por ordem):
 
 Estado atual: o clipe skate_desmonte ja usa rotacao local da mao = idle (segue o antebraco); os DEDOS ainda vem do clipe (maos abertas
 do mocap GASP) - a camada 1/3 (curl dos dedos) e o proximo bloco.
+
+
+## DEDOS FECHAM NO DECK (2026-12-24 17:40) — `Saved/dedos_grip.py`
+
+- 4 clipes: GASP Idle/Walk/Run + man-riggedwalk. 17 ossos: RightHandIndex/Middle/Ring/Pinky/Thumb 1..3.
+- Eixo do curl: por frame 0 com FK do braco: palma = normal(cross(Index1-Pinky1, Middle1-Hand)), com sinal escolhido por dot(palma, Hips-Hand)>0;
+  eixo flexion = cross(direcao_do_osso, palma); delta local = inv(Qpai) * q(eixo, ang) * Qpai; q_novo = delta * q_antigo (constante em todos os quadros).
+- Angulos: 24 graus por osso (dedos), 15 (polegar). Verificacao no log: d_n (rotacao leva a ponta para o lado da palma) > 0 em todos (0.15..1.0).
+- Relatorio: Saved/dedos_grip_rel.txt. Resultado nao foi inspecionado de perto (print 17:40 mostra o boneco de costas, prancha fora do enquadramento).
+- PENDENTE: orientacao da palma durante a MONTAGEM. A mao no clipe skate_desmonte tem rotacao local constante = idle
+  (segue o antebraco); quando o braco pronuncia/supina no clipe, a palma vira para frente. Solucao: por quadro, rodar a mao
+  em volta do eixo do antebraco para alinhar a normal da palma a direcao corpo (hips - hand), como "aim" so na torcao.
