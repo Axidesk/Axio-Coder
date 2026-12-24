@@ -120,3 +120,41 @@ Medido a 2026-12-24 (asfalto do projeto Teste, UE 5.8).
 - Build manual do builder: Saved/build_builder.bat (+ _builder.rsp com /Fo -> Saved\_builder.obj e copia por cima do obj oficial):
   ~15 s com o editor fechado, log em Saved/build_builder.log.
 - Todo ciclo de material custa: parar PIE -> fechar editor -> UnrealEditor-Cmd (~16 s) -> abrir editor (~25 s) -> play.
+
+## LUZ DE POR DO SOL: CONTRASTE QUENTE/FRIO SEM "TUDO LARANJA" (medido 2026-12-24 22:15-22:30)
+
+Sintoma: a cena inteira (rua, calcada, ceu, nuvens) saturada de laranja e sem sombras frias.
+Onde: `ASkateWorldBuilder::AjustarNuvens()` le `Saved/nuvens_ajustes.txt` (chaves novas lidas no BeginPlay).
+
+ALAVANCAS QUE RESOLVERAM (ordem de impacto):
+1. sol_pitch -4 -> -10 graus: com o sol a 4 graus a transmittancia da atmosfera tinge TUDO de laranja.
+   Com -10 o ceu ganha azul no zenite e o sol fica dourado.
+2. `Ceu->SetRealTimeCapture(true)` + `Ceu->SetLightColor(FLinearColor(CeuR,CeuG,CeuB))` (0.62, 0.82, 1.25)
+   O codigo antigo forcava `bRealTimeCapture=false` (cubemap velho/laranja). Skylight frio = sombras frias.
+3. Atmosfera: `SetSkyLuminanceFactor` (0.45, 0.78, 1.45); rayleigh 0.020 (era 0.0331); mie 0.003.
+4. Nuvens: `CloudScatteredLuminanceScale` (1.05, 1.05, 1.15) (era 1.8, 1.1, 0.75 = nuvem laranja).
+5. Neblina: `SetFogHeightFalloff(0.25)`, `SetStartDistance(500)`, `SetFogMaxOpacity(0.85)`,
+   `SetFogInscatteringColor(0.16,0.24,0.38)` fria, `SetVolumetricFogAlbedo(FColor(150,170,205))`,
+   `SetSkyAtmosphereAmbientContributionColorScale(FLinearColor(0.55,0.85,1.5))`. densidade 0.0035, g(espalhamento) 0.5.
+6. Pos-processo (em AjustarNuvens, sobre o PostProcessVolume):
+   `ColorGainShadows = SombraGanho*(SombraR,SombraG,SombraB)` = 1.02*(0.80,0.98,1.22) -> sombras FRIAS (antes era 1.20*(1.0,0.9,0.78) quente);
+   `ColorOffset = PretoOffset*(0.70,0.94,1.30)` com PretoOffset 0.004 (antes 0.028 laranja levantava os pretos);
+   `ColorSaturation` 0.86 e `ColorContrast` 1.12 uniformes; `WhiteTemp` 7600 (`bOverride_WhiteTemp`) esfria o branco global;
+   Bloom: `BloomIntensity` 0.25, `BloomThreshold` 3.2, `BloomSizeScale` 1.4 (antes 0.55/2.2/2.0 = sol estourado);
+   Exposicao: `bOverride_AutoExposureMethod=AEM_Manual` + AutoExposureBias -1.85 (travada, nunca pulsa).
+7. Luz de preenchimento (so no personagem, canal 1): cor fria (0.78,0.90,1.08), 8000 cd, cone 50 (o quente 16000
+   achatava o volume; o sol de tras da o rim light quente).
+8. Asfalto: variacao de rugosidade maior no M_Asfalto (lerp 0.62..1.22 em vez de 0.80..1.12) + `Specular` 0.30.
+   Calcada/meio-fio: `Specular` 0.22 e piso de rugosidade via `MaterialExpressionMax(rough, RugaMin)` (0.78 / 0.74)
+   -> tira o brilho de "espelhado/plastico" na rasante. (Specular default do UE e 0.5.)
+
+HORIZONTE: `ConstruirHorizonte()` apos `ConstruirMar()` (fora do GOculturarProximos): 14 morros = `/Engine/BasicShapes/Sphere`
+escalados (R*2, R*2, H*1.6) com centro em z=-72+0.15H, cor (0.04,0.055,0.085), rough 1.0, a 1600..3300 m.
+CONE NAO: os primeiros 10 cones leram-se como PIRAMIDES (amador); esfera enterrada = morro arredondado.
+
+ARMADILHAS DE PROCESSO:
+- `unreal.get_editor_subsystem(StaticMeshEditorSubsystem)` devolve None em `-run=PythonScript`: o SM_MeioFio
+  reimportado pelo criar_passeio.py perdeu o Nanite -> correr `ligar_nanite_malha.py` (seta `nanite_settings.enabled`).
+- tool_executar_processo com o .bat deu "arquivo em uso": rodar o .bat/UnrealEditor-Cmd por subprocess no tool_executar_python.
+- O editor so deixa UM play por sessao: cada iteracao = parar -> fechar janela -> build (Saved/build_sb.bat ~20 s) -> abrir -> play.
+- `FLinearColor`/`FColor` de `SetVolumetricFogAlbedo` e FColor (0-255), nao FLinearColor.
