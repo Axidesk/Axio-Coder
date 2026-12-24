@@ -158,3 +158,37 @@ ARMADILHAS DE PROCESSO:
 - tool_executar_processo com o .bat deu "arquivo em uso": rodar o .bat/UnrealEditor-Cmd por subprocess no tool_executar_python.
 - O editor so deixa UM play por sessao: cada iteracao = parar -> fechar janela -> build (Saved/build_sb.bat ~20 s) -> abrir -> play.
 - `FLinearColor`/`FColor` de `SetVolumetricFogAlbedo` e FColor (0-255), nao FLinearColor.
+
+## LUZ DO POR-DO-SOL: A CAUSA DO "TUDO LARANJA" (medido 2026-12-24 22:46)
+
+Sintoma: a cena ficava laranja/marrom mesmo com o sol a 20-35 graus e o pos-processo neutro.
+O `ceu_sunset.py` (que criou o mapa CeuSunset) deixou valores quentes nos ATORES que o AjustarNuvens
+NAO reescrevia. Sao eles (e e isto que tem de ser zerado em runtime):
+
+| onde | propriedade (valor que estava) | setter no C++ (SkateWorldBuilder::AjustarNuvens) |
+|---|---|---|
+| PostProcess do nivel | `ColorGain = (1.30, 0.84, 0.55)` (prioridade 10 vencia o volume do builder) | `S.bOverride_ColorGain=true; S.ColorGain=FVector4(1,1,1,1)` |
+| DirectionalLight | `AtmosphereSunDiskColorScale = (12.0, 4.5, 1.2)` | `SetAtmosphereSunDiskColorScale(FLinearColor(1,1,1,1))` + `SetAtmosphereSunLight(true)` + `SetLightSourceAngle(1.0)` + `SetBloomTint(FColor(255,255,255))` |
+| SkyAtmosphere | `SkyAndAerialPerspectiveLuminanceFactor = (1.0, 0.66, 0.40)` | `SetSkyAndAerialPerspectiveLuminanceFactor(FLinearColor(AtmLuzR,AtmLuzG,AtmLuzB,1))` + `SetMieAnisotropy(0.8)` |
+| SkyLight | `LowerHemisphereColor = (0.16, 0.09, 0.075)` | `SetLowerHemisphereColor(FLinearColor(0.10,0.10,0.12))` |
+| ExponentialHeightFog | `DirectionalInscatteringLuminance = (1.0, 0.48, 0.18)` | `SetDirectionalInscatteringColor(FLinearColor(cor da neblina))` |
+
+Depois disso: ceu azul-acinzentado no topo (medido 79,99,109), branco-quente no lado do sol (193,183,162),
+nuvens brancas, asfalto iluminado quente (145,118,75). Antes: 110,67,33 / 211,135,63 (tudo laranja).
+LICAO: antes de "afinar parametros a esmo" (sol, WhiteTemp, ColorGainShadows), procurar valores que outro
+script deixou nos atores do nivel (PostProcess, SkyAtmosphere, DirectionalLight, Fog) e REESCREVE-LOS.
+
+## HORIZONTE SEM BURACO (2026-12-24)
+
+- Os 14 "morros" de esfera foram REMOVIDOS (pedido do utilizador: pareciam bolhas gigantes).
+  `ConstruirHorizonte()` agora so corre com `horizonte=1` no skate_ajustes.txt (default 0 = desligado).
+- Sem morros, o ceu mostrava o hemisferio inferior da atmosfera (faixa lilas entre o chao e o horizonte).
+  Cura no fim de `ConstruirRua()`:
+  1. plano inclinado 9000 m com a mesma `InclinacaoDaRua()` (a encosta da rua);
+  2. plano HORIZONTAL 60 km em z = AlturaEm(ComprimentoDaRua) - 0.2 (o vale no fim da rua, fecha a faixa).
+- A faixa lilas tambem vinha da neblina com cor fria (0.16,0.24,0.38) -> agora (0.50,0.52,0.58).
+
+## NUVENS: `mid=0` = os parametros de nuvem NAO sao aplicados
+
+No AjustarNuvens(), sem `mid=1` o material do VolumetricCloud nao e trocado (so altitude); `cobertura`,
+`densidade` etc. ficam ignorados. (ver nuvens_ajustes.txt: `mid=0`.)
