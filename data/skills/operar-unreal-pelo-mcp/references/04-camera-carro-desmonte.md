@@ -37,3 +37,41 @@ desenhava a 1600 unidades dela, no meio do ceu vazio - parecia nao existir.
   cam_respiro_periodo (12), cam_tremor (def 0.08 deg), e no Modo 2: cam_pe_rigidez (def 11),
   cam_pe_rigidez_rot (def 6.5). Em Modo 2 (a pe) `DefinirInclinacao` recebe 0 (nao ha roll nem desvio por curva).
 - Prova: gerados/unreal/imagens/cam_fix/folha_cam.png — horizonte nivelado nos 6 quadros (2 reta + 4 virando com A).
+
+## CAMERA DO CARRO: BLEND SUAVE AO ENTRAR/SAIR (2026-12-24 19:10-19:21) — commit Teste 735a235
+
+Sintoma (video): no comeco do entrar e no fim do sair a camera "dava um salto" (chicote) em vez de acompanhar.
+
+Tres causas, todas medidas com a telemetria (agora grava `camera.pos` alem de `rot`):
+1. Endpoints do arco != enquadramento do Modo 5: o arco (CameraDoCarro M=1) acabava em raio 610/alt 210/fov 56/olhar C+Z78,
+   mas o Modo 5 usa 560/205/58/olhar C+Frente*120+Z85 → saltos de 50 cm e 120 cm de olhar com RigidezDoCine=12 (chicote).
+   CURA: endpoints unificados (skate_ajustes: carro_cam_tras_dist=560, carro_cam_tras_alt=205, carro_cam_fov_tras=58;
+   CameraDoCarro usa OlharTras = C + Frente*120 + Z85; o Modo 5 le os mesmos ajustes) → a fronteira M=1 == Modo 5 repouso == M=1 do sair.
+2. Trocas cine <-> jogo (DefinirCine true/false) nao tinham blend: o Director ia direto ao VInterpTo (RigidezPosicao 8-11 →
+   v0 = dist*k ≈ 2000-5500 cm/s).
+   CURA (SkateCameraDirector.cpp): blend por SmoothStep com duracao `carro_cam_blend` (1.1 s), iniciado em DefinirCine
+   quando `Ativa != bCine` OU o alvo salta >70 cm (Pos ou Olhar). Estado em estaticas no .cpp (NAO em membros do header:
+   mudar sizeof do UObject exige UHT + recompilar Module.Teste.gen.cpp). So o metodo `DefinirTempoDeBlend(float)` entrou no
+   header (metodo nao muda sizeof -> gen.cpp continua valido).
+   No ramo nao-cine o blend tambem ignora direcao por velocidade (`!GBlendAtivo`) e ha guarda de teletransporte
+   (VelocidadeMedida > 20 m/s -> nao usa direcao nem FOV da velocidade).
+3. ENTRAR PELO E (jogo real): o ator vira e caminha ate a porta; a camera "a pe" ia para tras do caminhante = do OUTRO lado
+   do carro (y≈380 > 337 = borda do carro) → pico 2861 cm/s e a camera voava por cima do teto (tela cheia de verde).
+   CURA: em AtualizarCarro Modo 4, no ramo `if (!GCarroNoClipe)` (caminhada ate a porta) chamar `CameraDoCarro(0.0f)`
+   → o cine (lado, 520 cm) comeca JA no inicio do Modo 4 e o blend vai direto da camera atual ao lado da porta,
+   sem passar pelo outro lado do carro. (O teste com carro_teste=1 NAO pegava isso: teleporta o ator para a porta.)
+
+MEDIDO (telemetria 20 Hz, gerados/unreal/telemetria/depois_cam_carro_E_1921.json):
+- Entrada pelo E (dist=120, a caminhar): v pico 774 cm/s (antes 2861), w pico 127 deg/s (antes 285), dist min a caixa do
+  carro 85 cm, chega ao repouso em (140,245,128) em ~2,6 s com v→9→0.
+- Saida (telemetria de 19:15): orbita 2.0 s ate ao lado (685,-267), depois blend 1.05 s ate (400,138,93): v pico 674 cm/s,
+  w pico 184 deg/s (giro de ~90 deg do olhar), parado por volta de t=8.1.
+- A pe parado: camera = (400,138,93); lado do carro = (685,-267,55); tras = (140,245,128). Carro C=(700,245,-77) yaw 0.
+
+ARMADILHAS:
+- `tool_editor_do_unreal(acao='estado'|'play'|'parar')` funciona; fechar o editor = `tool_operar_janela(acao='fechar', janela='Unreal Editor')`.
+- Build rapido (so .cpp, sem header refletido): rsp copiado com /Fo em Saved -> cl -> copiar obj p/ Intermediate -> link
+  (batch Saved/build_cam2.bat, ~12 s + link). Build com o editor aberto pendura.
+- Teste real do E: focar a janela "Teste Preview" (SetForegroundWindow + clique no centro) e keybd_event(0x45, MapVirtualKeyW(0x45,0))
+  — sem o clique o keybd_event nao chega (fg pode nao ter pegado).
+- Para medir a camera: telemetria=N no skate_ajustes grava Saved/telemetria.json (20 Hz) com camera.pos+rot.
