@@ -396,4 +396,10 @@ def bloco_para_prompt():
         "Para o corpo de uma: tool_ler_arquivo('data/skills/<nome>/SKILL.md'). "
         "Ler so a que o pedido atual pedir - nao despejar todas."
     )
+    linhas.append(
+        "FORMATO AO CRIAR/ATUALIZAR (spec agentskills.io, divulgacao progressiva): SKILL.md e so o INDICE "
+        "(name + description, ordem de ataque, regras de ouro, tabela 'quando ler qual ficheiro') e curto "
+        "(~100-250 linhas, teto ~500); o detalhe longo vive em references/<NN>-<assunto>.md e le-se SO "
+        "quando a tarefa o pede. Nunca um SKILL.md de milhares de linhas."
+    )
     return "\n".join(linhas) + "\n"

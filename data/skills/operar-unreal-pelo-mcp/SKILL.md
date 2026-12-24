@@ -25,6 +25,8 @@ description: Opera o Unreal Editor (UE 5.8) de dentro: MCP oficial, console Pyth
 - **Clique por JS em botão de confirmar**: esperar o botão e o diálogo fechar; `operar_preview` real quando o diálogo estiver aberto.
 - **Papel do pose**: valores > ~90° num osso colapsam a pose; eixo de cada osso medido nos ficheiros de referência.
 - **Sem pendências no modo persistente**: entrega final ou nada (não dizer "fica para a próxima").
+- **Notas do plano vão num `<plano>_NOTAS.md`** — o `tool_iniciar_plano`/`tool_atualizar_plano` REESCREVE o plano `.md` a partir do JSON e apaga tudo o que lhe foi anexado (aconteceu com `movimentos_realistas.md` §8/§9).
+- **PIE do UE 5.8**: corre numa JANELA separada ("Teste Preview") e o log vivo é `Saved/Logs/Teste_2.log` (não `Teste.log`). Para teclas: `SetForegroundWindow` falha — clicar no meio do cliente dá foco; `keybd_event` com **scan code** (`MapVirtualKey(vk,0)`), senão o W não chega.
 
 ## Quando ler cada referência (progressive disclosure)
 

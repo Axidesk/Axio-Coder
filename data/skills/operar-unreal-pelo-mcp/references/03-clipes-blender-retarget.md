@@ -180,3 +180,17 @@ Regra: mudanca so de `.cpp` -> Live Coding (segundos). Mudanca de header -> fech
 6. MEDIR ASSIM: script de slate tick escrito em Saved e chamado pelo console
    (FillForm tb1 + PressKey Enter — o ref do campo Cmd e tb1, nao tb3; tb3 e o Output Log).
    Ler actor_loc + get_socket_transform(bone, RTS_WORLD) e comparar com (actorZ - 90 = chao).
+
+## WALK VELOCITY + ABP CONGELADO (medido 2026-12-24)
+
+- Velocidade natural dos clipes (root motion do UEFN, 30 fps): Walk 793 cm/4 s = 198 cm/s; Run 1233 cm/2,5 s = 493 cm/s.
+  No modo a pe: pe_vel=198 (cm/s) e pe_vel_ref=1.98 -> taxa 1.0 e passo casa com o chao (zero foot sliding).
+- ABP_Pe (AnimGraph: BlendSpacePlayer'BS_LocoPe' X<-Speed) NAO anima no PIE: X ligado (get_node_infos), compile limpo,
+  Speed a chegar (197.6) mas posicoes dos ossos constantes (peL=-13,-80 peR=-14,-79). SingleNode com o mesmo clipe ANIMA
+  (peL/peR alternam +-40 cm). Por agora o modo a pe usa SingleNode (pe_abp default 0).
+  Pista: samples do BlendSpace fora do eixo (Run@493 vs max 420); set_editor_property('blend_parameters') nao altera o max
+  (readback fica 420) — usar ObjectTools.set_properties ou por os samples dentro do eixo.
+- DIAGNOSTICO CERTO (o que custou 20 min): em vez de fotos, logar `Corpo->GetBoneLocation("LeftFoot"/"RightFoot", WorldSpace)`
+  a cada 0,4 s no Tick dentro do Modo 2. Constante = congelado; alternando = a animar.
+- Console py: o campo Cmd e um ref Slate (tb1 na sessao antiga); ao reabrir o editor o ref muda e o Snapshot raso (maxDepth 14)
+  nao mostra o painel (o Output Log pode estar fechado). Alternativas: Snapshot profundo, reabrir Output Log, ou ObjectTools.
