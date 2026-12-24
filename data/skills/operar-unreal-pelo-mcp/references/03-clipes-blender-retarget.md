@@ -795,3 +795,21 @@ Nao existe no UE "colisao por dedo" pronta: a receita de mercado e **line trace 
 - Caminho escolhido para o nosso caso: Control Rig (ou C++) por dedo = trace/esfera a partir de cada falange
   contra o componente apanhado; se o hit esta mais perto que o comprimento do dedo, fecha a articulacao ate o
   comprimento do hit (angulo = acos(d/L)) - um dois-bones/curl por dedo, sem pose por objeto.
+
+
+## DEDOS QUE ENROLAM NO DECK (2026-12-24 18:31) — fix_grip_v3.py
+
+- Antes: dedos (edit do dedos_grip 24 graus) ficavam dobrados para CIMA/acima do bico (PIP em z 1.5, DIP em z 3.7 = ponta a apontar para fora).
+- Cura (3 clipes GASP: Idle, Walk, Run; `gerados/unreal/scripts/fix_grip_v3.py`, via `UnrealEditor -ExecutePythonScript`):
+  - FK a partir de RightForeArm (sem Hips); Kn = media Index1/Middle1/Pinky1; u = normalize(Kn - RightHand) (para baixo ao longo da mao);
+    n (normal da palma) = normalize(cross(Index1 - Pinky1, Middle1 - Hand)), sinal por dot(n, Index2 - Index1) > 0.
+  - POR DEDO: joint 2 (X2) roda para a falange apontar T2 = normalize(u + 0.02 n) (~100-125 graus de giro);
+    joint 3 (X3) roda para T3 = normalize(u - 0.08 n). Aplicado como delta local fixo em TODOS os frames.
+- ARMADILHA: o eixo local do osso NAO e X — neste rig e (0,-1,0) (achado medindo dot(qrot(Q, eixo), Pfilho-P)). Detectar o eixo por forca bruta (6 candidatos) antes de usar.
+- Medido depois (telemetria, a pe parado): Index2 (PIP) z 1.53, Index3 (DIP) z 1.57 (antes DIP z 3.7) -> dedos descem ao longo da FACE do deck.
+- Posicionamento: a chave `pe_prancha_borda` (e `pe_prancha_palma`/`pe_prancha_esp`/`pe_prancha_afasta`) NAO existia no skate_ajustes.txt —
+  set_aj por regex nao criava a chave; e preciso ACRESCENTAR a linha. Posta `pe_prancha_borda=-3.0`:
+  bico do deck sobe para 1.9 cm abaixo da linha dos nos (PIP em x -39.95, DIP -37.55, ambos a z 1.3-1.45 = colados a face 1.1).
+  folga do C++ depois: dedos2 -0.63 e pontas -0.84 (dedo mindinho ainda penetra ~0.6 cm; polegar nao toca — por afinar).
+- ARMADILHA do -ExecutePythonScript: o subprocesso e MORTO quando o tool_executar_python retorna -> e preciso FICAR a espera
+  dentro do proprio trecho (poll do ficheiro de resultado ate ~120 s; passar timeout=180). Sem isso o editor morre nos primeiros 4 s.
