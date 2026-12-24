@@ -443,3 +443,31 @@ Estado: pe_abp=0 (modo a pe em SingleNode com man-riggedwalk, pe_vel=198, pe_cor
   joelho, palma; referencias Perry 'Normal Gait' e Fang & Jiang 2020 PMC7350916.
   Cuidados: escolher o MAIOR trecho continuo andando (nao misturar transicao); sway com direcao
   MEDIA e posicao relativa a origem; cadencia com histerese (senao conta 160+).
+
+
+## LOMBAR E TORAX (2026-12-24 16:00)
+
+- MEDIDO no walk GASP (telemetria PIE, mundo): antes ombro seesaw amp 9.6 deg, seg Hips->spine02 lateral amp 13 deg,
+  antebraco lateral -18.1/+18.7 cm, lean frente 12.2 deg. FONTE (UEFN) = mesmo tanto (ombro yaw 17.5 vs 17.7,
+  lean_f amp 4.4 vs 4.5) -> o retarget nao perdia nada; o exagero vem do proprio mocap + do roll procedural das curvas.
+- FIX de clipe (console py, PIE parado; Saved/fix_lombar.py): por frame, FK dos ossos e correcao com rotacao em
+  espaco mundo convertida para local: q_local_novo = Qparent^-1 * qaxis(eixo, ang) * Qparent * q_local
+  (equivale a qaxis_local * q_local, com eixo_local = Qparent^-1 * eixo).
+  * spine02: pitch +2.5 deg para frente (projeta o tronco) e 40% menos inclinacao lateral;
+  * spine: 50% menos seesaw dos ombros;
+  * LeftArm/RightArm: +7 deg abducao (cada lado com sinal escolhido por sonda FK) -> antebraco foi de -18.1 para -21.3 cm.
+  ATENCAO: para ombro (linha HORIZONTAL) o angulo certo e atan2(dot(v,U), dot(v,R)) - com atan2(dot(v,R),dot(v,U))
+  da ~90 deg e a correcao gira a coluna 45 deg (aconteceu; revertido por git checkout dos 3 uassets).
+- Ajustes que mataram a "escoliose" nas curvas: pe_curva_roll=0 (o corpo inteiro rola 11 deg quando A/D),
+  pe_curva_yaw=12; camera da marcha: cam_pe_antec=12, cam_pe_lado=14, cam_pe_rigidez=8, cam_pe_rigidez_rot=6
+  (o personagem sai mais do centro por causa de antecipacao 40+lado 22).
+- CORREDOR: ao bater na borda lateral o pawn fazia SetActorRotation(yaw=0) INSTANTANEO -> camera varria 145 deg em
+  0.4 s (medido 736 deg/s). Curado: giro suave ate yaw 0 a corredor_giro (140 deg/s) por frame.
+- TERRENO, BUG SUTIL: em Modo 2 (a pe) o PitchDoTerreno era calculado com a direcao da PRANCHA na mao
+  (FrenteDoDeck = Prancha->GetForwardVector). Depois de mexer nos bracos a prancha mudou de direcao e o pitch
+  do ator inverteu (world lean 12 -> 3 deg) sem nenhum aviso. Curado: com Modo != 0 usar GetActorLocation() e
+  o yaw do ator para a frente dos dois pontos do terreno.
+- Build rapido: Saved/build_cl2.bat compila com /Fo para Saved/_skater.obj (o /Fo no Intermediate PENDURA o cl),
+  copia o .obj por cima do oficial e linka. ~40 s.
+- Capturas de referencia: gerados/unreal/telemetria/antes_lombar_1543.json (walk), antes_idle_1544.json,
+  antes_curva_1546.json, depois_idle_1558.json, depois_walk_1559.json, depois_curva_1559.json, depois2_walk_1603.json.
