@@ -93,6 +93,7 @@ from src.backend.tools import (
     structure,
     syntax,
     syntax_estrutural,
+    telemetria_unreal,
     transfer,
     trash,
     undo,
