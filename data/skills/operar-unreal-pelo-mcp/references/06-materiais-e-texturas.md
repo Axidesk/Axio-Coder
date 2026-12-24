@@ -199,3 +199,43 @@ script deixou nos atores do nivel (PostProcess, SkyAtmosphere, DirectionalLight,
 
 No AjustarNuvens(), sem `mid=1` o material do VolumetricCloud nao e trocado (so altitude); `cobertura`,
 `densidade` etc. ficam ignorados. (ver nuvens_ajustes.txt: `mid=0`.)
+
+
+## CARRO REAL (Ferrari 458) — modelo GLB -> UE, materiais por script, rodas/porta no C++ (2026-12-24)
+
+- FONTES (sem login, CC): three.js `examples/models/gltf/ferrari.glb` (Ferrari 458 Italia, 358k tris, 17
+  materiais SEM texturas — so cores/metallic/rough) e Khronos `glTF-Sample-Assets/Models/CarConcept/glTF-Binary/CarConcept.glb`
+  (carro-concept, 213k tris, 29 materiais com 15 texturas, portas/hood/wheels em hierarquias separadas, CC BY 4.0).
+  Baixados com tool_baixar_arquivo direto do raw.githubusercontent.com.
+- ESTRUTURA do ferrari.glb (Blender, import gltf): frente = +Y, chao z=0, ~4.53 m de comprimento, 51 malhas;
+  vazios-pai: main (corpo+interior), wheel_rr/rl/fl/fr (cada roda = wheel+rim+tire+brake+centre+nuts) e
+  steering_wheel (7 pecas). O objeto "body" tem 346 ilhas (cada peca duplicada = concha dupla). As PORTAS sao
+  ilhas do proprio `body`: centro |x| > 0.7 m, y em -0.75..1.0, z em 0.15..1.05, >=250 verts (820 inclui a
+  concha + 326 do espelho). Separar com bmesh: nova malha so com as faces cujos verts estao nessas ilhas, e
+  apagar do `body` as faces das ilhas das portas. Script: `gerados/unreal/scripts/ferrari_preparar.py`.
+- TRANSFORM para o UE: rotacao -90 em Z no espaco Blender (frente +Y -> +X); NAO escalar (deixar metros — o
+  FBX do Blender ja multiplica por 100 e o UE recebe cm certos: 226.7 de meia-extensao X). Exportar cada peca com
+  `bpy.ops.export_scene.fbx(use_selection=True, object_types={'MESH'}, bake_space_transform=True, mesh_smooth_type='FACE')`.
+- IMPORT no UE (UnrealEditor-Cmd -run=PythonScript com FbxImportUI "legacy": `Interchange.FeatureFlags.Import.FBX 0`
+  + mesh_type_to_import=FBXIT_STATIC_MESH): o UE MESCLA a translacao do no na geometria — todas as 5 malhas
+  ficam com origem em (0,0,0) do carro (car-space) e o eixo Y fica ESPELHADO (Blender +Y -> UE -Y; o motorista
+  do ferrari fica em -Y). Consequencia: para rodar a porta/roda em volta de um ponto, nao ha pivo — calcular
+  `L = C + qθ·Alvo − qθ·qExtra·PivoMalha; Q = qθ·qExtra` (PosicionarCarro em SkaterPawn.cpp).
+- ESPELHAMENTO: sentido do yaw para a porta do lado -Y ABRIR = yaw POSITIVO (rota X->Y no UE: o bico da porta
+  vai para -Y). Dobradica do ferrari (UE): (72.66, -91.01, 52.47); centro do volante (34.57,-34.6,79.89);
+  rodas: FL(115.53,-84.26) FR(115.45,82.87) RL(-149.50,-82.13) RR(-149.63,82.44), raio 35.8; malha da roda
+  usada = a do wheel_rr, em (-149.63, 82.44, 35.8).
+- MATERIAIS: criar por script (MaterialEditingLibrary: Constant3Vector -> MP_BASE_COLOR, Constant -> MP_METALLIC /
+  MP_ROUGHNESS / MP_OPACITY / MP_EMISSIVE_COLOR / MP_SPECULAR) e atribuir por nome de slot:
+  `sm.get_editor_property('static_materials')` da os `material_slot_name` (nomes do glTF: Body_Color,
+  metal_chrome, Tires, Glass_Gray, Leather_red, ...); `sm.set_material(i, asset)` funciona e o save grava;
+  confirmar lendo de volta `material_interface.get_name()`.
+- ARMADILHA UE PYTHON: `unreal.MaterialProperty` NAO tem MP_CUSTOMDATA*/MP_CUSTOM_DATA* (o clearcoat fica para
+  a UI); a lista completa foi lida: MP_AMBIENT_OCCLUSION..MP_WORLD_POSITION_OFFSET (sem custom data).
+- TETO/AUTO-ENCAIXE: `CarroCorpo->Bounds` topo = 123.6 cm do Ferrari -> TetoRel; o dz do assento = TetoRel − 5
+  − 23.5 − carro_cabeca_fim(115.8) − 8.5 = −29.2 cm (cabe a 5 cm do teto; sentado: Hips (local -4,-38,+30),
+  maos a ~13 cm do volante, medido por telemetria).
+- DESTRUICAO (`carro_bater=1` forca; ou trace a frente com vel > 3 m/s): pega a posicao/rotacao atuais de
+  rodas/portas/volante e integra restos com gravidade manual (v z −980, ressalto 0.32, atrito 0.72 no resto);
+  o corpo fica com roll 6.5 e −5 cm. Tudo no PosicionarCarro (sem fisica do Chaos, sem colisao nas malhas).
+- Build manual: `Saved/build_ambos.bat` (cl @SkaterPawn.cpp.obj.rsp + link) = 30 s com o editor fechado.
