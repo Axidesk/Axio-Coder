@@ -734,3 +734,32 @@ do mocap GASP) - a camada 1/3 (curl dos dedos) e o proximo bloco.
 - PENDENTE: orientacao da palma durante a MONTAGEM. A mao no clipe skate_desmonte tem rotacao local constante = idle
   (segue o antebraco); quando o braco pronuncia/supina no clipe, a palma vira para frente. Solucao: por quadro, rodar a mao
   em volta do eixo do antebraco para alinhar a normal da palma a direcao corpo (hips - hand), como "aim" so na torcao.
+
+## GRIP PERFEITO: PRANCHA NA PALMA + PALMA VIRADA PARA A COXA (2026-12-24 17:55, medido)
+
+### 1. Posicao da prancha pela geometria da MAO (C++ PoseDaPranchaNaMao)
+- Eixos da mao medidos pelos sockets (nao pelo pulso/ator):
+  Kn = media(Index1, Middle1, Pinky1) (linha dos nozinhos)
+  Palma = normalize(cross(Middle1-Hand, Pinky1-Index1)), invertido se dot(Palma, Middle3-Kn)<0 (aponta para onde os dedos fecham)
+  XEixo (comprimento do deck) = ParaBaixo projetado perpendicular a Palma (tilt 20 do ator)
+- Centro da espessura: CentroN = pe_prancha_palma(1.2) + pe_prancha_esp(1.1) + pe_prancha_afasta(0) -> face de dentro do deck encostada na palma
+- Borda de cima (bico): Fundo = max sobre I2,M2,P2,I3,M3,P3 de dot(joint-Kn, XEixo);
+  Bico = Kn + Palma*CentroN + XEixo*(Fundo + pe_prancha_borda(0)) -> o deck fica pendurado ABAIXO do enrolar dos dedos (~1.9 cm abaixo dos nozinhos)
+- OutRot = MakeFromXZ(XEixo, Palma) (Z do deck = normal da palma, X = comprimento). palma.deckZ = 1.000 em todos os quadros (parado e a andar).
+- MEDIDO (depois_palma_v2_1754.json, t=6.33): deck faces n = 1.51..3.71 cm (face de dentro a 1.5 da linha dos nozinhos), bico down = 1.90;
+  M2 down 1.65 n 3.74 | M3 down 0.55 n 5.95 | P2 down 1.83 n 2.62; folga dedos2 +0.07, pontas +0.73 -> NENHUM osso dentro do deck.
+  A andar (depois_palma_v2_andar_1755.json): palma.deckZ 1.0; dedos2 -0.9..+2.3 (aperta o deck); deck seguiu o corpo 15.6 m.
+- Ajustes: pe_prancha_palma (1.2), pe_prancha_borda (0), pe_prancha_esp (1.1), pe_prancha_afasta (0), pe_prancha_tilt (20).
+- Substitui a regra antiga (bico em RightHand -6 cm com eixos do ATOR), que deixava a prancha atravessando os dedos.
+- Telemetria ganhou RightHandIndex2/3, Middle2/3, Pinky2/3, Thumb2/3 e prancha_folga.dedos2 / pontas (distancia NEGATIVA = profundidade dentro da caixa).
+- Pista para "encaixe": no rig Mixamo, no-que-fechar fica ~1.5-2 cm abaixo dos nozinhos e os dedos enrolados chegam a n~5.9 cm da linha dos nozinhos;
+  a palma (face) fica ~1.2 cm em +n. Se o deck ficar com a face de dentro em n=1.2+1.1 ele encosta na palma sem atravessar os dedos.
+
+### 2. Palma virada para a coxa na transicao (clipe skate_desmonte) — `gerados/unreal/scripts/palm_desmonte.py`
+- Por quadro (FK proprio com PAIS, get_bone_pose_for_frame(..., False)): fd = normalize(Hand - ForeArm); alvo = (Hips - Hand) projetado perpendicular a fd;
+  theta = atan2(dot(cross(pal_p, alvo_p), fd), dot(pal_p, alvo_p)); ql_novo = inv(Qpai) * q(fd, theta) * Qpai * ql_old;
+  set_bone_track_keys('RightHand', ...) + save_asset (rodar com UnrealEditor -ExecutePythonScript, editor fechado).
+- ANTES: palma 89-110 graus fora de "para o corpo" (virada para frente). DEPOIS: palma.inward(-R do corpo) = 1.0 nos quadros de pe
+  (0.31..0.73 s e 1.39..12 s); no agachamento fundo (0.86-1.23 s) ~0.6 com palma para baixo = natural para pegar o prato no chao.
+- ATENCAO: para medir eixos de um componente a partir do rotator do JSON, reconstruir por QUATERNION (FRotator::Quaternion:
+  x=CR*SP*SY-SR*CP*CY, y=-CR*SP*CY-SR*CP*SY, z=CR*CP*SY-SR*SP*CY, w=CR*CP*CY+SR*SP*SY); a matriz sen/cos simples deu palma.deckZ 0.75 falso.
