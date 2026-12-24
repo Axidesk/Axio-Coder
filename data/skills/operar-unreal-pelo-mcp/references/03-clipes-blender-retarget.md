@@ -354,3 +354,17 @@ Estado: pe_abp=0 (modo a pe em SingleNode com man-riggedwalk, pe_vel=198, pe_cor
 - Hipotese 3 (malha original): importar o man-rigged.fbx original por cima -> personagem deixou de aparecer na captura (nao investigado).
   Estado reposto com `git checkout 7214231 -- .`.
 - ABP_Pe usa BS_LocoPe (Idle/Walk/Run); Run ainda tem Hips scale 1 (nao normalizado) - a speed 198 so Walk entra, mas se o BS misturar Run colapsa.
+
+
+## CAUSA DA "COLUNA EM S" (2026-12-24 13:20) — O OP ROOT MOTION APAGAVA A PELVIS NO RETARGET
+
+- Sintoma: no Idle/Walk o quadril (Hips) ficava PARADO (rotacao constante 58.3/-5.4/3.0, translacao 0) enquanto spine02 e spine oscilavam ~±10-19 deg em yaw/pitch -> as costas dobravam num ponto so ("coluna em S", vertebra a mexer, partes paradas).
+- Causa: no IKRetargeter `IKRetarget_ManRigged` o op "Root Motion" (RootMotionGeneratorOp) copia o root da ORIGEM (bone `root`, estatico) para o root do DESTINO — e no man-rigged o root do esqueleto E O HIPS. Logo o op Root Motion sobrescrevia o "Pelvis Motion" (pelvis->Hips) em TODOS os 12 clipes GASP.
+- Cura: desligar o op "Root Motion" (`ctrl.set_retarget_op_enabled(i, False)` procurando `get_op_name(i)` == 'Root Motion'), salvar o retargeter, re-correr o batch com os 12 clipes e normalizar cada clipe:
+  * Hips: `scale=(100,100,100)`; Z MANTIDO (87-97 cm — e o que deixa o corpo na altura certa; centrar em zero afunda o boneco 90 cm e so a cabeca fica acima do chao); Y sem root motion = subtrair tendencia linear `(y[-1]-y[0])/(n-1)*f` (o Walk GASP viaja ~820 cm em 4 s); X como esta; rotacao original.
+  * `force_root_lock=False` e `enable_root_motion=False` (senao o lock trava a rotacao do Hips no runtime).
+- Prova: Walk com Hips yaw [-8.9,+10.1], roll [52.9,58.3], z [86.0,97.1]; LeftUpLeg roll varia ~335 deg. No PIE a pe o personagem aparece em pe normal (spine_fix8_ape.png) e a andar com balanco natural de ombros (spine_fix9_walk_zoom.png).
+- ARMADILHA: o op Root Motion ligado nao da erro — so devolve clipes com o quadril parado.
+- ARMADILHA (PIE): statics do C++ sobrevivem ao restart do PIE no mesmo editor — `pe_modo_teste` so dispara na TRANSICAO (Teste != TesteAnterior). Apos novo play: gravar 0, esperar >1 s (o watcher so rele quando o mtime muda; duas gravacoes no mesmo segundo nao contam), gravar 1.
+- ARMADILHA (console): o ref do campo Cmd muda entre sessoes. Conferir com `Snapshot` e usar o textbox ao lado do combobox "Cmd" (nesta sessao 24/12 era `tb3`; `tb1` era o "Search Log").
+- Script: `Saved/retarget_batch4.py` (batch + normalizacao + verificacao).
