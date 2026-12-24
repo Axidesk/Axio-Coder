@@ -813,3 +813,23 @@ Nao existe no UE "colisao por dedo" pronta: a receita de mercado e **line trace 
   folga do C++ depois: dedos2 -0.63 e pontas -0.84 (dedo mindinho ainda penetra ~0.6 cm; polegar nao toca — por afinar).
 - ARMADILHA do -ExecutePythonScript: o subprocesso e MORTO quando o tool_executar_python retorna -> e preciso FICAR a espera
   dentro do proprio trecho (poll do ficheiro de resultado ate ~120 s; passar timeout=180). Sem isso o editor morre nos primeiros 4 s.
+
+## GRIP DOS DEDOS NO DECK v4+v5 (2026-12-24 18:45-18:56) — `fix_grip_v4.py` / `fix_grip_v5.py`
+
+- Antes (depois do curl v3): o MINDINHO ficava DENTRO do deck (n 0.33-0.37, dentro das faces +-1.1) e o POLEGAR apontava para fora/5 cm acima da borda.
+- v4 (nos 3 clipes GASP Idle/Walk/Run):
+  - dedos longos (Index/Middle/Ring): falange proximal (osso 1) mais perpendicular (0.30 u / 0.95 n); media = u+0.02n; ponta = u-0.08n;
+  - mindinho: fica do LADO DA PALMA, colado a face lateral por baixo da borda (0.97 u / 0.15 n) — o mindinho so tem 2.8 cm de osso e NAO alcanca o outro lado de um deck de 2.2 cm;
+  - polegar: aponta RETO para baixo (sobre a face de cima do deck).
+- v5: proximal dos 3 dedos quase perpendicular (0.06 u / 1.0 n) — o PIP em vez de descer ja sai reto e dobra no canto do deck.
+  Para o osso terminal (osso 3, sem filho) a direcao le-se por qrot(W[b][1], eixo) onde eixo = (0,-1,0) (achado por forca bruta em eixo_do_osso).
+- MEDIDO (PIE, telemetria a pe parado, pe_prancha_borda=-4.2):
+  Kn 0.73 cm acima da borda; Index PIP (-41.35, n 1.93) 1.35 acima; Index DIP 1.0 abaixo; Middle PIP (-40.42, 1.76) 0.42 acima
+  (dobra no canto: dist ao canto medial 0.78 cm); Pinky em n -1.6..-1.7 (lado da palma); Thumb3 2.75 acima, n -0.3 (sobre a face de cima).
+  folga C++: dedos 1.44 / dedos2 0.58 / pontas 0.50 — TUDO POSITIVO (nenhum osso dentro do deck).
+- ARMADILHA: `Fundo` do C++ (PoseDaPranchaNaMao) = max sobre {I2,M2,P2,I3,M3,P3} — com o mindinho ao lado, o DIP dele (u 4.47) vira o mais fundo e o deck CAI ~1 cm.
+  Ajustar `pe_prancha_borda` (agora -4.2; era -3.0). E lido ao vivo: edita o txt e mede com telemetria, sem recompilar.
+- ARMADILHA: pe_modo_teste so dispara quando o VALOR MUDA e o static TesteAnterior SOBREVIVE entre PIE na mesma execucao do editor -> para descer de novo, toggle 0 -> 1.
+- DIAGNOSTICO: telemetria de 1 frame + converter os ossos do dedo para o referencial do deck: x = comprimento (-40 = borda de cima), n = normal da palma (faces em +-1.1), w = largura.
+  Plotar 3 vistas (u x n, w x n, u x w) com matplotlib mostra o encaixe melhor que qualquer print.
+  Camera close-up: camera_perto=1 SO e lida no BeginPlay (tem de reiniciar o PIE); perto_dist<0 = camera a frente olhando para tras; perto_alvo_z=75 fica na altura da mao.
