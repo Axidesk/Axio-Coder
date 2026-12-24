@@ -194,3 +194,27 @@ Regra: mudanca so de `.cpp` -> Live Coding (segundos). Mudanca de header -> fech
   a cada 0,4 s no Tick dentro do Modo 2. Constante = congelado; alternando = a animar.
 - Console py: o campo Cmd e um ref Slate (tb1 na sessao antiga); ao reabrir o editor o ref muda e o Snapshot raso (maxDepth 14)
   nao mostra o painel (o Output Log pode estar fechado). Alternativas: Snapshot profundo, reabrir Output Log, ou ObjectTools.
+
+
+## ABP_Pe CONGELADO — O QUE JA FOI DESCARTADO (medido 2026-12-24 00:58)
+
+Sintoma: ABP_Pe (parent USkaterAnimInstance, AnimGraph = BlendSpacePlayer'BS_LocoPe' X<-Speed -> Root) evalua mas a
+pose fica CONSTANTE (rot LeftUpLeg = (6.6,-95.8,-88.5) em todos os frames, com o ator a andar a 197.5 cm/s).
+
+DESCARTADO (com prova):
+- Speed chega a instancia: lido em PIE get_editor_property('speed') = 197.47..197.55 e volta a 0 (valores certos).
+- Grafo: get_node_infos -> BlendSpacePlayer output Pose -> Root input 0; X <- K2Node_VariableGet_0 (Speed). type_id traz 'BS_LocoPe'.
+- Classe do AnimInstance = ABP_Pe_C; "[PE] ABP_Pe ligado" aparece 1x no log (nao ha recriacao por tick).
+- BlendSpace: o "out of bounds" do Run (493>420) era real mas NAO a causa: consertado o eixo
+  (blend_parameters = [unreal.BlendParameter() com display_name Speed, min 0, max 500]) -> o log do editor novo
+  (Teste_2.log) ja nao acusa o erro e o ABP continua congelado. O set_editor_property('blend_parameters') feito IN-PLACE
+  nao pega (readback fica 420); so pega um ARRAY NOVO de unreal.BlendParameter.
+- Reiniciar o editor (fechar/abrir) nao resolve.
+- O C++ faz a MESMA sequencia do ABP_Skater (que funciona): SetAnimationMode(AnimationBlueprint) + SetAnimInstanceClass.
+- SingleNode com o mesmo clipe ANIMA (pe_abp=0).
+
+NAO TESTADO AINDA (candidatos, por ordem): (1) SequencePlayer simples no lugar do BlendSpacePlayer (isola BS vs ABP);
+(2) abrir o ABP no editor e ver se o no Root tem o Output Pose ligado a serio; (3) o BlendSpace Player precisar de
+'Blend Space' atribuido no detalhe do no; (4) target_skeleton do AnimBP (abp.target_skeleton em PIE: load_asset devolve
+None — ler ANTES do play).
+Estado: pe_abp=0 (modo a pe em SingleNode com man-riggedwalk, pe_vel=198, pe_corpo_z=-93.5).
