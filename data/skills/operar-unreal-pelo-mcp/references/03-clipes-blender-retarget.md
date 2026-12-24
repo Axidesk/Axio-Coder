@@ -873,3 +873,16 @@ Nao existe no UE "colisao por dedo" pronta: a receita de mercado e **line trace 
 - Cura: o Modo 6 nao toca em propriedades do clipe; usa o M_Neutral_Stand_Idle_Loop so para o frame de transicao (PlayRate 0) e o ABP_Pe liga no tick seguinte.
 - Medicao A/B (telemetria 20 Hz, 5 s): A (sem carro) vel 196.4, hipsYaw 11.9, spineYaw 12.8, LUpLeg pitch 15.7; B (depois do carro) vel 196.5, hipsYaw 12.2, spineYaw 12.8, LUpLeg pitch 15.8 — identicos. Antes do fix: vel 0.7, hipsYaw 1.7.
 - Regra: NUNCA mudar propriedades de um UAnimSequence partilhado com o AnimGraph em runtime (bForceRootLock, RootMotionRootLock, etc.). Se precisar de outro comportamento, usar uma copia.
+
+
+## CARRO: CLIPE v3/v4 COM ENTRADA EM FASES (2026-12-24 20:50-20:56)
+
+- O clipe carro_entrar (v2, "duck") NUNCA foi revertido: o dump do asset confirma Spine02 22.5 deg em f20, 28.8 em f32, UpLeg 64, braco 62 no fim. O que faltava era as FASES (uma perna primeiro, depois a outra) e as maos mais perto do volante.
+- v3/v4 (`gerados/unreal/scripts/blender_criar_carro_v3.py` e `..._v4.py`), POSES em 9 chaves (0,8,14,22,32,42,50,56,60):
+  yaw -45 em f8, -90 de f14 a f42; perna ESQUERDA entra primeiro (f14 upleg -30/knee 45; f22 -66/88) com a direita esticada (legs_r -4/10);
+  depois a DIREITA levanta (f32 legs_r -45/70; f42 -80/95); senta em f56 (95/98) com braco a frente (larm_x -84 em v4);
+  tronco dobra (bend 46->56->46) e cabeca baixa (neck/head) durante a entrada.
+- Pipeline (cada execucao ~45 s, editor fechado): `"D:\\Programas\\Blender Foundation\\Blender 5.3\\blender.exe" -b -P blender_criar_carro_v4.py`
+  -> Saved/carro_v3_pipeline.py (exec de import_carro.py + chk_carro_clip.py + fix_rl_carro.py numa so abertura por -ExecutePythonScript).
+- Medido em PIE (telemetria 20 Hz): tronco 14->41->8 deg; coxa esq 19->82 (joelho 26->106) em t 4.0-4.6 s, coxa dir 11->87 em 4.8-5.3 s; maos a 24 cm do volante (antes 29).
+- ARMADILHA do re-enable: definir o `telemetria` para 0 e esperar >=1.5 s ANTES de o por a 10 (se o reload apanha so o 10, o valor nao muda e a gravacao nao arranca).
