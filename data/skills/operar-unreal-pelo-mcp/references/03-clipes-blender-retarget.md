@@ -563,3 +563,19 @@ Estado: pe_abp=0 (modo a pe em SingleNode com man-riggedwalk, pe_vel=198, pe_cor
 - Estado actual: Walk aducao acumulada 10 deg, Idle 5 deg, Run 0 (o Run nao aduz - braco abre natural a correr).
 - Console py: `SlateInspectorToolset.Type(ref='tb3', text='py "D:/.../Saved/<script>.py"', submit=true)` funcionou
   nesta sessao (o script correu em 2-3 s; ler `Saved/Logs/Teste.log` na linha `Cmd: py ...` para confirmar).
+
+## BRACO ESQ v10-v13 (2026-12-24 16:45-16:48): BICEPS FORA, ANTEBRACO DOBRADO PARA DENTRO
+
+- Regra do utilizador: "o problema eh o antebraco: tem q ter a leve dobra pra perto do corpo senao o braco fica todo
+  esticado" e "eh apenas do eixo do cotovelo pra baixo".
+- Sequencia medida (lat_cot medio Walk / bend medio Walk):
+  * v9  (aducao 10, bend 18): lat -19.63, bend 18 -> "muito recolhido no biceps";
+  * v10 (+4 abd, bend 12): lat -21.42, bend 12;
+  * v11 (+8 abd): lat -24.92, bend 12, mao lat -32.9 -> biceps OK mas "antebraco muito afastado";
+  * v12 (aducao do ForeArm 6 deg em torno de F, sinal +): mao lat -32.9 -> -30.37 (Walk), -33.86 -> -31.35 (Idle);
+  * v13 (bend alvo 24 Walk / 22 Idle, mesmo eixo do bend): bend 12.4 -> 24.0 (Walk), 13.5 -> 22.0 (Idle).
+- Prova: gerados/unreal/imagens/v13_walk_zoom_small.png (ombro afastado do tronco, antebraco dobrado para dentro,
+  punho fechado, prancha na mao direita).
+- EIXOS: abducao/adução do UpperArm e do ForeArm = rotacao em torno de F (frente, norm(cross(R,U)));
+  bend do cotovelo = rotacao em torno de n=cross(up,fo) (up=ForeArm-Arm, fo=Hand-ForeArm).
+- v12/v13 mudam SO o LeftForeArm (o LeftArm ficou como no v11).
