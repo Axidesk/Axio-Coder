@@ -50,3 +50,73 @@ Medido a 2026-12-24 (asfalto do projeto Teste, UE 5.8).
 2. Abrir editor -> play -> ler no `Saved/Logs/Teste.log` as linhas `[ASFALTO] material da rua: M_Asfalto` e `faixas desenhadas no material`;
    se houver `Failed to compile Material` a seguir estao as linhas com a causa.
 3. `tool_capturar_print(janela='Teste Preview')` e olhar o chao (zoom por recorte com PIL quando a duvida for textura).
+
+
+## PASSEIO, MEIO-FIO 3D INSTANCIADO E DECALS DE SUJEIRA (2026-12-24)
+
+### Texturas CC0: Poly Haven (API publica, sem chave)
+- Lista: GET https://api.polyhaven.com/assets?t=textures -> {id: {name, categories, dimensions}}; filtro por categoria/nome.
+  Miniaturas: https://cdn.polyhaven.com/asset_img/thumbs/<id>.png?width=256 (montar uma folha com PIL e olhar antes de escolher).
+- Mapas: GET https://api.polyhaven.com/files/<id> -> [mapa][resolucao][formato]["url"].
+  Uteis: "Diffuse" (jpg), "nor_dx" (png — JA e DirectX, nao virar o G), "Rough" (jpg). "nor_gl" precisa de flip do G.
+- Escolhidos: concrete_pavement (lajes de cimento com juntas, passeio) e brushed_concrete (meio-fio).
+  Ficheiros em Teste/Texturas: passeio_{diff,nor_dx,rough} e meiofio_{diff,nor_dx,rough} (2k).
+- Ruido macro: reusa T_Asfalto_Macro (512^2; media 0.47, std 0.22, p5 0.11, p95 0.81).
+
+### M_Passeio (calcada)
+- Receita do M_Asfalto (WorldPosition.xy / EscalaDetalhe=200; macro /1400; sujeira /230), MAS sem cruzar duas
+  amostras da diff: a textura e um padrao (lajes com junta) e duas escalas duplicariam as juntas.
+  A quebra vem so do macro (brilho 0.80..1.16, roughness x0.85..1.15).
+- Custom `sujeira_calcada`: escurece 45% onde |W.y| esta a menos de ~60 cm do meio-fio
+  (perto = saturate(1-(|y|-400)/60)) modulado pelo macro + manchas.
+- A calcada passou a ser UM cubo por lado (326 x 2.30 x 0.30 m, centro Y = +-(3.75+0.24+1.15), topo = AlturaEm+0.22).
+
+### SM_MeioFio (bloco 3D real, Blender -> FBX)
+- gerados/unreal/scripts/blender_criar_meiofio.py (blender.exe -b -P ...): perfil chanfrado
+  24 cm x 30.6 cm x 98.5 cm (face da estrada em -Y local, chanfro 4.5 cm, bevel 4 mm), UV por projecao de caixa
+  EM METROS, FBX em gerados/unreal/modelos/meiofio.fbx.
+- Import por script (AssetImportTask + FbxImportUI FBXIT_STATIC_MESH + Interchange FBX=0) -> /Game/Cenario/SM_MeioFio.
+  Extent medido no asset: (49.25, 12.00, 15.30) = 98.5 x 24 x 30.6 cm (escala certa).
+- Nanite: no commandlet (-run=PythonScript) get_editor_subsystem(StaticMeshEditorSubsystem) devolve None.
+  O que funciona: malha.set_editor_property("nanite_settings", ns) com ns.enabled=True + save_loaded_asset
+  (see gerados/unreal/scripts/ligar_nanite_malha.py).
+- HISM no C++ (SkateWorldBuilder.cpp ConstruirRua): NewObject<UHierarchicalInstancedStaticMeshComponent>(this),
+  SetupAttachment(RootComponent), SetMobility(Movable), RegisterComponent — SEM membro UPROPERTY no header
+  (mexer no header muda sizeof e obriga a recompilar Module.Teste.gen.cpp).
+  640 instancias (2 lados x 320, passo 1.0 m), yaw base 0 (+Y) / 180 (-Y), jitter yaw +-0.3 graus, Y +-0.4 cm.
+  Rotacao: Q = Inclinacao.Quaternion() * FQuat(FRotator(0, Yaw, 0)) — NAO somar yaw ao rotator da inclinacao
+  (inverte o pitch e o bloco inclina para o lado errado).
+
+### M_MeioFio — DUAS ARMADILHAS MEDIDAS (2026-12-24)
+1. BANDEIRAS DE USO: com Nanite + InstancedStaticMesh o log do PIE diz
+   "Material ... missing usage flag Nanite! Default Material will be used in game" e "missing usage flag InstancedStaticMeshes!".
+   O material tem de ter used_with_nanite=True e used_with_instanced_static_meshes=True (set_editor_property), recompilar e salvar.
+2. ESCALA DO UV: o UV do mesh do Blender esta em METROS (0..0.985) -> EscalaDetalhe = 2.5 (textura cobre 2.5 m), NAO 250.
+   Com 250 o bloco mostrava ~8 pixeis da textura e o utilizador viu logo ("meio fio ta com a textura errada").
+   Regra: WorldPosition (cm) divide por cm; UV de mesh (metros) divide por metros.
+
+### Decals de sujeira (M_SujeiraDecal) — shader e o que funcionou
+- DeferredDecal.usf: OSPosition e a posicao no box local [-1,1]; DecalUVs = (DecalVector.z, DecalVector.y)
+  -> UV.x = eixo Z local (comprimento), UV.y = eixo Y local; DecalFading = saturate(4-4*abs(osx*2-1)) (simetrico).
+  DecalSize.X = meia profundidade; .Y e .Z = meias exensoes da imagem.
+- Rotacao: FRotationMatrix::MakeFromXZ(-Normal, AoLongo).ToQuat().
+  Para o gradiente "junto ao meio-fio" ser sempre v=1: AoLongo = +Forward no lado +Y e -Forward no lado -Y.
+- Material: TextureCoordinate tem u_tiling/v_tiling (usar para o ruido).
+  opac = saturate((n-Thresh)*Gain) * eu(fade nos fins) * gv(gradiente para o meio-fio).
+  Final: Thresh 0.26, Gain 3.0, Intensidade 0.95, CorA (0.018,0.014,0.010), CorB (0.060,0.047,0.032), Rugosidade 0.95.
+  (A sujeira tem de ser BEM mais escura que o asfalto (~0.11 linear): com 0.03..0.07 e alpha 0.35 nao se via nada.)
+- 75 decais: 51 na juncao (4.4..8.4 m de comprimento, 0.6..0.92 m de largura, centro |y| = 3.75-0.45*MeiaLarg)
+  + 24 manchas no passeio (0.9..1.9 m). DecalSize=(30, MeiaLarg*100, MeiaComp*100) cm; FadeScreenSize=0.
+- TRUQUE DE DIAGNOSTICO: para provar que o decal desenha, reconstruir o material em cor viva
+  (CorA=CorB=(1,0,0.6), Thresh=-0.5, Gain=1, Intensidade=1) e olhar o PIE. Se o vermelho aparece, o problema e so cor/alpha.
+- ADecalActor em 5.8: o componente e Decal->GetDecal() (nao existe GetDecalComponent()).
+- Scripts: gerados/unreal/scripts/criar_passeio.py (v1), criar_meiofio_material.py (M_MeioFio final),
+  criar_sujeira_decal.py (M_SujeiraDecal final), ligar_nanite_malha.py, blender_criar_meiofio.py.
+
+### Como olhar / armadilhas de processo
+- A camera do gameplay mira ao longo da rua -> a calcada e vista a rasante. Para avaliar: tecla A ~1.25 s (virar)
+  + W ~1.5 s (andar para cima da calcada) e capturar a janela "Teste Preview". Ao longe a textura fica lisa por mipmap.
+- tool_substituir_texto/lote RECUSA escrever fora da pasta do projeto aberto (Teste vive noutro disco): editar via tool_executar_python.
+- Build manual do builder: Saved/build_builder.bat (+ _builder.rsp com /Fo -> Saved\_builder.obj e copia por cima do obj oficial):
+  ~15 s com o editor fechado, log em Saved/build_builder.log.
+- Todo ciclo de material custa: parar PIE -> fechar editor -> UnrealEditor-Cmd (~16 s) -> abrir editor (~25 s) -> play.
