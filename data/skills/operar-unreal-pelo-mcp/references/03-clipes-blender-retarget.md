@@ -285,3 +285,31 @@ Estado: pe_abp=0 (modo a pe em SingleNode com man-riggedwalk, pe_vel=198, pe_cor
 - FALTA AFINAR: com o BS a trabalhar, a 198 cm/s o blend mistura Run e o personagem aparece
   agachado/inclinado. Caminhos: por Walk@198 e Run@400 no BS (samples no eixo), ou pe_speed_ganho<1
   para o Speed ficar em 150 (testado 0.75: o efeito manteve-se -> investigar o proprio clipe Walk/BS).
+
+
+## TWIST DO BOLSO DA MANGA: A MASCARA 0.45/0.80 AINDA APANHAVA AS COSTAS (2026-12-24, medido)
+
+- Sintoma: depois do twist "so manga" (W_LO=0.45, W_HI=0.80, A_HI=0.05), as COSTAS ficam com
+  o ombro esquerdo puxado para cima (um bico/vinco a partir do pescoco) quando a pose torce o tronco.
+- CAUSA (medido no Blender, `blender_diag_manga.py`): com essa mascara rodam 9931 vertices, e
+  391-1295 deles tem x<0.16 cm (TRONCO): peso LeftArm 0.45-0.65, perp 12-18 cm, y 0.14-0.17 (atras).
+  O casaco TEM peso residual do LeftArm nas costas; w>=0.45 ainda os pega.
+- CURA (`gerados/unreal/scripts/blender_twist_manga_v2.py`): mascara ESTREITA
+  `f = suave(w, 0.75, 0.92) * suave(a, 0.0, 0.05)`, e so `perp <= 0.12`. Roda 5640 vertices,
+  ZERO no tronco (bb x min 0.17). Render de costas igual ao original; o bolso continua em cima.
+- PROVA: renderizar SEMPRE os 3 (original / mascara antiga / mascara nova) de COSTAS
+  (`diag_manga_A/B/C_estrita_costas.png`, `diag2_C_costas.png`) e contar os vertices x<0.16.
+- IMPORT no UE: `Saved/import_fix2.py` (AssetImportTask; precisa PIE PARADO) -> man-rigged.uasset.
+  Depois conferir `[MALHA] tamanho=(134.3 35.6 191.5)` no log (altura 191 cm = escala certa).
+
+## "ANAO AO ANDAR": REVERTER AO ESTADO 5f14393 (2026-12-24)
+
+- O commit eb8d015 (normalizar os 3 clipes do BS + recompilar ABP_Pe + reimportar man-rigged)
+  fez o personagem ENCOLHER ao andar. Revertidos os 5 assets para 5f14393 e ficou so a malha nova
+  (commit 7214231). Estado atual: BS_LocoPe com Idle@0, Walk@198, Run@493; Speed a andar = 197.5
+  -> 100% Walk (o Run nao entra).
+- MEDICAO da altura enquanto anda (`Saved/med_alt.py`, slate tick): Head_z - Hips_z = 65.0-65.2
+  em idle E a andar (desce 65.2 -> 65.0 -> 65.1...) -> nao encolhe. Se voltar a encolher, medir
+  isto primeiro (e nao o olho).
+- LICAO: nao "normalizar" de novo clipes que ja estao bons (Walk/Idle) - o fix_bs_tudo so deve
+  tocar os que tem `get_bone_pose_for_frame(a,'Hips',0,False).scale3d.x < 10`.
