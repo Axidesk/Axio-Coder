@@ -763,3 +763,35 @@ do mocap GASP) - a camada 1/3 (curl dos dedos) e o proximo bloco.
   (0.31..0.73 s e 1.39..12 s); no agachamento fundo (0.86-1.23 s) ~0.6 com palma para baixo = natural para pegar o prato no chao.
 - ATENCAO: para medir eixos de um componente a partir do rotator do JSON, reconstruir por QUATERNION (FRotator::Quaternion:
   x=CR*SP*SY-SR*CP*CY, y=-CR*SP*CY-SR*CP*SY, z=CR*CP*SY-SR*SP*CY, w=CR*CP*CY+SR*SP*SY); a matriz sen/cos simples deu palma.deckZ 0.75 falso.
+
+## REGRESSAO DA MARCHA (2026-12-24 18:11): pe_abp=0 e o clipe antigo
+
+- Sintoma: "voltou a caminhar tosco" depois de uma rodada que mexia nos dedos.
+- Causa: a rodada de teste dos dedos deixou `pe_abp=0` e `pe_modo_teste=1` no skate_ajustes.txt. Com pe_abp=0 o
+  modo a pe usa SingleNode + `man-riggedwalk` (o clipe antigo) em vez do ABP_Pe (BlendSpace Walk GASP) - e o
+  "movimento tosco" e exatamente o clipe antigo. O script fix_grip_pose2 so tocava ossos dos dedos (Index2/
+  Middle2/Ring2/Pinky2), nao mexia nas pernas.
+- Cura: repor `pe_abp=1` (e pe_modo_teste=0, telemetria=0, sem pe_prancha_borda) = igual a 8bd8fd4
+  (`git diff 8bd8fd4 -- <4 clipes> Saved/skate_ajustes.txt` vazio). Fechar o editor SEM gravar (kill UnrealEditor),
+  reabrir e dar play (assets em memoria ficam com a versao velha - so fechar/reabrir os recarrega).
+- REGRA: nunca entregar o projeto com pe_abp=0 nem outro interruptor de teste; conferir no fim
+  `git diff <commit_bom> -- Saved/skate_ajustes.txt` antes de dar por bom.
+
+## DEDOS QUE SE AJUSTAM AO SHAPE (pesquisa 2026-12-24; ainda NAO implementado)
+
+Nao existe no UE "colisao por dedo" pronta: a receita de mercado e **line trace + IK por dedo** (3 ossos por dedo).
+- Fonte 1: Game Developer, "Inverse kinematics for fingers ... UE 4.21" (github.com/Tdead1/Example_IK): 3 line
+  traces por dedo (uma por falange, a partir de setas/sockets) -> effector + joint target -> **Two Bone IK** no
+  AnimBP; o dedo enrola ate tocar o objeto e para (sem clipping).
+- Fonte 2: forum UE "Is Finger Collision detection possible?": raycast do osso/ponta do dedo, ajusta a posicao
+  ao hit; 3 ossos => FABRIK ou IK; fazer em **Control Rig** para nao repetir em BP; dica: se 3/4 dedos tocam,
+  encaixar o objeto numa pose fixa (estilo HL:Alyx); NAO usar fisica para agarrar (instavel).
+- Fonte 3: Quinn Kuslich (UE 5.4, procedural grip): **spline por dedo** (da ponta a palma), line trace segmento
+  a segmento, o dedo segue a spline ate ao primeiro hit.
+- Fonte oficial Epic: Control Rig **Full Body IK (FBIK)** (dev.epicgames.com/documentation/unreal-engine/
+  control-rig-fullbody-ik-in-unreal-engine) - solver PBIK com Bone Settings por osso/effector; e "Controls, Bones
+  and Nulls" (docs.unrealengine.com/5.3/controls-bones-and-nulls-in-control-rig) tem o exemplo de dedo com null
+  como end-effector.
+- Caminho escolhido para o nosso caso: Control Rig (ou C++) por dedo = trace/esfera a partir de cada falange
+  contra o componente apanhado; se o hit esta mais perto que o comprimento do dedo, fecha a articulacao ate o
+  comprimento do hit (angulo = acos(d/L)) - um dois-bones/curl por dedo, sem pose por objeto.
