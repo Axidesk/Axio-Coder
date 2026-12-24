@@ -91,3 +91,10 @@ Pedido: a entrada ter pausa no close lateral antes de orbitar para tras e, na sa
   NOTA: no fluxo real (E) a camera ja esta no lateral durante a caminhada ate a porta (CameraDoCarro(0) no Modo 4), logo a pausa de 0.9 s e vista.
   O teste carro_teste=1 teleporta o ator e o blend de 1.1 s come a pausa.
 - Ajustes novos: carro_cam_pausa_lat=0.9, carro_cam_blend_saida=3.0, carro_cam_arco_saida=220 (defaults no codigo: 0.9 / 2.4 / 180).
+
+
+### REVERTIDO A SAIDA (2026-12-24 19:30)
+
+O utilizador achou a volta para as costas lenta demais com blend 3.0 + arco 220: "deixa como estava antes".
+Ficou: carro_cam_blend_saida=1.1 e carro_cam_arco_saida=0 (a pausa da entrada carro_cam_pausa_lat=0.9 FICA).
+Medido: retorno 5.42 -> 6.54 s (1.1 s), dist 354 -> 225 -> 317 (sem arco), pico 828 cm/s / 179 deg/s no arco do clipe.
