@@ -113,3 +113,11 @@ Pedido: "ajusta a rotacao da camera quando ele entra, tem q demorar um pouco mai
 - Contact sheet: `gerados/unreal/imagens/cam_pausa18/folha_entrada.png` (lateral com ele a entrar -> tras do carro).
 - Build: `Saved/build_cam2.bat` (cl do SkaterPawn.cpp + copia obj + link) ~13 s com o editor fechado; DLL 19:34:19.
 
+## ESTADO BOM DA CAMERA DO CARRO = commit 735a235 (restaurado 2026-12-24 19:43)
+
+Pedido: "restaure o ponto onde pedi pra vc deixar a camera mais dramatica, deixa como tava so ate a parte q vc arrumou o bug dela".
+
+- O ponto bom e o commit **735a235** (Teste): blend 1.1 s (`carro_cam_blend`), endpoints do arco iguais ao Modo 5 (560/205/58), pausa 0.9 s no lateral, sem arco na saida.
+- Os ajustes "mais dramaticos" (pausa lateral 1.8 s, arco de saida 3.0 s + 220 cm, tempos proprios pausa/arco no C++) foram **rejeitados e revertidos** — nao repetir sem pedido.
+- Voltar: `git checkout 735a235 -- Saved/skate_ajustes.txt Source/Teste/SkateCameraDirector.cpp Source/Teste/SkateCameraDirector.h Source/Teste/SkaterPawn.cpp` e `Saved/build_restore.bat` (cl dos dois .cpp pelos rsp `_skater2`/`_cam2` + copia dos obj + link; ~15 s com o editor fechado). Resultado: commit `b978434`.
+
