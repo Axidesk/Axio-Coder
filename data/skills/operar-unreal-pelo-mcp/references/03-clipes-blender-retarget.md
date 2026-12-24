@@ -368,3 +368,20 @@ Estado: pe_abp=0 (modo a pe em SingleNode com man-riggedwalk, pe_vel=198, pe_cor
 - ARMADILHA (PIE): statics do C++ sobrevivem ao restart do PIE no mesmo editor — `pe_modo_teste` so dispara na TRANSICAO (Teste != TesteAnterior). Apos novo play: gravar 0, esperar >1 s (o watcher so rele quando o mtime muda; duas gravacoes no mesmo segundo nao contam), gravar 1.
 - ARMADILHA (console): o ref do campo Cmd muda entre sessoes. Conferir com `Snapshot` e usar o textbox ao lado do combobox "Cmd" (nesta sessao 24/12 era `tb3`; `tb1` era o "Search Log").
 - Script: `Saved/retarget_batch4.py` (batch + normalizacao + verificacao).
+
+
+## COLUNA EM "S" NA CAMINHADA (medido 2026-12-24 14:25) — corrente Spine do rig alvo
+
+- SINTOMA: no walk GASP o tronco ondulava e "vértebra" aparecia nas costas. Causa: no IKRig_ManRigged a corrente
+  Spine era `Spine -> Spine` (1 osso) contra 5 ossos do UEFN (spine_01..spine_05). Toda a dobra caía num osso só.
+- CURA: `IKRigController.get_controller(rig).set_retarget_chain_start_bone('Spine','spine02')` e
+  `set_retarget_chain_end_bone('Spine','spine')` + save do rig; depois rodar de novo o retarget batch (12 clipes) e
+  a normalizacao (retarget_batch4.py) + save. Nomes sao MINUSCULOS (spine02, spine01, spine) — 'Spine2'/'Spine1'
+  nao existem (set devolve false) e `get_bone_pose_for_frame` com nome invalido devolve identidade SEM erro.
+- MEDIDO (clip Walk, 13 amostras): antes spine01=0 e spine=28.9; depois spine02 ~3-6 yaw, spine01 pitch -9.2..+2.4,
+  spine pitch -8.6..+2.5, pelvis yaw -9.1..+10.1. O "pulso" de ~1 s (30 frames) no pitch vem do proprio mocap
+  (conferido na origem: spine_02/03/04/05 do UEFN tambem pulsam +-3 no mesmo periodo).
+- VISUAL (folha em gerados/unreal/imagens/walk_fix_spine/folha3.png): costas lisa, ombros nivelados, bracos
+  a alternar. A versao com 1 osso (git 74e3074) e a que o utilizador rejeitou.
+- NOTA: o git 0bd5f8b (mesma cura) tinha sido revertido porque a malha ainda tinha o twist do bolso; com a malha
+  original a cura funciona.
