@@ -833,3 +833,15 @@ Nao existe no UE "colisao por dedo" pronta: a receita de mercado e **line trace 
 - DIAGNOSTICO: telemetria de 1 frame + converter os ossos do dedo para o referencial do deck: x = comprimento (-40 = borda de cima), n = normal da palma (faces em +-1.1), w = largura.
   Plotar 3 vistas (u x n, w x n, u x w) com matplotlib mostra o encaixe melhor que qualquer print.
   Camera close-up: camera_perto=1 SO e lida no BeginPlay (tem de reiniciar o PIE); perto_dist<0 = camera a frente olhando para tras; perto_alvo_z=75 fica na altura da mao.
+
+
+## CARRO: TETO DO BOUNDS + ASSENTO AUTOMATICO + CLIPE COM DUCK (2026-12-24 20:03)
+
+- O assento do carro NAO tem offset fixo: `TetoRel` vem de `CarroCabine->Bounds` (Min.Z) e o deslocamento do corpo
+  e calculado por `GDeslocDoAssento = clamp(Teto - margem(5) - topo_cabeca(23.5) - cabeca_no_fim_do_clipe(115.8) - 8.5)`.
+  Assim qualquer carro novo (mudar o mesh do teto) re-encaixa o corpo sozinho: log `[CARRO] teto=.. assento dz=..`.
+- O clipe `carro_entrar` (2 s, 30 fps) tem: passo lateral + duck (bend 52 @f20 -> 66 @f32, neck 14-18, head 18-24) +
+  sentar (bend 6) + bracos ao volante (larm_x=-62, rarm_x=-62 -- MESMO sinal: em X do mundo + gira os DOIS bracos para tras).
+- Regerar: `blender -b -P blender_criar_carro.py` -> `-ExecutePythonScript import_carro.py` (editor fechado).
+- Medir a folga da cabeca com o topo INCLINADO: `head_z + 23.5 * dot(head-neck, Z)`; so assim se compara com o teto.
+- Ajustes carro_teste: o PIE pode levar 2-4 s a reler o ficheiro -> esperar 4 s e conferir o log antes de repetir.
