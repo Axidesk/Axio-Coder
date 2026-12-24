@@ -313,3 +313,30 @@ Estado: pe_abp=0 (modo a pe em SingleNode com man-riggedwalk, pe_vel=198, pe_cor
   isto primeiro (e nao o olho).
 - LICAO: nao "normalizar" de novo clipes que ja estao bons (Walk/Idle) - o fix_bs_tudo so deve
   tocar os que tem `get_bone_pose_for_frame(a,'Hips',0,False).scale3d.x < 10`.
+
+## A "COLUNA VERTEBRAL" NAS COSTAS: CORRENTE Spine DO RIG ALVO (medido 2026-12-24 03:06)
+
+- SINTOMA: ao andar, as costas amassam e aparece uma "vertebra" que se mexe no meio; o tronco dobra
+  todo num ponto so.
+- CAUSA (medida): no `IKRig_ManRigged` a corrente "Spine" era **start=Spine, end=Spine** (1 osso!) enquanto
+  a origem (IKRig_UEFN) era spine_01->spine_05 (5 ossos). O retarget jogava a dobra toda no osso 'spine'
+  (var 28.9 deg) e deixava 'spine01' PARADO (var 0.0, quat identidade) - so spine02 e spine andavam.
+- OS NOMES DOS OSSOS SAO MINUSCULOS: `spine02`, `spine01`, `spine` (spine02 e o mais perto dos hips;
+  ordem das tracks: hips ... spine02, spine01, spine, leftshoulder ...). "Spine1"/"Spine2" NAO EXISTEM
+  (FName e case-insensitive: 'Spine'=='spine', mas 'Spine1' != 'spine01'; get_bone_pose_for_frame com
+  nome invalido devolve QUATERNION IDENTIDADE sem erro -> parece "congelado" e engana a medicao).
+- CURA (por console python, com o PIE parado):
+  1. `cr = IKRigController.get_controller(load_asset('/Game/Retarget/IKRig_ManRigged'))`
+     `cr.set_retarget_chain_start_bone('Spine','spine02')` e `cr.set_retarget_chain_end_bone('Spine','spine')`
+     (os nomes tem de ser os minusculos reais; com 'Spine2' da Warning "Bone does not exist" e devolve False);
+     `save_asset('/Game/Retarget/IKRig_ManRigged')`.
+  2. Re-correr o batch retarget (`IKRetargetBatchOperation.run_batch_retarget` com os 12 clipes; tem de
+     incluir Walk/M_Neutral_Walk_Loop_F que nao estava na lista antiga) + save_directory('/Game/Personagem/GASP').
+  3. Re-normalizar os 3 clipes do BlendSpace pelo `Saved/fix_bs_tudo.py` (o retarget novo volta com
+     Hips scale 1 e 3 ossos em cm!) + recompilar/salvar o ABP_Pe.
+- PROVA (`Saved/probe7b.py` e `probe8.py`): var de rotacao por frame (graus) antes -> depois:
+  spine02 17.4->16.9 | spine01 0.0->14.8 | spine 28.9->13.5 | neck 12.9 | head 8.8.
+  Run: spine02 7.7, spine01 20.8, spine 21.6. Idle: spine02 2.7, spine01 2.0, spine 2.3 (respira).
+  "parados" no Walk: so hips, head_end, headfront (helper bones de malha).
+- Depois de mudar o rig, o canvas do editor fica com os clipes antigos em memoria: testar em PIE novo.
+- Ficheiros: `Saved/probe7a.py` (set chain), `probe7b.py` (batch+medicao), `probe8.py` (varredura de todos os ossos).
