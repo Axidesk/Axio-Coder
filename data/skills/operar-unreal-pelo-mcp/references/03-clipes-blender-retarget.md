@@ -385,3 +385,27 @@ Estado: pe_abp=0 (modo a pe em SingleNode com man-riggedwalk, pe_vel=198, pe_cor
   a alternar. A versao com 1 osso (git 74e3074) e a que o utilizador rejeitou.
 - NOTA: o git 0bd5f8b (mesma cura) tinha sido revertido porque a malha ainda tinha o twist do bolso; com a malha
   original a cura funciona.
+
+
+## TELEMETRIA EM C++ + CRASH DO GEN.CPP (medido 2026-12-24)
+
+### Telemetria dentro do pawn (nao precisa de console py)
+- `SkaterPawn.cpp: GravarTelemetria(Delta)` chamado no inicio do `Tick`. Ajuste `telemetria=N` (segundos, em skate_ajustes.txt)
+  arma a gravacao (dispara na MUDANCA do valor) e ao fim escreve `Saved/telemetria.json` (20 Hz; ossos em [x,y,z,pitch,yaw,roll]).
+- Receita de captura (PIE a correr): `telemetria=12, pe_modo_teste=1` -> sleep 4 s -> `pe_anda_teste=1` -> esperar o json (<=30 s) -> `telemetria=0`.
+- Ler com `tool_telemetria_unreal(log='D:\\...\\Saved\\telemetria.json')`.
+
+### Duas armadilhas de build, medidas
+1. `cl.exe @rsp` com o `/Fo` no Intermediate PENDURA (cl ~1,4 s CPU e fica idle; nao era UBA).
+   CURA: compilar com `/Fo` para `Saved\_x.obj`, copiar o obj por cima do oficial e linkar.
+2. Mexer no HEADER (mesmo so com membros nao-UPROPERTY) muda `sizeof(ASkaterPawn)`; o `IMPLEMENT_CLASS` vive no
+   `Module.Teste.gen.cpp` e esse .obj fica velho -> o UClass aloca MENOS que o tamanho novo, o `FString TeleTexto` corrompe o heap
+   e o editor crasha (EXCEPTION_ACCESS_VIOLATION em CoreUObject) ~1 min depois do PIE comecar.
+   CURA: recompilar tambem `Module.Teste.gen.cpp` (`cl @...\Module.Teste.gen.cpp.obj.rsp`, ~12 s) + link.
+
+### O que a primeira captura mediu (walk GASP, 197 cm/s)
+- deslize do pe em contacto (mundo): mediana ~17-20 cm/s (picos nas trocas de apoio) — OK.
+- oscilacao vertical do quadril: 11,2 cm pico-a-pico (alto para caminhada: normal ~4-6 cm).
+- torcao do tronco vs pelvis: spine ±13,75 (amplitude 27,5), neck/head seguem (±11) sem estabilizar -> e este o "S".
+- ordem real da coluna neste rig: Hips -> spine02 -> spine01 -> spine -> neck -> head (NAO spine01 antes de spine02).
+- `get_bone_pose_for_frame`/rotators tem offset de repouso por osso: o zigzag da coluna tem de descontar a media por osso (feito no tool).
