@@ -98,3 +98,18 @@ Pedido: a entrada ter pausa no close lateral antes de orbitar para tras e, na sa
 O utilizador achou a volta para as costas lenta demais com blend 3.0 + arco 220: "deixa como estava antes".
 Ficou: carro_cam_blend_saida=1.1 e carro_cam_arco_saida=0 (a pausa da entrada carro_cam_pausa_lat=0.9 FICA).
 Medido: retorno 5.42 -> 6.54 s (1.1 s), dist 354 -> 225 -> 317 (sem arco), pico 828 cm/s / 179 deg/s no arco do clipe.
+
+## PAUSA NA LATERAL MAIS LONGA (pedido do utilizador, 2026-12-24 19:33)
+
+Pedido: "ajusta a rotacao da camera quando ele entra, tem q demorar um pouco mais parada na lateral do carro antes de voltar para o fundo".
+
+- Tempo do clipe/porta continua `carro_entrar_tempo` (2.0 s); a camera ganhou DOIS tempos proprios no Modo 4:
+  `carro_cam_pausa_lat` (segundos parado no lateral) + `carro_cam_arco_tempo` (duracao do arco ate tras); total do Modo 4 = Pausa + Arco.
+  (antes o total era `carro_entrar_tempo` e a Pausa estava limitada a Dur-0.2 -> nao dava para pausar mais sem encurtar o arco)
+- Valores: `carro_cam_pausa_lat` 0.9 -> 1.8; `carro_cam_arco_tempo` 1.1 (novo).
+- C++ `SkaterPawn.cpp` (AtualizarCarro, Modo 4): `DurCorpo` para a porta (TFecha = DurCorpo-0.3) e `Dur = Pausa + Arco` para a Mistura e o fim do modo.
+- MEDIDO (entrada real pelo E, `gerados/unreal/telemetria/depois_cam_pausa18_1935.json`): a camera para em (700,-275,53) em t=5.8;
+  fica PARADA 1.85 s; arco 1.20 s (7.71 -> 8.91) com pico 1089 cm/s / 122 deg/s; chega em (140,245,128.06) yaw 0 = exatamente o alvo do Modo 5 (sem salto).
+- Contact sheet: `gerados/unreal/imagens/cam_pausa18/folha_entrada.png` (lateral com ele a entrar -> tras do carro).
+- Build: `Saved/build_cam2.bat` (cl do SkaterPawn.cpp + copia obj + link) ~13 s com o editor fechado; DLL 19:34:19.
+
