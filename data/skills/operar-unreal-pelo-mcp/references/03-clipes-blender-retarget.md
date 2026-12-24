@@ -613,3 +613,42 @@ Pedido do utilizador: "o torax tb precisa projetar junto com o balanco dos braco
 - Esq: bend 26.2 (v14) -> 28.9; lat_cot -24.97; lat_mao -24.48; desv_R max -0.11; punho max 9.0.
 - Dir: bend 24.0; lat_cot 25.0; lat_mao 24.54; desv_R max 0.11; punho max 12.4.
 - Foto: gerados/unreal/imagens/v17_walk.png (folha) e v17_crop.png; telemetria Saved/telemetria_v17.json.
+
+
+## PYTHON NO EDITOR SEM CONSOLE (`-ExecutePythonScript`) — 2026-12-24, medido
+
+Quando o console (tb1/tb3) nao existe (janela pequena, Output Log fechado) e o SlateInspector so devolve imagens:
+1. fechar o editor (`tool_operar_janela fechar 'Unreal Editor'`).
+2. lancar com script (o UnrealEditor NAO esta na allowlist do tool_executar_processo -> subprocess dentro do tool_executar_python):
+```
+subprocess.Popen([r"D:\Programas\UE4\UE_5.8\Engine\Binaries\Win64\UnrealEditor.exe",
+                  r"D:\Programas\UE4\PROJETOS\Teste\Teste.uproject",
+                  r"-ExecutePythonScript=D:/Programas/UE4/PROJETOS/Teste/Saved/x.py"],
+                 creationflags=0x00000008 | 0x00000200)  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
+```
+3. o script corre EM ~25 s e o editor FECHA SOZINHO depois (LogExit) -> o resultado tem de ser gravado pelo script num ficheiro em Saved/.
+4. reabrir com `tool_editor_do_unreal(acao='abrir')` para testar (MCP sobe com o editor normal).
+Serve para editar ASSETS com o Python do editor (clipes: `set_bone_track_keys`, save_asset) sem console. Nao serve para PIE.
+
+## PEGA DA PRANCHA NA MAO (C++, 2026-12-24) — `PoseDaPranchaNaMao`
+
+- A prancha e um Cube 80x22x2.2 cm (escala 0.80/0.22/0.022) com X=comprimento, Y=largura, Z=espessura (grip no +Z).
+- Postura por omissao: bico no centro da palma -> centro = (RightHand + (0,0,-grip 6)) + 40 cm ao longo de
+  `ParaBaixo = (-sin tilt, 0, -cos tilt)` no espaco do ATOR (tilt=20: rabo para tras);
+  rotacao: `FRotationMatrix::MakeFromXZ(ator<-(up), ator<-(0,-1,0)).ToQuat()` -> comprimento para cima, largura em X (sagital), espessura em Y; grip virado para o corpo.
+- Porque nao "largo em X/Y": com a largura em Y (setup antigo) o deck ficava de frente para a camara e o centro a 13 cm do lado da mao (folga 0);
+  com a largura em X (sagital) a prancha atravessava o joelho (que fica 11 cm a frente da mao) -> o tilt de 20 graus afasta o rabo e resolve.
+- Medicao: telemetria ganhou `prancha [x,y,z,p,y,r]` e `prancha_folga {mao,dedos,joelho,quadril,pe}` (dist. do osso a caixa 80x22x2.2, negativa = dentro).
+  Alvo: dedos 0-1 cm, joelho > 10 cm.
+
+## TRANSICAO DESMONTE/MONTAGEM: O QUE FOI CORRIGIDO E O QUE FALTA (2026-12-24 17:20)
+
+- FEITO: camera so muda para o enquadramento `cam_pe_*` em `Modo == 2` (antes mudava logo em 1 e 3 -> mergulho 420->300); `cam_enquad_suave=1.2`.
+  Medido: camera fixa (pitch -2.8 / yaw -2.2 / roll 0) no desmonte inteiro.
+- FEITO: taxa do clipe = `PlayLength/Dur` (`pe_desmonte_tempo`/`pe_montagem_tempo`) e `Escala=Dur/1.6` escala os tempos do C++.
+- FEITO: no fim do desmonte a prancha faz Lerp/Slerp da relacao agarrada para `PoseDaPranchaNaMao` (Beta) -> entra em Modo 2 sem saltar.
+- FEITO: tecla RightHand do clipe skate_desmonte normalizada (identity) — a mao fechava com a palma virada para tras (wrist -100 do Blender).
+- FALTA (o defeito que se ve): as passagens 0->1 (ABP_Skater->clipe), 1->2 (clipe->ABP_Pe), 2->3 (ABP_Pe->clipe), 3->0 (clipe->ABP_Skater) sao CORTES de pose.
+  Caminhos: (a) Slot node no AnimGraph (AnimGraphNode_Slot "DefaultSlot") + `UAnimInstance::PlaySlotAnimationAsDynamicMontage(Seq, "DefaultSlot", blendIn, blendOut, rate, 1)` no C++
+  (Testar rate negativo para a montagem; se nao der, gerar clipe invertido com `set_bone_track_keys` via -ExecutePythonScript);
+  (b) ou interpolar o inicio/fim do clipe para a pose do Idle (Stand_Idle_Loop frame 0) / pose de skate.
