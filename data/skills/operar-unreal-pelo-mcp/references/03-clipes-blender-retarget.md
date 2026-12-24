@@ -540,3 +540,26 @@ Estado: pe_abp=0 (modo a pe em SingleNode com man-riggedwalk, pe_vel=198, pe_cor
 - Depois (PIE, 1633): braco esq deg/s med 63 p95 95 max 120 (sem picos; direito 61/96/127); roll camera 0.
 - ATENCAO: o git checkout para reverter NAO recarrega o asset em MEMORIA - fechar e reabrir o editor depois do checkout
   (foi preciso 2x: 16:20 e 16:30). E o save de asset pelo console py so grava com o PIE parado.
+
+## BRACO ESQUERDO ABERTO DEMAIS + DEDOS ABERTOS (medido 2026-12-24 16:41, `Saved/fix_marcha_v9.py`)
+
+- Sintoma (video + Gemini): braco esq abrindo em angulo duro ("caminhada de bicha"), dedos abertos/tensos e
+  "flapping" ciclico; o defeito era a ABDUCAO ACUMULADA (+7.5 do 652efe7 + 2.2 do v7) e o bend forcado (30.9).
+- CURA (num so passe, sinal medido no frame 0 e fixo):
+  * LeftArm: ADUZIR 5 deg (`sinal_adu = -sinal_abd`, onde sinal_abd e o que afasta o cotovelo do tronco);
+  * LeftForeArm: alvo de bend 18 (Walk) / 16 (Idle) / 80 (Run) - delta limitado a +-25;
+  * DEDOS: `achar_eixo_dedo` testa X/Y/Z x +-20 deg no osso 1 da cadeia e escolhe o eixo/sinal que MAIS reduz a
+    distancia ponta(3)->Hand; aplicar (18,26,16) na esquerda e (24,34,20) na direita (fecha o punho).
+- MEDIDO (`fix_marcha_v9.json`): Walk lat_cot -24.05 -> -19.63 cm (faixa -25.0..-15.8); Idle -23.42 -> -21.17;
+  bend Walk 30.9 -> 18.0, Idle 27.1 -> 16.0, Run 92.7 -> 80.0; ponta dos dedos 15.87 -> 14.23 cm (Walk).
+- PROVA VISUAL: `gerados/unreal/imagens/v9_walk_zoom.png` (a andar: braco caido ao lado do corpo, punho relaxado,
+  prancha na mao direita) e `ape_v9_parado.png` (parado, costas lisas). Telemetria `v9_braco_1643.json`:
+  folga mao-coxa 13.15 cm, roll camera 0.00, sem penetracao.
+- ARMADILHA: `tool_salvar_arquivo` NAO escreve fora da pasta do projeto aberto -> escrever em
+  `gerados/unreal/scripts/` e copiar para `Saved/` com `tool_executar_python`.
+- ARMADILHA: `EditorAssetLibrary.unload_asset` NAO recarrega o asset do disco: um script que falha a meio deixa o
+  asset SUJO em memoria e a 2a execucao aplica o delta outra vez (o Walk levou a aducao 2x: -19.63 em vez de -21.86).
+  Validar nomes/sintaxe antes de correr (o erro do v9 foi `alterados` com 'LeftHandIndex' em vez de 'LeftHandIndex1').
+- Estado actual: Walk aducao acumulada 10 deg, Idle 5 deg, Run 0 (o Run nao aduz - braco abre natural a correr).
+- Console py: `SlateInspectorToolset.Type(ref='tb3', text='py "D:/.../Saved/<script>.py"', submit=true)` funcionou
+  nesta sessao (o script correu em 2-3 s; ler `Saved/Logs/Teste.log` na linha `Cmd: py ...` para confirmar).
