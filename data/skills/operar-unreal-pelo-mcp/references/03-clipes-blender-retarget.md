@@ -652,3 +652,28 @@ Serve para editar ASSETS com o Python do editor (clipes: `set_bone_track_keys`, 
   Caminhos: (a) Slot node no AnimGraph (AnimGraphNode_Slot "DefaultSlot") + `UAnimInstance::PlaySlotAnimationAsDynamicMontage(Seq, "DefaultSlot", blendIn, blendOut, rate, 1)` no C++
   (Testar rate negativo para a montagem; se nao der, gerar clipe invertido com `set_bone_track_keys` via -ExecutePythonScript);
   (b) ou interpolar o inicio/fim do clipe para a pose do Idle (Stand_Idle_Loop frame 0) / pose de skate.
+
+
+## TRANSICAO: CORPO GIRA 90 GRAUS (2026-12-24 17:29, commit Teste)
+
+Medido antes (telemetria 20 Hz, Saved/telemetria.json): o `Corpo->SetRelativeRotation(FRotator(0, pe_yaw=-90, 0))`
+era CONSTANTE em Modo 1/3 -> Hips world yaw saltava 89.6 graus num so quadro nas duas trocas
+(-69.2 -> +20.4 em t=1.70 no fim da montagem; +20.4 -> -69.2 em t=4.11 no inicio do desmonte).
+Era o "caminhar de lado / carangueijo": o corpo ficava de frente para o sentido da marcha (yaw -90)
+a fazer o passo lateral do clipe, e no fim rodava 90 graus de repente.
+
+CURA (AtualizarModo, Modo 1 e Modo 3): yaw interpolado com InterpEaseInOut ao longo de
+`Dur * pe_yaw_t` (pe_yaw_t=0.8):
+- Modo 1 (desmonte): Lerp(YawDoCorpo(0) -> pe_yaw(-90), alfa)
+- Modo 3 (montagem): Lerp(pe_yaw(-90) -> YawDoCorpo(0), alfa)
+e o termo de compensacao do passo (`DeslocDoClipes`, que estava fixo em Y do pawn) passa a ser
+rodado pelo mesmo angulo: `FRotator(0, YawAgora - YawAndar, 0).RotateVector(FVector(0, Desloc, 0))`
+e somado em X e Y (`PosDoCorpo.X += Desloc.X`).
+
+MEDIDO DEPOIS (gerados/unreal/telemetria/depois_yaw_transicao_1729.json): yaw do Hips anda em passos
+de 6-10 graus por amostra (~0.075 s) de -5 a -95 (desmonte, t 0.3-1.6 s) e de -94 a -5 (montagem,
+t 4.9-5.6 s). Nao ha mais salto >16 graus por quadro.
+
+RESTA (pose, nao yaw): a troca clipe<->AnimBP ainda e corte de POSE. O unico resto numerico do yaw
+e 15 graus no Hips entre o ultimo quadro do clipe e o frame 0 do Idle GASP (pose diferente, nao
+component yaw). O caminho para apagar: Slot node (AnimGraphNode_Slot "DefaultSlot") + montage.
