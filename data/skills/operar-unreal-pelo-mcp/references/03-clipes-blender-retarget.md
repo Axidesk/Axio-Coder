@@ -218,3 +218,21 @@ NAO TESTADO AINDA (candidatos, por ordem): (1) SequencePlayer simples no lugar d
 'Blend Space' atribuido no detalhe do no; (4) target_skeleton do AnimBP (abp.target_skeleton em PIE: load_asset devolve
 None — ler ANTES do play).
 Estado: pe_abp=0 (modo a pe em SingleNode com man-riggedwalk, pe_vel=198, pe_corpo_z=-93.5).
+
+## ABP_Pe RESOLVIDO (2026-12-24 01:17) — duas causas, duas curas
+
+1. BLEND SPACE CRIADO POR SCRIPT NUNCA E RESAMPLEADO. `UBlendSpace::GetAnimationPose_Internal` comeca com
+   `if (BlendSampleDataCache.Num()==0) { ResetToRefPose(OutPose); return; }` -> pose de ref CONGELADA. Quem chama
+   `ResampleData()` e o `SBlendSpaceEditor::Construct` (ao ABRIR o asset no editor); o factory + set_editor_property
+   NAO o fazem. CURA: `EditorAppToolset.OpenEditorForAsset('/Game/.../BS_x')`, esperar a janela abrir, e
+   `EditorAssetLibrary.save_asset(caminho, only_if_is_dirty=False)`. (A janela do BlendSpace aparece e o asset ja sai salvo.)
+2. O PINO X (exposed pin) TEM DEFAULT PROPRIO: o `get_node_infos` mostrava `X value "0.000000" connected_pins []`
+   mesmo com `node.x=200/490` no struct (que a UI mostrava!). O compilador usa o DEFAULT DO PINO, nao a propriedade.
+   Editar `node.x` por python NAO muda o default do pino. CURA: LIGAR a variavel (K2Node_VariableGet Speed)
+   ao pino X (input index 0) com connect_pins — como no desenho original.
+3. Diagnostico rapido para saber se o BS anima: ler LeftUpLeg (get_socket_transform rotator) em PIE a cada 0.15 s:
+   - ref pose congelada = sem resample (causa 1);
+   - pose Idle so com variacao ~0.4 grau, independente de X = pino X preso a 0 (causa 2);
+   - ciclo real (roll da coxa -124..-70) = a animar.
+4. Prova: Speed 0 -> Idle; Speed 197.5 -> passo completo. `pe_abp=1` no skate_ajustes poe o modo a pe no ABP.
+   Grafo final do ABP_Pe: Root <- BlendSpacePlayer(BS_LocoPe) com X <- Speed; sem nos mortos.
