@@ -677,3 +677,48 @@ t 4.9-5.6 s). Nao ha mais salto >16 graus por quadro.
 RESTA (pose, nao yaw): a troca clipe<->AnimBP ainda e corte de POSE. O unico resto numerico do yaw
 e 15 graus no Hips entre o ultimo quadro do clipe e o frame 0 do Idle GASP (pose diferente, nao
 component yaw). O caminho para apagar: Slot node (AnimGraphNode_Slot "DefaultSlot") + montage.
+
+
+## FIM DO DESMONTE FUNDE NA POSE IDLE + MAO CONSTANTE NO ANTEBRACO (2026-12-24 17:36)
+
+Problema: ao terminar o desmonte (Modo 1 -> 2) os bracos saltavam para a pose idle do ABP_Pe (corte de pose).
+Cura (sem C++, so clipe, script `Saved/blend_fim_desmonte.py` via `UnrealEditor -ExecutePythonScript`, ~30 s):
+1. `skate_desmonte` (49 quadros): ultimos 15 quadros (30%) -> slerp de ROTACAO de 28 ossos em direcao a pose
+   do `GASP/M_Neutral_Stand_Idle_Loop` quadro 0 (smoothstep). Translacao e escala intactas (Hips em 100/metros).
+2. `LeftHand` e `RightHand`: rotacao local = a do idle (constante nos 49 quadros) -> a mao passa a ser
+   derivada do antebraco (segue o braco em qualquer pose; antes tinha chave propria/identidade = palma virada para frente).
+O clipe e tocado ao contrario na montagem -> o mesmo blend suaviza o INICIO da montagem (idle -> clipe).
+Medicao (telemetria 20 Hz, ANTES `gerados/unreal/telemetria/depois_yaw_transicao_1729.json` vs
+DEPOIS `depois_blend1737.json`), velocidade angular por amostra:
+- ANTES no corte (t=1.71): LeftArm 343 deg/s, LeftHand 1083, RightHand 752, Hips 177; palma·corpo ia de -0.17 a +0.92 num quadro.
+- DEPOIS no fim do desmonte (5.36-5.66 s): LeftArm 352 -> 143 -> 76 -> 3 deg/s; palma·corpo L +0.80 -> +0.92 e R -0.05 -> -0.95 em ~0.3 s. Sem salto.
+Fica em corte (nao tocado nesta rodada): Modo 0->1 (inicio do clipe a partir da pose do skate, pico 1327 deg/s as 4.08 s) e 2->3.
+Receita: `blend_fim_desmonte.py` (ler via `lib.get_bone_pose_for_frame(a, osso, f, False)` e escrever
+`a.controller.set_bone_track_keys(osso, pos, rot, scl, False)` + `EditorAssetLibrary.save_asset`).
+
+
+## MAO QUE SEGURA OBJETO (bola, copo, skate): O CAMINHO ESTUDADO (2026-12-24 17:37)
+
+Pesquisa (fontes lidas):
+- OneBonsai "intern's attempt at a hand posing system" (onebonsai.com/blog/an-interns-attempt-at-building-a-hand-posing-system):
+  Control Rig com 1 escalar de CURL por dedo + controlo na articulacao base; "auto wrap" fecha a mao em volta do objeto
+  (bounding); o objeto grabbable guarda a POSE (anim sequence de 1 quadro) + TRANSFORM relativo mao/objeto + estado (Hold/Use/Approach);
+  ao agarrar, o objecto encaixa no transform guardado.
+- HurricaneVR Hand Posing (cloudwalker2020.github.io/HurricaneVR-Docs/manual/hand_posing.html):
+  pose estatica por grab point (posicao+rotacao local de cada osso do dedo + transform do objeto filho); multiplos grab points por objeto;
+  "dynamic poser" fecha os dedos por overlap fisico quando nao ha pose; finger curl 0..1 mistura pose relaxada -> pose do objeto.
+- GeekTech VR Hands Procedural Grab Pro (youtube.com/watch?v=OA5z-PHSzHk):
+  dois metodos: (a) TRACES para prever onde cada dedo toca o objeto e dobrar ate la (rapido/preciso);
+  (b) simulacao fisica completa (mais natural nalguns objetos); data asset por item; pose espelhada entre maos.
+- Two Bone IK com alvo/socket do objeto (algosyntax.com/tutorials/unreal-engine/ue5-hand-ik-two-bone-ik):
+  Effector = socket do objeto (World/Bone Space), JointTarget atras/abaixo do cotovelo, Alpha para entrar/sair.
+
+DESENHO PARA O PROJETO (3 camadas, por ordem):
+1. POSE DE PEGA por classe de objeto (Control Rig Pose / anim de 1 quadro): rotações locais dos ossos dos dedos (Index/Middle/Pinky/Thumb 1..3),
+   gerada uma vez por objeto (skate, bola, copo) - nao por animacao.
+2. POSICAO da mao: IK (Two Bone IK/FullBodyIK) com effector = socket do objeto; alpha 0..1 para aproximar/soltar.
+3. ENCAIXE AUTOMATICO para forma arbitraria: o "dynamic wrap" - traces (ou esfera/caixa do objeto) -> angulo de curl por dedo
+   (fechar ate tocar a superficie). Para o skate (deck chato de 2.2 cm) o caso simples e crer os 4 dedos em volta da borda.
+
+Estado atual: o clipe skate_desmonte ja usa rotacao local da mao = idle (segue o antebraco); os DEDOS ainda vem do clipe (maos abertas
+do mocap GASP) - a camada 1/3 (curl dos dedos) e o proximo bloco.
