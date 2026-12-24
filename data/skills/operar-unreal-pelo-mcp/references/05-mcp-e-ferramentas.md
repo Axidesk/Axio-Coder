@@ -911,3 +911,19 @@ Medido 2026-12-21: o projeto e a engine (UE_5.8) estao no D: (HD externo USB, Me
 - SkeletalMeshComponent NAO tem get_relative_rotation (AttributeError) — ler de outra via.
 - Depois de fechar o editor: cl pelo SkaterPawn.cpp.obj.rsp (8.6 s) + link pelo UnrealEditor-Teste.dll.rsp (3.6 s)
   gravaram a DLL (20:01:00) — bem mais rapido que o UBA do Live Coding (272 s).
+
+
+## PROGRAMMATICTOOLSET NAO CORRE PYTHON LIVRE (medido 2026-12-24)
+
+- O sandbox do `ProgrammaticToolset.execute_tool_script` so deixa importar `re, json, math, copy, datetime, time`:
+  `importlib`, `os` e `unreal` sao recusados ("Import of ... is not permitted") e `exec` da NameError
+  (globals so tem `__builtins__` e `run`). Nao da para correr um .py do disco por ali.
+- `SlateInspectorToolset.Type(ref='tb3')` devolveu `Could not resolve ref 'tb3'` nesta sessao (14:45) e
+  `Snapshot(ref='w1', maxDepth=5)` so mostrou imagens da janela: o campo Cmd do Output Log nao estava visivel.
+- REGRA: se o ref do console nao responder em 1 tentativa, parar de adivinhar e deixar o comando pronto
+  para o utilizador colar no console do Unreal:
+    py "D:/Programas/UE4/PROJETOS/Teste/Saved/telemetria_pie.py"
+  (o script amostra 9 s a 20 Hz, com ANDAR=True forca o modo a pe a andar, e grava Saved/telemetria.json).
+- `tool_telemetria_unreal` (Axio, src/backend/tools/telemetria_unreal.py) le esse JSON/CSV e devolve metricas
+  (deslize do pe, zigzag da coluna, reversao, jerk, roll da camera, folga, penetracao) e janelas de anomalia.
+  Precisa de reiniciar o backend do Axio depois de criada (o registo e no arranque).

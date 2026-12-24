@@ -25,6 +25,7 @@ description: Opera o Unreal Editor (UE 5.8) de dentro: MCP oficial, console Pyth
 - **Clique por JS em botão de confirmar**: esperar o botão e o diálogo fechar; `operar_preview` real quando o diálogo estiver aberto.
 - **Papel do pose**: valores > ~90° num osso colapsam a pose; eixo de cada osso medido nos ficheiros de referência.
 - **Sem pendências no modo persistente**: entrega final ou nada (não dizer "fica para a próxima").
+- **Medir com números, não com print**: `tool_telemetria_unreal(log=...)` lê um log JSON/CSV por quadro (deslize do pé, coluna em S, jerk angular, roll da câmera, folga, penetração) e devolve só as janelas de anomalia; `comparar_com` dá o A/B. Ponte no Unreal: `gerados/unreal/scripts/telemetria_pie.py` (copiar para `Saved\\` e rodar: `py "D:/Programas/UE4/PROJETOS/Teste/Saved/telemetria_pie.py"`). O ref do console (`tb3`) nem sempre resolve — se falhar 1 vez, deixar o comando para o utilizador colar.
 - **Notas do plano vão num `<plano>_NOTAS.md`** — o `tool_iniciar_plano`/`tool_atualizar_plano` REESCREVE o plano `.md` a partir do JSON e apaga tudo o que lhe foi anexado (aconteceu com `movimentos_realistas.md` §8/§9).
 - **PIE do UE 5.8**: corre numa JANELA separada ("Teste Preview") e o log vivo é `Saved/Logs/Teste_2.log` (não `Teste.log`). Para teclas: `SetForegroundWindow` falha — clicar no meio do cliente dá foco; `keybd_event` com **scan code** (`MapVirtualKey(vk,0)`), senão o W não chega.
 
