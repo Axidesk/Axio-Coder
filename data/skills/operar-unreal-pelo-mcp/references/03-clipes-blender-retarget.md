@@ -523,3 +523,20 @@ Estado: pe_abp=0 (modo a pe em SingleNode com man-riggedwalk, pe_vel=198, pe_cor
   (13.24->13.23). No runtime: seesaw 10.9->7.2 deg.
 - NOTA DE MEDICAO: comparar saltos entre capturas diferentes so em VELOCIDADE (deg/s ou cm/s), nunca por
   quadro: as capturas tem fps diferentes (13-17.5 Hz; dt 0.076 vs 0.057).
+
+## BRACO ESQUERDO: BICEPS PARA FORA, ANTEBRACO PARA DENTRO (pedido do utilizador, 2026-12-24 16:30-16:35)
+
+- O utilizador desenhou a linha vermelha e depois precisou: "o antebraco precisa curvar mais para dentro e o
+  braco da parte do biceps projetar mais para fora".
+- `Saved/fix_marcha_v5.py`: +5 deg de abducao SO no LeftArm dos 3 clipes (sinal fixo, medido no frame 0):
+  cotovelo lateral Walk -20.75 -> -22.96 cm; depois `fix_marcha_v7.py` somou +2.5 deg -> -24.05 cm (min -29.35).
+  Folga mao-coxa minima subiu de 9.56/10.10 para 13.65/18.75 (captura 1633).
+- COTOVELO ESQUERDO (`fix_marcha_v6.py`, `v7`, `v8`): bend = angulo entre (ForeArm-Arm) e (Hand-ForeArm);
+  girar LeftForeArm em volta de n = normalize(up x fo) por +ang AUMENTA o bend; por -ang reduz
+  (bend' = b - ang). Tentativa 1 (v6, "esticar") deixou 25.4->18.0 e o utilizador pediu o CONTRARIO;
+  v7 tentou +2.22*(b-12) e exagerou (18->49.8: parecia segurar telefone); v8 fechou em
+  Walk 25.4 -> 30.9 (min 26.0 max 34.6), Idle 20.7 -> 27.1, Run 93 -> 92.7 (volta ao original).
+  Direita NAO foi tocada em nenhum destes passos (segura a prancha).
+- Depois (PIE, 1633): braco esq deg/s med 63 p95 95 max 120 (sem picos; direito 61/96/127); roll camera 0.
+- ATENCAO: o git checkout para reverter NAO recarrega o asset em MEMORIA - fechar e reabrir o editor depois do checkout
+  (foi preciso 2x: 16:20 e 16:30). E o save de asset pelo console py so grava com o PIE parado.
