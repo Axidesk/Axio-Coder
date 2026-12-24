@@ -236,3 +236,17 @@ Estado: pe_abp=0 (modo a pe em SingleNode com man-riggedwalk, pe_vel=198, pe_cor
    - ciclo real (roll da coxa -124..-70) = a animar.
 4. Prova: Speed 0 -> Idle; Speed 197.5 -> passo completo. `pe_abp=1` no skate_ajustes poe o modo a pe no ABP.
    Grafo final do ABP_Pe: Root <- BlendSpacePlayer(BS_LocoPe) com X <- Speed; sem nos mortos.
+
+
+## PRANCHA NA MAO PELO SOCKET RightHand (2026-12-24 01:41)
+
+- `PosicionarPranchaNaMao(Corpo, Prancha, AtorQ, Delta)` (SkaterPawn.cpp, antes de AtualizarModo): pos =
+  `GetSocketTransform("RightHand")` + offset no eixo do ATOR (frente/lado/abaixo) e rot = yaw do ator *
+  (pitch 90 deita a prancha na vertical). `FMath::Lerp`/`FQuat::Slerp` com K = Delta*speed (14) -> sem
+  estalo ao passar do desmonte para o a-pe.
+- Ajustes: `pe_prancha_abaixo=34` (centro abaixo da mao), `pe_prancha_lado=6`, `pe_prancha_frente=0`,
+  `pe_prancha_pitch=90`, `pe_prancha_mao_suave=14`.
+- Usado nos Modos 2 (a pe) e 3 (ate `pe_solta_t=0.6`); `pe_prancha_fixa` (prancha flutuando ao lado do ator)
+  morreu. Prova: `gerados/unreal/imagens/mao_agora.png` e `walk_mao_folha.png` (8 quadros a andar).
+- Compilar com o editor FECHADO (matar UnrealEditor antes): `Saved/build_ambos.bat` (cl + link pelos .rsp)
+  -> a DLL sai em `PROJETOS\Teste\Binaries\Win64\UnrealEditor-Teste.dll` (NAO em Engine/Binaries).
