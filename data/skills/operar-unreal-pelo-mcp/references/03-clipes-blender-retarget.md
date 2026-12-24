@@ -845,3 +845,22 @@ Nao existe no UE "colisao por dedo" pronta: a receita de mercado e **line trace 
 - Regerar: `blender -b -P blender_criar_carro.py` -> `-ExecutePythonScript import_carro.py` (editor fechado).
 - Medir a folga da cabeca com o topo INCLINADO: `head_z + 23.5 * dot(head-neck, Z)`; so assim se compara com o teto.
 - Ajustes carro_teste: o PIE pode levar 2-4 s a reler o ficheiro -> esperar 4 s e conferir o log antes de repetir.
+
+
+## CLIPE DO CARRO: "FOLHA" = HIPS SCALE 1; ROOT LOCK OFF; CABECA_FIM 115.8 (2026-12-24 20:18)
+
+- O clipe carro_entrar (Blender) voltou com Hips scale 1.0 e filhos em cm (LeftUpLeg 9.548 ...) -> o corpo
+  aparecia como "folha" a entrar/sair (o mesmo defeito dos clipes GASP). Cura: normalizar (chk_carro_clip.py):
+  Hips scale 100; filhos com max|t|>1.5 -> x0.01; save (salvar e preciso).
+- ARMADILHA NOVA: o script tambem punha force_root_lock=True. O Hips E O ROOT do esqueleto -> o clipe deixa
+  de mover o corpo (hips y/x parados; so o dz). Com force_root_lock=False o corpo desloca-se como no Blender
+  (hips y rel ao carro -157 -> -38 = o assento; z 101 -> 61.8). deixa-se enable_root_motion=False.
+- `carro_cabeca_fim` (altura do osso head no fim do clipe, rel ao componente) = 115.8 com root lock OFF
+  (com o root lock ON dava 160.8, porque o hips ficava preso em 96). dz = 155-5-23.5-115.8-8.5 = 2.2 cm.
+  Medido: sentado topo rel ao carro 149.6 vs teto 155 -> folga 5.4 cm; hips no assento (y -38, z 61.8).
+  O clamp do dz foi alargado a [-70,40]. (default no cpp ficou 160.8; o txt tem 115.8 - corrigir no proximo build)
+- LEITURA DOS AJUSTES: o jogo rele o skate_ajustes.txt ~1x/seg -> entre duas escritas deixar >=1.2 s,
+  senao o estado intermediario (ex. pe_modo_teste=1) nunca e lido.
+- PENDENTE (bug aberto): depois de sair do carro (Modo 6 -> 2) o ABP_Pe liga mas a marcha fica em pose IDLE
+  estatica (hips yaw pico-a-pico 1.7 graus; apos desmonte 16 graus) e o corpo desliza parado.
+  Repro: gerados/unreal/telemetria/t_aposcarro.json vs t_aposdesmonte.json. Falta a cura no C++.
