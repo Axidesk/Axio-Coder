@@ -257,20 +257,32 @@ def _analisar_pes(frames, limites, anomalias, metricas):
     nomes = sorted({nome for quadro in frames for nome in quadro["bones"] if nome.lower() in PES})
     pior_medio = 0.0
     for nome in nomes:
-        serie = [(quadro["t"], quadro["bones"][nome]["loc"]) for quadro in frames
-                 if nome in quadro["bones"] and len(quadro["bones"][nome]["loc"]) >= 3]
+        serie = []
+        for quadro in frames:
+            osso = quadro["bones"].get(nome)
+            quadril = None
+            for chave in ("Hips", "hips", "Pelvis", "pelvis"):
+                if chave in quadro["bones"] and len(quadro["bones"][chave]["loc"]) >= 3:
+                    quadril = quadro["bones"][chave]["loc"]
+                    break
+            if osso is None or len(osso["loc"]) < 3 or quadril is None:
+                continue
+            serie.append((quadro["t"], osso["loc"], osso["loc"][2] - quadril[2]))
         if len(serie) < MINIMO_DE_QUADROS:
             continue
-        alturas = [ponto[2] for _, ponto in serie]
+        alturas = [rel for _, _, rel in serie]
         minimo, maximo = min(alturas), max(alturas)
         faixa = max(maximo - minimo, 1e-6)
         altura_de_apoio = minimo + max(0.2 * faixa, 0.5)
         velocidades = []
-        for (t0, p0), (t1, p1) in zip(serie, serie[1:]):
+        salto_anterior = False
+        for (t0, p0, r0), (t1, p1, r1) in zip(serie, serie[1:]):
             intervalo = t1 - t0
             if intervalo <= 0:
                 continue
-            if p0[2] > altura_de_apoio or p1[2] > altura_de_apoio:
+            salto = math.hypot(p1[0] - p0[0], p1[1] - p0[1]) > 40.0 * intervalo
+            if r0 > altura_de_apoio or r1 > altura_de_apoio or salto or salto_anterior:
+                salto_anterior = salto
                 continue
             velocidade = math.hypot(p1[0] - p0[0], p1[1] - p0[1]) / intervalo
             velocidades.append((t1, velocidade))
@@ -287,31 +299,62 @@ def _analisar_pes(frames, limites, anomalias, metricas):
     metricas["deslize_pe"] = pior_medio
 
 
+def _ordem_da_coluna(quadro):
+    candidatos = []
+    for nome, osso in quadro["bones"].items():
+        if nome.lower() in POSICAO_NA_COLUNA and len(osso["loc"]) >= 3:
+            candidatos.append((nome, osso))
+    if len(candidatos) < 2:
+        return []
+    pelvis = None
+    for nome, osso in candidatos:
+        if nome.lower() in ("hips", "pelvis"):
+            pelvis = osso
+            break
+    if pelvis is not None:
+        base = pelvis["loc"]
+        candidatos.sort(key=lambda item: sum((item[1]["loc"][e] - base[e]) ** 2 for e in range(3)))
+    else:
+        candidatos.sort(key=lambda item: POSICAO_NA_COLUNA[item[0].lower()])
+    return [nome for nome, _ in candidatos]
+
+
 def _analisar_coluna(frames, limites, anomalias, metricas):
+    cadeias = []
+    medias = {}
+    for quadro in frames:
+        nomes = _ordem_da_coluna(quadro)
+        yaws = []
+        for nome in nomes:
+            osso = quadro["bones"][nome]
+            if len(osso["rot"]) >= 2:
+                yaws.append((nome, osso["rot"][1]))
+        if len(yaws) < 2:
+            continue
+        base = yaws[0][1]
+        relativos = [(nome, _dif_angulo(base, yaw)) for nome, yaw in yaws]
+        cadeias.append((quadro["t"], relativos))
+        for nome, valor in relativos:
+            soma = medias.setdefault(nome, [0.0, 0])
+            soma[0] += valor
+            soma[1] += 1
+    if not cadeias:
+        return
+    offset = {nome: soma[0] / soma[1] for nome, soma in medias.items()}
     zigzags = []
     acumulados = []
-    for quadro in frames:
-        cadeia = []
-        for nome, osso in quadro["bones"].items():
-            posto = POSICAO_NA_COLUNA.get(nome.lower())
-            if posto is not None and len(osso["rot"]) >= 2:
-                cadeia.append((posto, nome, osso["rot"][1]))
-        if len(cadeia) < 2:
-            continue
-        cadeia.sort()
-        yaws = [valor for _, _, valor in cadeia]
-        deltas = [_dif_angulo(yaws[i], yaws[i + 1]) for i in range(len(yaws) - 1)]
+    for tempo, relativos in cadeias:
+        ajustados = [valor - offset[nome] for nome, valor in relativos]
+        deltas = [_dif_angulo(ajustados[i], ajustados[i + 1]) for i in range(len(ajustados) - 1)]
         zig = 0.0
         for indice in range(1, len(deltas)):
             if deltas[indice] * deltas[indice - 1] < 0:
                 zig += abs(deltas[indice])
-        zigzags.append((quadro["t"], zig))
-        acumulados.append((quadro["t"], sum(deltas)))
+        zigzags.append((tempo, zig))
+        acumulados.append((tempo, sum(ajustados)))
         if zig > limites["zigzag"]:
-            anomalias.append({"t": quadro["t"], "tipo": "coluna_s", "valor": zig,
+            anomalias.append({"t": tempo, "tipo": "coluna_s", "valor": zig,
                               "limiar": limites["zigzag"], "detalhe": "cadeia da coluna"})
-    if not zigzags:
-        return
     duracao = max(zigzags[-1][0] - zigzags[0][0], 1e-6)
     metricas["zigzag"] = sum(z for _, z in zigzags) / len(zigzags)
     metricas["zigzag_max"] = max(z for _, z in zigzags)
@@ -349,7 +392,12 @@ def _analisar_jerk(frames, limites, anomalias, metricas):
             intervalo = t1 - t0
             if intervalo <= 0:
                 continue
-            velocidade = [_dif_angulo(r0[eixo], r1[eixo]) / intervalo for eixo in range(3)]
+            bruto = [_dif_angulo(r0[eixo], r1[eixo]) for eixo in range(3)]
+            if max(abs(x) for x in bruto) > 60.0:
+                velocidade_anterior = None
+                aceleracao_anterior = None
+                continue
+            velocidade = [valor / intervalo for valor in bruto]
             if velocidade_anterior is not None:
                 aceleracao = [(velocidade[eixo] - velocidade_anterior[eixo]) / intervalo for eixo in range(3)]
                 if aceleracao_anterior is not None:
