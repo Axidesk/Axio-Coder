@@ -141,3 +141,30 @@ Pedido: "restaure o ponto onde pedi pra vc deixar a camera mais dramatica, deixa
 - Prova PIE (log): a entrar dist=481 -> teto dz=-29.2 (2.1 s de caminhada, 0.9 s com passo curto) -> dentro do carro 2.95 s; a sair -> saiu 2.97 s.
   Frames em gerados/unreal/imagens/v9_pie/ e v9_pie_saida/.
 - ARMADILHA: um PIE novo pode nascer sozinho (janela "Teste Preview Standalone") quando o utilizador mexe no editor -> o log [CARRO] criado repete; conferir timestamps.
+
+
+## CAMERA DO CARRO v10 (2026-12-25 21:38, commit Teste 1dfb7e4) — RESTAURADA: ATRAS DO PERSONAGEM -> LATERAL -> ATRAS
+
+- O v9 foi REJEITADO ("a camera ficou bugada"): CameraDoClipe terminava em 235 deg (3/4 tras-lateral) e o Modo 5 so ia para 180
+  conforme a velocidade -> parado dentro do carro a camera ficava em 3/4, nunca atras; alem disso o blend para o lateral so
+  comecava quando ele ja estava na porta (o "afastar + girar" acontecia durante o clipe, nao na aproximacao).
+- AGORA (sequencia pedida, com duas imagens de referencia do GTA):
+  1. Modo 4 (caminhada ate a porta): camera de a-pe (perto, atras, meio de lado = cam_pe_*).
+     Quando Dist <= `carro_cam_aprox_dist` (def 380 cm) chama CameraNoAngulo(270, 520, 130, 44, 0) -> DefinirCine(true)
+     dispara o BLEND (carro_cam_blend=1.8 s) da camera de tras do personagem para a lateral do carro
+     -> "vai se afastando suavemente ao mesmo tempo que gira pra lateral".
+  2. Clipe (entrada e saida): CameraDoClipe(M) volta a interpolar 270 -> 180 com os valores lado -> tras
+     (520/130/44 -> 560/205/58), como o CameraDoCarro de antes do v9.
+  3. Modo 5 (dirigindo): camera ATRAS: Pos = CarroPos - Frente*(560+140*Norma) + Z205; olhar CarroPos+Frente*120+Z85;
+     fov 58+12*Norma; rigidez 12 (estado aprovado 735a235).
+- SkateCameraDirector: limiar do "alvo saltou" no DefinirCine ficou DINAMICO: max(70, 2800*dt) (GUltimoDeltaCine no .cpp).
+  Antes, a 20-25 fps a 60 km/h o alvo andava >70 cm por quadro e o blend de 1.8 s reiniciava a cada quadro
+  (camera a arrastar-se atras do carro).
+- Medido (telemetria 20 Hz, carro_teste=3): t=0 cam atras do ator 324 cm yaw -2.6; t=0.36-1.81 blend p/ lateral
+  (700,-275,53) yaw 90 d_carro 520; t=1.8-2.5 parada na lateral; t=2.9-5.4 clipe: lateral -> tras (140,245,128) yaw 0
+  em 2.5 s; vel max 593 cm/s, yaw max 78 deg/s, sem saltos.
+  Saida (carro_teste=2): tras -> lateral em 2.7 s (max 575 cm/s), depois blend 1.5 s para a camera de a-pe atras do ator
+  (365,154,97), yaw max 115 deg/s.
+- Ajuste novo: `carro_cam_aprox_dist` (def 380).
+- ARMADILHA do teste: carro_teste=3 (e 1) so funcionam em Modo 2 (a pe) — em Modo 0 (skate) IniciarEntradaNoCarro sai calado.
+  Por isso: pe_modo_teste=1 -> esperar ~4 s (desmonta) -> carro_teste=3.
