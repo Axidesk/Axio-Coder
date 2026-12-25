@@ -909,3 +909,19 @@ Nao existe no UE "colisao por dedo" pronta: a receita de mercado e **line trace 
 - PIPELINE: blender v5 -> Saved/carro_v3_pipeline.py (import_carro + chk_carro_clip + fix_rl_carro) -> build_ambos.bat (SkaterPawn) .
 - ARMADILHA (o PALITO): na importacao a trilha RightHandThumb3 vem com translation 1.385 (cm) — ABAIXO do limiar antigo `mx > 1.5` do chk_carro_clip, entao nao era normalizada e no jogo esticava 138 cm (o palito acima do para-brisas). CURA: limiar do chk_carro_clip passou a `mx > 0.5` (nenhum osso legitimo passa de 0.5 depois de normalizado). Confirmado: Thumb3-RightHand 10.8 cm, Thumb2-3 1.4.
 - BUG DO CAMINHAR ATE A PORTA (E de longe): no Modo 4 (aproximacao) o C++ NUNCA atualizava InstPe->Speed (AtualizarModo so roda em Modo<=3; Tick sai em Modo>=4) -> o personagem DESLIZAVA em pose de Idle ate a porta. CURA em AtualizarCarro/Modo4: InstPe->Speed = VelPe*100*pe_speed_ganho dentro do laco de aproximacao. Compilado (DLL 15:43:36).
+
+
+## CARRO v6 (2026-12-25): MAO NO PUXADOR, PALMA CERTA, RECUO DO LUGAR
+
+- O puxador da porta esta ATRAS do lugar onde o personagem para (carro: carX do puxador ~ -40 cm, quadril em carX ~ +2.6). Solucao: o clipe comeca com `hips_y = +0.35` (Blender; = -35 cm em UE y) e volta a 0 ate f42; no C++ o alvo de caminhada recua 35 cm (`carro_porta_recuo`) e o ator teleporta para JuntoPortaC (sem recuo) para comecar o clipe; na saida, o fim do Modo 6 repoe o ator em `JuntoPortaF - Frente*recuo + Lado*45`.
+- `aplicar()` tem de aceitar `_hips` como (x, y, z): `lpos("Hips", (x, y, z))`. O P() ganhou `hips_y=0.0`.
+- Puxador no clipe: clip_x = -(carY + dist); clip_y = carX - 6.6; clip_z = 84 - GDESLOC - 8.5 = 104.7 cm (cuidado: o 8.5 com sinal NEGATIVO; com +8.5 o alvo sobe 17 cm).
+- Arco do puxador: rodar (handle - hinge) por +a em UE yaw: hinge=(72.66,-91.01), handle=(-40,-110). Com a=12 deg o puxador quase nao sai do lugar (x -17 cm, y +0.40 Blender).
+- Solver do braco: o Gauss-Newton (resolver) trava em minimo local para o alcance do puxador -> usar GRADE + refino (resolve_braco_grade: ay -80..140 passo 20, ax -140..20, fo -140..0; depois refino por passos a metade). Erro final 0.6-2 cm.
+- MAO DIREITA = o osso "Right*" e o lado ANATOMICO ESQUERDO/DO LADO DO CARRO (bones trocados neste rig). O lado do carro e clip -X; esquerda/direita reais: facing +Y => right = +X.
+- PRA ONDE A PALMA PODE APONTAR: girar so em volta do eixo do antebraco (fd) so alcanca o circulo perpendicular a fd. Com o braco caido (fd vertical) a palma so aponta em direcoes HORIZONTAIS: "para o quadril" (d_hips) funciona; "para a porta" (-X) fica a 77 deg (impossivel) -> usar sempre d_hips enquanto o braco pende. Com a mao no volante (antebraco horizontal) o alvo (centro do volante - mao) fica a ~45 deg.
+- C++: `PortaDoClipe(Segundos)`: f=seg*30; f<5: 0; 5..12: 0 -> 0.1818 (12 deg); 12..20: 0.1818 -> 1 (0.8194/8 por quadro); >=20: 1. NA ENTRADA o clipe toca desde o inicio (sem congelar) e a porta segue a curva; nos ultimos 0.30 s fecha (min). NA SAIDA: a porta abre em TAbre (clipe parado no fim) e depois PortaDoClipe(Dur - TempoModo) fecha com a mao (reverso).
+- `GDuracaoClipCarro` (static no .cpp): `Passo->GetPlayLength()` no arranque de cada clipe; Dur = GDuracaoClipCarro (entrada) ou TAbre + GDuracaoClipCarro (saida).
+- O chao do clipe: chao(f) = (-8.5 - GDESLOC*ease(f))/100 m com ease = InterpEaseInOut(0,1,clamp((t-0.35*Dur)/(0.65*Dur)),2) = 2a^2 se a<0.5 senao 1-2(1-a)^2. GDESLOC = -29.2 (Ferrari, teto 123.6).
+- Ferramenta: `python -c` commandlet UnrealEditor-Cmd -run=PythonScript encadeia import -> chk (normaliza) -> fix_rl -> fix_carro_mao (palma) -> diag numa so abertura (~25 s).
+- Depois do pipeline o commandlet RESSALVA assets nao tocados (ABP_Pe, man-rigged...): fazer `git checkout` deles com o editor FECHADO (com o editor aberto da 'unable to unlink').
