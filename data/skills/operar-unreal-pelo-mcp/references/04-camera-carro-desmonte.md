@@ -121,3 +121,23 @@ Pedido: "restaure o ponto onde pedi pra vc deixar a camera mais dramatica, deixa
 - Os ajustes "mais dramaticos" (pausa lateral 1.8 s, arco de saida 3.0 s + 220 cm, tempos proprios pausa/arco no C++) foram **rejeitados e revertidos** — nao repetir sem pedido.
 - Voltar: `git checkout 735a235 -- Saved/skate_ajustes.txt Source/Teste/SkateCameraDirector.cpp Source/Teste/SkateCameraDirector.h Source/Teste/SkaterPawn.cpp` e `Saved/build_restore.bat` (cl dos dois .cpp pelos rsp `_skater2`/`_cam2` + copia dos obj + link; ~15 s com o editor fechado). Resultado: commit `b978434`.
 
+
+
+## CAMERA DO CARRO v9 (2026-12-25 21:29) — APROXIMACAO DE PERTO -> AFASTA+RODA -> LATERAL -> TRAS
+
+- Pedido: a camera COMECA perto do personagem e vai se AFASTANDO enquanto roda para dar amplitude na lateral do carro (tudo suave).
+- Modo 4 (aproximacao a pe): NAO chamar CameraDoCarro(); a camera fica na de a-pe (cam_pe_dist=300, atras do personagem que anda ate a porta).
+  O `carro_teste=3` (novo) poe o ator a 480 cm do carro no lado da porta e chama IniciarEntradaNoCarro(false) -> testa a aproximacao sem teclas.
+- No inicio do clipe: DefinirCine(true, lateral) dispara o BLEND (carro_cam_blend=1.8 s) da camera de tras para o lado a 520 cm -> o "dolly-out + rotacao".
+- CameraDoClipe(M): 270 deg (lado, 520/130/44) -> 235 deg (tras-lateral parado, 540/165/50). M = ease(TempoModo).
+- Modo 5: angulo 235 -> 180 conforme a velocidade Sv=SmoothStep(Norma); dist 540 -> 560+140*Norma; alt 165 -> 205; fov 50 -> 58+12*Norma;
+  rigidez 8 (para 12). Olhar sempre OlharTras (M=1) para nao re-disparar o blend ao entrar no Modo 5.
+- ajustes novos: carro_cam_parado_ang=235, carro_cam_parado_dist=540, carro_cam_parado_alt=165, carro_cam_parado_fov=50,
+  carro_cam_blend=1.8, carro_ajuste_raio=170, carro_virada_rate=200, carro_passo_curto=0.45.
+- Aproximacao agora VIRA para o carro nos ultimos ~170 cm (FixedTurn 200 deg/s, Dir->Giro) e anda com passos curtos (45%) — antes o SetActorRotation(Giro) era um solto de 90 graus na chegada.
+- CLIPE v9: segunda perna entra DEPOIS (f44 pe direito ainda na soleira fwd 0.14; f50 fwd 0.42; f56 assenta);
+  bracos recolhem (larm 33->30->27->25, antebraco -20->-30->-38->-46) em vez de pendurados;
+  mao esquerda so agarra a porta quando ela esta ao alcance (min(alpha,0.14) em porta_ponto) — antes em f62 (alpha .62) o IK esticava o braco 35 cm (look "quebrado").
+- Prova PIE (log): a entrar dist=481 -> teto dz=-29.2 (2.1 s de caminhada, 0.9 s com passo curto) -> dentro do carro 2.95 s; a sair -> saiu 2.97 s.
+  Frames em gerados/unreal/imagens/v9_pie/ e v9_pie_saida/.
+- ARMADILHA: um PIE novo pode nascer sozinho (janela "Teste Preview Standalone") quando o utilizador mexe no editor -> o log [CARRO] criado repete; conferir timestamps.
