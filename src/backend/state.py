@@ -177,6 +177,100 @@ def fechar_workspace(chave):
         return _workspaces.pop(chave, None) is not None
 
 
+def _ficheiro_dos_workspaces():
+    return os.path.join(APP_ROOT, "data", "workspaces_abertas.json")
+
+
+def guardar_workspaces_abertas(areas, ativa=""):
+    """Grava em disco a lista das areas abertas (chave, nome, pasta).
+
+    A janela guarda a mesma lista no localStorage dela, mas o Chromium ja a
+    perdeu depois de um fecho a seco (2026-12-25: reabriu com uma area so).
+    Esta copia fica no disco e e por onde a janela se reergue quando isso
+    acontece.
+    """
+    limpas = []
+    for area in areas or []:
+        if not isinstance(area, dict):
+            continue
+        chave = str(area.get("chave") or "").strip()
+        if not chave:
+            continue
+        limpas.append({
+            "chave": chave[:48],
+            "nome": str(area.get("nome") or "")[:120],
+            "pasta": str(area.get("pasta") or ""),
+        })
+    if not limpas:
+        return False
+    try:
+        tmp = _ficheiro_dos_workspaces() + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump({"areas": limpas, "ativa": str(ativa or ""), "atualizado": time.time()},
+                      fh, ensure_ascii=False, indent=1)
+        os.replace(tmp, _ficheiro_dos_workspaces())
+        return True
+    except OSError:
+        return False
+
+
+def ler_workspaces_guardados():
+    """As areas abertas da ultima sessao; sem o ficheiro, deduz das conversas."""
+    try:
+        with open(_ficheiro_dos_workspaces(), encoding="utf-8") as fh:
+            dados = json.load(fh)
+        if isinstance(dados, dict) and isinstance(dados.get("areas"), list):
+            areas = [a for a in dados["areas"] if isinstance(a, dict) and a.get("chave")]
+            if areas:
+                return {"areas": areas, "ativa": dados.get("ativa") or CHAVE_DO_PRINCIPAL}
+    except (OSError, ValueError):
+        pass
+    return _deduzir_workspaces_das_conversas()
+
+
+def _deduzir_workspaces_das_conversas():
+    """Reconstroi a lista pelas conversas gravadas em data/historico_chat."""
+    pasta = os.path.join(APP_ROOT, "data", "historico_chat")
+    try:
+        nomes = os.listdir(pasta)
+    except OSError:
+        nomes = []
+    achados = []
+    for nome in nomes:
+        if not nome.endswith(".json"):
+            continue
+        try:
+            with open(os.path.join(pasta, nome), encoding="utf-8") as fh:
+                conversa = json.load(fh)
+        except (OSError, ValueError):
+            continue
+        chave = str(conversa.get("chave") or "").strip()
+        senda = str(conversa.get("pasta") or "").strip()
+        if not chave or not senda or not os.path.isdir(senda):
+            continue
+        achados.append((float(conversa.get("atualizado") or 0),
+                        {"chave": chave, "nome": os.path.basename(os.path.normpath(senda)), "pasta": senda}))
+    if not achados:
+        return {"areas": [], "ativa": CHAVE_DO_PRINCIPAL}
+    achados.sort(key=lambda par: -par[0])
+    areas = [a for _, a in achados]
+    areas.sort(key=lambda a: 0 if a["chave"] == CHAVE_DO_PRINCIPAL else 1)
+    pasta_do_principal = ""
+    for area in areas:
+        if area["chave"] == CHAVE_DO_PRINCIPAL:
+            pasta_do_principal = os.path.normcase(os.path.normpath(area["pasta"]))
+            break
+    vistas = set()
+    limpas = []
+    for area in areas:
+        alvo = os.path.normcase(os.path.normpath(area["pasta"]))
+        if area["chave"] != CHAVE_DO_PRINCIPAL and (alvo == pasta_do_principal or alvo in vistas):
+            continue
+        vistas.add(alvo)
+        limpas.append(area)
+    return {"areas": limpas, "ativa": CHAVE_DO_PRINCIPAL}
+
+
 class _Estado:
     """O `estado` de sempre, agora resolvido para o workspace desta thread.
 

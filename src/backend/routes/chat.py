@@ -10,6 +10,7 @@ from src.backend.state import (estado, emit_event, caminho_estado_projeto, regis
                                remover_subscriber, limpar_eventos, registar_projeto_aberto,
                                ligar_workspace, desligar_workspace, chave_do_workspace,
                                listar_workspaces, fechar_workspace, nomear_workspace,
+                               guardar_workspaces_abertas, ler_workspaces_guardados,
                                CHAVE_DO_PRINCIPAL)
 from src.backend.services.process_manager import pty_lock, pty_kill_locked
 from src.backend.tools.process import parar_processo_reg
@@ -449,7 +450,15 @@ def clear_context():
 
 @chat_bp.route('/api/workspaces', methods=['GET'])
 def workspaces():
-    return jsonify({"workspaces": listar_workspaces()})
+    return jsonify({"workspaces": listar_workspaces(), "guardado": ler_workspaces_guardados()})
+
+
+@chat_bp.route('/api/workspaces/guardar', methods=['POST'])
+def gravar_workspaces():
+    data = request.get_json(silent=True) or {}
+    areas = data.get("areas") or []
+    guardado = guardar_workspaces_abertas(areas, data.get("ativa") or "")
+    return jsonify({"status": "ok" if guardado else "ignorado", "areas": len(areas)})
 
 
 @chat_bp.route('/api/workspaces/renomear', methods=['POST'])

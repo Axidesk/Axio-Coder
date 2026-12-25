@@ -199,8 +199,60 @@ function guardar() {
     try {
         localStorage.setItem(CHAVE_GUARDADA, JSON.stringify({ areas, ativa }));
     } catch (e) {
+        enviarListaAoBackend();
         return;
     }
+    enviarListaAoBackend();
+}
+
+let copiaDaListaPronta = false;
+
+function enviarListaAoBackend() {
+    if (!copiaDaListaPronta) return;
+    try {
+        fetch('/api/workspaces/guardar', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ areas, ativa }),
+            __area: PRINCIPAL,
+        }).catch(() => {});
+    } catch (e) {
+        return;
+    }
+}
+
+function temOutraAreaComPasta() {
+    return areas.some(a => a && a.chave !== PRINCIPAL && a.pasta);
+}
+
+async function restaurarDoBackend() {
+    if (temOutraAreaComPasta()) return false;
+    let dados = null;
+    try {
+        const resposta = await fetch('/api/workspaces', { __area: PRINCIPAL });
+        if (!resposta.ok) return null;
+        dados = await resposta.json();
+    } catch (e) {
+        return null;
+    }
+    const salvo = dados && dados.guardado;
+    const lista = salvo && Array.isArray(salvo.areas) ? salvo.areas : [];
+    const outras = lista
+        .filter(a => a && a.chave && a.chave !== PRINCIPAL && a.pasta)
+        .map(a => ({ chave: a.chave, nome: a.nome || basename(a.pasta), pasta: a.pasta, rascunho: '' }));
+    if (!outras.length) return false;
+    const principalSalvo = lista.find(a => a && a.chave === PRINCIPAL) || null;
+    const principal = areaDe(PRINCIPAL) || { chave: PRINCIPAL, nome: '', pasta: '', rascunho: '' };
+    if (principalSalvo && principalSalvo.pasta && !principal.pasta) {
+        principal.pasta = principalSalvo.pasta;
+        principal.nome = principalSalvo.nome || basename(principalSalvo.pasta);
+    }
+    areas = [principal].concat(outras);
+    ativa = salvo.ativa && areas.some(a => a.chave === salvo.ativa) ? salvo.ativa : PRINCIPAL;
+    guardar();
+    desenhar();
+    aplicarPastaDaArea(ativa);
+    return true;
 }
 
 function areaDe(chave) {
@@ -1056,11 +1108,19 @@ function iniciar() {
         tentativas += 1;
         if (filtrarSSE(chatState.eventSource) || tentativas > 40) clearInterval(relogio);
     }, 250);
-    respeitarDesanexado().then(desanexado => {
-        if (!desanexado) {
-            reidratarPastaDaAreaAtiva();
-            reidratarAreasAbertas();
+    respeitarDesanexado().then(async desanexado => {
+        if (desanexado) {
+            copiaDaListaPronta = true;
+            enviarListaAoBackend();
+            return;
         }
+        const restaurado = await restaurarDoBackend();
+        if (restaurado !== null) {
+            copiaDaListaPronta = true;
+            enviarListaAoBackend();
+        }
+        reidratarPastaDaAreaAtiva();
+        reidratarAreasAbertas();
     });
 }
 
