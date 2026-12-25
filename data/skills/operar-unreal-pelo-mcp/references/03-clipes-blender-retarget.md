@@ -935,3 +935,30 @@ Nao existe no UE "colisao por dedo" pronta: a receita de mercado e **line trace 
 - Porta pelo clipe (C++ `PortaDoClipe`): 0 ate f6; 0->0.35 f6..16 (mao direita no puxador); 0.35->1 f16..24; 1 ate f56; 1->0.25 f56..68; 0.25->0 f68..80 (mao ESQUERDA empurra: ponto interno da porta (0,-94) girando na dobradica, `porta_ponto`); 0 depois. Removidos o TFecha (fechava em 0.3s) e o TAbre (abria em 0.45s) do C++ — a saida e o clipe ao contrario, logo a mao esquerda abre e a direita fecha.
 - `fix_carro_mao.py` tem janelas fixas de peso() -> atualizar a cada mudanca de cronograma (6-16 porta, 58-66 para_porta, 66-80 porta, 80-84 para_volante).
 - Alcance: com bend 30-36 o ombro desce e a mao chega ao puxador (erro 3-8 cm); sentado a mao esquerda alcanca a porta a partir de alpha 0.25.
+
+
+## CARRO: ANIMACOES MOCAP HERO CAR (enter / exit / loop) — 2026-12-25
+
+Fontes (Google Drive do tutorial do Houman, "Chaos Vehicle 6 Assets.rar"):
+`gerados/unreal/modelos/carro/vehicle_herocars/Assets/Vehicle_HeroCar_Enter_C.FBX` (142 f), `Vehicle_HeroCar_Exit.FBX` (156 f), `Vehicle_HeroCar_Loop.FBX` (39 f) — esqueleto UE5 mannequin (root, pelvis, spine_01..05, clavicle_l...) com escala 0.01.
+O CitySampleCrowd (Fab, 7,7 GB) NAO tem animacoes de carro (123 clipes: so locomoção/faces).
+
+PIPELINE QUE FUNCIONA (commandlet UnrealEditor-Cmd -run=PythonScript):
+1. IMPORTAR ANIMACAO PARA O ESQUELETO UEFN: `import_mesh=False, import_as_skeletal=True, import_animations=True, skeleton=unreal.load_asset('/Game/Characters/UEFN_Mannequin/Meshes/SK_UEFN_Mannequin')`
+   (esse asset e o Skeleton; o SkeletalMesh e SKM_UEFN_Mannequin). Destino `/Game/Personagem/CarroAnims`.
+   Importar como skeletal mesh (sem skeleton) cai no StaticMesh e falha.
+2. RETARGET com `IKRetargetBatchOperation` (source_mesh=SKM_UEFN_Mannequin, target=man-rigged, retargeter=IKRetarget_ManRigged, target_path=/Game/Personagem/CarroRetarget).
+   ARMADILHA: o batch cria os assets SO EM MEMORIA — e preciso `EditorAssetLibrary.save_asset(pkg)` de cada um ANTES de o commandlet terminar, senao nao existem no disco.
+3. NORMALIZAR: Hips scale = 100 em todas as chaves (as translacoes dos filhos vem 0.095 = metros; com scale 1 o esqueleto COLAPSA — cabeca na mesma posicao dos quadris — e o corpo desliza num bloco). force_root_lock=False, enable_root_motion=False. Nao precisa detrend (sao one-shots).
+   Medido depois: Enter 4.667s/141k, Exit 5.133s/155k, Loop 1.233s/38k; Hips local (Corpo): Enter (-32.5,-266.2,98.8)->(-2.5,-43.7,54.9); Exit (-2.5,-43.7,54.9)->(4.7,-176.0,95.6); Loop fixo (-2.5,-43.6,54.9). O clipe caminha +222 cm em +Y(forward) e senta a 54.9.
+
+ENCAIXE NO CARRO (SkaterPawn.cpp, ajustes):
+- Assento (car local): (-4.0,-37.7); fim do clipe local (-2.5,-43.7) -> ANCORA = assento - fim = (-1.5,+6.0). O ator e posto nessa ancora; com `carro_clipe_yaw=0` o +Y do clipe cai em +Lado (para dentro do carro).
+- ALVO DA CAMINHADA (Modo 4): ponto inicial do clipe (ancora+(-32.5,-266.2)) MENOS o offset do corpo a pe (pe_lado=-45 rodado por YawChegada=Giro.Yaw+90). Sem tirar esse offset o corpo salta ~45 cm no arranque do clipe.
+- Limiar de chegada: `carro_chegada_dist=4` (era 12; o salto residual e igual ao limiar).
+- FIM DA SAIDA: ator = C + Rot(fim_do_clipe + (0,+45)) -> o corpo a pe (ator+(0,-45)) fica exatamente onde o clipe acabou. O +45 e em Y (pe_lado vive no eixo Y do ator), nao em X.
+- Porta: horario proprio por clipe (PortaDoClipeEntrada/Saida em fracao de Dur).
+
+COMPILAR: `dotnet <UE>/Engine/Binaries/DotNET/UnrealBuildTool/UnrealBuildTool.dll TesteEditor Win64 Development -Project=<uproject> -WaitMutex -NoHotReload` (editor fechado).
+- "Unable to build while Live Coding is active" aparece logo depois de fechar o editor (lock ainda vivo) — esperar ~10 s e repetir.
+- Compilar 1 .cpp incremental: ~17-20 s. Depois de rodar UHT (mudou header): ~3 min.
