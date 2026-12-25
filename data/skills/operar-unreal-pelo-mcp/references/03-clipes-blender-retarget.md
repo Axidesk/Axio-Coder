@@ -925,3 +925,13 @@ Nao existe no UE "colisao por dedo" pronta: a receita de mercado e **line trace 
 - O chao do clipe: chao(f) = (-8.5 - GDESLOC*ease(f))/100 m com ease = InterpEaseInOut(0,1,clamp((t-0.35*Dur)/(0.65*Dur)),2) = 2a^2 se a<0.5 senao 1-2(1-a)^2. GDESLOC = -29.2 (Ferrari, teto 123.6).
 - Ferramenta: `python -c` commandlet UnrealEditor-Cmd -run=PythonScript encadeia import -> chk (normaliza) -> fix_rl -> fix_carro_mao (palma) -> diag numa so abertura (~25 s).
 - Depois do pipeline o commandlet RESSALVA assets nao tocados (ABP_Pe, man-rigged...): fazer `git checkout` deles com o editor FECHADO (com o editor aberto da 'unable to unlink').
+
+
+## CARRO v8 (2026-12-25): A MAO ABRE E FECHA A PORTA; CORPO VIRADO PARA O CARRO
+
+- BUG DO BRACO "QUEBRADO": `puxador()` usava z = 84 - GDESLOC - 8.5 = 1.047 (altura calculada para o estado final). De pe (chao=-0.085) o puxador fica em `chao(f) + 0.84` = 0.755 -> 29 cm mais baixo. O alvo alto (acima do ombro) fazia o IK esticar o braco.
+- IK ANALITICO de 2 ossos (`ik_braco` no blender_criar_carro_v8.py): S=ombro, L1/L2=arm.data.bones[].length; pole = lado_do_corpo*0.75 + (0,0,-0.85); `girar_para(pb,dir)` faz `pb.matrix = T(head) @ R @ T(-head) @ pb.matrix`; guardar as quats em `spec['__raw__'+osso]` porque aplicar(spec) reseta tudo.
+- Corpo: yaw=-90 (em pe, de frente para o carro) e vai a 0 ate sentar (f20..56); o passo usa alvo_de(h, yaw, ...) com o MESMO yaw da pose.
+- Porta pelo clipe (C++ `PortaDoClipe`): 0 ate f6; 0->0.35 f6..16 (mao direita no puxador); 0.35->1 f16..24; 1 ate f56; 1->0.25 f56..68; 0.25->0 f68..80 (mao ESQUERDA empurra: ponto interno da porta (0,-94) girando na dobradica, `porta_ponto`); 0 depois. Removidos o TFecha (fechava em 0.3s) e o TAbre (abria em 0.45s) do C++ — a saida e o clipe ao contrario, logo a mao esquerda abre e a direita fecha.
+- `fix_carro_mao.py` tem janelas fixas de peso() -> atualizar a cada mudanca de cronograma (6-16 porta, 58-66 para_porta, 66-80 porta, 80-84 para_volante).
+- Alcance: com bend 30-36 o ombro desce e a mao chega ao puxador (erro 3-8 cm); sentado a mao esquerda alcanca a porta a partir de alpha 0.25.
