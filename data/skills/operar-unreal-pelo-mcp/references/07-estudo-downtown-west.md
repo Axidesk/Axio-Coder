@@ -90,3 +90,64 @@ TranslucencyType, VignetteIntensity.
   e pôr a pasta no `.gitignore`.
 - City Sample completo: requisitos 12 núcleos / 64 GB / 8 GB VRAM — não roda nesta máquina (6 GB).
   City Sample Crowd = só figurantes (12 MetaHumans + 123 anims). City Sample Buildings = módulos.
+- Packs grátis com link e comparação: `gerados/unreal/estudo_downtown/04_fab_e_packs.md`. PurePolygons
+  (autor do Downtown West) passou a Sierra Division; o pack é "Permanent Collection" (grátis para sempre).
+  O FabToolset é um toolset dentro do MCP oficial do editor (não um MCP separado) e projetos
+  `complete_project` (City Sample) só instalam pelo launcher. A Fab não publica tamanho (o campo
+  `fileSizesRange` vem `null`): medir no disco depois de baixar.
+
+## Materiais, texturas e decals (lido dos .uasset — relatório 01)
+
+- **11 mestres**. `M_Ground_Master` (+`Tessellated`) e `M_Buildings_Master` (UV world-space +
+  projeção top-down): **2 texture sets + blend por ruído world-space** (`T_blend_noise_a/b`,
+  HeightLerp) = anti-tiling; **vertex paint R = blend dos sets, G = detail, B = poças**
+  (`Add_Puddles_Vertex_Blue`, `Puddle_Roughness`); tessellation por height map. `M_Default_Master`:
+  1 texture set com `Use_ORM` (R=AO, G=Roughness, B=Metallic) — é o pai de 42 das 71 MIs de
+  `Buildings_Shared`. `M_Decals_Master` (`MD_DeferredDecal`, `DBM_DBuffer_ColorNormalRoughness`,
+  opacidade simples ou **split R/G/B**). `M_Glass_Master` (Translucent + distortion). `M_Foliage_Master` /
+  `master_foliage_cards` (`MSM_TwoSidedFoliage`, Masked, WPO de vento via `MF_Wind_Default` +
+  `MPC_Global_Wind`, ~20 parâmetros `Wind_*`). `M_Image_Sky` (Unlit). `M_Empty` (Unlit).
+- **Texturas: 549 (10,7 GB)** — 236 de 4096², 1 de 8192² (`T_decals_dripping_c`), 28 de 2048²;
+  normais BC5 (56/56), albedo DXT1, máscaras DXT5; 220/278 em `TEXTUREGROUP_World`.
+  As **4K/8K são o peso**: antes de copiar para o projeto, saber que o pack é 70% textura.
+- **Decals: 18 MIs** (`MI_Decal_Cracks`, `_Grunge_a/b/b_dark/c`, `_Drips_A/B`, `_RoadLines` (+Solid/
+  Yellow/Blue), `_Road_Crosswalk` (+Half_A/B)) + 26 texturas (692,8 MB, ex.: `T_decal_road_line_*`
+  4096×512, `T_decal_crosswalk_*` 4096×2048, `T_grunge_decal_a_normal` 110 MB).
+- Limite honesto: o grafo do material NÃO é legível num `.uasset` — o que se sabe vem dos nomes de
+  parâmetros, funções e comentários gravados. Para "copiar um efeito", abrir no editor ou usar a MI.
+
+## Arquitetura da luz: por que o demo é controlado e barato (relatório 02)
+
+- **A luz não está no mapa principal.** `Demo_Environment.umap` tem 6028 StaticMeshActor, 366
+  DecalActor, 30 CineCameraActor e **zero** luz/sky/fog/post/reflection capture.
+- A atmosfera é um **preset fechado em sub-level**: `Sub-Levels/Daytime_Lighting.umap` (1 sol + 1
+  SkyLight + 1 fog + 1 PostProcessVolume + o SM_SkySphere + 29 SphereReflectionCapture + 2 Box) e
+  `Nightime_Lighting.umap` (112 PointLight + 92 SpotLight, sem sol; bloom 2.0, vignette 0.35).
+  `Night_Lighting` (0,01 MB) é um resíduo com 1 luz, e `FX_Environment` só tem a água da fonte.
+  Trocar dia↔noite = trocar de preset, não de mapa.
+- **O céu é um domo de imagem**: `/Engine/EngineSky/SM_SkySphere` scale 100, material `M_Image_Sky_Inst`
+  (Unlit, panorama `T_Sky_Non_HDRI` 2048², parâmetros HDR Multiply/Power etc.). **Não há
+  SkyAtmosphere nem VolumetricCloud em nenhum ficheiro do pacote** — a atmosfera que dá aquele
+  visual é a pintura acesa + o sol quente, não física.
+- Não usa ColorGain/LUT/Threshold: o contraste quente/frio vem de **sol (255,235,181) × skylight
+  azul (224,238,255) × neblina azul (0,594; 0,843; 1,0) × exposição travada (min 0,5 / max 1)**.
+
+## Assets e como montar uma rua com eles (relatório 03)
+
+- **341 StaticMesh**: `building_a` 33 (café), `building_b` 46 (lojas/storefront, o mais completo),
+  `building_d` 10, `building_e` 7, `building_f` 9, `awnings` 28, `bricks_large` 10,
+  `ground_walkways` 33, `ground` 19, `props` 124, `foliage` 36 (+ 24 `FT_*`), `playground` 3,
+  `background_mountain` 1. **Não existe `building_c`**.
+- **Grelha de 50 cm**; pitches de 2 / 2,5 / 3 / 3,5 / 4 / 4,5 / 5 / 6 / 8 m no próprio nome; pisos de
+  500 cm. Ex.: `SM_build_cafe_a_brick_2m` 26×200×20, `SM_ground_mod_curb_a` 100×500×19 (topo a 19 cm),
+  `walk_tile_a_4m` 402×402, `awning_5m` 500×212×194, `mod_wall_b` 600×…×500, `seamBgone_a..e`
+  (7–35 cm) para tapar juntas.
+- **O comprimento NÃO está no mesmo eixo entre famílias** (building_a e top_trim em X; fiadas de
+  tijolo, curb e building_f em Y; trims verticais e toldos em Z) → o script tem de ler os bounds e
+  rodar as peças, nunca usar offset fixo.
+- Roteiro medido: asfalto → lancil 5 m → calçada 5 m → piso 0 de lojas a 500 cm, pilares nas juntas
+  e 1 porta a cada 3–4 módulos → cornija Z≈300 → piso 2 → piso 3 → `top_trim` + esquinas →
+  `seamBgone` nas juntas → toldos 5 m → placas/posters/esplanada → postes a 10–15 m, hidrante,
+  tampas → foliage (árvores 8–10 m, cards à distância + `SM_background_mountains`) → decals.
+- Para as distâncias reais do autor: ler posições do `Demo_Environment` (6028 atores já colocados);
+  ~110 peças têm o bulk data comprimido e só se medem no editor.

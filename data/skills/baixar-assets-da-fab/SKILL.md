@@ -21,7 +21,7 @@ Jogo, cena 3D, mundo aberto, cidade, rua, personagem: **ANTES de modelar ou mont
 5. Pôr a pasta do pack no `.gitignore` do projeto (packs têm GBs).
 
 ## Packs grátis que valem (UE)
-- **Downtown West Modular Pack** (PurePolygons) — ~11,8 GB; 1252 assets; mapa `Demo_Environment` com luz/post-process prontos e 14 mil peças modulares; o melhor para rua urbana realista.
+- **Downtown West Modular Pack** (PurePolygons) — ~11,8 GB; 1252 ficheiros (341 malhas modulares, 549 texturas, 247 MIs, 18 decals, 11 Blueprints); mapa `Demo_Environment` (6028 atores) com luz/post-process prontos nos sub-levels; o melhor para rua urbana realista.
 - **City Sample Buildings** (Epic) — módulos (paredes, cantos, entradas, andares) do City Sample.
 - **City Sample Vehicles** / **City Sample Crowd** (Epic) — veículos; personagens (12 MetaHumans + 123 anims; NÃO é cidade).
 - **City Sample** completo (Matrix) — cidade inteira, mas pesado demais para GPU de 6 GB.
