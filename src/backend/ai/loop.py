@@ -1024,9 +1024,7 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
                 aviso_de_reinicio = ""
                 if havia_pedido and not reiniciar_agora:
                     impede = trabalho_que_impede_reinicio(chave_do_workspace())
-                    aviso_de_reinicio = (
-                        "Reinício pendente: ainda há trabalho ativo (" + "; ".join(impede) +
-                        "). A interface reinicia sozinha quando terminar.")
+                    aviso_de_reinicio = "Reinício pendente - " + "; ".join(impede) + "."
                     emit_event("status", message=aviso_de_reinicio)
                 emit_event("done", reiniciar=reiniciar_agora, reinicio_pendente=aviso_de_reinicio)
                 if reiniciar_agora:
