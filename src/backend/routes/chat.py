@@ -1,4 +1,5 @@
 import os
+import subprocess
 import time
 import threading
 import queue
@@ -488,7 +489,10 @@ def abrir_caminho_no_sistema():
     if not os.path.exists(alvo):
         return jsonify({"error": "nao encontrado: " + alvo}), 404
     try:
-        os.startfile(alvo)
+        if data.get("selecionar") and os.path.isfile(alvo):
+            subprocess.Popen(["explorer", "/select,", os.path.normpath(alvo)])
+        else:
+            os.startfile(alvo)
     except OSError as erro:
         return jsonify({"error": str(erro)}), 500
     return jsonify({"ok": True, "caminho": alvo})

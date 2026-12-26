@@ -18,14 +18,34 @@ function textoSemCaixa(linha, nome, detalhe) {
     n.className = 'skills-nome';
     n.textContent = nome;
     caixa.appendChild(n);
+    let d = null;
     if (detalhe) {
-        const d = document.createElement('div');
+        d = document.createElement('div');
         d.className = 'skills-descricao';
         d.textContent = detalhe;
         caixa.appendChild(d);
     }
     linha.appendChild(caixa);
-    return caixa;
+    return d;
+}
+
+function abrirLocal(caminho, selecionar) {
+    if (!caminho) return;
+    fetch('/api/abrir_caminho', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ caminho, selecionar: !!selecionar }),
+    }).catch(() => {});
+}
+
+function clicavel(el, caminho, selecionar) {
+    if (!el || !caminho) return;
+    el.classList.add('dados-clicavel');
+    el.title = 'Abrir no Windows: ' + caminho;
+    el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        abrirLocal(caminho, selecionar);
+    });
 }
 
 function botaoLixeira(titulo) {
@@ -54,7 +74,12 @@ function linhaDeOpcao(dados, chave, nome) {
     const detalhe = chave === 'usar_preferencias'
         ? `${contar(dados.areas, 'área', 'áreas')} · ${formatarTokens(dados.tokens)}`
         : `${contar(dados.termos, 'termo', 'termos')} · ${formatarTokens(dados.tokens)}`;
-    textoSemCaixa(linha, nome, detalhe);
+    const detalheEl = textoSemCaixa(linha, nome, detalhe);
+    clicavel(detalheEl, dados.caminho, dados.selecionar);
+    if (detalheEl && dados.caminho) {
+        detalheEl.title = 'Abrir no Windows: ' + dados.caminho
+            + ' (conteudo global do Axio; ligar/desligar vale so nesta area)';
+    }
     check.addEventListener('change', async () => {
         const valor = check.checked;
         try {
@@ -108,8 +133,11 @@ function linhaDoTeto(teto) {
 
 function linhaDoHistorico(hist) {
     const linha = linhaBase();
-    textoSemCaixa(linha, 'Histórico da conversa',
-        `${contar(hist.mensagens, 'mensagem', 'mensagens')} · ${formatarTokens(hist.tokens)}`);
+    const noLimite = hist.limite && hist.mensagens >= hist.limite;
+    const detalheHist = `${contar(hist.mensagens, 'mensagem', 'mensagens')}`
+        + (noLimite ? ' (limite)' : '') + ` · ${formatarTokens(hist.tokens)}`;
+    clicavel(textoSemCaixa(linha, 'Histórico da conversa', detalheHist),
+        hist.caminho, hist.selecionar);
     const lixo = botaoLixeira('Apagar o histórico desta conversa');
     lixo.addEventListener('click', () => {
         showConfirm('Apagar o histórico desta conversa?', 'Apagar', async () => {
@@ -133,7 +161,9 @@ function linhaDaPasta(p) {
     const detalhe = p.ficheiros
         ? `${contar(p.ficheiros, 'arquivo', 'arquivos')} · ${String(p.mb).replace('.', ',')} MB`
         : 'vazio';
-    textoSemCaixa(linha, p.rotulo, detalhe);
+    const detalhePasta = textoSemCaixa(linha, p.rotulo, detalhe);
+    clicavel(detalhePasta, p.caminho, false);
+    if (detalhePasta && p.local) detalhePasta.title = 'Abrir no Windows: ' + p.local;
     const lixo = botaoLixeira('Apagar o conteúdo de ' + p.rotulo.toLowerCase());
     lixo.disabled = !p.ficheiros;
     lixo.addEventListener('click', () => {

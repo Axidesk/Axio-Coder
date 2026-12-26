@@ -6,14 +6,21 @@ import shutil
 import threading
 import time
 
-from src.backend.config import APP_ROOT
+from src.backend.config import APP_ROOT, caminho_data
 from src.backend.services import materiais, preferencias
 from src.backend.services.settings import atualizar_settings, load_settings
+from src.backend.services.transferencia import ancestral_existente
 from src.backend.state import estado
 
+
+def _pasta_do_estado_do_projeto(nome):
+    from src.backend.state import caminho_estado_projeto
+    return caminho_estado_projeto(nome) or os.path.join(APP_ROOT, ".axio", nome)
+
+
 PASTAS = (
-    ("anexos", "Imagens anexadas no chat", lambda: os.path.join(APP_ROOT, ".axio", "anexos")),
-    ("prints", "Prints das ferramentas", lambda: os.path.join(APP_ROOT, ".axio", "prints")),
+    ("anexos", "Imagens anexadas no chat", lambda: _pasta_do_estado_do_projeto("anexos")),
+    ("prints", "Prints das ferramentas", lambda: _pasta_do_estado_do_projeto("prints")),
     ("imagens", "Imagens geradas", lambda: os.path.join(materiais.raiz_do_material(), "imagens")),
     ("pesquisas", "Pesquisas salvas", lambda: os.path.join(materiais.raiz_do_material(), "pesquisas")),
     ("videos", "Vídeos gerados", lambda: os.path.join(materiais.raiz_do_material(), "videos")),
@@ -165,34 +172,49 @@ def _medir_historico(chave):
 def retrato():
     from src.backend.ai import instructions as _ins
     from src.backend.memory.glossary import load_glossary
+    from src.backend.services.historico_chat import MAXIMO_DE_MENSAGENS, caminho_do_historico
+    from src.backend.state import chave_do_workspace, workspace_atual
 
-    from src.backend.state import chave_do_workspace
-
+    area_chave = chave_do_workspace()
     prefs = preferencias.tamanho()
     termos = load_glossary().get("termos", [])
     bloco_gloss = _ins._formatar_glossario("")
-    mensagens_hist, tokens_hist = _medir_historico(chave_do_workspace())
+    mensagens_hist, tokens_hist = _medir_historico(area_chave)
     pastas = []
     for chave, rotulo, caminho_fn in PASTAS:
-        f, b = _medir_pasta(caminho_fn())
+        caminho = caminho_fn()
+        f, b = _medir_pasta(caminho)
         pastas.append({"chave": chave, "rotulo": rotulo, "ficheiros": f,
-                       "mb": round(b / (1024 * 1024), 2)})
+                       "mb": round(b / (1024 * 1024), 2),
+                       "local": caminho,
+                       "caminho": ancestral_existente(caminho),
+                       "selecionar": False})
     cfg = opcoes()
-    area_chave = _area_das_opcoes()
-    from src.backend.state import workspace_atual
     area = workspace_atual()
+    arquivo_hist = caminho_do_historico(area_chave)
+    if os.path.isfile(arquivo_hist):
+        hist_abrir, hist_selecionar = arquivo_hist, True
+    else:
+        hist_abrir, hist_selecionar = os.path.dirname(arquivo_hist), False
     return {
         "ok": True,
         "area": {"chave": area_chave, "nome": area.nome or area_chave},
         "preferencias": {"ligado": bool(cfg.get("usar_preferencias", True)),
                          "areas": prefs["areas"],
-                         "tokens": round(prefs["chars_compactos"] / 3.2)},
+                         "tokens": round(prefs["chars_compactos"] / 3.2),
+                         "caminho": caminho_data(preferencias.NOME_ARQUIVO),
+                         "selecionar": True},
         "glossario": {"ligado": bool(cfg.get("usar_glossario", True)),
                       "termos": len(termos),
-                      "tokens": round(len(bloco_gloss) / 3.2)},
+                      "tokens": round(len(bloco_gloss) / 3.2),
+                      "caminho": caminho_data("glossary.json"),
+                      "selecionar": True},
         "teto_gemini": {"tokens": cfg["teto_gemini"], "min": TETO_GEMINI_MIN,
                         "max": TETO_GEMINI_MAX, "padrao": PADRAO["teto_gemini"]},
-        "historico": {"mensagens": mensagens_hist, "tokens": tokens_hist},
+        "historico": {"mensagens": mensagens_hist, "tokens": tokens_hist,
+                      "limite": MAXIMO_DE_MENSAGENS,
+                      "caminho": hist_abrir, "local": arquivo_hist,
+                      "selecionar": hist_selecionar},
         "pastas": pastas,
     }
 

@@ -1232,6 +1232,15 @@ body.inspect-mode * {
     padding: 4px 2px;
 }
 
+.dados-clicavel {
+    cursor: pointer;
+    transition: color var(--dur-3) var(--ease-fluid);
+}
+
+.dados-clicavel:hover {
+    color: var(--text);
+}
+
 .vista-saindo {
     position: absolute;
     z-index: 1;
