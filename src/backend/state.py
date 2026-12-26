@@ -448,6 +448,87 @@ def consumir_pedido_de_reinicio():
         _pedido_de_reinicio = False
     return pedido
 
+
+def ha_pedido_de_reinicio():
+    with _lock_do_reinicio:
+        return _pedido_de_reinicio
+
+
+_verificadores_de_trabalho = []
+_vigia_do_reinicio = False
+
+
+def registar_verificador_de_trabalho(fn):
+    """Quem sabe de trabalho que o state nao ve (levas de subagentes) registra aqui."""
+    if fn not in _verificadores_de_trabalho:
+        _verificadores_de_trabalho.append(fn)
+
+
+def trabalho_que_impede_reinicio(exceto=""):
+    """O que ainda esta a trabalhar e faz o reinicio esperar (um texto por item).
+
+    Reiniciar a meio matava a rodada ou os subagentes de OUTRA area de trabalho:
+    por isso o pedido de reinicio so se executa quando nada esta ativo.
+    """
+    impede = []
+    with _workspaces_lock:
+        areas = list(_workspaces.values())
+    for ws in areas:
+        if exceto and ws.chave == exceto:
+            continue
+        if ws.turno_esta_ocupado():
+            impede.append(f"{ws.nome or ws.chave}: rodada em curso")
+    for verificar in list(_verificadores_de_trabalho):
+        try:
+            for item in (verificar(exceto) or []):
+                if item and item not in impede:
+                    impede.append(item)
+        except Exception:
+            pass
+    return impede
+
+
+def reinicio_pendente_para_fechar_rodada(chave=""):
+    """Consome o pedido de reinicio e diz se a interface pode reiniciar JA.
+
+    Com outra area (ou subagentes) a trabalhar, o pedido fica pendente e um fio
+    vigia solta o reinicio quando tudo acabar - a interface nunca fecha por
+    cima de trabalho em curso.
+    """
+    if not consumir_pedido_de_reinicio():
+        return False
+    if not trabalho_que_impede_reinicio(chave):
+        return True
+    pedir_reinicio_da_interface()
+    agendar_reinicio_quando_livre()
+    return False
+
+
+def agendar_reinicio_quando_livre():
+    global _vigia_do_reinicio
+    with _lock_do_reinicio:
+        if _vigia_do_reinicio:
+            return
+        _vigia_do_reinicio = True
+    threading.Thread(target=_vigiar_reinicio_adiado, name="reinicio-adiado", daemon=True).start()
+
+
+def _vigiar_reinicio_adiado():
+    global _vigia_do_reinicio
+    try:
+        while True:
+            time.sleep(1.0)
+            if not ha_pedido_de_reinicio():
+                return
+            if trabalho_que_impede_reinicio(""):
+                continue
+            consumir_pedido_de_reinicio()
+            emit_event("reinicio_da_interface", motivo="trabalho terminou")
+            return
+    finally:
+        with _lock_do_reinicio:
+            _vigia_do_reinicio = False
+
 _avisos_de_mudanca = []
 
 def registar_aviso_de_mudanca(fn):

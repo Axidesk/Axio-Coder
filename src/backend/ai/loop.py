@@ -9,7 +9,8 @@ import logging
 logging.getLogger("google.genai").setLevel(logging.ERROR)
 
 from src.backend.state import (estado, emit_event, set_turn_id, turn_id_atual, caminho_estado_projeto,
-                               consumir_pedido_de_reinicio, chave_do_workspace)
+                               consumir_pedido_de_reinicio, chave_do_workspace, ha_pedido_de_reinicio,
+                               reinicio_pendente_para_fechar_rodada, trabalho_que_impede_reinicio)
 from src.backend.services.historico_chat import guardar_da_area as guardar_conversa_da_area
 from src.backend.tools.registry import register
 from src.backend.memory.vector import wing_da_pasta, espelhar_notas_existentes, minerar_em_segundo_plano
@@ -1018,7 +1019,14 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
                 _gravar_rodada_de_fundo(prompt_usuario, texto_exibicao,
                                         ferramentas_usadas_rodada,
                                         pensamentos_da_rodada, tempo_inicio_rodada)
-                emit_event("done", reiniciar=consumir_pedido_de_reinicio())
+                havia_pedido = ha_pedido_de_reinicio()
+                reiniciar_agora = reinicio_pendente_para_fechar_rodada(chave_do_workspace())
+                if havia_pedido and not reiniciar_agora:
+                    impede = trabalho_que_impede_reinicio(chave_do_workspace())
+                    emit_event("status", message=(
+                        "Reinicio adiado: ainda ha trabalho ativo (" + "; ".join(impede) +
+                        "). A interface reinicia sozinha quando terminar - podes continuar a trabalhar."))
+                emit_event("done", reiniciar=reiniciar_agora)
 
                 if pasta_chats:
                     threading.Thread(

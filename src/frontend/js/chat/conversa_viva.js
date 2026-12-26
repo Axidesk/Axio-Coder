@@ -179,6 +179,8 @@ export function guardarConversaParaReabrir() {
 }
 
 export function reiniciarAInterface() {
+    if (window.__axioReiniciando) return false;
+    window.__axioReiniciando = true;
     guardarConversaParaReabrir();
     let ipcRenderer = null;
     try {

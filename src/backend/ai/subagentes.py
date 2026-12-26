@@ -25,7 +25,7 @@ from src.backend.ai.turno import (config_do_turno, extrair_pensamentos_e_textos,
 from src.backend.services import cena
 from src.backend.state import (desligar_workspace, emit_event, estado,
                                ligar_workspace, chave_do_workspace, set_turn_id,
-                               turn_id_atual)
+                               turn_id_atual, registar_verificador_de_trabalho)
 from src.backend.tools.registry import dispatch, tool_names
 
 TETO_DE_AGENTES = 4
@@ -63,10 +63,22 @@ def retrato_das_levas():
                 for leva, dados in _levas_em_curso.items()]
 
 
-def _registar_leva(leva, tarefas, objetivo):
+def _registar_leva(leva, tarefas, objetivo, chave=""):
     with _trava_das_levas:
-        _levas_em_curso[leva] = {"inicio": time.time(), "objetivo": objetivo or "",
+        _levas_em_curso[leva] = {"inicio": time.time(), "objetivo": objetivo or "", "chave": chave or "",
                                  "agentes": [_nome(t) for t in tarefas[:TETO_DE_TAREFAS]]}
+
+
+def _levas_que_impedem_reinicio(exceto=""):
+    """Levas vivas: a interface nao reinicia por cima de subagentes a trabalhar."""
+    with _trava_das_levas:
+        vivas = [(leva, dict(dados)) for leva, dados in _levas_em_curso.items()]
+    return [f"subagentes em {dados.get('chave') or 'principal'}: "
+            f"{len(dados.get('agentes') or [])} agente(s) a correr"
+            for _, dados in vivas]
+
+
+registar_verificador_de_trabalho(_levas_que_impedem_reinicio)
 
 
 def _desregistar_leva(leva):
@@ -181,13 +193,13 @@ def arrancar(tarefas, modo="auto", use_deepseek=False, ai_model="gemini",
         return None
     leva = f"{time.time() * 1000:.0f}"
     nomes = [_nome(t) for t in validas[:TETO_DE_TAREFAS]]
-    # O registo acontece ANTES de a thread nascer: quem perguntar "ainda ha agentes a
-    # trabalhar?" no instante seguinte ao recibo tem de ouvir a verdade.
-    _registar_leva(leva, validas, objetivo)
     # A area e o turno desta thread sao threading.local: NAO viajam para a thread
     # nova (so o ContextVar viaja). Sao apanhados aqui, enquanto esta thread ainda
     # e a do turno, e passados a mao - sem isto a leva caia no workspace principal.
     chave = chave_do_workspace()
+    # O registo acontece ANTES de a thread nascer: quem perguntar "ainda ha agentes a
+    # trabalhar?" no instante seguinte ao recibo tem de ouvir a verdade.
+    _registar_leva(leva, validas, objetivo, chave)
     turno = turn_id_atual()
     contexto = contextvars.copy_context()
     fio = threading.Thread(

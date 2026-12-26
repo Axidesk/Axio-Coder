@@ -1303,6 +1303,11 @@ async function tratar_done(data) {
     }
 }
 
+function tratar_reinicio_da_interface() {
+    lblStatus.textContent = 'Reiniciando a interface — a conversa continua aqui.';
+    reiniciarAInterface();
+}
+
 function _rotuloDaFerramenta(nome) {
     return String(nome || '').replace(/^tool_/, '').replace(/_/g, ' ');
 }
@@ -1530,6 +1535,7 @@ const HANDLERS = {
     instrucao_lida: tratar_instrucao_lida,
     despertador: tratarDespertador,
     persistente: tratarPersistente,
+    reinicio_da_interface: tratar_reinicio_da_interface,
 };
 
 function resetEstadoDoTurno() {

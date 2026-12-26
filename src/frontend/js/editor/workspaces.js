@@ -15,7 +15,7 @@ const COLUNAS_2 = ['panel-col-2', 'panel-col-2-history'];
 const TIPOS_GLOBAIS = new Set([
     'files_changed', 'despertar', 'envio',
     'debug_stop', 'debug_estado', 'debug_fim',
-    'error',
+    'error', 'reinicio_da_interface',
 ]);
 const CHAVE_GUARDADA = 'axio-workspaces';
 const PRINCIPAL = 'principal';
