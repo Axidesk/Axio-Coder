@@ -239,3 +239,25 @@ No AjustarNuvens(), sem `mid=1` o material do VolumetricCloud nao e trocado (so 
   rodas/portas/volante e integra restos com gravidade manual (v z −980, ressalto 0.32, atrito 0.72 no resto);
   o corpo fica com roll 6.5 e −5 cm. Tudo no PosicionarCarro (sem fisica do Chaos, sem colisao nas malhas).
 - Build manual: `Saved/build_ambos.bat` (cl @SkaterPawn.cpp.obj.rsp + link) = 30 s com o editor fechado.
+
+## MAPA DE TERCEIROS (Demo_Environment do Downtown West) NO PIE: O GAMEMODE GLOBAL CONSTRUIA A NOSSA CENA POR CIMA (2026-12-26)
+
+- SINTOMA: o viewport do editor mostrava a cidade bonita (praça de tijolo, Corner Cafe, céu com nuvens), mas ao dar Play ficava escuro, chão estourado de branco, céu preto e com o aviso vermelho `TEXTURE STREAMING POOL OVER 426.031 MiB BUDGET`.
+- CAUSA (medida no LogTemp do PIE): `ASkateGameMode::BeginPlay` (GlobalDefaultGameMode no DefaultEngine.ini) fazia
+  `Mundo->SpawnActor<ASkateWorldBuilder>` em QUALQUER mapa. O builder construiu a nossa rua antiga (580 objetos,
+  `[ASFALTO]`, `[PASSEIO]`, `[MEIOFIO] 640`) e `AjustarNuvens()` SOBRESCREVEU a luz do mapa: sol `pitch=-4`, 6000 cd,
+  neblina, atmosfera e exposição/ColorGain do nosso CeuSunset (`[CEU] sol: pitch=-4.0 ...`, `[CEU] pos: exposicao=-1.95`).
+  NA MESMA RODADA o pawn ia para `SetActorLocation(PontoDePartida)` (200,0,75) e criava `LuzDoSkatista` (40000 cd, raio 700)
+  = uma bola branca de luz em cima do tijolo. Nada disso era defeito do pack.
+- CURA (três pontos, todos por nome de mapa): `GetWorld()->GetMapName().Contains(TEXT("CeuSunset"))` em
+  (1) `SkateGameMode::BeginPlay` (não spawnar o builder), (2) `SkaterPawn::BeginPlay` (não teleportar para PontoDePartida),
+  (3) `SkaterPawn::ConstruirPersonagem` (não criar a luz do skatista). Em PIE o nome vem com prefixo (`UEDPIE_0_Demo_Environment`):
+  usar `Contains`, nunca `==`. O mapa do demo TEM PlayerStart próprio e as sub-levels `Daytime_Lighting`/`Nightime_Lighting`
+  (a diurna carrega sozinha no PIE: SkySphere `SM_SkySphere` + `M_Image_Sky_Inst`, SkyLight, ExponentialHeightFog,
+  PostProcessVolume; NÃO tem SkyAtmosphere — o céu é o sky sphere com textura).
+- STREAMING: `[SystemSettings] r.Streaming.PoolSize=2500` no DefaultEngine.ini (o default dava orçamento de 426 MiB) →
+  o aviso vermelho desaparece e as texturas 4K do pack mantêm nitidez.
+- MAPA DE ARRANQUE: `GameDefaultMap` e `EditorStartupMap` = `/Game/Downtown_West/Maps/Demo_Environment` (abre já na cidade;
+  o CeuSunset continua acessível e é o único onde o builder roda).
+- BUILD LENTO: com o disco a ~4 MB/s (depois de copiar 11 GB), um `cl.exe` que levava 20 s passou a levar minutos.
+  Correr o `.bat` em segundo plano e acompanhar com `tool_listar_processos(pid, esperar=120)` em vez de `aguardar` com teto curto.
