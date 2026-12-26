@@ -979,15 +979,43 @@ COMPILAR: `dotnet <UE>/Engine/Binaries/DotNET/UnrealBuildTool/UnrealBuildTool.dl
   2. No UEFN os dedos sao hand_l -> index_metacarpal_l -> index_01_l... (sem o metacarpal o A da fonte sai errado).
   3. O A e estavel para comparar; o N (cross) tem sinal ambiguo com o dedo esticado.
 
-## CORTE NO FIM DA SAIDA (Exit -> Idle): MEDIDO, NAO CURADO AINDA
+## CORTE NO FIM DA SAIDA (Exit -> Idle): CURADO A 2026-12-26 00:17 (blend gravado nos ultimos 18 quadros do Exit)
 
-- Delta local (Exit ultimo quadro vs GASP Idle quadro 0): rightHand 123deg, rightHandRing2 116, rightHandMiddle2 115, leftHand 113,
-  rightHandIndex2 109, rightHandIndex1 80, rightForearm 69, leftForearm 64.
-  Facing: Exit acaba a -10.5deg; Idle depois do pe_yaw=-90 fica em -90+113 = 23deg (diferenca 33deg).
-  O "corte" e a mao direita a saltar do punho aberto do mocap para o punho fechado do Idle.
-- TENTATIVA QUE NAO PEGOU: `controller.set_bone_track_keys` com mais chaves (155+19) NAO estica o asset -
-  `number_of_sampled_keys` continua 155 e play_length 5.133 s. Para esticar precisa outro caminho (set number_of_sampled_keys,
-  ou Slot+Montage no AnimGraph, ou substituir os ultimos 14 quadros do clipe pela transicao para a pose Idle rodada -90deg).
+- SINTOMA: o clipe Exit acaba numa pose (punhos abertos do mocap, tronco a -10.5deg) que nao bate com o GASP Idle
+  (punhos fechados, corpo a +23deg com pe_yaw=-90). Delta local medido: rightHand 123deg, rightHandRing2 116,
+  rightHandMiddle2 115, leftHand 113, rightHandIndex2 109, rightForearm 69, leftForearm 64, Hips 29deg e 14.3 cm.
+  No Modo 6->2 o C++ troca mesh rel rot de carro_clipe_yaw(0) para pe_yaw(-90) e o clipe de Exit para Idle -> CORTE.
+- O QUE A INDUSTRIA FAZ (pesquisa 2026-12-26): Slot node no AnimGraph (locomotion -> Slot "DefaultSlot" -> Output)
+  + `PlaySlotAnimationAsDynamicMontage(Asset, Slot, BlendIn, BlendOut)` (ou Montage_Stop(t)) -> o montage funde de volta
+  no AnimGraph sozinho. Fontes: docs Epic (UAnimInstance::PlaySlotAnimationAsDynamicMontage / Montage_Stop) e o
+  "fix unreal animation montage not blending out" (slot tem de existir e estar no caminho final do grafo).
+  NESTE PROJETO O ABP_Pe NAO tem Slot e o AnimGraph NAO se edita por Python: `AnimationGraph.nodes` e protected
+  ("Property 'Nodes' ... is protected and cannot be read"); os BlendSpacePlayer_0/1 que la estao foram criados na UI.
+  (Se um dia for pela via profissional: abrir ABP_Pe na UI, meter Slot DefaultSlot entre o BlendSpacePlayer e o Output.)
+- CURA USADA (backed no proprio clipe, `gerados/unreal/scripts/blend_fim_saida.py`): sobrescrever os ULTIMOS 18 quadros
+  do Exit (0.6 s) com slerp/lerp smoothstep do Exit para a pose Idle transformada para o espaco do Modo 6.
+  FORMULA DO ALVO (o mesh muda de offset e de yaw no switch; tem de compensar):
+    T6 = (0, 0, -AlturaDoCentro + 8.5) = (0,0,-81.5)   [mesh rel loc no fim do Modo 6, yaw 0]
+    T2 = (pe_frente, pe_lado, pe_corpo_z) = (0,-45,-93.5) [mesh rel loc em Modo 2, yaw pe_yaw=-90]
+    o C++ no fim do Modo 6 move o ator +Rot(sai_x, sai_y+45)  ->  T2-T6 + (sai_x, sai_y+45)...
+    B_target_hips = (sai_x + pe_frente, sai_y + 45 + pe_lado, pe_corpo_z + AlturaDoCentro - 8.5) + Rz(pe_yaw) * B_idle_hips
+                  = (4.7, -176, -12) + Rz(-90deg) * B_idle_hips  -> medido: pos (4.7, -178.2, 81.42),
+                    quat (-0.3717, 0.284, -0.5769, 0.6697); escala 100.
+    Todos os OUTROS ossos: pose local = GASP Idle quadro 0 (sem transformacao).
+    (A rotacao Rz(pe_yaw) so entra no Hips, que e o root do esqueleto do man-rigged.)
+- ARMADILHAS:
+  1. `controller.set_bone_track_keys` NAO estica o clipe: passar mais chaves (155+19) mantem number_of_sampled_keys=155
+     e play_length=5.133 -> so da para SOBRESCREVER no lugar (mesma contagem).
+  2. O save FALHA ("Error moving ... uasset ... Error Code 32", sharing violation) se o editor estiver aberto no projeto.
+     Fechar o editor ANTES do commandlet; conferir `save: true` no JSON.
+  3. Depois de gravar, reler: hips_depois = alvo (pos_blend_erro_cm 0.0, erro_graus 0.0) e amostra fim_vs_idle 0.0.
+- PROVA NO PIE (telemetria 20 Hz, `carro_teste=2` a sair): no switch (t=7.73->7.80) o maior delta/quadro cai de 10.2
+  para 0.9 grau (antes era um salto unico ~123deg nas maos); Hips Z assenta 27.2 -> 12.6/cm em ~0.5 s e os pes
+  LFoot -53 -> -69 (chao). Max delta/quadro do trecho pos-blend: 22.5 (durante o blend) contra 123 num so quadro antes.
+- ENTER -> LOOP: conferido (probe_enter_loop), deltas <= 0.3deg e Hips igual a 0.01 cm -> o pack ja encaixa, nao precisa blend.
+- NOTA: o fim do clipe Exit (mocap) deixa os pes ~15-25 cm acima da altura do Idle (mesh z -81.5 no Modo 6 vs pe_corpo_z
+  -93.5 no Modo 2 + pose do mocap). O blend agora assenta-o no chao em 0.6 s; para acabar JA no chao teria de se
+  recalibrar a altura do ancora (AlturaDoCentro+8.5) com o clipe mocap.
 
 ## FAB PELO MCP OFICIAL (visto a 2026-12-25 23:33)
 
