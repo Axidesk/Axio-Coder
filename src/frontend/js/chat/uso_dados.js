@@ -101,32 +101,19 @@ function linhaDeOpcao(dados, chave, nome) {
     return linha;
 }
 
-function linhaDoModelo(m) {
+function linhaDoModelo(m, hist) {
     const bloco = document.createElement('div');
     bloco.className = 'dados-modelo';
 
     const topo = document.createElement('div');
     topo.className = 'dados-modelo-topo';
-    textoSemCaixa(topo, m.nome, `${formatarTokens(m.acumulado)} acumulados`);
-    const lixo = botaoLixeira(`Zerar o contador acumulado do ${m.nome}`);
-    lixo.disabled = !m.acumulado;
-    lixo.addEventListener('click', async () => {
-        lixo.disabled = true;
-        try {
-            const resp = await fetch('/api/uso_dados/zerar', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ modelo: m.id }),
-            });
-            const r = await resp.json();
-            if (!resp.ok || !r.ok) throw new Error((r && r.erro) || 'falha ao zerar');
-            pintar(r);
-        } catch (e) {
-            lixo.disabled = false;
-            showAlert('Não consegui zerar o contador: ' + e.message);
-        }
-    });
-    topo.appendChild(lixo);
+    const detalhe = textoSemCaixa(topo, m.nome, textoDoHistoricoDoModelo(m, hist));
+    if (detalhe) {
+        const h = m.historico || {};
+        detalhe.title = h.no_teto
+            ? 'No teto deste modelo: acima dele o Axio resume o histórico antigo só para este modelo; a conversa guardada não muda.'
+            : 'Tokens do histórico da conversa que este modelo recebe (teto de ' + formatarTokens(m.teto) + ').';
+    }
     bloco.appendChild(topo);
 
     const controle = document.createElement('div');
@@ -168,13 +155,27 @@ function linhaDoModelo(m) {
     return bloco;
 }
 
+function textoDoHistoricoDoModelo(m, hist) {
+    const h = m.historico || {};
+    const mensagens = h.mensagens != null ? h.mensagens : (hist ? hist.mensagens : 0);
+    const noLimite = hist && hist.limite && mensagens >= hist.limite;
+    let texto = contar(mensagens, 'mensagem', 'mensagens')
+        + (noLimite ? ' (limite)' : '')
+        + ' · ' + formatarTokens(h.tokens);
+    if (h.no_teto) texto += ' (no teto)';
+    return texto;
+}
+
 function linhaDoHistorico(hist) {
     const linha = linhaBase('dados-historico-linha');
-    const noLimite = hist.limite && hist.mensagens >= hist.limite;
-    const detalheHist = `${contar(hist.mensagens, 'mensagem', 'mensagens')}`
-        + (noLimite ? ' (limite)' : '') + ` · ${formatarTokens(hist.tokens)}`;
-    clicavel(textoSemCaixa(linha, 'Histórico da conversa', detalheHist),
-        hist.caminho, hist.selecionar);
+    const caixa = document.createElement('div');
+    caixa.className = 'skills-texto';
+    const titulo = document.createElement('div');
+    titulo.className = 'skills-nome';
+    titulo.textContent = 'Histórico da conversa';
+    clicavel(titulo, hist.caminho, hist.selecionar);
+    caixa.appendChild(titulo);
+    linha.appendChild(caixa);
     const lixo = botaoLixeira('Apagar o histórico desta conversa');
     lixo.addEventListener('click', () => {
         showConfirm('Apagar o histórico desta conversa?', 'Apagar', async () => {
@@ -199,7 +200,7 @@ function cartaoDoHistorico(hist, modelos) {
     cartao.appendChild(linhaDoHistorico(hist));
     const lado = document.createElement('div');
     lado.className = 'dados-modelos';
-    for (const m of (modelos || [])) lado.appendChild(linhaDoModelo(m));
+    for (const m of (modelos || [])) lado.appendChild(linhaDoModelo(m, hist));
     cartao.appendChild(lado);
     return cartao;
 }

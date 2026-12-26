@@ -31,11 +31,4 @@ def limpar_dados_temporarios():
         return jsonify({"ok": False, "erro": str(e)}), 400
 
 
-@uso_dados_bp.route('/api/uso_dados/zerar', methods=['POST'])
-def zerar_contador_do_modelo():
-    dados = request.json or {}
-    try:
-        uso_dados.zerar_contador(dados.get("modelo", ""))
-        return jsonify(uso_dados.retrato())
-    except Exception as e:
-        return jsonify({"ok": False, "erro": str(e)}), 400
+

@@ -209,13 +209,9 @@ def retrato():
                        "caminho": ancestral_existente(caminho),
                        "selecionar": False})
     cfg = opcoes()
-    acumulados = estado.get("contexto_absorvido_por_modelo")
-    if not isinstance(acumulados, dict):
-        acumulados = {}
     modelos = []
     for chave_modelo, info in MODELOS.items():
         teto = cfg.get(info["chave"], info["padrao"])
-        acumulado = int(acumulados.get(chave_modelo) or 0)
         modelos.append({
             "id": chave_modelo,
             "nome": info["nome"],
@@ -224,8 +220,12 @@ def retrato():
             "min": info["min"],
             "max": info["max"],
             "padrao": info["padrao"],
-            "acumulado": acumulado,
-            "percent": round(100.0 * acumulado / teto, 1) if teto else 0.0,
+            "historico": {
+                "mensagens": mensagens_hist,
+                "tokens": min(tokens_hist, teto),
+                "total": tokens_hist,
+                "no_teto": tokens_hist >= teto,
+            },
         })
     area = workspace_atual()
     arquivo_hist = caminho_do_historico(area_chave)
@@ -268,17 +268,6 @@ def definir(chave, valor, chave_area=None):
     else:
         valor = bool(valor)
     atualizar_settings({"dados_por_area": {_area_das_opcoes(chave_area): {chave: valor}}})
-    return True
-
-
-def zerar_contador(modelo):
-    if modelo not in MODELOS:
-        raise ValueError("modelo desconhecido")
-    por = estado.get("contexto_absorvido_por_modelo")
-    if not isinstance(por, dict):
-        por = {}
-        estado["contexto_absorvido_por_modelo"] = por
-    por[modelo] = 0
     return True
 
 

@@ -1229,13 +1229,18 @@ body.inspect-mode * {
 
 .dados-modelos {
     display: flex;
-    gap: 18px;
+    gap: 28px;
     margin-top: 10px;
 }
 
 .dados-modelo {
     flex: 1 1 0;
     min-width: 0;
+}
+
+.dados-modelo + .dados-modelo {
+    padding-left: 28px;
+    border-left: 1px solid rgba(255, 255, 255, 0.07);
 }
 
 .dados-modelos .dados-valor {
