@@ -1,6 +1,8 @@
 import json
 import os
+import re
 import threading
+import time
 
 from src.backend.config import caminho_data
 from src.backend.services import cofre
@@ -12,6 +14,8 @@ _gemini_client_estudio = None
 _chave_rotacionada = None
 _modelo_preferido = None
 _clientes_por_chave = {}
+_cota_esgotada = {}
+_modelos_castigados = {}
 _lock = threading.Lock()
 
 
@@ -53,20 +57,64 @@ def chave_gemini_atual():
     return _chave_rotacionada or chave_gemini_das_configuracoes()
 
 
-def proxima_chave_gemini(tentadas=()):
-    """A proxima chave do AI Studio quando a atual bate no limite diario.
+def segundos_ate_retry(texto):
+    """Quantos segundos o Google pede para esperar ('Please retry in 11h33m59s'), ou None."""
+    m = re.search(r"retry in\s+(?:([0-9.]+)h)?(?:([0-9.]+)m)?(?:([0-9.]+)s)?", texto or "")
+    if not m or not any(m.groups()):
+        return None
+    return float(m.group(1) or 0) * 3600 + float(m.group(2) or 0) * 60 + float(m.group(3) or 0)
+
+
+def marcar_cota_esgotada(modelo, chave, segundos):
+    """Esta chave nao volta a ter cota para este modelo durante `segundos`."""
+    with _lock:
+        _cota_esgotada[(modelo, chave or "")] = time.time() + max(5.0, float(segundos or 60))
+
+
+def chave_sem_cota(modelo, chave):
+    with _lock:
+        return _cota_esgotada.get((modelo, chave or ""), 0) > time.time()
+
+
+def menor_espera_de_cota():
+    """A menor espera que ainda falta entre as chaves esgotadas (0 se nenhuma espera)."""
+    with _lock:
+        agora = time.time()
+        restos = [t - agora for t in _cota_esgotada.values() if t > agora]
+    return min(restos) if restos else 0.0
+
+
+def castigar_modelo(modelo, segundos=180):
+    """Modelo que deu 503/timeout vai para tras da cadeia durante uns minutos."""
+    with _lock:
+        _modelos_castigados[modelo] = time.time() + segundos
+
+
+def modelo_castigado(modelo):
+    with _lock:
+        return _modelos_castigados.get(modelo, 0) > time.time()
+
+
+def proxima_chave_gemini(tentadas=(), modelo=None):
+    """A proxima chave do AI Studio com cota para este modelo.
 
     As contas do Google AI Studio tem quota diaria POR PROJETO: as chaves dos
     outros projetos do mesmo e-mail, guardadas no cofre, sao cotas proprias.
-    `tentadas` e o conjunto das chaves que ja falharam nesta chamada (quem chama
-    semeia-o com a chave em uso). Devolve (rotulo, chave) da proxima, ou None
-    quando toda a volta ja falhou.
+    `tentadas` e o conjunto das chaves que ja falharam nesta chamada e as que o
+    proprio Google marcou sem cota para o modelo ficam de fora ate a hora que
+    ele disse no erro. Devolve (rotulo, chave) da proxima, ou None quando toda
+    a volta ja falhou.
     """
     global _chave_rotacionada
+    if not modo_e_studio():
+        return None
     with _lock:
         ja = set(tentadas) | {chave_gemini_atual()}
+        agora = time.time()
         for rotulo, chave in _chaves_do_cofre():
             if chave in ja:
+                continue
+            if modelo and _cota_esgotada.get((modelo, chave), 0) > agora:
                 continue
             _chave_rotacionada = chave
             return rotulo, chave
@@ -136,6 +184,7 @@ def reset_gemini_client():
         _gemini_client_estudio = None
         _chave_rotacionada = None
         _modelo_preferido = None
+        _modelos_castigados.clear()
         _clientes_por_chave.clear()
 
 
