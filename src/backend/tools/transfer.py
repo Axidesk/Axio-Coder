@@ -34,7 +34,7 @@ _CODIGO_DO_CORREDOR = (
     "Copia, move ou MEDE uma transferencia com o custo medido antes (ficheiros, velocidade real, tempo previsto); comeca por acao='medir'. Recusa sozinho acima de 2 min. LEIA O MANUAL: tool_manual('tool_transferir').",
     {
         "origem": {"tipo": "STRING", "obrig": True, "desc": "Ficheiro ou pasta de origem (pode estar fora do projeto).", "padrao": ""},
-        "destino": {"tipo": "STRING", "obrig": True, "desc": "Caminho final, dentro do projeto. Se for uma pasta que ja existe, o item entra DENTRO dela com o proprio nome.", "padrao": ""},
+        "destino": {"tipo": "STRING", "obrig": True, "desc": "Caminho final: dentro do projeto ou numa pasta de programa permitida (ex: pasta de projetos do Unreal). Se for uma pasta que ja existe, o item entra DENTRO dela com o proprio nome.", "padrao": ""},
         "acao": {"tipo": "STRING", "enum": ["medir", "copiar", "mover"], "desc": "'medir' so mede e diz o tempo previsto; 'copiar' deixa a origem; 'mover' e o recortar (apaga a origem no fim, so depois de conferir o destino).", "padrao": "medir"},
         "forcar": {"tipo": "BOOLEAN", "desc": "Corre mesmo quando o tempo previsto passa o limite (2 min) e a ferramenta recusaria.", "padrao": False},
         "sobrescrever": {"tipo": "BOOLEAN", "desc": "Substitui um FICHEIRO de destino que ja exista. Pastas de destino sao sempre fundidas.", "padrao": False},
@@ -56,8 +56,9 @@ def tool_transferir(origem, destino, acao="medir", forcar=False, sobrescrever=Fa
         return f"ERRO: a origem '{origem}' nao existe."
     destino_abs, erro = resolver_caminho(destino, permitir_extra=False, permitir_escrita=True)
     if erro:
-        return (f"ERRO: o destino tem de ficar DENTRO da pasta do projeto ({estado.get('pasta_raiz')}). "
-                f"Para levar material para fora, faca-o no Explorador.\n({erro})")
+        return (f"ERRO: o destino tem de ficar DENTRO da pasta do projeto ({estado.get('pasta_raiz')}) "
+                f"ou numa pasta de programa permitida. Para outro destino, use tool_executar_processo "
+                f"com robocopy.\n({erro})")
     final, entrou_dentro = _destino_final(origem_abs, destino_abs)
     problema = _problema(origem_abs, final, sobrescrever)
     if problema:

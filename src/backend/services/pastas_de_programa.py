@@ -11,6 +11,11 @@ import glob
 import json
 import os
 
+try:
+    import winreg  # import-local: modulo que so existe no Windows
+except ImportError:
+    winreg = None
+
 from src.backend.services.settings import load_settings
 
 NOMES_DE_PASTA_DE_PROJETOS = ("PROJETOS", "Projects", "Unreal Projects", "UnrealProjects")
@@ -44,17 +49,47 @@ def _manifesto_epic():
     return os.path.join(base, "Epic", "UnrealEngineLauncher", "LauncherInstalled.dat")
 
 
+def _motores_no_registo():
+    """Builds registados pelo proprio Unreal (HKCU Software\\Epic Games\\Unreal Engine\\Builds).
+
+    O manifesto do launcher pode vir com a lista vazia (foi o caso nesta maquina) e os
+    builds continuam registados aqui - sem isto a pasta de projetos caia em Documentos.
+    """
+    if winreg is None:
+        return []
+    try:
+        chave = winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Epic Games\Unreal Engine\Builds")
+    except OSError:
+        return []
+    achados = []
+    with chave:
+        i = 0
+        while True:
+            try:
+                _, valor, _ = winreg.EnumValue(chave, i)
+            except OSError:
+                break
+            i += 1
+            local = str(valor or "")
+            if local and os.path.isfile(os.path.join(local, "Engine", "Binaries", "Win64", "UnrealEditor.exe")):
+                achados.append(local)
+    return achados
+
+
 def motores_unreal():
-    """Pastas de instalacao do Unreal, lidas do manifesto oficial do launcher."""
+    """Pastas de instalacao do Unreal, lidas do manifesto do launcher e do registo do proprio engine."""
+    motores = []
     try:
         with open(_manifesto_epic(), "r", encoding="utf-8") as ficheiro:
             dados = json.load(ficheiro)
     except (OSError, ValueError):
-        return []
-    motores = []
+        dados = {}
     for item in dados.get("InstallationList") or []:
         local = str(item.get("InstallLocation") or "")
         if local and os.path.isfile(os.path.join(local, "Engine", "Binaries", "Win64", "UnrealEditor.exe")):
+            motores.append(local)
+    for local in _motores_no_registo():
+        if local not in motores:
             motores.append(local)
     return motores
 

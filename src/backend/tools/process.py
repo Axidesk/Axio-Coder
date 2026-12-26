@@ -115,6 +115,7 @@ FERRAMENTA_NATIVA = {
 }
 
 COMANDOS_DESTRUTIVOS = (
+    (r"\brobocopy\b[^|;&]*\s/(?:mir|purge)\b", "robocopy /MIR ou /PURGE apaga o que sobra no destino"),
     (r"\bgit\s+reset\s+--hard\b", "git reset --hard descarta alteracoes nao commitadas"),
     (r"\bgit\s+clean\s+-[a-z]*[fdx]", "git clean -f/-d/-x apaga ficheiros nao rastreados"),
     (r"\bgit\s+checkout\s+(--\s+)?\.(\s|$)", "git checkout . descarta alteracoes nao commitadas"),
@@ -187,7 +188,7 @@ MIDIA = ("ffmpeg", "ffprobe", "magick", "sox", "scenedetect", "blender")
 REDE_E_SISTEMA = (
     "curl", "wget", "ping", "netstat", "tasklist", "taskkill", "sqlite3",
     "mysql", "mysqldump",
-    "tar", "unzip", "zip", "7z",
+    "tar", "unzip", "zip", "7z", "robocopy",
     "cloudflared", "ngrok",
 )
 
