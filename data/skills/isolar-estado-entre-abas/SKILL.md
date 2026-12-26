@@ -383,3 +383,24 @@ pintar do que pintar o chat errado. `_area_do_turno` e `area_do_turno()` foram r
 
 Regra que fica: **a area de um evento e sempre a da thread que o emite. Se a thread nao
 tem area, o evento nao tem dono - e evento sem dono nao se adivinha.**
+
+## EVENTO GLOBAL: O NOME DO TIPO TEM DE SER EXATO E UNICO (medido 2026-12-26 20:10)
+
+Um evento sem workspace (workspace="") so passa no `filtrarSSE` se o `data.type` estiver em
+`TIPOS_GLOBAIS` (src/frontend/js/editor/workspaces.js:15). O `onmessage` ainda faz uma
+segunda checagem (`window.__axioTipoGlobal(data.type)`).
+
+MEDIDO: `TIPOS_GLOBAIS` tinha `'despertar'`, o backend emitia `'despertador'` e o HANDLERS
+tinha a chave `despertador`. Resultado: o evento SSE do despertador (emitido da thread
+vigia, workspace="") era DESCARTADO em silencio - a pill ficava a contar e nunca recebia o
+"disparado". Custo de 1 linha de fix; prejuizo: uma madrugada de alarmes sem aviso.
+
+COMO CONFERIR (30 s, tool_executar_python): cruzar os `emit_event("<tipo>"` do src/backend
+com as chaves do `HANDLERS` (messages.js) e com `TIPOS_GLOBAIS` (workspaces.js). Foi assim
+que apareceu esta e a lista ainda mostra `'envio'` sem emissor.
+
+E para emitir um evento GLOBAL de dentro de uma thread que TEM area (ex: o fim de uma
+rodada numa area que nao e a que esta a frente): `emit_event("reinicio_da_interface",
+motivo=..., workspace="", turn_id=None)` - `emit_event` passou a respeitar `workspace=` e
+`turn_id=` explicitos (state.py). Sem `turn_id=None` o onmessage descarta-o por `foraDoTurno`
+quando o ecra esta noutro turno.
