@@ -104,9 +104,13 @@ PADRAO = {
     "usar_preferencias": True,
     "usar_glossario": True,
     "teto_gemini": 30000,
+    "teto_deepseek": 200000,
 }
-TETO_GEMINI_MIN = 8000
-TETO_GEMINI_MAX = 200000
+
+MODELOS = {
+    "deepseek": {"nome": "DeepSeek", "chave": "teto_deepseek", "min": 8000, "max": 600000, "padrao": 200000},
+    "gemini": {"nome": "Gemini", "chave": "teto_gemini", "min": 8000, "max": 900000, "padrao": 30000},
+}
 
 
 def _area_das_opcoes(chave_area=None):
@@ -134,11 +138,21 @@ def opcoes(chave_area=None):
             base[chave] = da_area[chave]
     base["usar_preferencias"] = bool(base["usar_preferencias"])
     base["usar_glossario"] = bool(base["usar_glossario"])
-    try:
-        base["teto_gemini"] = max(TETO_GEMINI_MIN, min(int(base["teto_gemini"]), TETO_GEMINI_MAX))
-    except (TypeError, ValueError):
-        base["teto_gemini"] = PADRAO["teto_gemini"]
+    for info in MODELOS.values():
+        chave = info["chave"]
+        try:
+            base[chave] = max(info["min"], min(int(base[chave]), info["max"]))
+        except (TypeError, ValueError):
+            base[chave] = PADRAO[chave]
     return base
+
+
+def teto_do_modelo(modelo):
+    return opcoes()[MODELOS[modelo]["chave"]]
+
+
+def maximo_do_modelo(modelo):
+    return MODELOS[modelo]["max"]
 
 
 _cache_hist = {}
@@ -195,6 +209,24 @@ def retrato():
                        "caminho": ancestral_existente(caminho),
                        "selecionar": False})
     cfg = opcoes()
+    acumulados = estado.get("contexto_absorvido_por_modelo")
+    if not isinstance(acumulados, dict):
+        acumulados = {}
+    modelos = []
+    for chave_modelo, info in MODELOS.items():
+        teto = cfg.get(info["chave"], info["padrao"])
+        acumulado = int(acumulados.get(chave_modelo) or 0)
+        modelos.append({
+            "id": chave_modelo,
+            "nome": info["nome"],
+            "chave": info["chave"],
+            "teto": teto,
+            "min": info["min"],
+            "max": info["max"],
+            "padrao": info["padrao"],
+            "acumulado": acumulado,
+            "percent": round(100.0 * acumulado / teto, 1) if teto else 0.0,
+        })
     area = workspace_atual()
     arquivo_hist = caminho_do_historico(area_chave)
     if os.path.isfile(arquivo_hist):
@@ -214,8 +246,7 @@ def retrato():
                       "tokens": round(len(bloco_gloss) / 3.2),
                       "caminho": gloss_abrir,
                       "selecionar": gloss_selecionar},
-        "teto_gemini": {"tokens": cfg["teto_gemini"], "min": TETO_GEMINI_MIN,
-                        "max": TETO_GEMINI_MAX, "padrao": PADRAO["teto_gemini"]},
+        "modelos": modelos,
         "historico": {"mensagens": mensagens_hist, "tokens": tokens_hist,
                       "limite": MAXIMO_DE_MENSAGENS,
                       "caminho": hist_abrir, "local": arquivo_hist,
@@ -227,15 +258,27 @@ def retrato():
 def definir(chave, valor, chave_area=None):
     if chave not in PADRAO:
         raise ValueError("chave desconhecida")
-    if chave == "teto_gemini":
+    limites = next((info for info in MODELOS.values() if info["chave"] == chave), None)
+    if limites:
         try:
             numero = int(float(valor))
         except (TypeError, ValueError):
             raise ValueError("valor invalido")
-        valor = max(TETO_GEMINI_MIN, min(numero, TETO_GEMINI_MAX))
+        valor = max(limites["min"], min(numero, limites["max"]))
     else:
         valor = bool(valor)
     atualizar_settings({"dados_por_area": {_area_das_opcoes(chave_area): {chave: valor}}})
+    return True
+
+
+def zerar_contador(modelo):
+    if modelo not in MODELOS:
+        raise ValueError("modelo desconhecido")
+    por = estado.get("contexto_absorvido_por_modelo")
+    if not isinstance(por, dict):
+        por = {}
+        estado["contexto_absorvido_por_modelo"] = por
+    por[modelo] = 0
     return True
 
 

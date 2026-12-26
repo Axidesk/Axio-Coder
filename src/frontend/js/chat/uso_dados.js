@@ -101,36 +101,71 @@ function linhaDeOpcao(dados, chave, nome) {
     return linha;
 }
 
-function linhaDoTeto(teto) {
-    const linha = linhaBase();
-    textoSemCaixa(linha, 'Teto do histórico no Gemini',
-        'acima disto o antigo vira resumo');
-    const campo = document.createElement('input');
-    campo.type = 'number';
-    campo.className = 'settings-input dados-teto';
-    campo.min = String(teto.min);
-    campo.max = String(teto.max);
-    campo.step = '5000';
-    campo.value = String(teto.tokens);
-    campo.title = 'Tokens de histórico enviados ao Gemini';
-    campo.addEventListener('change', async () => {
-        const valor = Number(campo.value);
+function linhaDoModelo(m) {
+    const bloco = document.createElement('div');
+    bloco.className = 'dados-modelo';
+
+    const topo = document.createElement('div');
+    topo.className = 'dados-modelo-topo';
+    textoSemCaixa(topo, m.nome, `${formatarTokens(m.acumulado)} acumulados`);
+    const lixo = botaoLixeira(`Zerar o contador acumulado do ${m.nome}`);
+    lixo.disabled = !m.acumulado;
+    lixo.addEventListener('click', async () => {
+        lixo.disabled = true;
+        try {
+            const resp = await fetch('/api/uso_dados/zerar', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ modelo: m.id }),
+            });
+            const r = await resp.json();
+            if (!resp.ok || !r.ok) throw new Error((r && r.erro) || 'falha ao zerar');
+            pintar(r);
+        } catch (e) {
+            lixo.disabled = false;
+            showAlert('Não consegui zerar o contador: ' + e.message);
+        }
+    });
+    topo.appendChild(lixo);
+    bloco.appendChild(topo);
+
+    const controle = document.createElement('div');
+    controle.className = 'dados-controle';
+    const slide = document.createElement('input');
+    slide.type = 'range';
+    slide.className = 'dados-slide';
+    slide.min = String(m.min);
+    slide.max = String(m.max);
+    slide.step = '1000';
+    slide.value = String(m.teto);
+    slide.title = `Teto do histórico no ${m.nome}: ${formatarTokens(m.min)} a ${formatarTokens(m.max)}`;
+    const valor = document.createElement('span');
+    valor.className = 'dados-valor';
+    valor.textContent = formatarTokens(m.teto);
+    slide.addEventListener('input', () => {
+        valor.textContent = formatarTokens(Number(slide.value));
+    });
+    slide.addEventListener('change', async () => {
+        const alvo = Number(slide.value);
         try {
             const resp = await fetch('/api/uso_dados/preferencia', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ chave: 'teto_gemini', valor }),
+                body: JSON.stringify({ chave: m.chave, valor: alvo }),
             });
             const r = await resp.json();
             if (!resp.ok || !r.ok) throw new Error((r && r.erro) || 'falha ao gravar');
             pintar(r);
         } catch (e) {
-            campo.value = String(teto.tokens);
+            slide.value = String(m.teto);
+            valor.textContent = formatarTokens(m.teto);
             showAlert('Não consegui gravar: ' + e.message);
         }
     });
-    linha.appendChild(campo);
-    return linha;
+    controle.appendChild(slide);
+    controle.appendChild(valor);
+    bloco.appendChild(controle);
+    return bloco;
 }
 
 function linhaDoHistorico(hist) {
@@ -212,8 +247,10 @@ function pintar(dados) {
     }
     contexto.appendChild(linhaDeOpcao(dados.preferencias, 'usar_preferencias', 'Preferências de layout'));
     contexto.appendChild(linhaDeOpcao(dados.glossario, 'usar_glossario', 'Glossário de termos'));
-    contexto.appendChild(linhaDoTeto(dados.teto_gemini));
     contexto.appendChild(linhaDoHistorico(dados.historico));
+    for (const m of (dados.modelos || [])) {
+        contexto.appendChild(linhaDoModelo(m));
+    }
     for (const p of (dados.pastas || [])) {
         caches.appendChild(linhaDaPasta(p));
     }

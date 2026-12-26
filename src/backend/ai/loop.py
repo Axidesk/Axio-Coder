@@ -17,7 +17,7 @@ from src.backend.memory.vector import wing_da_pasta, espelhar_notas_existentes, 
 from src.backend.services.session import (carregar_checkpoint, emitir_diffs_dos_scripts,
                                           formatar_checkpoint, salvar_checkpoint,
                                           registar_rodada_de_fundo)
-from src.backend.ai.context import ErroContextoExcedido, eh_erro_transitorio, compactar_historico, contar_tokens, texto_de_ferramentas, medir_contexto, podar_historico_global, truncar_mensagem_historico, poupar_budget_gemini
+from src.backend.ai.context import ErroContextoExcedido, eh_erro_transitorio, compactar_historico, contar_tokens, texto_de_ferramentas, medir_contexto, historico_para_o_modelo, truncar_mensagem_historico, poupar_budget_gemini
 from src.backend.ai.coleta import coletar_contexto
 from src.backend.ai.atrito import registrar_uso_ferramenta, fechar_rodada, aviso_de_pendentes_no_texto
 from src.backend.ai import paralelo, subagentes
@@ -772,8 +772,7 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
                 ))
             partes_usuario.append(types.Part.from_bytes(data=bytes_envio, mime_type=mime_anexo))
         
-    podar_historico_global(use_deepseek=use_deepseek)
-    lista_historico = estado["historico_chat"]
+    lista_historico = historico_para_o_modelo(use_deepseek=use_deepseek)
     historico_sessao = list(lista_historico) + [types.Content(role="user", parts=partes_usuario)]
     _tokens_fixos = contar_tokens(instrucao) + contar_tokens(texto_de_ferramentas(ferramentas_base))
     medir_contexto(historico=historico_sessao, tokens_base=_tokens_fixos, fase="execucao", use_deepseek=use_deepseek)
@@ -991,11 +990,11 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
                 if linhas_sistema:
                     texto_usuario_final = f"{prompt_usuario}\n\n" + "\n".join(linhas_sistema)
 
-                lista_historico.append(types.Content(role="user", parts=[types.Part.from_text(text=texto_usuario_final)]))
+                estado["historico_chat"].append(types.Content(role="user", parts=[types.Part.from_text(text=texto_usuario_final)]))
                 
                 nome_agente_atual = "Axio Coder"
                 texto_historico = f"[{nome_agente_atual}]: {texto_final}"
-                lista_historico.append(types.Content(role="model", parts=[types.Part.from_text(text=texto_historico)]))
+                estado["historico_chat"].append(types.Content(role="model", parts=[types.Part.from_text(text=texto_historico)]))
                 medir_contexto()
                 
                 timestamp = str(int(time.time()))

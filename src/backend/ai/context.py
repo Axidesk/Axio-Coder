@@ -5,9 +5,6 @@ from src.backend.state import estado, emit_event
 from src.backend.ai.gemini import get_gemini_client
 from src.backend.ai.deepseek import get_deepseek_client
 
-LIMITE_TOKENS_HISTORICO_GLOBAL = int(os.getenv("LIMITE_TOKENS_HISTORICO", "200000"))
-LIMITE_TOKENS_HISTORICO_MAX = int(os.getenv("LIMITE_TOKENS_HISTORICO_MAX", "1000000"))
-LIMITE_TOKENS_HISTORICO_GEMINI = int(os.getenv("LIMITE_TOKENS_HISTORICO_GEMINI", "30000"))
 MANTER_RECENTES_GLOBAL = 12
 TETO_AUTOMATICO_LIMIAR = float(os.getenv("TETO_AUTOMATICO_LIMIAR", "85"))
 TETO_AUTOMATICO_PASSOS = int(os.getenv("TETO_AUTOMATICO_PASSOS", "2"))
@@ -49,51 +46,68 @@ def eh_erro_transitorio(msg):
         "Deadline expired",
     ])
 
-def limite_tokens(use_deepseek=None):
-    """Teto do historico em tokens.
+def modelo_do_contexto(use_deepseek=None):
+    if use_deepseek is None:
+        ultimo = estado.get("ultimo_modelo") or {}
+        use_deepseek = bool(ultimo.get("use_deepseek", True))
+    return "deepseek" if use_deepseek else "gemini"
 
-    No Gemini o teto e mais baixo e ajustavel na aba Uso de dados: o nivel
-    gratuito limita os tokens de entrada por minuto (250 mil por projeto) e cada
-    chamada leva tambem a instrucao e as ferramentas - com o historico inteiro
-    um pedido sozinho estourava o minuto.
-    """
-    ajustado = estado.get("limite_tokens_contexto")
-    base = int(ajustado) if ajustado else LIMITE_TOKENS_HISTORICO_GLOBAL
-    base = max(1000, min(base, LIMITE_TOKENS_HISTORICO_MAX))
-    if use_deepseek is False:
-        teto_gemini = LIMITE_TOKENS_HISTORICO_GEMINI
-        try:
-            from src.backend.services import uso_dados
-            teto_gemini = int(uso_dados.opcoes().get("teto_gemini") or teto_gemini)
-        except Exception:
-            pass
-        base = min(base, teto_gemini)
-    return base
+
+def limite_tokens(use_deepseek=None):
+    """Teto do historico em tokens, do modelo em uso (ajustavel em Uso de dados)."""
+    from src.backend.services import uso_dados
+    try:
+        return int(uso_dados.teto_do_modelo(modelo_do_contexto(use_deepseek)))
+    except Exception:
+        return 200000 if modelo_do_contexto(use_deepseek) == "deepseek" else 30000
+
+
+def acumulado_do_modelo(modelo):
+    por = estado.get("contexto_absorvido_por_modelo")
+    if not isinstance(por, dict):
+        return 0
+    try:
+        return int(por.get(modelo) or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def absorver_uso_do_modelo(modelo=None):
+    uso = int(estado.get("ultimo_uso_contexto") or 0)
+    estado["ultimo_uso_contexto"] = 0
+    if not uso:
+        return 0
+    if modelo is None:
+        modelo = modelo_do_contexto()
+    por = estado.get("contexto_absorvido_por_modelo")
+    if not isinstance(por, dict):
+        por = {}
+        estado["contexto_absorvido_por_modelo"] = por
+    por[modelo] = int(por.get(modelo) or 0) + uso
+    return por[modelo]
 
 
 def ajustar_teto_automatico(percent):
-    """Sobe o teto quando a memoria da rodada se aproxima do limite, e diz por que.
+    """Sobe o teto do DeepSeek quando a memoria da rodada se aproxima do limite.
 
-    Sem isto o teto era 100% manual: a rodada chegava aos 200 mil tokens e a
-    compactacao comecava a substituir conversa por resumo, mesmo com o modelo a
-    aceitar um milhao. A subida e deliberada e escassa - limiar alto, dois passos
-    por sessao no maximo, nunca abaixo do padrao do .env e cada passo anunciado
-    com o motivo -, porque teto maior significa pedido maior em TODA chamada, ou
-    seja custo real. Devolve True quando subiu.
+    So quando o teto esta no padrao (quem mudou no slide decidiu o valor) e no
+    maximo duas vezes por sessao, ate o maximo recomendado do modelo. Devolve
+    True quando subiu.
     """
-    teto = limite_tokens()
-    if percent < TETO_AUTOMATICO_LIMIAR or teto >= LIMITE_TOKENS_HISTORICO_MAX:
+    from src.backend.services import uso_dados
+    teto = limite_tokens(use_deepseek=True)
+    maximo = uso_dados.maximo_do_modelo("deepseek")
+    if uso_dados.opcoes().get("teto_deepseek") != uso_dados.PADRAO["teto_deepseek"]:
         return False
-    if teto < LIMITE_TOKENS_HISTORICO_GLOBAL:
+    if percent < TETO_AUTOMATICO_LIMIAR or teto >= maximo:
         return False
     if estado.get("tetos_automaticos", 0) >= TETO_AUTOMATICO_PASSOS:
         return False
-    novo = min(LIMITE_TOKENS_HISTORICO_MAX, teto * 2)
-    estado["limite_tokens_contexto"] = novo
+    novo = min(maximo, teto * 2)
+    uso_dados.definir("teto_deepseek", novo)
     estado["tetos_automaticos"] = estado.get("tetos_automaticos", 0) + 1
     motivo = f"a memoria da rodada chegou a {percent:.0f}% do teto"
-    emit_event("context_limit", anterior=teto, limite=novo,
-               maximo=LIMITE_TOKENS_HISTORICO_MAX, motivo=motivo)
+    emit_event("context_limit", anterior=teto, limite=novo, maximo=maximo, motivo=motivo)
     emit_event("status", message="Memória da rodada reajustada.")
     return True
 
@@ -268,14 +282,40 @@ def resumir_com_llm(texto, use_deepseek=False):
     except Exception:
         return None
 
-def podar_historico_global(use_deepseek=False):
+def _vista_do_cache(modelo, hist):
+    cache = estado.get("resumos_do_historico")
+    if not hist or not isinstance(cache, dict):
+        return None
+    guardado = cache.get(modelo) or {}
+    ate = int(guardado.get("ate") or 0)
+    if not guardado.get("resumo") or not (0 < ate <= len(hist)):
+        return None
     from google.genai import types
+    cabeca = [types.Content(role="model", parts=[types.Part.from_text(text=guardado["resumo"])])]
+    return cabeca + hist[ate:]
+
+
+def historico_para_o_modelo(use_deepseek=False):
+    """O historico da chamada, ja no teto DESTE modelo, sem apagar a conversa guardada.
+
+    O que esta em estado["historico_chat"] e a conversa da area, uma so. Quando
+    ela nao cabe no teto do modelo em uso, aqui se monta uma vista (antigas
+    resumidas por IA + recentes) so para a chamada; o historico guardado fica
+    inteiro, para o outro modelo - que tem o proprio teto - continuar a ver tudo.
+    """
+    from google.genai import types
+
     hist = estado.get("historico_chat", [])
     if not hist:
-        return
+        return hist
     teto = limite_tokens(use_deepseek=use_deepseek)
     if tokens_historico(hist) <= teto:
-        return
+        return hist
+    alvo = max(1000, int(teto * 0.7))
+    modelo = modelo_do_contexto(use_deepseek)
+    vista = _vista_do_cache(modelo, hist)
+    if vista is not None and tokens_historico(vista) <= alvo:
+        return vista
     antigas = hist[:-MANTER_RECENTES_GLOBAL]
     recentes = hist[-MANTER_RECENTES_GLOBAL:]
     texto_antigas = "\n".join(
@@ -291,18 +331,24 @@ def podar_historico_global(use_deepseek=False):
             f"{resumo_texto}"
         )
         cabeca = [types.Content(role="model", parts=[types.Part.from_text(text=bloco_resumo)])]
-    while len(recentes) > 1 and tokens_historico(cabeca + recentes) > teto:
+        cache = estado.get("resumos_do_historico")
+        if not isinstance(cache, dict):
+            cache = {}
+            estado["resumos_do_historico"] = cache
+        cache[modelo] = {"ate": len(antigas), "resumo": bloco_resumo}
+    while len(recentes) > 1 and tokens_historico(cabeca + recentes) > alvo:
         recentes = recentes[1:]
-    if tokens_historico(cabeca + recentes) > teto:
-        for c in recentes:
+    if tokens_historico(cabeca + recentes) > alvo:
+        for i, c in enumerate(recentes):
             texto = texto_de_content(c)
             reduzido = truncar_cabeca_cauda(texto, 12000)
             if reduzido != texto:
-                c.parts = [types.Part.from_text(text=reduzido)]
-            if tokens_historico(cabeca + recentes) <= teto:
+                recentes[i] = types.Content(role=getattr(c, "role", "user") or "user",
+                                            parts=[types.Part.from_text(text=reduzido)])
+            if tokens_historico(cabeca + recentes) <= alvo:
                 break
-    estado["historico_chat"] = cabeca + recentes
     estado["compactacoes_contexto"] = estado.get("compactacoes_contexto", 0) + 1
+    return cabeca + recentes
 
 
 def _indices_com_resposta(historico):
@@ -381,8 +427,9 @@ def texto_de_ferramentas(ferramentas):
     return "\n".join(partes)
 
 def medir_contexto(extra_texto="", system_text="", ferramentas=None, historico=None, tokens_base=0, fase="acumulado", use_deepseek=None):
+    modelo = modelo_do_contexto(use_deepseek)
     if historico is None:
-        historico = estado.get("historico_chat", [])
+        historico = _vista_do_cache(modelo, estado.get("historico_chat", [])) or estado.get("historico_chat", [])
     usado = tokens_base + tokens_historico(historico)
     if system_text:
         usado += contar_tokens(system_text)
@@ -394,11 +441,11 @@ def medir_contexto(extra_texto="", system_text="", ferramentas=None, historico=N
     if use_deepseek is False and tokens_base:
         limite = limite + tokens_base
     percent = (usado / limite) * 100 if limite else 0.0
-    acumulado = estado.get("contexto_absorvido", 0)
+    acumulado = acumulado_do_modelo(modelo)
     estado["ultimo_uso_contexto"] = usado
     percent_acumulado = (acumulado / limite) * 100 if limite else 0.0
-    if use_deepseek is not False and ajustar_teto_automatico(percent):
-        limite = limite_tokens()
+    if use_deepseek is True and ajustar_teto_automatico(percent):
+        limite = limite_tokens(use_deepseek=True)
         percent = (usado / limite) * 100 if limite else 0.0
         percent_acumulado = (acumulado / limite) * 100 if limite else 0.0
     emit_event(

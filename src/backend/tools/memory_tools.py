@@ -107,38 +107,35 @@ def tool_gerenciar_memoria(acao: str, titulo: str = None, conteudo: str = None, 
 
 @register(
     "tool_ajustar_contexto",
-    "Mostra ou define o teto de tokens do historico desta sessao (quanto de conversa cabe antes de resumir). Sem 'limite' devolve o valor em uso, o padrao e o maximo do modelo; com 'limite' ajusta so para esta sessao e a interface reflete. Suba o teto ANTES de tarefa longa. LEIA O MANUAL: tool_manual('tool_ajustar_contexto').",
+    "Mostra ou define o teto de tokens do historico do modelo em uso nesta area (o mesmo slide da aba Uso de dados). Sem 'limite' devolve o valor em uso, o padrao, o minimo e o maximo recomendado; com 'limite' ajusta e a interface reflete. LEIA O MANUAL: tool_manual('tool_ajustar_contexto').",
     {
         'limite': {"tipo": "INTEGER", "desc": "Novo teto em tokens. Omita para consultar o valor atual."},
     },
 )
 def tool_ajustar_contexto(limite: int = None):
-    from src.backend.ai.context import (
-        LIMITE_TOKENS_HISTORICO_GLOBAL,
-        LIMITE_TOKENS_HISTORICO_MAX,
-        limite_tokens,
-    )
+    from src.backend.ai.context import limite_tokens, medir_contexto, modelo_do_contexto
+    from src.backend.services import uso_dados
 
     emit_event("executing", function="Ajustando o teto de contexto")
+    modelo = modelo_do_contexto()
+    info = uso_dados.MODELOS[modelo]
     atual = limite_tokens()
     if not limite:
         return (
-            f"Teto de contexto em uso: {atual:,} tokens.\n"
-            f"Padrao do .env: {LIMITE_TOKENS_HISTORICO_GLOBAL:,}.\n"
-            f"Maximo do modelo: {LIMITE_TOKENS_HISTORICO_MAX:,}.\n"
+            f"Teto de contexto em uso ({info['nome']}): {atual:,} tokens.\n"
+            f"Padrao: {info['padrao']:,}. Minimo: {info['min']:,}. Maximo recomendado: {info['max']:,}.\n"
             f"Historico agora: {sum(1 for _ in estado.get('historico_chat', []))} mensagens."
         )
-    novo = max(1000, min(int(limite), LIMITE_TOKENS_HISTORICO_MAX))
-    estado["limite_tokens_contexto"] = novo
+    novo = max(info["min"], min(int(limite), info["max"]))
+    uso_dados.definir(info["chave"], novo)
     aviso = ""
-    if int(limite) > LIMITE_TOKENS_HISTORICO_MAX:
-        aviso = f" Pedido de {int(limite):,} cortado no maximo do modelo."
-    elif int(limite) < 1000:
-        aviso = f" Pedido de {int(limite):,} elevado ao minimo de 1.000."
-    from src.backend.ai.context import medir_contexto
+    if int(limite) > info["max"]:
+        aviso = f" Pedido de {int(limite):,} cortado no maximo recomendado do modelo."
+    elif int(limite) < info["min"]:
+        aviso = f" Pedido de {int(limite):,} elevado ao minimo de {info['min']:,}."
     medir_contexto(fase="execucao")
-    emit_event("context_limit", anterior=atual, limite=novo, maximo=LIMITE_TOKENS_HISTORICO_MAX)
-    return f"Teto de contexto: {atual:,} -> {novo:,} tokens, nesta sessao.{aviso}"
+    emit_event("context_limit", anterior=atual, limite=novo, maximo=info["max"])
+    return f"Teto de contexto ({info['nome']}): {atual:,} -> {novo:,} tokens, nesta area.{aviso}"
 
 @register(
     "tool_gerenciar_banco_vetorial",
