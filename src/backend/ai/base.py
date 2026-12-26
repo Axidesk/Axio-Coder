@@ -312,7 +312,8 @@ def _chamar_gemini_com_rotacao(historico, config, ai_model, cancelavel):
                         except Exception:
                             pass
                         continue
-                elif not any(x in texto for x in ("503", "UNAVAILABLE", "high demand", "404", "NOT_FOUND")):
+                elif not any(x in texto for x in ("503", "UNAVAILABLE", "high demand", "404", "NOT_FOUND",
+                                                  "timeout", "timed out", "DEADLINE", "ReadTimeout")):
                     raise
                 ultimo_erro = e
                 if idx + 1 < len(cadeia):
@@ -477,7 +478,7 @@ def _chamar_com_retry_interno(historico, config, max_tentativas=5, use_deepseek=
 
                 config.automatic_function_calling = types.AutomaticFunctionCallingConfig(disable=True)
                 
-                config.http_options = types.HttpOptions(timeout=300000)
+                config.http_options = types.HttpOptions(timeout=90000)
 
                 return _chamar_gemini_com_rotacao(historico, config, ai_model, cancelavel)
 

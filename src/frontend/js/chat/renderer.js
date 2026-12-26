@@ -142,19 +142,43 @@ import './busca_chat.js';
             }
         });
     }
+    const areaDasOpcoes = () => {
+        if (typeof window.__axioAreaAtiva === 'function') return window.__axioAreaAtiva() || 'principal';
+        try {
+            const guardado = JSON.parse(localStorage.getItem('axio-workspaces') || '{}');
+            return guardado.ativa || 'principal';
+        } catch (err) {
+            return 'principal';
+        }
+    };
+    const lerOpcaoDaArea = (nome, padrao) => {
+        try {
+            const proprio = localStorage.getItem(`${nome}:${areaDasOpcoes()}`);
+            if (proprio !== null) return proprio;
+            const global = localStorage.getItem(nome);
+            return global !== null ? global : padrao;
+        } catch (err) {
+            return padrao;
+        }
+    };
+    const guardarOpcaoDaArea = (nome, valor) => {
+        try { localStorage.setItem(`${nome}:${areaDasOpcoes()}`, valor); } catch (err) {}
+    };
+    let pintarMulti = () => {};
     const btnMultiAgentes = document.getElementById('btn-multi-agentes');
     if (btnMultiAgentes) {
-        const pintarMulti = () => {
+        pintarMulti = () => {
             btnMultiAgentes.classList.toggle('aceso', !!state.multiAgentes);
             btnMultiAgentes.title = state.multiAgentes
                 ? 'Multi Agentes: ligado'
                 : 'Multi Agentes: desligado';
         };
+        state.multiAgentes = lerOpcaoDaArea('axio-multi-agentes', '0') === '1';
         pintarMulti();
         btnMultiAgentes.addEventListener('click', (e) => {
             e.stopPropagation();
             state.multiAgentes = !state.multiAgentes;
-            try { localStorage.setItem('axio-multi-agentes', state.multiAgentes ? '1' : '0'); } catch (err) {}
+            guardarOpcaoDaArea('axio-multi-agentes', state.multiAgentes ? '1' : '0');
             pintarMulti();
             if (plusMenu) plusMenu.classList.remove('menu-open');
         });
@@ -198,58 +222,68 @@ import './busca_chat.js';
         document.addEventListener('workspace:fechada', sincronizarPersistente);
     }
 
+    let pintarModo = () => {};
     if (btnModeSelect && modeSubmenu) {
+        pintarModo = () => {
+            modeOptions.forEach(opt => {
+                opt.classList.toggle('text-[var(--oliva)]', opt.dataset.mode === state.currentMode);
+            });
+            const escolhido = [...modeOptions].find(opt => opt.dataset.mode === state.currentMode);
+            btnModeSelect.title = `Modo de Operação: ${escolhido ? escolhido.textContent : state.currentMode}`;
+        };
+        state.currentMode = lerOpcaoDaArea('axio-modo-operacao', 'auto');
         btnModeSelect.addEventListener('click', (e) => {
             e.stopPropagation();
             modeSubmenu.classList.toggle('menu-open');
             if (aiSubmenu) aiSubmenu.classList.remove('menu-open');
         });
-
-        modeOptions.forEach(opt => {
-            if (opt.dataset.mode === state.currentMode) {
-                opt.classList.add('text-[var(--oliva)]');
-            }
-        });
-
         modeOptions.forEach(option => {
             option.addEventListener('click', (e) => {
                 state.currentMode = e.target.dataset.mode;
+                guardarOpcaoDaArea('axio-modo-operacao', state.currentMode);
                 modeSubmenu.classList.remove('menu-open');
                 plusMenu.classList.remove('menu-open');
-                const modeName = e.target.textContent;
-                btnModeSelect.title = `Modo de Operação: ${modeName}`;
-                modeOptions.forEach(opt => opt.classList.remove('text-[var(--oliva)]'));
-                e.target.classList.add('text-[var(--oliva)]');
+                pintarModo();
             });
         });
+        pintarModo();
     }
+    let pintarModelo = () => {};
     if (btnAiSelect && aiSubmenu) {
+        pintarModelo = () => {
+            aiOptions.forEach(opt => {
+                opt.classList.toggle('text-[var(--oliva)]', opt.dataset.model === state.selectedModel);
+            });
+            const escolhido = [...aiOptions].find(opt => opt.dataset.model === state.selectedModel);
+            btnAiSelect.title = `Seleção da IA: ${escolhido ? escolhido.textContent : state.selectedModel}`;
+        };
+        state.selectedModel = lerOpcaoDaArea('axio-selected-model', 'deepseek');
         btnAiSelect.addEventListener('click', (e) => {
             e.stopPropagation();
             aiSubmenu.classList.toggle('menu-open');
             if (modeSubmenu) modeSubmenu.classList.remove('menu-open');
         });
-
-        aiOptions.forEach(opt => {
-            if (opt.dataset.model === state.selectedModel) {
-                opt.classList.add('text-[var(--oliva)]');
-                btnAiSelect.title = `Seleção da IA: ${opt.textContent}`;
-            }
-        });
-
         aiOptions.forEach(option => {
             option.addEventListener('click', (e) => {
                 state.selectedModel = e.target.dataset.model;
-                try { localStorage.setItem('axio-selected-model', state.selectedModel); } catch (err) {}
+                guardarOpcaoDaArea('axio-selected-model', state.selectedModel);
                 aiSubmenu.classList.remove('menu-open');
                 plusMenu.classList.remove('menu-open');
-                const modelName = e.target.textContent;
-                btnAiSelect.title = `Seleção da IA: ${modelName}`;
-                aiOptions.forEach(opt => opt.classList.remove('text-[var(--oliva)]'));
-                e.target.classList.add('text-[var(--oliva)]');
+                pintarModelo();
             });
         });
+        pintarModelo();
     }
+    const sincronizarOpcoesDaArea = () => {
+        state.multiAgentes = lerOpcaoDaArea('axio-multi-agentes', '0') === '1';
+        state.selectedModel = lerOpcaoDaArea('axio-selected-model', 'deepseek');
+        state.currentMode = lerOpcaoDaArea('axio-modo-operacao', 'auto');
+        pintarMulti();
+        pintarModelo();
+        pintarModo();
+    };
+    document.addEventListener('workspace:mudou', sincronizarOpcoesDaArea);
+    document.addEventListener('workspace:fechada', sincronizarOpcoesDaArea);
     if (btnWorkspace) {
         btnWorkspace.addEventListener('click', () => {
 
