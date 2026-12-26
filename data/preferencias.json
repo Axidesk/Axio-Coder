@@ -519,6 +519,11 @@
       "area": "disco",
       "texto": "INSTALAR/BAIXAR SEMPRE NO DISCO COM MAIS ESPACO (D:), NUNCA NO C: (pedido a 2026-12-23). O C: tem pouco espaco (e o disco do sistema); o D: (931 GB) e o disco de trabalho: projetos em D:\\Programas\\UE4\\PROJETOS, ferramentas em D:\\Programas\\UE4. Vale para qualquer download grande, projeto de engine (Unreal/Fab), assets, modelos, instaladores, dependencias pesadas e caches. Antes de arrancar um download/instalacao, conferir a pasta de destino e apontar para o D: (no Epic Launcher: Local de instalacao de jogos e ferramentas -> D:; no dialogo 'Criar projeto', usar Alterar... para D:\\Programas\\UE4\\PROJETOS). Nunca perguntar ao utilizador se pode instalar/usar API/ferramenta: decidir e fazer (regra 26).",
       "atualizado": "2026-12-23 22:29:15"
+    },
+    {
+      "area": "fab-assets-gratuitos",
+      "texto": "Jogo/cena 3D/mundo aberto/cidade: ANTES de modelar ou montar do zero, procurar SEMPRE na Fab (fab.com) um pacote gratuito de alta qualidade pronto (ex.: Downtown West Modular Pack, City Sample Buildings, Modular Building Set, City Sample Vehicles/Crowd, packs PurePolygons). O Epic Games Launcher ja esta logado nesta maquina - eu baixo sozinho por UI Automation (tool_operar_janela/tool_computador) ou pelo MCP oficial (FabToolset: search_fab_listings/install_fab_listing). A biblioteca do Fab vive no D: (D:\\Programas\\UE4\\PROJETOS\\FabLibrary; configurar em Fab > engrenagem > Baixar) - nunca no C:. \"Adicionar ao projeto\" as vezes para a meio: copiar com robocopy /MT:16 e pôr no .gitignore. Antes de baixar, medir requisitos (o City Sample completo exige 12 nucleos/64GB/8GB VRAM e nao roda nesta maquina de 6GB).",
+      "atualizado": "2026-12-26 06:06:43"
     }
   ]
 }
