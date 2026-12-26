@@ -261,3 +261,31 @@ No AjustarNuvens(), sem `mid=1` o material do VolumetricCloud nao e trocado (so 
   o CeuSunset continua acessível e é o único onde o builder roda).
 - BUILD LENTO: com o disco a ~4 MB/s (depois de copiar 11 GB), um `cl.exe` que levava 20 s passou a levar minutos.
   Correr o `.bat` em segundo plano e acompanhar com `tool_listar_processos(pid, esperar=120)` em vez de `aguardar` com teto curto.
+
+## DEMO NO PIE: LIMITES DA RUA ANTIGA, CAMARA DE CIMA (TECLA 1) E QUALIDADE DE RENDER (2026-12-26)
+
+- **LIMITE INVISIVEL A ~4,6 m**: o Tick do pawn aplicava SEMPRE os ferros da rua do CeuSunset —
+  `|Y| > LarguraDoCorredor(460)`, `X > FimDaRua(31600)` (volta a `PontoDePartida` 200,0,75), `X < 0`,
+  e `TempoSemChao > 0.6 s` -> `PontoDePartida`. No Demo isto e parede/teleporte no meio da cidade.
+  Cura: gate `GetWorld()->GetMapName().Contains("CeuSunset")` nos tres; no Demo, o "sem chao" volta a
+  `GUltimoPontoFirme` (ultimo ponto com trace de chao valido) e nao ao PontoDePartida.
+- **ARMADILHA MEDIDA**: as copas das arvores do Demo TEM colisao; subir a uma deixa o ator a ~8 m, o trace de chao
+  (de Z+120 até Z-400 = 520 cm) falha e dispara `[SKATE] sem chao`. Nao e defeito do mapa.
+- **TECLA 1**: no CeuSunset 1-9/0 = `SaltarPara`; no Demo a tecla 1 alterna `GCameraDeCima`
+  (log `[SKATE] camera de cima: SIM/nao`). Ajuste `cam_topo=1` no `skate_ajustes.txt` forca ligada (para foto).
+- **CAMARA DE CIMA (o angulo da foto de referencia)**: `Diretor->DefinirCine(true, Pos, Olhar, Fov)` com
+  Pos = ator - Frente*`cam_topo_dist`(220) + Lado*`cam_topo_lado`(0) + Z*`cam_topo_alt`(620);
+  Olhar = ator + Z*`cam_topo_alvo_z`(55); FOV `cam_topo_fov`(55); `RigidezDoCine = cam_topo_rigidez`(3);
+  `DefinirTempoDeBlend(cam_topo_blend=1.0)`. Usa o MESMO blend SmoothStep do director (ida e volta suaves);
+  com `DefinirCine(false)` todos os quadros quando desligada. Medido no PIE: a foto bate com a referencia.
+- **PORQUE JA HAVIA CAMARA DE CIMA POR BAIXO DE ARVORE**: `USkateCameraDirector::ChaoAbaixo` faz LineTrace para baixo
+  no XY da camara; por baixo da copa o trace bate na folhagem (`tree_pine_a8_75`) e sobe a camara para
+  `Chao.Z + DistanciaMinimaDoChao` -> ~645 cm acima do ator, suavizado pelo VInterp. Confirmado no log.
+- **QUALIDADE DE RENDER (medida no DefaultEngine.ini)**: esta no preset de placa fraca de 2026-11-30 —
+  `r.RayTracing=False` (GTX 1660 Ti Max-Q 6 GB, sem nucleos RT), `r.DynamicGlobalIlluminationMethod=0` (Lumen GI OFF),
+  `r.ReflectionMethod=2` (SSR) e `r.SSR.Quality=0`, `r.Shadow.Virtual.Enable=0` + Shadow.MaxResolution 1024,
+  `r.GenerateMeshDistanceFields=False` (sem isto nao ha Lumen por software), `r.ScreenPercentage=60`,
+  `r.AntiAliasingMethod=2` (TAA), `r.SkyLight.RealTimeReflectionCapture=0`.
+  ON: `r.VolumetricFog=1`, `r.VolumetricCloud=1`, `r.MotionBlurQuality=2`, `r.SkyAtmosphere=1`, SSAO por post-process.
+  O visual vem da luz + PostProcessVolume do proprio Demo (`Daytime_Lighting`), nao de Lumen/RT.
+  FPS medido pelo dt do log: 0.03-0.07 s -> ~15-33 fps.
