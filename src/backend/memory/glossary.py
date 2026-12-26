@@ -7,11 +7,29 @@ from src.backend.config import APP_ROOT, caminho_data
 from src.backend.services.persistencia import gravar_json_atomico
 from src.backend.state import estado, projetos_ja_abertos
 
-def _glossary_path():
-    return caminho_data("glossary.json")
+def _area_corrente(chave_area=None):
+    if chave_area:
+        return str(chave_area).strip()
+    try:
+        from src.backend.state import chave_do_workspace
+        return chave_do_workspace() or "principal"
+    except Exception:
+        return "principal"
 
-def load_glossary():
-    caminho = _glossary_path()
+
+def _glossary_path(chave_area=None):
+    chave = _area_corrente(chave_area)
+    if chave == "principal":
+        return caminho_data("glossary.json")
+    return caminho_data("glossarios", chave + ".json")
+
+
+def caminho_do_glossario(chave_area=None):
+    return _glossary_path(chave_area)
+
+
+def load_glossary(chave_area=None):
+    caminho = _glossary_path(chave_area)
     if not os.path.exists(caminho):
         return {"termos": []}
     try:
@@ -23,7 +41,7 @@ def load_glossary():
     except Exception:
         return {"termos": []}
 
-def save_glossary(dados):
+def save_glossary(dados, chave_area=None):
     """Grava o glossario de forma ATOMICA.
 
     A auto-curacao escreve este ficheiro em segundo plano enquanto o Flask o le
@@ -31,7 +49,9 @@ def save_glossary(dados):
     a meio e devolver o glossario vazio naquela rodada. A escrita em si vive em
     gravar_json_atomico, partilhada com o log de sessao e o radar de atrito.
     """
-    return gravar_json_atomico(_glossary_path(), dados)
+    caminho = _glossary_path(chave_area)
+    os.makedirs(os.path.dirname(caminho), exist_ok=True)
+    return gravar_json_atomico(caminho, dados)
 
 def normalizar(texto):
     if texto is None:

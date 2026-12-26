@@ -78,7 +78,9 @@ function linhaDeOpcao(dados, chave, nome) {
     clicavel(detalheEl, dados.caminho, dados.selecionar);
     if (detalheEl && dados.caminho) {
         detalheEl.title = 'Abrir no Windows: ' + dados.caminho
-            + ' (conteudo global do Axio; ligar/desligar vale so nesta area)';
+            + (chave === 'usar_preferencias'
+                ? ' (conteudo global do Axio; ligar/desligar vale so nesta area)'
+                : ' (glossario so desta area)');
     }
     check.addEventListener('change', async () => {
         const valor = check.checked;

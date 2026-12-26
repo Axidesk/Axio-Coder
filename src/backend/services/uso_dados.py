@@ -171,14 +171,19 @@ def _medir_historico(chave):
 
 def retrato():
     from src.backend.ai import instructions as _ins
-    from src.backend.memory.glossary import load_glossary
+    from src.backend.memory.glossary import caminho_do_glossario, load_glossary
     from src.backend.services.historico_chat import MAXIMO_DE_MENSAGENS, caminho_do_historico
     from src.backend.state import chave_do_workspace, workspace_atual
 
     area_chave = chave_do_workspace()
     prefs = preferencias.tamanho()
-    termos = load_glossary().get("termos", [])
+    termos = load_glossary(area_chave).get("termos", [])
     bloco_gloss = _ins._formatar_glossario("")
+    arquivo_gloss = caminho_do_glossario(area_chave)
+    if os.path.isfile(arquivo_gloss):
+        gloss_abrir, gloss_selecionar = arquivo_gloss, True
+    else:
+        gloss_abrir, gloss_selecionar = ancestral_existente(arquivo_gloss), False
     mensagens_hist, tokens_hist = _medir_historico(area_chave)
     pastas = []
     for chave, rotulo, caminho_fn in PASTAS:
@@ -207,8 +212,8 @@ def retrato():
         "glossario": {"ligado": bool(cfg.get("usar_glossario", True)),
                       "termos": len(termos),
                       "tokens": round(len(bloco_gloss) / 3.2),
-                      "caminho": caminho_data("glossary.json"),
-                      "selecionar": True},
+                      "caminho": gloss_abrir,
+                      "selecionar": gloss_selecionar},
         "teto_gemini": {"tokens": cfg["teto_gemini"], "min": TETO_GEMINI_MIN,
                         "max": TETO_GEMINI_MAX, "padrao": PADRAO["teto_gemini"]},
         "historico": {"mensagens": mensagens_hist, "tokens": tokens_hist,

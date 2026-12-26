@@ -1,0 +1,962 @@
+{
+ "termos": [
+  {
+   "termo": "o sql da base",
+   "aliases": [
+    "o sql",
+    "a base de dados",
+    "o dump",
+    "database.sql",
+    "nova.sql",
+    "o banco de dados"
+   ],
+   "identificador": "SQL_DB",
+   "descricao": "O ficheiro .sql da raiz do projeto (hoje database.sql, nome livre) e a base dentro do MySQL sao coisas diferentes: o nome da base vive num sitio so, o SQL_DB do config.lua do servidor. O site le-o por axio_db_nome() (xampp/htdocs/data_dir.php) e o Server/backup.bat le-o por findstr ao config.lua ao lado dele. Renomear o ficheiro nao toca em nada; renomear a BASE e editar essa unica linha.",
+   "localizacao": {
+    "arquivo": "Server/config.lua",
+    "linha": 17,
+    "conferido": [
+     1794664099.379,
+     7226
+    ]
+   }
+  },
+  {
+   "termo": "barra que pede reiniciar o servidor",
+   "aliases": [],
+   "identificador": "#barra-aplicar / pintarBarra / servidor: false no ESQUEMA",
+   "descricao": "",
+   "localizacao": {
+    "arquivo": "Tools/CPanel/frontend/config.js",
+    "linha": 771,
+    "conferido": [
+     1794664595.534,
+     33384
+    ]
+   }
+  },
+  {
+   "termo": "ligar uma opcao do config",
+   "aliases": [
+    "botao ligar",
+    "ligar a chave comentada",
+    "opcao desligada no ficheiro",
+    "ativar a opcao no config.lua",
+    "botao verde ligar",
+    "ligar a duracao do ban"
+   ],
+   "identificador": "botaoLigar",
+   "descricao": "Pilula verde que aparece so na linha da opcao que esta comentada no config.lua ('desligada no ficheiro'). Clicar reescreve a linha sem os --, com o valor e o comentario que ja la estavam. O Rust ja sabia faze-lo (a 'marca' do gravar_config); faltava o controle no frontend.",
+   "localizacao": {
+    "arquivo": "Tools/CPanel/frontend/config.js",
+    "linha": 407,
+    "conferido": [
+     1794664595.534,
+     33384
+    ]
+   }
+  },
+  {
+   "termo": "aviso de opcao repetida",
+   "aliases": [
+    "esta escrita duas vezes no ficheiro",
+    "chave duplicada no config",
+    "vale a ultima",
+    "aviso de duplicado"
+   ],
+   "identificador": "chavesRepetidas",
+   "descricao": "Deteccao dinamica de uma chave escrita mais de uma vez no config.lua com linhas VIVAS - as comentadas nao contam, senao o bloco antigo do servidor remoto (8 chaves) dava 8 avisos mentirosos.",
+   "localizacao": {
+    "arquivo": "Tools/CPanel/frontend/config.js",
+    "linha": 580,
+    "conferido": [
+     1794664595.534,
+     33384
+    ]
+   }
+  },
+  {
+   "termo": "divisao da tela do painel",
+   "aliases": [
+    "largura da vista",
+    "puxador da tela dividida",
+    "45/55",
+    "tela dividida do painel",
+    "quanto fica pra esquerda e pra direita"
+   ],
+   "identificador": "LARGURA_DE_PARTIDA",
+   "descricao": "Partida 45% de dados a esquerda / 55% de vista a direita. A largura e a da VISTA (--largura-vista no style.css). O valor guardado leva a partida de que veio ('62|55') e e ignorado se a partida mudou.",
+   "localizacao": {
+    "arquivo": "Tools/CPanel/frontend/app.js",
+    "linha": 193,
+    "conferido": [
+     1795804441.053,
+     147404
+    ]
+   }
+  },
+  {
+   "termo": "grupos recolhiveis",
+   "aliases": [
+    "recolhivel",
+    "acordeao",
+    "grupos que abrem e fecham",
+    "o + que expande",
+    "grupos do painel",
+    "bans e avisos recolhivel",
+    "um expande o outro recolhe"
+   ],
+   "identificador": "montarAcordeao",
+   "descricao": "Grupo do painel que abre com o + e desliza. section.recolhivel com .recolhivel-topo (h3 + conta + .mais) e o corpo dentro de um .explica (grid-template-rows 0fr->1fr). Um aberto de cada vez; com a busca ativa abrem todos os que tem resultados.",
+   "localizacao": {
+    "arquivo": "Tools/CPanel/frontend/interface.js",
+    "linha": 327,
+    "conferido": [
+     1793465223.727,
+     14714
+    ]
+   }
+  },
+  {
+   "termo": "lupa das configuracoes",
+   "aliases": [
+    "lupa das configuracoes",
+    "busca das opcoes",
+    "filtro das configuracoes",
+    "lupa ao lado do contador",
+    "procurar uma opcao do config"
+   ],
+   "identificador": "#btn-busca-config",
+   "descricao": "A lupa na linha do titulo das Configuracoes, ao lado do contador de opcoes. Abre a largura como as outras buscas do painel; procura pelo rotulo, pela chave, pela seccao e pela descricao, e abre os grupos que tem resultados.",
+   "localizacao": {
+    "arquivo": "Tools/CPanel/frontend/index.html",
+    "linha": 100,
+    "conferido": [
+     1794780677.671,
+     40095
+    ]
+   }
+  },
+  {
+   "termo": "circulo do i",
+   "aliases": [],
+   "identificador": ".i",
+   "descricao": "",
+   "localizacao": {
+    "arquivo": "Tools/CPanel/frontend/style.css",
+    "linha": 5,
+    "conferido": [
+     1794782188.191,
+     58932
+    ]
+   }
+  },
+  {
+   "termo": "uh trap",
+   "aliases": [
+    "uhtrap",
+    "uh trap",
+    "curar com uh na pilha",
+    "usar uh com alguem em cima"
+   ],
+   "identificador": "UH_TRAP",
+   "descricao": "Bool do configmanager que faz a runa de cura escolher UMA criatura por tile (a de cima) em vez do conjurador; sem ela quem esta por baixo cura-se sempre.",
+   "localizacao": {
+    "arquivo": "Solution/src/configmanager.h",
+    "linha": 164,
+    "conferido": [
+     1792632688.505,
+     4778
+    ]
+   }
+  },
+  {
+   "termo": "janela do site nao aparece",
+   "aliases": [],
+   "identificador": "abrir_vista / args_do_motor",
+   "descricao": "",
+   "localizacao": {
+    "arquivo": "Tools/CPanel/src-tauri/src/main.rs",
+    "linha": 2661,
+    "conferido": [
+     1795812882.205,
+     104779
+    ]
+   }
+  },
+  {
+   "termo": "bolinha do status do servidor",
+   "aliases": [],
+   "identificador": "#luz (classes .verde / .pulsando / .vermelha, decididas em pintarEstado)",
+   "descricao": "",
+   "localizacao": {
+    "arquivo": "Tools/CPanel/frontend/app.js",
+    "linha": 2953,
+    "conferido": [
+     1795804441.053,
+     147404
+    ]
+   }
+  },
+  {
+   "termo": "contador da pasta na arvore",
+   "aliases": [
+    "contador da arvore",
+    "numero de ficheiros da pasta",
+    "contagem da pasta data",
+    "contador entre parenteses"
+   ],
+   "identificador": "criarContador",
+   "descricao": "O numero entre parenteses ao lado do nome da pasta na arvore de ficheiros do painel do Tibia74 - so na pasta de topo (a pasta data), nunca nas subpastas. Sem filtro mostra o total; com filtro mostra quantos de quantos.",
+   "localizacao": {
+    "arquivo": "Tools/CPanel/frontend/conteudo.js",
+    "linha": 83,
+    "conferido": [
+     1791245421.256,
+     14476
+    ]
+   }
+  },
+  {
+   "termo": "comandos rapidos da base",
+   "aliases": [],
+   "identificador": "base_retrato / base_listar / base_ficha / base_guardar / base_limpar",
+   "descricao": "",
+   "localizacao": {
+    "arquivo": "Tools/CPanel/src-tauri/src/base.rs",
+    "linha": 633,
+    "conferido": [
+     1794756285.633,
+     71356
+    ]
+   }
+  },
+  {
+   "termo": "backup da base",
+   "aliases": [],
+   "identificador": "correr_dump / base_backup / pasta_dos_backups",
+   "descricao": "",
+   "localizacao": {
+    "arquivo": "Tools/CPanel/src-tauri/src/base.rs",
+    "linha": 1702,
+    "conferido": [
+     1794756285.633,
+     71356
+    ]
+   }
+  },
+  {
+   "termo": "reiniciar o servidor sozinho",
+   "aliases": [
+    "auto restart",
+    "reiniciar depois do server save",
+    "start serv",
+    "reinicio automatico do servidor"
+   ],
+   "identificador": "agendarReinicio",
+   "descricao": "O painel volta a arrancar o servidor quando ele fecha (espera propria depois de guardar e depois de cair). Substitui o Start Serv.bat. Vale enquanto o painel estiver aberto.",
+   "localizacao": {
+    "arquivo": "Tools/CPanel/frontend/app.js",
+    "linha": 2909,
+    "conferido": [
+     1795804441.053,
+     147404
+    ]
+   }
+  },
+  {
+   "termo": "lupa da base",
+   "aliases": [
+    "lupinha da base",
+    "busca da base",
+    "busca global do banco",
+    "pesquisar conta email personagem",
+    "lupa ao lado da pastinha"
+   ],
+   "identificador": "#busca-base (botao #btn-busca-base + campo #base-filtro, montados por montarBuscaGlobal)",
+   "descricao": "A lupa do cabecalho da aba Banco de dados: so o icone aparece; o campo abre deslizando e procura por nome de personagem, email ou numero de conta.",
+   "localizacao": {
+    "arquivo": "Tools/CPanel/frontend/index.html",
+    "linha": 228,
+    "conferido": [
+     1794780677.671,
+     40095
+    ]
+   }
+  },
+  {
+   "termo": "personagens da conta",
+   "aliases": [
+    "lista de personagens da conta",
+    "char da conta",
+    "combobox de personagens",
+    "combobox de contas",
+    "lista de contas"
+   ],
+   "identificador": "escolhaDoPersonagem / nomeDaConta",
+   "descricao": "A combobox que substituiu a lista de personagens recolhidos: fechada diz \"selecionar personagem (N)\", cada opcao e \"nome . lvl N\" e o primeiro item e \"criar personagem\". Ao lado da combobox das contas, que mostra o email (ou \"conta id . senha\" quando nao ha email).",
+   "localizacao": {
+    "arquivo": "Tools/CPanel/frontend/base.js",
+    "linha": 1012,
+    "conferido": [
+     1793465223.799,
+     53631
+    ]
+   }
+  },
+  {
+   "termo": "lixeira da tabela",
+   "aliases": [
+    "esvaziar a tabela",
+    "limpar a tabela",
+    "apagar as linhas da tabela",
+    "vassoura da tabela",
+    "apagar os dados da tabela"
+   ],
+   "identificador": "botaoDaTabela / base_limpar",
+   "descricao": "A lixeira que vive ao lado do contador de cada tabela no bloco Manutencao: o 1o clique mostra no recado o que sai e o 2o esvazia (DELETE com a guarda do God). Antes de apagar, grava sempre uma copia so daquela tabela.",
+   "localizacao": {
+    "arquivo": "Tools/CPanel/frontend/base.js",
+    "linha": 1217,
+    "conferido": [
+     1793465223.799,
+     53631
+    ]
+   }
+  },
+  {
+   "termo": "restaurar a tabela",
+   "aliases": [],
+   "identificador": "base_restaurar",
+   "descricao": "",
+   "localizacao": {
+    "arquivo": "Tools/CPanel/src-tauri/src/base.rs",
+    "linha": 1734,
+    "conferido": [
+     1794756285.633,
+     71356
+    ]
+   }
+  },
+  {
+   "termo": "cadeado da conta",
+   "aliases": [
+    "conta bloqueada",
+    "bloqueada",
+    "cadeado do bloqueio",
+    "conta trancada",
+    "nome vermelho da conta"
+   ],
+   "identificador": "marcaDeBloqueio",
+   "descricao": "Cadeado que aparece encostado a combobox da conta quando a conta esta bloqueada, com o nome da conta em vermelho na lista. Substituiu o bloco \"Bloqueada\" escrito no corpo.",
+   "localizacao": {
+    "arquivo": "Tools/CPanel/frontend/base.js",
+    "linha": 1039,
+    "conferido": [
+     1793465223.799,
+     53631
+    ]
+   }
+  },
+  {
+   "termo": "abrir a pagina no navegador",
+   "aliases": [],
+   "identificador": "abrir_no_navegador",
+   "descricao": "",
+   "localizacao": {
+    "arquivo": "Tools/CPanel/src-tauri/src/main.rs",
+    "linha": 1797,
+    "conferido": [
+     1795812882.205,
+     104779
+    ]
+   }
+  },
+  {
+   "termo": "olho da senha do painel",
+   "aliases": [
+    "olhinho da senha",
+    "mostrar a senha",
+    "esconder a senha",
+    "olho riscado",
+    "senha em bolinhas",
+    "ver a senha do painel",
+    "olho da senha da conta"
+   ],
+   "identificador": "olhoDaSenha",
+   "descricao": "Botao do olho ao lado de um campo de senha do painel do banco: o campo nasce VISIVEL (type=text) e o clique oculta (type=password) trocando o desenho para OLHO_RISCADO e acendendo o botao (aria-pressed). Usado no campo da senha da conta escolhida e no da conta nova.",
+   "localizacao": {
+    "arquivo": "Tools/CPanel/frontend/base.js",
+    "linha": 1096,
+    "conferido": [
+     1793465223.799,
+     53631
+    ]
+   }
+  },
+  {
+   "termo": "contador do mundo",
+   "aliases": [
+    "contador do mundo",
+    "players online do site",
+    "quem esta online no site",
+    "status online do personagem",
+    "contador do site",
+    "numero de online"
+   ],
+   "identificador": "axio_contar_online / axio_esta_online / axio_servidor_no_ar",
+   "descricao": "Quem conta e mostra quem esta online no site. Vive no htdocs da raiz do projeto (o site saiu de xampp/htdocs a 2026-10-02).",
+   "localizacao": {
+    "arquivo": "htdocs/data_dir.php",
+    "linha": 110,
+    "conferido": [
+     1791039596.176,
+     3871
+    ]
+   }
+  },
+  {
+   "termo": "notícias do site",
+   "aliases": [],
+   "identificador": "montar / publicar (site.js) e site_publicar (site.rs)",
+   "descricao": "",
+   "localizacao": {
+    "arquivo": "Tools/CPanel/frontend/site.js",
+    "linha": 155,
+    "conferido": [
+     1791568332.074,
+     66823
+    ]
+   }
+  },
+  {
+   "termo": "letra capitular do news",
+   "aliases": [
+    "letra martel",
+    "primeira letra grande",
+    "capitular",
+    "letra grande vermelha",
+    "letra do news"
+   ],
+   "identificador": "blocoDeTexto (letter_martel_&lt;LETRA&gt;.gif) / barraDaNoticia (maureske_&lt;cor&gt;)",
+   "descricao": "A letra grande que abre a noticia: o gerador troca a primeira letra pela imagem letter_martel_<LETRA>.gif da pasta images do site. A lista de letras que existem e lida da pasta (hoje faltam V, X e Y), e sem imagem a letra fica texto normal. As cores da barra saem do mesmo desenho: maureske_<cor>_left/body/right.gif.",
+   "localizacao": {
+    "arquivo": "Tools/CPanel/frontend/site.js",
+    "linha": 819,
+    "conferido": [
+     1791568332.074,
+     66823
+    ]
+   }
+  },
+  {
+   "termo": "lápis da notícia",
+   "aliases": [
+    "lapis",
+    "lapis de editar",
+    "editar a noticia",
+    "editar o new",
+    "botao de editar a noticia"
+   ],
+   "identificador": "abrirNaEdicao",
+   "descricao": "Ícone ao lado da lixeira em cada notícia publicada: põe aquela notícia no editor (título, data, cor e texto), o Publicar passa a \"Salvar\" e o site_publicar substitui a notícia no lugar em vez de criar outra.",
+   "localizacao": {
+    "arquivo": "Tools/CPanel/frontend/site.js",
+    "linha": 1027,
+    "conferido": [
+     1791568332.074,
+     66823
+    ]
+   }
+  },
+  {
+   "termo": "aviso do firewall",
+   "aliases": [
+    "alerta de seguranca do windows",
+    "permitir acesso a redes",
+    "janela de firewall",
+    "bloqueio do firewall",
+    "redes publicas e privadas"
+   ],
+   "identificador": "livrar_do_aviso / abrir_no_firewall",
+   "descricao": "Regra de entrada que o painel cria para o mysqld e o httpd antes de os ligar, para o Windows nao abrir o alerta de seguranca a pedir autorizacao.",
+   "localizacao": {
+    "arquivo": "Tools/CPanel/src-tauri/src/xampp.rs",
+    "linha": 472,
+    "conferido": [
+     1795804428.067,
+     43731
+    ]
+   }
+  },
+  {
+   "termo": "loading bar do painel",
+   "aliases": [
+    "barra de progresso do preparo",
+    "barra do preparo",
+    "loading bar",
+    "barra que enche durante o preparo"
+   ],
+   "identificador": "#barra-preparo",
+   "descricao": "Barra fininha na base da consola do painel, enquanto o Preparar instala o xampp e liga as pecas. Alimentada pelo evento `painel:progresso` (avisar_progresso em xampp.rs) e escondida no fim do comando.",
+   "localizacao": {
+    "arquivo": "Tools/CPanel/frontend/index.html",
+    "linha": 525,
+    "conferido": [
+     1794780677.671,
+     40095
+    ]
+   }
+  },
+  {
+   "termo": "porta vermelha do painel",
+   "aliases": [
+    "porta 7171 vermelha",
+    "porta a vermelho",
+    "aviso da porta",
+    "porta fechada no painel",
+    "porta cinzenta"
+   ],
+   "identificador": "textoDaPorta / .ambiente-nota.avariada",
+   "descricao": "A nota da porta na linha do Servidor fica vermelha quando a sonda de fora (acesso::retrato em src-tauri/src/acesso.rs) devolve 'fechada'. O balao (title) leva a causa: no-ip desatualizado ou porta por abrir no router.",
+   "localizacao": {
+    "arquivo": "Tools/CPanel/frontend/app.js",
+    "linha": 2999,
+    "conferido": [
+     1795804441.053,
+     147404
+    ]
+   }
+  },
+  {
+   "termo": "junção do htdocs",
+   "aliases": [
+    "juncao partida",
+    "site nao esta no htdocs",
+    "htdocs do xampp aponta para uma pasta",
+    "reparar o htdocs",
+    "link do site no apache"
+   ],
+   "identificador": "estado_do_site / reapontar",
+   "descricao": "Como o painel diz que o htdocs do xampp está publicado e como repara uma junção pendurada (rmdir + mklink /J pelo cmd).",
+   "localizacao": {
+    "arquivo": "Tools/CPanel/src-tauri/src/xampp.rs",
+    "linha": 798,
+    "conferido": [
+     1795804428.067,
+     43731
+    ]
+   }
+  },
+  {
+   "termo": "estado do painel",
+   "aliases": [
+    "pasta panel dentro de data",
+    "o json do painel",
+    "estado do cpanel",
+    "pasta do painel",
+    "painel.json",
+    "cliente_original.json",
+    "registo do original do cliente"
+   ],
+   "identificador": "pasta_do_painel / pasta_do_aplicativo (main.rs) e NOME_DOS_AJUSTES em base.rs",
+   "descricao": "A pasta onde o painel guarda o que e dele, dentro do proprio CPanel (Tools/CPanel/estado): os ajustes em painel.json e o registo dos valores originais do cliente em cliente_original.json. Ja nao vive em Server/data/painel - so a fila da mensagem global continua dentro do servidor, em data/anuncio.lua.",
+   "localizacao": {
+    "arquivo": "Tools/CPanel/src-tauri/src/main.rs",
+    "linha": 809,
+    "conferido": [
+     1795812882.205,
+     104779
+    ]
+   }
+  },
+  {
+   "termo": "fila do anuncio global",
+   "aliases": [
+    "anuncio.lua",
+    "fila da mensagem global",
+    "canal do anuncio",
+    "mensagem global no jogo",
+    "broadcast"
+   ],
+   "identificador": "ficheiro_da_fila / ROTEIRO_DO_CANAL / instalar_canal",
+   "descricao": "O unico ficheiro do painel que fica dentro do servidor: data/anuncio.lua, porque e o canal Lua (data/globalevents/scripts/painel_anuncio.lua) que o le e o apaga. O roteiro do canal e reescrito a cada abertura do painel.",
+   "localizacao": {
+    "arquivo": "Tools/CPanel/src-tauri/src/main.rs",
+    "linha": 201,
+    "conferido": [
+     1795812882.205,
+     104779
+    ]
+   }
+  },
+  {
+   "termo": "hiperlink da pasta no guia",
+   "aliases": [
+    "caminho clicavel do guia",
+    "link da pasta",
+    "abrir a pasta pelo guia",
+    "hiperlink que abre a pasta",
+    "caminho do guia que abre o explorador"
+   ],
+   "identificador": "ligarAbrirPasta",
+   "descricao": "Botao do guia que abre uma pasta no Explorador. O texto e escrito no guia entre [[...]] e o `rico` de tutorial.js monta o botao; o caminho e resolvido no Rust por `abrir_caminho`, contra a RAIZ DO PROJETO (raiz(None)), e nao contra pasta_do_projeto (a pasta do servidor).",
+   "localizacao": {
+    "arquivo": "Tools/CPanel/frontend/interface.js",
+    "linha": 213,
+    "conferido": [
+     1793465223.727,
+     14714
+    ]
+   }
+  },
+  {
+   "termo": "arvore de pastas do guia",
+   "aliases": [
+    "arvore do diretorio",
+    "arvore das pastas",
+    "diretorios em arvore",
+    "raiz do guia",
+    "pastas com etiquetas",
+    "diretorios com tags"
+   ],
+   "identificador": "ramoDaRaiz / linhaDaArvore / filaDeFilhos",
+   "descricao": "A arvore de pastas do cartao Diretorios: raiz do projeto, as pastas principais e, so no Tools, as subpastas. As etiquetas de cada pasta ficam na coluna da direita (.guia-tag) e o fio vertical/horizontal e o cotovelo sao os pseudo-elementos do .guia-clip.",
+   "localizacao": {
+    "arquivo": "Tools/CPanel/frontend/tutorial.js",
+    "linha": 1199,
+    "conferido": [
+     1795804451.46,
+     47341
+    ]
+   }
+  },
+  {
+   "termo": "abrir o editor do mapa",
+   "aliases": [
+    "botao do editor do mapa",
+    "abrir o rme",
+    "botao que abre o mapa",
+    "editor do mapa no painel"
+   ],
+   "identificador": "abrir_editor_do_mapa",
+   "descricao": "O comando que acha o Editor_x64.exe dentro da pasta Tools (procurar_editores) e o abre. Botao no cartao Editar mapa do guia.",
+   "localizacao": {
+    "arquivo": "Tools/CPanel/src-tauri/src/main.rs",
+    "linha": 909,
+    "conferido": [
+     1795812882.205,
+     104779
+    ]
+   }
+  },
+  {
+   "termo": "texto cortado na arvore",
+   "aliases": [
+    "descricao cortada",
+    "os ... da arvore",
+    "texto escondido da pasta",
+    "clicar pra ver o texto todo",
+    "descricao em uma linha",
+    "reticencias na arvore",
+    "a pasta desce quando abre o texto"
+   ],
+   "identificador": ".guia-tag.cortada / ajustarDescricoes",
+   "descricao": "A descricao de cada pasta da arvore vive em UMA linha; quando nao cabe, o Chromium poe o \"...\" e a classe `.cortada` (posta por `ajustarDescricoes`, que mede `scrollHeight > clientHeight`) da cursor de mao; clicar poe `.aberta`, tira o `-webkit-line-clamp` e a linha desce. A deteccao SALTA as linhas com `.aberta`, senao o texto deixa de transbordar ao abrir e a propria rotina fecha-o.",
+   "localizacao": {
+    "arquivo": "Tools/CPanel/frontend/tutorial.js",
+    "linha": 125,
+    "conferido": [
+     1795804451.46,
+     47341
+    ]
+   }
+  },
+  {
+   "termo": "botao aceso do editor",
+   "aliases": [
+    "botao do editor ativo",
+    "abrir editor aceso",
+    "botao que fica aceso enquanto o editor esta aberto",
+    "botao do mapa apagado quando fecha o editor",
+    "botao sem fundo que acende no hover"
+   ],
+   "identificador": ".compilar-acao[aria-pressed=\"true\"] / editor_do_mapa_aberto",
+   "descricao": "Botao pill sem fundo (o `--bg-selecao` so entra no hover/active ou com `aria-pressed=\"true\"`). O \"Abrir editor\" fica aceso enquanto o Editor_x64.exe corre: quem responde e o comando `editor_do_mapa_aberto` (tasklist por IMAGENAME) e o vigia e um setTimeout recursivo de 2,5 s que so roda com o editor aberto, mais uma verificacao ao voltar a pagina a vista.",
+   "localizacao": {
+    "arquivo": "Tools/CPanel/frontend/style.css",
+    "linha": 2232,
+    "conferido": [
+     1794782188.191,
+     58932
+    ]
+   }
+  },
+  {
+   "termo": "botao jogar",
+   "aliases": [
+    "botao de jogar",
+    "botao que abre o jogo",
+    "abrir outro cliente",
+    "botao do cliente",
+    "botao verde de jogar"
+   ],
+   "identificador": "#btn-jogar",
+   "descricao": "Botao de largura total que sobe com fade quando o servidor fica no ar; abre o cliente do jogo e, depois da primeira vez, passa a \"Abrir outro cliente\" (abre mais uma instancia). Vive em .jogo > .jogo-clip, o estado e decidido por pintarJogo em app.js:549.",
+   "localizacao": {
+    "arquivo": "Tools/CPanel/frontend/index.html",
+    "linha": 84,
+    "conferido": [
+     1794780677.671,
+     40095
+    ]
+   }
+  },
+  {
+   "termo": "x do editor de codigo",
+   "aliases": [
+    "fechar o editor",
+    "x do editor",
+    "x ao lado de salvar",
+    "botao de fechar o codigo"
+   ],
+   "identificador": "#btn-fechar-editor",
+   "descricao": "Botao X ao lado do Salvar, no cabecalho do editor de codigo do painel; fecha o arquivo aberto e volta a mensagem \"Escolha um arquivo...\". Com alteracoes por gravar nao fecha: deixa o recado \"grava ou descarta antes de fechar\" (fechar em conteudo.js:308).",
+   "localizacao": {
+    "arquivo": "Tools/CPanel/frontend/index.html",
+    "linha": 540,
+    "conferido": [
+     1794780677.671,
+     40095
+    ]
+   }
+  },
+  {
+   "termo": "botao jogar - voltar a Jogar",
+   "aliases": [
+    "quantos clientes estao abertos",
+    "contagem de clientes abertos",
+    "abrir outro cliente",
+    "clientes vivos",
+    "voltar a jogar"
+   ],
+   "identificador": "vivos",
+   "descricao": "A contagem de clientes vivos do jogo: o motor tira os que ja fecharam e devolve o tamanho da lista; o botao Jogar decide o rotulo por ela (0 = Jogar).",
+   "localizacao": {
+    "arquivo": "Tools/CPanel/src-tauri/src/cliente.rs",
+    "linha": 628,
+    "conferido": [
+     1791253344.736,
+     40998
+    ]
+   }
+  },
+  {
+   "termo": "ban automatico",
+   "aliases": [
+    "ban automatico",
+    "ban por mortes",
+    "red skull ban"
+   ],
+   "identificador": "RED_SKULL_BAN_LENGTH_1",
+   "descricao": "Duração do primeiro ban automático por mortes injustificadas, em segundos no config.lua e em dias no painel. O segundo e o terceiro são RED_SKULL_BAN_LENGTH_2 e _3.",
+   "localizacao": {
+    "arquivo": "Solution/src/configmanager.h",
+    "linha": 121,
+    "conferido": [
+     1792632688.505,
+     4778
+    ]
+   }
+  },
+  {
+   "termo": "perdas ao morrer",
+   "aliases": [
+    "perda de exp ao morrer",
+    "perdas ao morrer",
+    "loss",
+    "o que se perde quando morre"
+   ],
+   "identificador": "perda",
+   "descricao": "Percentuais de exp, habilidades/magias e loot que o personagem perde ao morrer, lidos do config.lua pelo login.lua; cada bênção tira 1 ponto.",
+   "localizacao": {
+    "arquivo": "Server/data/creaturescripts/scripts/login.lua",
+    "linha": 5,
+    "conferido": [
+     1791247338.64,
+     1428
+    ]
+   }
+  },
+  {
+   "termo": "endereco do servidor",
+   "aliases": [
+    "endereco do servidor",
+    "ip dinamico",
+    "ip dinâmico (dns)",
+    "dns do servidor",
+    "campo ip"
+   ],
+   "identificador": "r: 'Endereço do servidor (IP Dinâmico)'",
+   "descricao": "A chave IP do config.lua: a fonte unica do endereco que o servidor anuncia a quem entra de fora. Vazio, o servidor usa o IP local. O guia mostra-o so de leitura e o instalador so e montado com ele preenchido.",
+   "localizacao": {
+    "arquivo": "Tools/CPanel/frontend/config.js",
+    "linha": 140,
+    "conferido": [
+     1794664595.534,
+     33384
+    ]
+   }
+  },
+  {
+   "termo": "marca da porta",
+   "aliases": [
+    "aberto ao lado do 7171",
+    "fechado ao lado da porta",
+    "indicador da porta",
+    "porta aberta ou fechada",
+    "marca da porta depende do servidor"
+   ],
+   "identificador": "pintarPorta / acesso::retrato / medir_com_ouvinte",
+   "descricao": "A marca (aberto)/(fechado) verde ou vermelha ao lado do 7171, no cartao Conexao do guia. Sonda SEMPRE, mesmo com o servidor desligado: sem ninguem a responder na porta, o painel abre um ouvinte temporario (acesso::retrato -> medir_com_ouvinte) e prova se o router encaminha essa porta. Com o servidor no ar mede-se como antes. Sem DNS no config, o alvo e o IP publico (alvo_da_sonda); endereco de casa (127/192.168) nao gera sonda.",
+   "localizacao": {
+    "arquivo": "Tools/CPanel/frontend/tutorial.js",
+    "linha": 254,
+    "conferido": [
+     1795804451.46,
+     47341
+    ]
+   }
+  },
+  {
+   "termo": "bless",
+   "aliases": [
+    "bless",
+    "bênção",
+    "bencao",
+    "bênçãos",
+    "adicionar bless",
+    "marcar bless"
+   ],
+   "identificador": "bencaosDoPersonagem / BENCAOS",
+   "descricao": "As cinco bênçãos do servidor, marcáveis na ficha do personagem do painel. Vivem na tabela player_storage (chaves 95004, 95005, 95007, 95009, 95013, value=1) e é o login.lua do servidor que as conta.",
+   "localizacao": {
+    "arquivo": "Tools/CPanel/frontend/base.js",
+    "linha": 750,
+    "conferido": [
+     1793465223.799,
+     53631
+    ]
+   }
+  },
+  {
+   "termo": "npc que anda sozinho",
+   "aliases": [
+    "npc parado",
+    "deixar o npc parado",
+    "npc se movendo",
+    "npc andando sozinho",
+    "estatua que anda",
+    "andar sozinho",
+    "walkinterval"
+   ],
+   "identificador": "overrideWalk / walkTicks",
+   "descricao": "O walkinterval do XML so vale se o npc tiver overrideWalk=\"1\" (ou true/yes): sem isso o servidor usa o npcWalkInterval global do config.lua (2000) e o npc da passos aleatorios sozinho. overrideWalk=\"1\" + walkinterval=\"0\" -> walkTicks=0 -> getNextStep devolve false e o npc nunca sai do tile.",
+   "localizacao": {
+    "arquivo": "Solution/src/npc.cpp",
+    "linha": 216,
+    "conferido": [
+     1790559629.622,
+     77962
+    ]
+   }
+  },
+  {
+   "termo": "comparar os npcs",
+   "aliases": [
+    "comparar npc",
+    "conferir as falas dos npcs",
+    "comparar o npc com o arquivo original",
+    "ver o que falta no npc",
+    "auditar os npcs"
+   ],
+   "identificador": "comparar_npc.py (modo normal = fidelidade da fala; --itens = id de item que o items.xml nao tem)",
+   "descricao": "Le o .npc real da CipSoft e compara palavra a palavra com o nosso XML: o que falta, o que esta desalinhado e o que tem texto diferente. Aceita nomes para filtrar (ex: 'python Tools/comparar_npc.py Umar Gabel') e mostra o detalhe de cada falha. Com '--itens' faz a outra pergunta: confere o shop_buyable do XML e os Create/Delete/Count do .npc contra os ids que existem no items.xml.",
+   "localizacao": {
+    "arquivo": "Tools/comparar_npc.py",
+    "linha": 4,
+    "conferido": [
+     1795804501.232,
+     39493
+    ]
+   }
+  },
+  {
+   "termo": "gw",
+   "aliases": [
+    "comando gw",
+    "waypoint do gm",
+    "teleportar por coordenada",
+    "goto",
+    "ir pra posicao",
+    "teleporte do gm",
+    "comando de gm pra ir pra coordenada",
+    "/goto coordenada",
+    "comando pra ir direto pra posicao"
+   ],
+   "identificador": "gotoWaypoints / teleportTo / strToPosition",
+   "descricao": "Comandos de GM que teletransportam, em Solution/src/commands.cpp (a lista registada em ~80, as assinaturas em commands.h). /gw <nome> le um waypoint da tabela `waypoints` do banco; /goto <nome> aceita waypoint OU nome de criatura. Desde 2026-10-13 os dois aceitam tambem coordenada direta (x,y,z ou x y z), pelo parser strToPosition em tools.h/tools.cpp — sem passar pelo banco.",
+   "localizacao": {
+    "arquivo": "Solution/src/commands.cpp",
+    "linha": 129,
+    "conferido": [
+     1791847787.419,
+     63870
+    ]
+   }
+  },
+  {
+   "termo": "campo de visao do monstro",
+   "aliases": [
+    "visao alem da tela",
+    "monstro para de seguir",
+    "monstro larga o alvo",
+    "continua seguindo fora da tela",
+    "tiles a mais da visao",
+    "monsterviewrange"
+   ],
+   "identificador": "MonsterViewRange",
+   "descricao": "Quantos tiles o monstro continua a ver e a perseguir depois de o jogador sair da borda da tela do cliente. Padrao 2, teto 3.",
+   "localizacao": {
+    "arquivo": "Server/config.lua",
+    "linha": 98,
+    "conferido": [
+     1794664099.379,
+     7226
+    ]
+   }
+  },
+  {
+   "termo": "yell",
+   "aliases": [
+    "grito",
+    "gritar",
+    "yell 1",
+    "yell 0",
+    "fala gritada",
+    "monstro grita",
+    "sussurro do monstro"
+   ],
+   "identificador": "vb.yellText / SPEAK_MONSTER_YELL",
+   "descricao": "Atributo do <voice> que faz a fala sair como grito. yell=\"1\" (ou qualquer valor != 0, incluindo \"2\") = SPEAK_MONSTER_YELL, que chega a 18 tiles; sem yell ou yell=\"0\" = SPEAK_MONSTER_SAY, que so chega ao que esta na tela. Vem dos prefixos #Y, #y e #W do campo Talk do .mon (os tres sao grito).",
+   "localizacao": {
+    "arquivo": "Solution/src/monster.cpp",
+    "linha": 949,
+    "conferido": [
+     1795373352.575,
+     41452
+    ]
+   }
+  }
+ ]
+}

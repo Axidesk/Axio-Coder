@@ -19,7 +19,12 @@ from src.backend.services.session import (
     carregar_verificacoes_de_restauro,
     gravar_verificacoes_de_restauro,
 )
-from src.backend.state import estado, registar_aviso_de_mudanca
+from src.backend.state import (
+    chave_do_workspace,
+    estado,
+    ligar_area_da_thread,
+    registar_aviso_de_mudanca,
+)
 
 INTERVALO_MANUTENCAO = 300.0
 INTERVALO_PENDENCIAS = 20.0
@@ -459,11 +464,13 @@ def agendar_manutencao(intervalo=INTERVALO_MANUTENCAO):
         if agora - _ultima_manutencao[0] < intervalo:
             return False
         _ultima_manutencao[0] = agora
-    threading.Thread(target=_ciclo_manutencao, daemon=True).start()
+    threading.Thread(target=_ciclo_manutencao, args=(chave_do_workspace(),), daemon=True).start()
     return True
 
 
-def _ciclo_manutencao():
+def _ciclo_manutencao(chave=""):
+    if chave:
+        ligar_area_da_thread(chave)
     try:
         _basenames_projeto()
         verificar_glossario()

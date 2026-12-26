@@ -500,7 +500,7 @@ def _formatar_glossario(mensagem=""):
     dados = load_glossary()
     termos = dados.get("termos", []) if isinstance(dados, dict) else []
     if not termos:
-        return "Nenhum termo mapeado ainda."
+        return ""
     linhas = [
         "(indice: como o utilizador chama cada coisa, por onde mais lhe chama, e onde ela vive no",
         "codigo. A descricao de um termo entra em DETALHE quando a mensagem da rodada o menciona.",
@@ -817,7 +817,7 @@ def build_system_instructions(modo, contexto_memoria, contexto_ai_memory, bloco_
     usar_preferencias = bool(_cfg_dados.get("usar_preferencias", True))
     glossario = _formatar_glossario(mensagem_usuario) if usar_glossario else ""
     bloco_glossario = (f"=== GLOSSÁRIO (termo leigo → código) ===\n{glossario}\n"
-                       if usar_glossario else "")
+                       if usar_glossario and glossario else "")
     bloco_preferencias = preferencias.bloco() if usar_preferencias else ""
     bloco_pendencias = _bloco_pendencias()
     bloco_plano = _bloco_plano()
