@@ -3,6 +3,8 @@
 import json
 import os
 import shutil
+import threading
+import time
 
 from src.backend.config import APP_ROOT
 from src.backend.services import materiais, preferencias
@@ -35,11 +37,12 @@ def _medir_pasta(caminho):
     return ficheiros, total
 
 
-def _limpar_pasta(caminho):
+LIXEIRA = os.path.join(APP_ROOT, ".axio", "_limpeza")
+
+
+def _apagar_ficheiro_a_ficheiro(caminho):
     ficheiros = 0
     total = 0
-    if not os.path.isdir(caminho):
-        return ficheiros, total
     for nome in os.listdir(caminho):
         alvo = os.path.join(caminho, nome)
         try:
@@ -54,6 +57,39 @@ def _limpar_pasta(caminho):
             total += b
         except OSError:
             continue
+    return ficheiros, total
+
+
+def _apagar_em_segundo_plano(alvo):
+    shutil.rmtree(alvo, ignore_errors=True)
+
+
+def _recolher_lixeira():
+    if not os.path.isdir(LIXEIRA):
+        return
+    for nome in os.listdir(LIXEIRA):
+        threading.Thread(target=_apagar_em_segundo_plano, args=(os.path.join(LIXEIRA, nome),), daemon=True).start()
+
+
+def _limpar_pasta(caminho):
+    try:
+        if not os.path.isdir(caminho) or not os.listdir(caminho):
+            return 0, 0
+    except OSError:
+        return 0, 0
+    ficheiros, total = _medir_pasta(caminho)
+    _recolher_lixeira()
+    try:
+        os.makedirs(LIXEIRA, exist_ok=True)
+        destino = os.path.join(LIXEIRA, f"{os.path.basename(caminho.rstrip(os.sep))}_{int(time.time() * 1000)}")
+        os.rename(caminho, destino)
+    except OSError:
+        return _apagar_ficheiro_a_ficheiro(caminho)
+    try:
+        os.makedirs(caminho, exist_ok=True)
+    except OSError:
+        pass
+    threading.Thread(target=_apagar_em_segundo_plano, args=(destino,), daemon=True).start()
     return ficheiros, total
 
 
@@ -98,29 +134,44 @@ def opcoes(chave_area=None):
     return base
 
 
+_cache_hist = {}
+
+
+def _medir_historico(chave):
+    from src.backend.ai.context import contar_tokens, texto_de_content
+    from src.backend.services.historico_chat import caminho_do_historico
+
+    hist = estado.get("historico_chat", []) or []
+    if hist:
+        textos = [texto_de_content(c) for c in hist]
+        assinatura = (chave, "mem", len(textos), sum(len(t) for t in textos), textos[-1][-64:] if textos else "")
+    else:
+        try:
+            caminho = caminho_do_historico(chave)
+            info = os.stat(caminho)
+            assinatura = (chave, "disco", info.st_mtime_ns, info.st_size)
+            with open(caminho, "r", encoding="utf-8") as f:
+                msgs = (json.load(f) or {}).get("mensagens") or []
+            textos = [str((m or {}).get("text") or "") for m in msgs]
+        except Exception:
+            return 0, 0
+    if _cache_hist.get("assinatura") == assinatura:
+        return _cache_hist["mensagens"], _cache_hist["tokens"]
+    tokens = sum(contar_tokens(t) for t in textos)
+    _cache_hist.update({"assinatura": assinatura, "mensagens": len(textos), "tokens": tokens})
+    return len(textos), tokens
+
+
 def retrato():
     from src.backend.ai import instructions as _ins
-    from src.backend.ai.context import contar_tokens, texto_de_content
     from src.backend.memory.glossary import load_glossary
 
-    from src.backend.services.historico_chat import caminho_do_historico
     from src.backend.state import chave_do_workspace
 
     prefs = preferencias.tamanho()
     termos = load_glossary().get("termos", [])
     bloco_gloss = _ins._formatar_glossario("")
-    hist = estado.get("historico_chat", []) or []
-    if hist:
-        mensagens_hist = len(hist)
-        tokens_hist = sum(contar_tokens(texto_de_content(c)) for c in hist)
-    else:
-        try:
-            with open(caminho_do_historico(chave_do_workspace()), "r", encoding="utf-8") as f:
-                msgs = (json.load(f) or {}).get("mensagens") or []
-        except Exception:
-            msgs = []
-        mensagens_hist = len(msgs)
-        tokens_hist = sum(contar_tokens(str((m or {}).get("text") or "")) for m in msgs)
+    mensagens_hist, tokens_hist = _medir_historico(chave_do_workspace())
     pastas = []
     for chave, rotulo, caminho_fn in PASTAS:
         f, b = _medir_pasta(caminho_fn())

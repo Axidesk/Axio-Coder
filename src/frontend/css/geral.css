@@ -1209,9 +1209,9 @@ body.inspect-mode * {
     color: var(--text-mutado);
 }
 
-.dados-teto {
+.dados-linha .dados-teto {
+    flex: 0 0 112px;
     width: 112px;
-    flex-shrink: 0;
     padding: 6px 10px;
     text-align: right;
     font-variant-numeric: tabular-nums;

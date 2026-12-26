@@ -2,6 +2,9 @@ import { showAlert, showConfirm } from './ui.js';
 import { contar } from './texto.js';
 import { svgDaLixeira } from './icones.js';
 
+let _assinatura = '';
+let _vigia = null;
+
 function linhaBase(classe) {
     const linha = document.createElement('div');
     linha.className = 'dados-linha' + (classe ? ' ' + classe : '');
@@ -135,6 +138,7 @@ function linhaDaPasta(p) {
     lixo.disabled = !p.ficheiros;
     lixo.addEventListener('click', () => {
         showConfirm(`Apagar ${p.rotulo.toLowerCase()} (${detalhe})?`, 'Apagar', async () => {
+            lixo.disabled = true;
             try {
                 const resp = await fetch('/api/uso_dados/limpar', {
                     method: 'POST',
@@ -143,9 +147,11 @@ function linhaDaPasta(p) {
                 });
                 const r = await resp.json();
                 if (!resp.ok || !r.ok) throw new Error((r && r.erro) || 'falha ao limpar');
-                await carregarUsoDados();
+                await carregarUsoDados(true);
             } catch (e) {
                 showAlert('Não consegui limpar: ' + e.message);
+            } finally {
+                lixo.disabled = false;
             }
         });
     });
@@ -154,6 +160,7 @@ function linhaDaPasta(p) {
 }
 
 function pintar(dados) {
+    _assinatura = JSON.stringify(dados);
     const contexto = document.getElementById('dados-contexto');
     const caches = document.getElementById('dados-caches');
     const area = document.getElementById('dados-area');
@@ -180,12 +187,49 @@ function pintar(dados) {
     }
 }
 
-export async function carregarUsoDados() {
+function painelVisivel() {
+    const painel = document.querySelector('[data-settings-panel="dados"]');
+    if (!painel || painel.classList.contains('hidden')) return false;
+    const caixa = painel.getBoundingClientRect();
+    return caixa.width > 0 && caixa.height > 0;
+}
+
+function campoEmEdicao() {
+    const ativo = document.activeElement;
+    if (!ativo || !ativo.closest || !ativo.closest('#dados-contexto')) return false;
+    return ativo.tagName === 'INPUT' && ativo.type !== 'checkbox';
+}
+
+function vigiarUsoDados() {
+    if (_vigia) return;
+    _vigia = setInterval(() => {
+        if (!painelVisivel()) {
+            clearInterval(_vigia);
+            _vigia = null;
+            return;
+        }
+        if (campoEmEdicao()) return;
+        carregarUsoDados();
+    }, 2000);
+}
+
+window.addEventListener('focus', () => {
+    if (painelVisivel() && !campoEmEdicao()) carregarUsoDados();
+});
+
+document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && painelVisivel() && !campoEmEdicao()) carregarUsoDados();
+});
+
+export async function carregarUsoDados(forcar = false) {
+    vigiarUsoDados();
     try {
         const resp = await fetch('/api/uso_dados');
         const dados = await resp.json();
+        const assinatura = JSON.stringify(dados);
+        if (!forcar && assinatura === _assinatura) return;
         pintar(dados);
     } catch (e) {
-        pintar(null);
+        if (!_assinatura) pintar(null);
     }
 }
