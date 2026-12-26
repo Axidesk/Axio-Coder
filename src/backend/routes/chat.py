@@ -17,7 +17,8 @@ from src.backend.services.process_manager import pty_lock, pty_kill_locked
 from src.backend.tools.process import parar_processo_reg
 from src.backend.services.session import criar_sessao_vazia, migrar_session_logs_antigos
 from src.backend.services.historico_chat import (carregar as carregar_conversa_da_area,
-                                                 apagar as apagar_conversa_da_area)
+                                                 apagar as apagar_conversa_da_area,
+                                                 conversa_foi_limpa)
 from src.backend.services.session_index import preaquecer_indices_de_sessao
 from src.backend.ai.context import medir_contexto, truncar_mensagem_historico
 from src.backend.services.envio_automatico import agendar_envio
@@ -81,7 +82,8 @@ def set_folder():
         
         estado["historico_chat"] = carregar_conversa_da_area(chave_do_workspace(), pasta)
         pasta_chats = caminho_estado_projeto("chats")
-        if not estado["historico_chat"] and os.path.exists(pasta_chats):
+        if (not estado["historico_chat"] and not conversa_foi_limpa(chave_do_workspace())
+                and os.path.exists(pasta_chats)):
             arquivos_chat = [f for f in os.listdir(pasta_chats) if f.startswith("sessao_") and f.endswith(".txt")]
             if arquivos_chat:
                 arquivos_chat.sort()

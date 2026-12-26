@@ -81,6 +81,10 @@ def guardar(chave, pasta, historico):
         "mensagens": mensagens,
     }
     gravar_json_atomico(caminho_do_historico(chave), dados)
+    try:
+        os.unlink(_caminho_do_marcador(chave))
+    except OSError:
+        pass
     return len(mensagens)
 
 
@@ -116,12 +120,27 @@ def carregar(chave, pasta):
     return historico
 
 
+def _caminho_do_marcador(chave):
+    return os.path.join(PASTA_DO_HISTORICO, f"{_chave_segura(chave)}.limpo")
+
+
+def conversa_foi_limpa(chave):
+    """True quando a conversa desta area foi apagada a mao e nao voltou a crescer."""
+    return os.path.exists(_caminho_do_marcador(chave))
+
+
 def apagar(chave):
     try:
         os.unlink(caminho_do_historico(chave))
-        return True
+        apagado = True
     except OSError:
-        return False
+        apagado = False
+    try:
+        with open(_caminho_do_marcador(chave), "w", encoding="utf-8") as f:
+            f.write(str(time.time()))
+    except OSError:
+        pass
+    return apagado
 
 
 def guardar_da_area(chave, pasta, historico):
