@@ -413,13 +413,18 @@ def emit_event(event_type, **kwargs):
     data = {"type": event_type}
     data.update(kwargs)
     turn_id = getattr(_turn_local, "turn_id", None)
-    if turn_id is not None:
+    if "turn_id" in kwargs:
+        data["turn_id"] = kwargs["turn_id"]
+    elif turn_id is not None:
         data["turn_id"] = turn_id
-    dono = dono_do_processo(data.get("pid"))
-    if dono:
-        data["workspace"] = dono
-    elif not data.get("workspace"):
-        data["workspace"] = chave_ligada()
+    if "workspace" in kwargs:
+        data["workspace"] = kwargs["workspace"] or ""
+    else:
+        dono = dono_do_processo(data.get("pid"))
+        if dono:
+            data["workspace"] = dono
+        else:
+            data["workspace"] = chave_ligada()
     msg = f"data: {json.dumps(data)}\n\n"
     with _subscribers_lock:
         filas = list(_event_subscribers)

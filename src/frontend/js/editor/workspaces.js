@@ -13,7 +13,7 @@ const TITULOS_DE_ARQUIVO = ['col-3-title', 'col-3-title-history'];
 const TEXTO_INICIAL_DOS_TITULOS = {};
 const COLUNAS_2 = ['panel-col-2', 'panel-col-2-history'];
 const TIPOS_GLOBAIS = new Set([
-    'files_changed', 'despertar', 'envio',
+    'files_changed', 'despertador', 'envio',
     'debug_stop', 'debug_estado', 'debug_fim',
     'error', 'reinicio_da_interface',
 ]);
@@ -526,7 +526,7 @@ function restaurarCena(chave) {
     const statusEl = document.getElementById('lbl-status');
     if (statusEl) {
         delete statusEl.dataset.antesBloqueio;
-        statusEl.textContent = chatState.isGenerating ? '' : 'Aguardando instrução';
+        statusEl.textContent = chatState.isGenerating ? '' : (window.__axioReinicioPendente || 'Aguardando instrução');
     }
     window.sessionLogsData = cena && cena.logs ? [...cena.logs] : [];
     const reencaixarCards = window.__axioReencaixarCardsDoTurno;

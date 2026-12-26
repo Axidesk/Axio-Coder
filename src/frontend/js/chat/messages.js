@@ -1243,7 +1243,11 @@ async function tratar_cancel() {
 }
 async function tratar_done(data) {
     pararAutosaveDoTurno();
-    if (!window.lastStatusError) {
+    const avisoDeReinicio = data && data.reinicio_pendente ? String(data.reinicio_pendente) : '';
+    window.__axioReinicioPendente = avisoDeReinicio;
+    if (avisoDeReinicio) {
+        lblStatus.textContent = avisoDeReinicio;
+    } else if (!window.lastStatusError) {
         lblStatus.textContent = 'Aguardando instrução';
     }
     lblExecuting.textContent = '';
@@ -1298,14 +1302,16 @@ async function tratar_done(data) {
     window.currentGroupBalloon = null;
     guardarConversa();
     if (data && data.reiniciar) {
+        window.__axioReinicioPendente = '';
         lblStatus.textContent = 'Reiniciando a interface — a conversa continua aqui.';
         reiniciarAInterface();
     }
 }
 
 function tratar_reinicio_da_interface() {
+    window.__axioReinicioPendente = '';
     lblStatus.textContent = 'Reiniciando a interface — a conversa continua aqui.';
-    reiniciarAInterface();
+    setTimeout(() => reiniciarAInterface(), 700);
 }
 
 function _rotuloDaFerramenta(nome) {

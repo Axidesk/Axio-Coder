@@ -319,6 +319,12 @@ async function _sincronizar() {
             _esconder();
             return;
         }
+        if (dados.estado === 'disparado') {
+            if (assinatura !== _assinatura) _mostrar(dados);
+            _confirmarEntrega(dados.area || _areaDoAlarme);
+            _reagendarSincronia(2500);
+            return;
+        }
         if (assinatura !== _assinatura) {
             _mostrar(dados);
             return;
@@ -450,6 +456,16 @@ async function _atualizarDoServidor() {
     }
 }
 
+function _confirmarEntrega(area) {
+    fetch('/api/despertador/entregue', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ area: area || '' }),
+    }).then((r) => r.json()).then((d) => {
+        if (!d || !d.ok) _reagendarSincronia(2500);
+    }).catch(() => _reagendarSincronia(2500));
+}
+
 export function tratarDespertador(data) {
     const estado = String(data.estado || '');
     if (estado === 'armado') {
@@ -469,11 +485,7 @@ export function tratarDespertador(data) {
         } else if (typeof window.__axioMarcarTurnoDaArea === 'function') {
             window.__axioMarcarTurnoDaArea(data.area, data.proximo_turno || '');
         }
-        fetch('/api/despertador/entregue', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ area: data.area || '' }),
-        }).catch(() => {});
+        _confirmarEntrega(data.area || '');
         _reagendarSincronia(4000);
         return;
     }

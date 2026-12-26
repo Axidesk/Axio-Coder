@@ -1021,12 +1021,16 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
                                         pensamentos_da_rodada, tempo_inicio_rodada)
                 havia_pedido = ha_pedido_de_reinicio()
                 reiniciar_agora = reinicio_pendente_para_fechar_rodada(chave_do_workspace())
+                aviso_de_reinicio = ""
                 if havia_pedido and not reiniciar_agora:
                     impede = trabalho_que_impede_reinicio(chave_do_workspace())
-                    emit_event("status", message=(
-                        "Reinicio adiado: ainda ha trabalho ativo (" + "; ".join(impede) +
-                        "). A interface reinicia sozinha quando terminar - podes continuar a trabalhar."))
-                emit_event("done", reiniciar=reiniciar_agora)
+                    aviso_de_reinicio = (
+                        "Reinício pendente: ainda há trabalho ativo (" + "; ".join(impede) +
+                        "). A interface reinicia sozinha quando terminar.")
+                    emit_event("status", message=aviso_de_reinicio)
+                emit_event("done", reiniciar=reiniciar_agora, reinicio_pendente=aviso_de_reinicio)
+                if reiniciar_agora:
+                    emit_event("reinicio_da_interface", motivo="fim da rodada", workspace="", turn_id=None)
 
                 if pasta_chats:
                     threading.Thread(
