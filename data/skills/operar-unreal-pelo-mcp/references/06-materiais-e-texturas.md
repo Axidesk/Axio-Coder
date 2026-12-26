@@ -331,3 +331,33 @@ No AjustarNuvens(), sem `mid=1` o material do VolumetricCloud nao e trocado (so 
   O lag do VInterp (RigidezDoCine 3) soma ~66 cm a 2 m/s — e o "solavanco" que o utilizador via na camara de 3a pessoa.
 - ARMADILHA do teste: ao por `cam_topo=1` no ajustes para uma foto, a tecla 1 continua a alternar; para o teste automatico
   usar `pe_modo_teste=1` + `pe_anda_teste=1` (IniciarDesmonte + Frente=1 => anda sozinho em Modo 2) — e APAGAR os tres no fim.
+
+## MENU DE QUALIDADE NO JOGO (Esc/Tab) — SLATE EM C++ (2026-12-26 05:20-05:32)
+
+- Pedido: "desfazer o Lumen (deixar o padrao que estava) e criar um menu quando apertar Esc com checkbox para ligar/desligar Lumen, Ray Tracing, VSM, Distance Fields, ScreenPercentage, SSR, sombras, TSR, motion blur".
+- O ini JA estava no preset rapido (GI=0, ReflectionMethod=2, DF=False, VSM=0, ScreenPercentage=60, SSR=0), conferido pelo MCP SearchCVars (`r.DynamicGlobalIlluminationMethod` = 0).
+  O menu APENAS alterna cvars em runtime (`GEngine->Exec`) — nao persiste; ao reiniciar o PIE/jogo volta ao ini (tudo desligado = padrao).
+- ONDE VIVE (tudo em `SkaterPawn.cpp`, namespace anonimo — sem asset UMG): `class SSkateMenu : public SCompoundWidget`,
+  `MostrarMenuQualidade(PC, bMostrar)`, globais `GMenuQualidade` (TSharedPtr<SWidget>) e `GMenuQualidadeAberto`;
+  toggle em `ASkaterPawn::Entrada()`: `PC->WasInputKeyJustPressed(EKeys::Escape) || ...EKeys::Tab` -> MostrarMenuQualidade; aberto, `Entrada()` zera velocidades e retorna.
+  Abrir: `GEngine->GameViewport->AddViewportWidgetContent(widget, 100)`; fechar: RemoveViewportWidgetContent.
+  Cursor: `PC->bShowMouseCursor = true` + `FInputModeGameAndUI` com `SetWidgetToFocus(widget)`; fechar: `FInputModeGameOnly`.
+  Layout: `SOverlay` (slot Fill = `SBorder` branco alpha 0.55 como dim; slot Center = `SBorder` escuro com `SBox.WidthOverride(620)` + `SVerticalBox`).
+  Linha: `SHorizontalBox [ SCheckBox .IsFocusable(false) | STextBlock nome | STextBlock detalhe ]`.
+  Estado: `IsChecked_Lambda` le `IConsoleManager::Get().FindConsoleVariable(Nome)->GetInt()`; `OnCheckStateChanged_Lambda` aplica `GEngine->Exec(nullptr, TEXT("cvar valor"))` e loga `[MENU] ...`.
+- CVARS DO MENU: Lumen = `r.DynamicGlobalIlluminationMethod 1/0` + `r.ReflectionMethod 1/2`; Ray Tracing = `r.RayTracing 1/0` (exige reiniciar; placa sem nucleo RT);
+  VSM = `r.Shadow.Virtual.Enable 1/0`; Distance Fields = `r.GenerateMeshDistanceFields 1/0` (so completo ao reiniciar);
+  Resolucao = `r.ScreenPercentage 100/60`; SSR = `r.SSR.Quality 3/0`; Sombras = `r.Shadow.MaxResolution 4096/1024`;
+  TSR = `r.AntiAliasingMethod 4/2`; Motion blur = `r.MotionBlurQuality 2/0`.
+- ARMADILHA 1 (link): declarar `"Slate"` e `"SlateCore"` em `Teste.Build.cs` PublicDependencyModuleNames — sem isso COMPILA mas o link da 133 erros
+  LNK2001/LNK2019 (SWidget::GetReadableLocation, SCheckBoxStyle::TypeName, LogSlate...). Depois de mudar o Build.cs: UBT completo
+  (`Build.bat TesteEditor Win64 Development -project=... -waitmutex`): 100 s (UHT 32 s + link); o `build_pawn.bat` (cl + link) volta a servir depois.
+- ARMADILHA 2 (fechar no PIE): com o menu aberto o Slate agarra o Tab (navegacao entre widgets) e a tecla nao chega ao pawn;
+  o Esc do PIE e o atalho global "Stop" do editor (`UI_COMMAND(StopPlaySession, "Stop", ..., EKeys::Escape)` em DebuggerCommands.cpp) — Esc sozinho PARA o PIE.
+  Cura: no SSkateMenu, `SupportsKeyboardFocus()=true` + `OnKeyDown` (Esc/Tab => Fechar + FReply::Handled) e `ModoDeEntrada.SetWidgetToFocus(GMenuQualidade)`
+  (mais `.IsFocusable(false)` nos SCheckBox para o clique nao roubar o foco do menu).
+  No PIE, **Shift+Esc** chega ao jogo como Esc sem parar o PIE (forums.unrealengine.com/t/how-to-disable-esc-key-in-pie-mode/43049) — PROVADO: abre e fecha (log `[MENU] qualidade: ABERTO`/`fechado`).
+  Para Esc "puro" no PIE: Editor Preferences > Keyboard Shortcuts > remover/mudar o Stop (Esc -> Shift+Esc). Num jogo empacotado o Esc e livre.
+- PROVA (PIE): clique em "Resolucao 100%" -> log `[MENU] r.ScreenPercentage 100` e SearchCVars confirmou 100; clicar de novo -> 60. Print do menu: `.axio/prints/print_20261226_052753.png`.
+- ARMADILHA 3: o editor demora/ficha a fechar a janela (processo vivo 20+ s depois da janela sumir) — esperar e, se nao sair, `psutil.Process(pid).kill()`;
+  senao o link falha com LNK1104 (DLL preso).
