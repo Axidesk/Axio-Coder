@@ -809,7 +809,8 @@ def build_system_instructions(modo, contexto_memoria, contexto_ai_memory, bloco_
 
     )
     try:
-        _cfg_dados = _carregar_settings().get("dados") or {}
+        from src.backend.services import uso_dados as _uso_dados
+        _cfg_dados = _uso_dados.opcoes()
     except Exception:
         _cfg_dados = {}
     usar_glossario = bool(_cfg_dados.get("usar_glossario", True))

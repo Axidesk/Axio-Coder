@@ -71,6 +71,38 @@ function linhaDeOpcao(dados, chave, nome) {
     return linha;
 }
 
+function linhaDoTeto(teto) {
+    const linha = linhaBase();
+    textoSemCaixa(linha, 'Teto do histórico no Gemini',
+        'acima disto o antigo vira resumo');
+    const campo = document.createElement('input');
+    campo.type = 'number';
+    campo.className = 'settings-input dados-teto';
+    campo.min = String(teto.min);
+    campo.max = String(teto.max);
+    campo.step = '5000';
+    campo.value = String(teto.tokens);
+    campo.title = 'Tokens de histórico enviados ao Gemini';
+    campo.addEventListener('change', async () => {
+        const valor = Number(campo.value);
+        try {
+            const resp = await fetch('/api/uso_dados/preferencia', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ chave: 'teto_gemini', valor }),
+            });
+            const r = await resp.json();
+            if (!resp.ok || !r.ok) throw new Error((r && r.erro) || 'falha ao gravar');
+            pintar(r);
+        } catch (e) {
+            campo.value = String(teto.tokens);
+            showAlert('Não consegui gravar: ' + e.message);
+        }
+    });
+    linha.appendChild(campo);
+    return linha;
+}
+
 function linhaDoHistorico(hist) {
     const linha = linhaBase();
     textoSemCaixa(linha, 'Histórico da conversa',
@@ -124,9 +156,14 @@ function linhaDaPasta(p) {
 function pintar(dados) {
     const contexto = document.getElementById('dados-contexto');
     const caches = document.getElementById('dados-caches');
+    const area = document.getElementById('dados-area');
     if (!contexto || !caches) return;
     contexto.innerHTML = '';
     caches.innerHTML = '';
+    if (area) {
+        area.textContent = (dados && dados.ok && dados.area)
+            ? 'Nesta área: ' + (dados.area.nome || dados.area.chave) : '';
+    }
     if (!dados || !dados.ok) {
         const vazio = document.createElement('div');
         vazio.className = 'dados-vazio';
@@ -136,6 +173,7 @@ function pintar(dados) {
     }
     contexto.appendChild(linhaDeOpcao(dados.preferencias, 'usar_preferencias', 'Preferências de layout'));
     contexto.appendChild(linhaDeOpcao(dados.glossario, 'usar_glossario', 'Glossário de termos'));
+    contexto.appendChild(linhaDoTeto(dados.teto_gemini));
     contexto.appendChild(linhaDoHistorico(dados.historico));
     for (const p of (dados.pastas || [])) {
         caches.appendChild(linhaDaPasta(p));

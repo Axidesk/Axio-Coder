@@ -57,8 +57,45 @@ def _limpar_pasta(caminho):
     return ficheiros, total
 
 
-def _config_dados():
-    return load_settings().get("dados") or {}
+PADRAO = {
+    "usar_preferencias": True,
+    "usar_glossario": True,
+    "teto_gemini": 30000,
+}
+TETO_GEMINI_MIN = 8000
+TETO_GEMINI_MAX = 200000
+
+
+def _area_das_opcoes(chave_area=None):
+    if chave_area:
+        return str(chave_area)
+    from src.backend.state import chave_do_workspace
+    return chave_do_workspace() or "principal"
+
+
+def opcoes(chave_area=None):
+    """O que a aba Uso de dados escolheu para ESTA area (workspace).
+
+    Vive em settings -> dados_por_area[<area>]; sem escolha na area cai no bloco
+    global "dados" (o que existia antes de ser por projeto) e nos padroes.
+    """
+    cfg = load_settings()
+    base = dict(PADRAO)
+    global_cfg = cfg.get("dados") or {}
+    for chave in PADRAO:
+        if chave in global_cfg:
+            base[chave] = global_cfg[chave]
+    da_area = (cfg.get("dados_por_area") or {}).get(_area_das_opcoes(chave_area)) or {}
+    for chave in PADRAO:
+        if chave in da_area:
+            base[chave] = da_area[chave]
+    base["usar_preferencias"] = bool(base["usar_preferencias"])
+    base["usar_glossario"] = bool(base["usar_glossario"])
+    try:
+        base["teto_gemini"] = max(TETO_GEMINI_MIN, min(int(base["teto_gemini"]), TETO_GEMINI_MAX))
+    except (TypeError, ValueError):
+        base["teto_gemini"] = PADRAO["teto_gemini"]
+    return base
 
 
 def retrato():
@@ -89,24 +126,38 @@ def retrato():
         f, b = _medir_pasta(caminho_fn())
         pastas.append({"chave": chave, "rotulo": rotulo, "ficheiros": f,
                        "mb": round(b / (1024 * 1024), 2)})
-    cfg = _config_dados()
+    cfg = opcoes()
+    area_chave = _area_das_opcoes()
+    from src.backend.state import workspace_atual
+    area = workspace_atual()
     return {
         "ok": True,
+        "area": {"chave": area_chave, "nome": area.nome or area_chave},
         "preferencias": {"ligado": bool(cfg.get("usar_preferencias", True)),
                          "areas": prefs["areas"],
                          "tokens": round(prefs["chars_compactos"] / 3.2)},
         "glossario": {"ligado": bool(cfg.get("usar_glossario", True)),
                       "termos": len(termos),
                       "tokens": round(len(bloco_gloss) / 3.2)},
+        "teto_gemini": {"tokens": cfg["teto_gemini"], "min": TETO_GEMINI_MIN,
+                        "max": TETO_GEMINI_MAX, "padrao": PADRAO["teto_gemini"]},
         "historico": {"mensagens": mensagens_hist, "tokens": tokens_hist},
         "pastas": pastas,
     }
 
 
-def definir(chave, valor):
-    if chave not in ("usar_preferencias", "usar_glossario"):
+def definir(chave, valor, chave_area=None):
+    if chave not in PADRAO:
         raise ValueError("chave desconhecida")
-    atualizar_settings({"dados": {chave: bool(valor)}})
+    if chave == "teto_gemini":
+        try:
+            numero = int(float(valor))
+        except (TypeError, ValueError):
+            raise ValueError("valor invalido")
+        valor = max(TETO_GEMINI_MIN, min(numero, TETO_GEMINI_MAX))
+    else:
+        valor = bool(valor)
+    atualizar_settings({"dados_por_area": {_area_das_opcoes(chave_area): {chave: valor}}})
     return True
 
 

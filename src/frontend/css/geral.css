@@ -1203,6 +1203,20 @@ body.inspect-mode * {
     cursor: pointer;
 }
 
+.dados-area {
+    margin-top: 10px;
+    font-size: 0.72rem;
+    color: var(--text-mutado);
+}
+
+.dados-teto {
+    width: 112px;
+    flex-shrink: 0;
+    padding: 6px 10px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
 .dados-secao {
     margin-top: 22px;
     font-size: 0.67rem;

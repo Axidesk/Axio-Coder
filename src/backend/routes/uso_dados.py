@@ -16,7 +16,7 @@ def ver_uso_dados():
 def trocar_preferencia_de_dados():
     dados = request.json or {}
     try:
-        uso_dados.definir(dados.get("chave", ""), bool(dados.get("valor")))
+        uso_dados.definir(dados.get("chave", ""), dados.get("valor"))
         return jsonify(uso_dados.retrato())
     except Exception as e:
         return jsonify({"ok": False, "erro": str(e)}), 400

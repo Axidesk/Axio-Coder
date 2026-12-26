@@ -52,15 +52,22 @@ def eh_erro_transitorio(msg):
 def limite_tokens(use_deepseek=None):
     """Teto do historico em tokens.
 
-    No Gemini o teto e mais baixo: o nivel gratuito limita os tokens de entrada
-    por minuto (250 mil por projeto) e cada chamada leva tambem a instrucao e as
-    ferramentas - com o historico inteiro um pedido sozinho estourava o minuto.
+    No Gemini o teto e mais baixo e ajustavel na aba Uso de dados: o nivel
+    gratuito limita os tokens de entrada por minuto (250 mil por projeto) e cada
+    chamada leva tambem a instrucao e as ferramentas - com o historico inteiro
+    um pedido sozinho estourava o minuto.
     """
     ajustado = estado.get("limite_tokens_contexto")
     base = int(ajustado) if ajustado else LIMITE_TOKENS_HISTORICO_GLOBAL
     base = max(1000, min(base, LIMITE_TOKENS_HISTORICO_MAX))
     if use_deepseek is False:
-        base = min(base, LIMITE_TOKENS_HISTORICO_GEMINI)
+        teto_gemini = LIMITE_TOKENS_HISTORICO_GEMINI
+        try:
+            from src.backend.services import uso_dados
+            teto_gemini = int(uso_dados.opcoes().get("teto_gemini") or teto_gemini)
+        except Exception:
+            pass
+        base = min(base, teto_gemini)
     return base
 
 
@@ -219,15 +226,22 @@ def resumir_com_llm(texto, use_deepseek=False):
                 ],
             )
             return (resp.choices[0].message.content or "").strip() or None
-        resp = get_gemini_client().models.generate_content(
-            model='gemini-3.1-pro-preview-customtools', #gemini-3.8-flash (compute use)
-            contents=[types.Content(role="user", parts=[types.Part.from_text(text=prompt)])],
-            config=types.GenerateContentConfig(
-                temperature=0.2,
-                automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
-            ),
-        )
-        return (resp.text or "").strip() or None
+        for modelo in ("gemini-3.5-flash-lite", "gemini-3.8-flash"):
+            try:
+                resp = get_gemini_client().models.generate_content(
+                    model=modelo,
+                    contents=[types.Content(role="user", parts=[types.Part.from_text(text=prompt)])],
+                    config=types.GenerateContentConfig(
+                        temperature=0.2,
+                        automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
+                    ),
+                )
+                texto = (resp.text or "").strip()
+                if texto:
+                    return texto
+            except Exception:
+                continue
+        return None
     except Exception:
         return None
 
