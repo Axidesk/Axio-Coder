@@ -115,7 +115,7 @@ def fechar_turno():
 
 
 def executar(tarefas, modo="auto", use_deepseek=False, ai_model="gemini", trabalhadores=None,
-             leva=None):
+             leva=None, chave=None):
     """Corre as tarefas numa fila, com tantos trabalhadores quantos o maestro decidir.
 
     O numero de agentes ao mesmo tempo e escolha de quem chama ('trabalhadores'),
@@ -124,6 +124,12 @@ def executar(tarefas, modo="auto", use_deepseek=False, ai_model="gemini", trabal
 
     Ninguem fica sozinho no fim: quem acaba pega a proxima tarefa da fila, ate
     nao restar nenhuma.
+
+    `chave` e o workspace dono da leva, capturado ANTES de a thread nascer: a
+    area mora num threading.local, que nao viaja para a thread nova (o ContextVar
+    viaja) - sem isso a leva achava que estava no workspace principal e os
+    eventos e o resumo dos agentes caiam no chat do coder, mesmo lancados do
+    vendas.
     """
     validas = [t for t in (tarefas or []) if isinstance(t, dict) and str(t.get("instrucao") or "").strip()]
     if not validas:
@@ -132,7 +138,7 @@ def executar(tarefas, modo="auto", use_deepseek=False, ai_model="gemini", trabal
     cortadas = max(0, len(validas) - TETO_DE_TAREFAS)
     validas = validas[:TETO_DE_TAREFAS]
 
-    chave = chave_do_workspace()
+    chave = chave or chave_do_workspace()
     turno = turn_id_atual()
     leva = leva or f"{time.time():.0f}"
 
@@ -178,14 +184,16 @@ def arrancar(tarefas, modo="auto", use_deepseek=False, ai_model="gemini",
     # O registo acontece ANTES de a thread nascer: quem perguntar "ainda ha agentes a
     # trabalhar?" no instante seguinte ao recibo tem de ouvir a verdade.
     _registar_leva(leva, validas, objetivo)
-    # O contexto tem de viajar para a thread: a chave do workspace e o turn_id sao
-    # ContextVar e nascem vazios numa thread nova - sem isto a leva escrevia no
-    # workspace errado (ou em nenhum) e a telemetria perdia o turno.
+    # A area e o turno desta thread sao threading.local: NAO viajam para a thread
+    # nova (so o ContextVar viaja). Sao apanhados aqui, enquanto esta thread ainda
+    # e a do turno, e passados a mao - sem isto a leva caia no workspace principal.
+    chave = chave_do_workspace()
+    turno = turn_id_atual()
     contexto = contextvars.copy_context()
     fio = threading.Thread(
         target=contexto.run,
         args=(_correr_e_entregar, list(validas), modo, use_deepseek, ai_model,
-              trabalhadores, objetivo, leva),
+              trabalhadores, objetivo, leva, chave, turno),
         name=f"leva-de-agentes-{leva}",
         daemon=True,
     )
@@ -197,12 +205,17 @@ def arrancar(tarefas, modo="auto", use_deepseek=False, ai_model="gemini",
     return nomes
 
 
-def _correr_e_entregar(tarefas, modo, use_deepseek, ai_model, trabalhadores, objetivo, leva=None):
+def _correr_e_entregar(tarefas, modo, use_deepseek, ai_model, trabalhadores, objetivo, leva=None,
+                       chave=None, turno=None):
     """Corre a leva inteira, entrega o resultado na fila e garante que ele e lido."""
+    chave = chave or chave_do_workspace()
+    ligar_workspace(chave)
+    if turno:
+        set_turn_id(turno)
     item = None
     try:
         try:
-            resultado = executar(tarefas, modo, use_deepseek, ai_model, trabalhadores, leva=leva)
+            resultado = executar(tarefas, modo, use_deepseek, ai_model, trabalhadores, leva=leva, chave=chave)
         except Exception as erro:
             resultado = {"ok": False, "resultados": [],
                          "erro": f"a leva rebentou: {type(erro).__name__}: {erro}"}

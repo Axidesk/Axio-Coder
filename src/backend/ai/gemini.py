@@ -3,12 +3,73 @@ import os
 import threading
 
 from src.backend.config import caminho_data
+from src.backend.services import cofre
 from src.backend.services.settings import load_settings
 
 LOCATION_DEFAULT = "global"
 _gemini_client = None
 _gemini_client_estudio = None
+_chave_rotacionada = None
+_clientes_por_chave = {}
 _lock = threading.Lock()
+
+
+def modo_e_studio():
+    """Diz se a rota e a chave do AI Studio (so ai a rotacao de chaves vale)."""
+    s = load_settings()
+    gemini = s.get("gemini") or {}
+    return gemini.get("mode", "studio") != "vertex"
+
+
+def chave_gemini_das_configuracoes():
+    s = load_settings()
+    gemini = s.get("gemini") or {}
+    return (gemini.get("studio_api_key") or os.getenv("GOOGLE_API_KEY", "")).strip()
+
+
+def _chaves_do_cofre():
+    """[(rotulo, chave)] dos projetos do Google AI Studio guardados no cofre."""
+    try:
+        saida = []
+        for entrada in cofre.listar(revelar=True):
+            ident = str(entrada.get("id") or "")
+            if not ident.startswith("google_ai_studio"):
+                continue
+            chave = ((entrada.get("campos") or {}).get("chave") or "").strip()
+            if not chave:
+                continue
+            titulo = str(entrada.get("titulo") or ident)
+            rotulo = titulo.replace("Google AI Studio (", "").rstrip(")") or ident
+            if all(chave != c for _, c in saida):
+                saida.append((rotulo, chave))
+        return saida
+    except Exception:
+        return []
+
+
+def chave_gemini_atual():
+    """A chave em uso agora: a que a rotacao escolheu ou, sem rotacao, a das configuracoes."""
+    return _chave_rotacionada or chave_gemini_das_configuracoes()
+
+
+def proxima_chave_gemini(tentadas=()):
+    """A proxima chave do AI Studio quando a atual bate no limite diario.
+
+    As contas do Google AI Studio tem quota diaria POR PROJETO: as chaves dos
+    outros projetos do mesmo e-mail, guardadas no cofre, sao cotas proprias.
+    `tentadas` e o conjunto das chaves que ja falharam nesta chamada (quem chama
+    semeia-o com a chave em uso). Devolve (rotulo, chave) da proxima, ou None
+    quando toda a volta ja falhou.
+    """
+    global _chave_rotacionada
+    with _lock:
+        ja = set(tentadas) | {chave_gemini_atual()}
+        for rotulo, chave in _chaves_do_cofre():
+            if chave in ja:
+                continue
+            _chave_rotacionada = chave
+            return rotulo, chave
+        return None
 
 
 def _caminho_credenciais_vertex():
@@ -34,6 +95,13 @@ def get_gemini_client():
     """
     global _gemini_client
     with _lock:
+        if _chave_rotacionada:
+            cliente = _clientes_por_chave.get(_chave_rotacionada)
+            if cliente is None:
+                from google import genai
+                cliente = genai.Client(api_key=_chave_rotacionada)
+                _clientes_por_chave[_chave_rotacionada] = cliente
+            return cliente
         if _gemini_client is None:
             _criar_gemini_client()
         return _gemini_client
@@ -61,10 +129,12 @@ def _criar_gemini_client():
     return _gemini_client
 
 def reset_gemini_client():
-    global _gemini_client, _gemini_client_estudio
+    global _gemini_client, _gemini_client_estudio, _chave_rotacionada
     with _lock:
         _gemini_client = None
         _gemini_client_estudio = None
+        _chave_rotacionada = None
+        _clientes_por_chave.clear()
 
 def get_gemini_client_estudio():
     global _gemini_client_estudio

@@ -20,7 +20,7 @@ from src.backend.ai.context import ErroContextoExcedido, eh_erro_transitorio, co
 from src.backend.ai.coleta import coletar_contexto
 from src.backend.ai.atrito import registrar_uso_ferramenta, fechar_rodada, aviso_de_pendentes_no_texto
 from src.backend.ai import paralelo, subagentes
-from src.backend.ai.base import chamar_api_com_retry, mensagem_amigavel_de_erro
+from src.backend.ai.base import ErroCancelado, chamar_api_com_retry, mensagem_amigavel_de_erro
 from src.backend.ai.turno import (config_do_turno, extrair_pensamentos_e_textos,
                                   partes_das_imagens, separar_imagem_do_resultado)
 from src.backend.services.imagem import partes_da_imagem
@@ -844,7 +844,8 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
                 emit_event("status", message="Enviando...")
             else:
                 emit_event("status")
-            response = chamar_api_com_retry(historico_sessao, config, use_deepseek=use_deepseek, ai_model=ai_model)
+            response = chamar_api_com_retry(historico_sessao, config, use_deepseek=use_deepseek, ai_model=ai_model,
+                                            cancelavel=True)
             tentativas_transitorias = 0
             
             if response is None:
@@ -1027,6 +1028,12 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
                     ).start()
                 break
                 
+        except ErroCancelado:
+            estado["cancel_requested"] = False
+            _pausar_persistente_pelo_stop()
+            emit_event("status", message=" ")
+            emit_event("cancel")
+            return
         except ErroContextoExcedido as e:
             if compactar_historico(historico_sessao):
                 emit_event("status", message="Limite de contexto atingido. Compactando histórico e continuando...")

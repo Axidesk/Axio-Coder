@@ -1,12 +1,60 @@
 import base64
 import json
+import threading
 import time
 
 from src.backend.ai.context import ErroContextoExcedido, eh_erro_contexto_limite, eh_erro_transitorio
-from src.backend.ai.gemini import get_gemini_client
 from src.backend.ai.deepseek import get_deepseek_client
 from src.backend.services import creditos
 from src.backend.state import chave_do_workspace, emit_event, estado
+
+
+class ErroCancelado(Exception):
+    """O turno foi cancelado pelo utilizador (Stop) durante a espera ou a chamada a API."""
+
+
+def _chamar_ou_cancelar(funcao, cancelavel):
+    """Corre a chamada a API sem deixar o Stop pendurado.
+
+    Com o turno cancelavel a chamada corre num fio proprio e o fio do turno olha
+    a bandeira de cancelamento a cada 0,2 s: carregar no Stop aborta a rodada na
+    hora - a chamada pendurada fica para tras e morre sozinha no timeout, em vez
+    de prender o turno (e o interruptor da interface) ate a API responder.
+    """
+    if not cancelavel:
+        return funcao()
+    caixa = {}
+
+    def _alvo():
+        try:
+            caixa["resposta"] = funcao()
+        except Exception as erro:
+            caixa["erro"] = erro
+
+    fio = threading.Thread(target=_alvo, name="chamada-cancelavel", daemon=True)
+    fio.start()
+    while fio.is_alive():
+        if estado.get("cancel_requested"):
+            raise ErroCancelado("cancelado pelo utilizador")
+        fio.join(0.2)
+    if "erro" in caixa:
+        raise caixa["erro"]
+    return caixa.get("resposta")
+
+
+def _dormir_ou_cancelar(segundos, cancelavel):
+    """Espera do retry que acorda no Stop (em fatias de 0,2 s quando cancelavel)."""
+    if not cancelavel:
+        time.sleep(segundos)
+        return
+    prazo = time.time() + segundos
+    while True:
+        if estado.get("cancel_requested"):
+            raise ErroCancelado("cancelado pelo utilizador")
+        resto = prazo - time.time()
+        if resto <= 0:
+            return
+        time.sleep(min(0.2, resto))
 
 
 def gerar_texto(prompt, instrucao, temperatura=0.0, use_deepseek=False):
@@ -157,7 +205,8 @@ def mensagem_amigavel_de_erro(exc):
     return None
 
 
-def chamar_api_com_retry(historico, config, max_tentativas=5, use_deepseek=False, ai_model="gemini", pensar=None):
+def chamar_api_com_retry(historico, config, max_tentativas=5, use_deepseek=False, ai_model="gemini", pensar=None,
+                          cancelavel=False):
     """Resposta do modelo, com retry e - no DeepSeek - troca automatica de versao.
 
     Se a versao pedida cair (modelo inexistente ou esgotamento das tentativas), a
@@ -167,13 +216,18 @@ def chamar_api_com_retry(historico, config, max_tentativas=5, use_deepseek=False
     `pensar` liga ou desliga a cadeia de raciocinio do DeepSeek (que vem LIGADA
     por padrao na API). None deixa o padrao da API; False e para trabalho leve,
     onde o raciocinio so gasta tempo e tokens.
+
+    `cancelavel` e do turno do chat: a espera do retry e a propria chamada
+    passam a acordar no Stop na hora (ErroCancelado). As chamadas internas
+    (subagentes, traducao, etiquetas) ficam com False e nao sao abortadas por ele.
     """
     modelos = _modelos_deepseek_em_ordem(ai_model) if use_deepseek else [ai_model]
     ultimo_erro = None
     for idx, modelo_atual in enumerate(modelos):
         try:
-            return _chamar_com_retry_interno(historico, config, max_tentativas, use_deepseek, modelo_atual, pensar)
-        except ErroContextoExcedido:
+            return _chamar_com_retry_interno(historico, config, max_tentativas, use_deepseek, modelo_atual, pensar,
+                                             cancelavel=cancelavel)
+        except (ErroContextoExcedido, ErroCancelado):
             raise
         except Exception as e:
             ultimo_erro = e
@@ -184,8 +238,51 @@ def chamar_api_com_retry(historico, config, max_tentativas=5, use_deepseek=False
     raise ultimo_erro
 
 
-def _chamar_com_retry_interno(historico, config, max_tentativas=5, use_deepseek=False, ai_model="gemini", pensar=None):
+def _chamar_gemini_com_rotacao(historico, config, ai_model, cancelavel):
+    """Chama o Gemini e, num 429, troca de chave (outro projeto do cofre) e tenta de novo.
+
+    As contas do Google AI Studio tem quota diaria POR PROJETO: quando o projeto
+    em uso bate no limite, a chave do projeto seguinte assume na hora, sem
+    espera nem pedido ao utilizador. So quando a volta fecha em todas as chaves
+    e que o erro sobe para o retry normal (com espera).
+    """
+    from src.backend.ai import gemini
+
+    def _pedido():
+        return gemini.get_gemini_client().models.generate_content(
+            model=_modelo_gemini(ai_model),
+            contents=historico,
+            config=config,
+        )
+
+    tentadas = {gemini.chave_gemini_atual()}
+    while True:
+        try:
+            return _chamar_ou_cancelar(_pedido, cancelavel)
+        except ErroCancelado:
+            raise
+        except Exception as e:
+            texto = str(e)
+            if "429" not in texto and "RESOURCE_EXHAUSTED" not in texto:
+                raise
+            nova = gemini.proxima_chave_gemini(tentadas) if gemini.modo_e_studio() else None
+            if not nova:
+                raise
+            rotulo, chave = nova
+            tentadas.add(chave)
+            aviso = f"Cota diaria esgotada nesta chave; troquei para '{rotulo}' e sigo."
+            print(f"[API] {aviso}")
+            try:
+                emit_event("status", message=aviso, workspace=chave_do_workspace())
+            except Exception:
+                pass
+
+
+def _chamar_com_retry_interno(historico, config, max_tentativas=5, use_deepseek=False, ai_model="gemini", pensar=None,
+                              cancelavel=False):
     for tentativa in range(max_tentativas):
+        if cancelavel and estado.get("cancel_requested"):
+            raise ErroCancelado("cancelado pelo utilizador")
         try:
             if use_deepseek:
                 mensagens_ds = []
@@ -288,7 +385,8 @@ def _chamar_com_retry_interno(historico, config, max_tentativas=5, use_deepseek=
                     pedido["extra_body"] = {"thinking": {"type": "enabled" if pensar else "disabled"}}
                     if pensar:
                         pedido["reasoning_effort"] = "high"
-                response = get_deepseek_client().chat.completions.create(**pedido)
+                response = _chamar_ou_cancelar(
+                    lambda: get_deepseek_client().chat.completions.create(**pedido), cancelavel)
                 _anotar_cache_do_prompt(response)
                 creditos.registar(response, pedido.get("model"))
 
@@ -338,12 +436,10 @@ def _chamar_com_retry_interno(historico, config, max_tentativas=5, use_deepseek=
                 
                 config.http_options = types.HttpOptions(timeout=300000)
 
-                return get_gemini_client().models.generate_content(
-                    model=_modelo_gemini(ai_model),
-                    contents=historico,
-                    config=config
-                )
-                
+                return _chamar_gemini_com_rotacao(historico, config, ai_model, cancelavel)
+
+        except ErroCancelado:
+            raise
         except Exception as e:
             ultimo_erro = e
             msg = str(e)
@@ -364,7 +460,7 @@ def _chamar_com_retry_interno(historico, config, max_tentativas=5, use_deepseek=
                     emit_event("status", message=log_msg.replace("[API] ", ""), workspace=chave_do_workspace())
                 except Exception:
                     pass
-                time.sleep(tempo_espera)
+                _dormir_ou_cancelar(tempo_espera, cancelavel)
                 continue
                 
             raise e
