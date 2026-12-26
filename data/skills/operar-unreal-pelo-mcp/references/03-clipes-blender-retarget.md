@@ -1181,3 +1181,41 @@ PROVA: log `[CARRO] chao inclinado: pitch=-6.3 roll=-0.0`, `teto=123.6 -> assent
   skate_f_ride[_fim], skm_yaw=180, skm_x=8.
   MEDIDO no PIE: fase 0 (vel 0) -> W -> fase 1 (0.27) -> fase 2 (3.97) em 1.3 s -> solta W: 3.97 -> 3.53;
   S -> para -> [MODO] a desmontar -> [PE] Walk_F 1.98 m/s.
+
+
+## SKATE COM O CLIPE MOCAI: FASES PARADO/EMPURRA/ROLA E QUEDA DE PISO (2026-12-26 16:30)
+
+- O clipe `skateboarding_ue5` (283 q, 9.4 s, 30 fps) tem 2 impulsos. Os trechos uteis, escolhidos por
+  semelhanca de pose (SOMA de hips+toes+feet) nos quadros de inicio/fim:
+  - POSTURA PARADA/ROLANDO (loop): f221..f257 = 7.367..8.567 s (1.20 s; amplitude dos pes 2.7 cm, costura 3.35 cm).
+    NAO usar 0..1.0 s: ali o pe esquerdo ja comeca a levantar (f30) e o loop "corta" a perna - era o defeito
+    do "fica mexendo a perna e volta".
+  - EMPURRAR (ciclo): f138..f210 = 4.600..7.000 s (2.40 s; dois impulsos; comeca e acaba com os 2 pes na tabua, costura 4.45 cm).
+    O fim do ciclo (7.000 s) e EXATAMENTE o quadro inicial do loop de postura (f210) -> troca empurra->rola sem salto.
+  - `skate_f_idle`, `skate_f_idle_fim`, `skate_f_push`, `skate_f_push_fim` no skate_ajustes.txt (segundos).
+- MAQUINA DE FASES (SkaterPawn.cpp Tick, skate_clip=1): FaseDoSkate e MEMBRO do pawn (reset -1 no IniciarDesmonte e
+  no fim do Modo 3). Fase 0 parado / 1 empurrando / 2 rolando.
+  - 0/2 -> 1: W apertado E vel < 0.6*Alvo (skate_empurra_abaixo). 1 so acelera (Entrada: FaseDoSkate==1) com
+    skate_acel 1.75 m/s2 -> 4 m/s em 2.4 s. 1 -> 2 quando o pos >= PushFim (fim do ciclo) e vel >= 0.9*Alvo
+    (skate_empurra_fim); se W ainda apertado e lento, re-comeca outro ciclo (SetPosition(PushIni), loop de pose 4.4 cm).
+  - Assim o clipe de impulso so toca quando precisa ganhar velocidade (arranque e quedas abaixo de 0.6*Alvo),
+    nunca em loop enquanto parado. MEDIDO no PIE: parado 13 s = so fase 0; W -> fase 1 -> 2.4 s -> fase 2 vel 3.92;
+    solta -> cai; a 2.40 m/s -> fase 1 de novo.
+- QUEDA DE PISO NOS VAOS DO MAPA DEMO: o trace de chao (line trace no centro) cai nos vaos entre modulos
+  (ground_mod_walkway_*) e bate no Landscape_0 a -80 (80 cm abaixo do piso 2.8) -> o ator afundava de z 92.8 para 10.0
+  em trechos (x 2537/3416/3775/4088/4365/4606). Cura em SkaterPawn.cpp Tick: se PontoDepois.Z < PisoAtual - chao_queda_max
+  (default 35 cm), usa o piso atual (e o mesmo limite nos traces frente/tras do terreno_2pontos). MEDIDO: atravessou
+  x=2806 e 4345 com `chao em (... -80.0) actor=Landscape_0` e o ator ficou a z=92.8.
+- TELEMETRIA (Savtelemetria = ajuste telemetria=<segundos>, grava Saved/telemetria.json a 20 Hz com todos os ossos
+  em mundo + prancha + camera + folgas): analisar pes no referencial da prancha (eixos do FRotator da prancha;
+  board +-40 (X) x +-11 (Y) x +-1.1 (Z)). MEDIDO com skm_yaw=180/skm_x=8: RightToeBase em Y -25..-37 (FORA da tabua,
+  e 4..10 cm por cima) e LeftToeBase Y -3.7..+10 -> um pe fora do skate (era a reclamacao do utilizador).
+  PROTESE: girar o corpo th=+34 deg e deslocar -> skm_yaw=214, skm_x=-6.9, skm_y=12.5: LeftToe X -25.9..-24.1,
+  Y -4.1..+2.6, Z -0.4..1.9 (no deck) e RightToe X 32.7..34.2, Y -5.1..+0.2 (no comprimento, mas Z 7.2..9.6 =
+  FLUTUA ~8 cm acima do deck). O pe direito alto vem do retarget/clip (no FK do asset o pe direito esta alinhado,
+  no jogo nao) - proximo ponto a atacar: retarget do lado direito.
+- No PIE as teclas chegam por keybd_event SO depois de clicar dentro da janela "Teste Preview" (SetForegroundWindow
+  + mouse click no centro). Entre sessoes de teclas o foco pode cair: re-focar sempre.
+- Compilar com o editor FECHADO: `build_pawn.bat` (cl do rsp + link). Se mudar o HEADER (tamanho de classe), recompilar
+  TAMBEM Module.Teste.gen.cpp.obj (IMPLEMENT_CLASS usa sizeof) antes do link. Um cl.exe que fica com 0% CPU depois
+  do banner "SkaterPawn.cpp" esta pendurado (aconteceu 2x com a maquina ocupada): matar a arvore e repetir.
