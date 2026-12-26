@@ -139,7 +139,35 @@ def _modelo_gemini(ai_model):
     return {
         "gemini-flash": "gemini-3.8-flash",
         "gemini": "gemini-3.1-pro-preview-customtools",
-    }.get(ai_model, "gemini-3.1-pro-preview-customtools")
+    }.get(ai_model, ai_model if str(ai_model).startswith("gemini-") else "gemini-3.1-pro-preview-customtools")
+
+
+_GEMINI_CADEIA = {
+    "gemini": ("gemini-3.1-pro-preview-customtools", "gemini-3.8-flash", "gemini-3.5-flash-lite"),
+    "gemini-flash": ("gemini-3.8-flash", "gemini-3.5-flash-lite"),
+}
+
+
+def _modelos_gemini_em_ordem(ai_model):
+    """Cadeia de modelos Gemini: o pedido primeiro, depois os Flash que o nivel gratuito inclui.
+
+    O nivel gratuito do AI Studio nao tem cota nos modelos Pro (RPD 0) e tem
+    cota pequena no Flash. Quando um modelo responde 429 (cota), 503 (procura
+    alta) ou 404, a chamada desce para o seguinte da cadeia em vez de morrer. O
+    modelo que respondeu por ultimo passa a ser o primeiro das chamadas
+    seguintes, para nao repetir a falha a cada pedido.
+    """
+    from src.backend.ai import gemini
+
+    cadeia = []
+    for nome in _GEMINI_CADEIA.get(ai_model, (_modelo_gemini(ai_model), "gemini-3.8-flash", "gemini-3.5-flash-lite")):
+        if nome not in cadeia:
+            cadeia.append(nome)
+    preferido = gemini.modelo_preferido()
+    if preferido in cadeia:
+        cadeia.remove(preferido)
+        cadeia.insert(0, preferido)
+    return cadeia
 
 
 def _anotar_cache_do_prompt(response):
@@ -239,43 +267,58 @@ def chamar_api_com_retry(historico, config, max_tentativas=5, use_deepseek=False
 
 
 def _chamar_gemini_com_rotacao(historico, config, ai_model, cancelavel):
-    """Chama o Gemini e, num 429, troca de chave (outro projeto do cofre) e tenta de novo.
+    """Chama o Gemini e, num 429, troca de chave (outro projeto do cofre) e de modelo.
 
-    As contas do Google AI Studio tem quota diaria POR PROJETO: quando o projeto
-    em uso bate no limite, a chave do projeto seguinte assume na hora, sem
-    espera nem pedido ao utilizador. So quando a volta fecha em todas as chaves
-    e que o erro sobe para o retry normal (com espera).
+    As contas do Google AI Studio tem quota diaria POR PROJETO, e a cota muda
+    com o MODELO: o nivel gratuito nao inclui os modelos Pro (RPD 0) e da 20
+    RPD no Flash e 500 no Flash Lite. Quando uma chave bate no limite, a chave
+    do projeto seguinte assume na hora; quando todas as chaves batem no limite
+    (ou o modelo nao existe / esta sobrecarregado), desce-se para o modelo
+    seguinte da cadeia. So quando a volta fecha em tudo e que o erro sobe para
+    o retry normal (com espera).
     """
     from src.backend.ai import gemini
 
-    def _pedido():
+    cadeia = _modelos_gemini_em_ordem(ai_model)
+
+    def _pedido(modelo):
         return gemini.get_gemini_client().models.generate_content(
-            model=_modelo_gemini(ai_model),
+            model=modelo,
             contents=historico,
             config=config,
         )
 
-    tentadas = {gemini.chave_gemini_atual()}
-    while True:
-        try:
-            return _chamar_ou_cancelar(_pedido, cancelavel)
-        except ErroCancelado:
-            raise
-        except Exception as e:
-            texto = str(e)
-            if "429" not in texto and "RESOURCE_EXHAUSTED" not in texto:
-                raise
-            nova = gemini.proxima_chave_gemini(tentadas) if gemini.modo_e_studio() else None
-            if not nova:
-                raise
-            rotulo, chave = nova
-            tentadas.add(chave)
-            aviso = f"Cota diaria esgotada nesta chave; troquei para '{rotulo}' e sigo."
-            print(f"[API] {aviso}")
+    ultimo_erro = None
+    for idx, modelo in enumerate(cadeia):
+        tentadas = {gemini.chave_gemini_atual()}
+        while True:
             try:
-                emit_event("status", message=aviso, workspace=chave_do_workspace())
-            except Exception:
-                pass
+                resposta = _chamar_ou_cancelar(lambda: _pedido(modelo), cancelavel)
+                gemini.anotar_modelo_preferido(modelo)
+                return resposta
+            except ErroCancelado:
+                raise
+            except Exception as e:
+                texto = str(e)
+                if "429" in texto or "RESOURCE_EXHAUSTED" in texto:
+                    nova = gemini.proxima_chave_gemini(tentadas) if gemini.modo_e_studio() else None
+                    if nova:
+                        rotulo, chave = nova
+                        tentadas.add(chave)
+                        aviso = f"Cota diaria esgotada nesta chave; troquei para '{rotulo}' e sigo."
+                        print(f"[API] {aviso}")
+                        try:
+                            emit_event("status", message=aviso, workspace=chave_do_workspace())
+                        except Exception:
+                            pass
+                        continue
+                elif not any(x in texto for x in ("503", "UNAVAILABLE", "high demand", "404", "NOT_FOUND")):
+                    raise
+                ultimo_erro = e
+                if idx + 1 < len(cadeia):
+                    _avisar_troca_de_modelo(modelo, cadeia[idx + 1])
+                break
+    raise ultimo_erro
 
 
 def _chamar_com_retry_interno(historico, config, max_tentativas=5, use_deepseek=False, ai_model="gemini", pensar=None,

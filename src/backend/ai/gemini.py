@@ -10,6 +10,7 @@ LOCATION_DEFAULT = "global"
 _gemini_client = None
 _gemini_client_estudio = None
 _chave_rotacionada = None
+_modelo_preferido = None
 _clientes_por_chave = {}
 _lock = threading.Lock()
 
@@ -129,12 +130,23 @@ def _criar_gemini_client():
     return _gemini_client
 
 def reset_gemini_client():
-    global _gemini_client, _gemini_client_estudio, _chave_rotacionada
+    global _gemini_client, _gemini_client_estudio, _chave_rotacionada, _modelo_preferido
     with _lock:
         _gemini_client = None
         _gemini_client_estudio = None
         _chave_rotacionada = None
+        _modelo_preferido = None
         _clientes_por_chave.clear()
+
+
+def modelo_preferido():
+    """O modelo Gemini que respondeu por ultimo nesta sessao (para tentar primeiro)."""
+    return _modelo_preferido
+
+
+def anotar_modelo_preferido(nome):
+    global _modelo_preferido
+    _modelo_preferido = nome
 
 def get_gemini_client_estudio():
     global _gemini_client_estudio
