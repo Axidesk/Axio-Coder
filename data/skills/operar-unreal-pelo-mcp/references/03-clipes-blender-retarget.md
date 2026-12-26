@@ -1022,3 +1022,47 @@ COMPILAR: `dotnet <UE>/Engine/Binaries/DotNET/UnrealBuildTool/UnrealBuildTool.dl
 `list_toolsets` devolve `FabToolset.FabToolset`: search_fab_listings / get_fab_listing_details / search_fab_my_library /
 install_fab_listing (precisa sessao logada; fab_sign_in abre o browser). Da para achar e instalar da Fab sem operar o launcher a mao.
 O Epic launcher desta maquina ja esta aberto e logado (tool_computador opera-o).
+
+
+## PORTA DO CARRO: CARCACA DE FORA SOZINHA, MAO SEM SINCRONIA E CARRO TORTO NA LADEIRA (2026-12-26)
+
+SINTOMA 1 (a porta abre so a "casca"): o ferrari.glb esta dividido por MATERIAL (body, interior_dark, leather,
+chrome, trim, carpet, glass...) e nao por peca. O script antigo separava a porta so no objeto `body` -> so a
+chapa de pintura e o espelho se moviam; painel interno, puxador, forro e a parte preta do espelho ficavam parados.
+CURA (ferrari_preparar2.py): para CADA objeto mesh (menos Roda/Volante/leds), pegar as ILHAS cuja bbox cabe na
+caixa da porta (coords gltf antes da rotacao -90 Z):
+  motorista x[-1.20,-0.60] | passageiro x[0.60,1.20] | y[-0.62,0.78] | z[0.20,1.00]
+- z>=0.20 corta a fita da saia do carro (body n=11, z 0.17-0.18) que saia como lamina solta; `leds` fica de fora.
+- ARMADILHA: extrair E remover por indice de vertice na mesma passada RENUMERA os vertices -> a 2a porta leva
+  indice errado vira lixo (o pivo foi parar ao parachoque). Calcular os dois conjuntos ANTES e remover juntos.
+- PIVO (dobradica) sai SO da ilha do objeto `body` (chapa), nao da porta inteira: a porta inteira tem ilhas 4 cm
+  a frente do bico da chapa. Valor do body = (72.66, 91.01, 52.47) rotacionado -> no UE (FBX espelha Y) fica
+  (72.66, -91.01, 52.47). Usar esse.
+
+SINTOMA 2 (porta abre sozinha, mao no vazio): PortaDoClipeEntrada/Saida eram percentagens FIXAS do clipe caseiro
+antigo (0.05-0.28 abre / 0.80-0.97 fecha); o clipe mocap Enter (142 f = 4.73 s) aperta a maçaneta em f25-28 e a
+mao acompanha a porta ate f58.
+CURA: curva da porta medida do proprio mocap (mao esquerda -> angulo em volta da dobradica) + o fecho do
+Veh_Enter.FBX (osso Door):
+  f<=21: 0 | f25: 4 | f31: 6 | f34: 12 | f37: 18.5 | f40: 24 | f43: 27 | f46: 28.5 | f49: 29.3 | f52: 30.3
+  f55: 31.5 | f58: 32.5 | segura | f93: 32 | f97: 24 | f101: 17.2 | f105: 5.5 | f109: 0
+  PortaAlfa = graus / carro_porta_ang (66). SAIDA: abre 0->32.5 em f24-48, segura, fecha f132->148.
+- Como medir o angulo da mao: car local = 103*blender(x, -y, z) + offset; angulo = atan2(vy, vx) da mao relativa
+  a dobradica; a mao segura a borda traseira da porta (~1.2 m do pivo) -> o mocap da ~32 graus reais (nao os 52
+  do Veh_Enter). O Veh_Enter serve para o FECHO (f93-109).
+- O clipe mocap NAO tem gesto de fechar a porta (depois de sentado as maos vao ao volante).
+
+SINTOMA 3 (carro torto ao contrario na ladeira): a rua e um cubo rodado (InclinacaoDaRua pitch=-atan(0.11)=-6.3
+graus) e o carro so levava YAW.
+CURA: ler GCarroPitch/GCarroRoll do ImpactNormal do trace do chao: pitch = -atan2(N.X, N.Z), roll = -atan2(N.Y, N.Z)
+(graus); usar FRotator(GCarroPitch, CarroYaw, GCarroRoll) em PosicionarCarro, IniciarEntradaNoCarro,
+IniciarSaidaDoCarro, AtualizarCarro (Giro/GiroNovo), PosicionarCorpo; no modo 5 refazer o trace e suavizar
+pitch/roll (FInterpTo 6).
+- ARMADILHA 1: com o carro inclinado o Bounds do componente (AABB do mundo) INCHA: teto 123.6 -> 147.6 cm e o
+  assento dz vira -5 em vez de -29. TetoRel tem de sair de CarroCorpo->GetStaticMesh()->GetBounds() (LOCAL), nao
+  de CarroCorpo->Bounds.
+- ARMADILHA 2: no Modo 4 (andar ate a porta) o Z do ator so andava na horizontal -> na ladeira o corpo afundava;
+  trace ao chao e Z = chao + AlturaDoCentro.
+- ARMADILHA 3: CarroPontoEntrada usava unrotate so de yaw; usar Giro (com pitch) para o corpo sentado ficar
+  alinhado ao carro.
+PROVA: log `[CARRO] chao inclinado: pitch=-6.3 roll=-0.0`, `teto=123.6 -> assento dz=-29.2`, entrar 4.67 s / sair 5.13 s.
