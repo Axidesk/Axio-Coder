@@ -128,7 +128,7 @@ Regra: mudanca so de `.cpp` -> Live Coding (segundos). Mudanca de header -> fech
 - Console py nesta sessao: SlateInspectorToolset.Type deu 'Could not focus widget for typing'; a via que funcionou foi `FillForm(ref='tb3', fields=[{ref:'tb3', value:'py "..."', fieldType:'textbox'}])` + `PressKey('Enter')`.
 - Live Coding (lc.py) travou no UBA outra vez (cl.exe 0.02 s/1.2 s) -> matar LiveCodingConsole.exe (+ filhos cl/dotnet) por psutil e usar build manual com o editor fechado (cl+link pelos .rsp).
 - Alternativa sem recompilar: `rename_asset('man-riggedwalk','man-riggedwalk_old')` + `duplicate_asset('.../GASP/M_Neutral_Walk_Loop_F','/Game/Personagem/man-riggedwalk')` — o DLL ja carregado passa a tocar o clipe novo.
-- Fab/launcher grava em C: (AppData\Local\com.epicgames.eglv2\FabLibrary) mesmo com 'Local de instalacao de jogos' no D:. Apagar FabLibrary depois de copiar (7,4 GB).
+- Fab/launcher grava em C: (AppData\Local\com.epicgames.eglv2\FabLibrary) porque a chave propria da Fab (`fab-settings.json` -> `downloadLocation`) nasce `null` — o "Local de instalacao de jogos" (app-settings.json `defaultInstallDir`) NAO manda nisso. CORRIGIDO a 2026-12-26 pelo painel: Epic launcher -> Fab -> roda dentada (canto sup. direito do painel Fab) -> aba Baixar -> "Local do download" -> escolher pasta -> gravou `D:\Programas\UE4\PROJETOS\FabLibrary`. Depois disso a biblioteca fica no D:.
 
 
 ## ESCALA DOS CLIPES GASP RETARGETED / man-riggedwalk (medido 2026-12-23 23:46)
@@ -1022,6 +1022,16 @@ COMPILAR: `dotnet <UE>/Engine/Binaries/DotNET/UnrealBuildTool/UnrealBuildTool.dl
 `list_toolsets` devolve `FabToolset.FabToolset`: search_fab_listings / get_fab_listing_details / search_fab_my_library /
 install_fab_listing (precisa sessao logada; fab_sign_in abre o browser). Da para achar e instalar da Fab sem operar o launcher a mao.
 O Epic launcher desta maquina ja esta aberto e logado (tool_computador opera-o).
+
+## ONDE A FAB GRAVA E COMO MUDAR PARA O D: (medido 2026-12-26)
+
+- Ficheiros que importam em `C:\Users\<user>\AppData\Local\com.epicgames.eglv2\`:
+  - `fab\fab-settings.json` -> `downloadLocation` — **é este que manda na pasta da biblioteca Fab**. Nasce `null` = `...\com.epicgames.eglv2\FabLibrary` (no C:). O `app-settings.json` `defaultInstallDir` (Local de instalacao de jogos) NAO afeta a Fab.
+  - `fab\placements.jsonl` -> um JSON por linha: uma entrada `target.kind="library"` (pasta FabLibrary) e outra `target.kind="project"` (onde fez "Add to project"). Tem `root` e `files[]` com caminhos completos. Se mover a biblioteca de sitio a mao, reescrever estes caminhos (json.loads -> replace -> json.dumps) senao o launcher acha que os ficheiros nao existem.
+- Pelo painel (feito e provado): Epic launcher -> separador **Fab** -> icon da **roda dentada** no canto superior direito do painel Fab (elemento UIA 'abrir as configuracoes do inicializador da Fab') -> aba **Baixar** -> campo **Local do download** -> botao da pasta abre "Selecionar pasta" (dialogo nativo do Windows; escrever o caminho no Edit 'Pasta:' e clicar "Selecionar pasta") -> grava logo no fab-settings.json.
+- Movido a 2026-12-26: `City Sample Crowds-903037e9` (1434 ficheiros, 6.51 GB) de `C:\...\FabLibrary\` para `D:\Programas\UE4\PROJETOS\FabLibrary\`. O projeto Teste tem copia propria em `Content\CitySampleCrowd` (nao e link — "Add to project" copia). Passos: copiar com progresso ~120 MB/s (copia+verificar contagem/tamanho+apagar origem) e atualizar `placements.jsonl`.
+- Conteudo do **City Sample Crowds** (o que o pack É): 1433 .uasset + 1 .umap. NAO tem cidade nem edificios — sao **figurantes**: `Character\Male` (m_001..m_006) e `Female` (f_001..f_006) com Rig MetaHuman, texturas, grooms, LODs de peso (NormalWeight/OverWeight/UnderWeight), acessorios (mochilas, pastas, telefone, bolsa) + `Character\Anims` (Loco e Facial — 123 clipes) + `Maps\CitySampleCrowd_LVL` (0,16 GB, mapa de teste com sky dome) + 3 Blueprints (BP_CrowdCharacter). Serve para Mass AI (pedestres).
+- **City Sample** (a cidade do Matrix Awakens): projeto completo na Fab (grátis), mapas `Small_City_LVL` e `Big_City_LVL`, ~95-100 GB de descarga; Epic recomenda 12 nucleos, 64 GB RAM, GPU 8+ GB VRAM (esta maquina: i7-9750H 6/12, 32 GB RAM, GTX 1660 Ti 6 GB -> abaixo do recomendado). **City Sample Buildings** (Fab, grátis): 2000+ modulos de edificio para montar (pares/ cantos/entradas/colunas, estilos modernos e classicos; assets extraidos do City Sample; listado 5.0-5.4). Alternativas gratuitas para rua: Downtown West Modular Pack, Modular Building Set (PurePolygons), Dynamic City Creator Sample (DataV), Mission to Minerva (KitBash3D).
 
 
 ## PORTA DO CARRO: CARCACA DE FORA SOZINHA, MAO SEM SINCRONIA E CARRO TORTO NA LADEIRA (2026-12-26)
