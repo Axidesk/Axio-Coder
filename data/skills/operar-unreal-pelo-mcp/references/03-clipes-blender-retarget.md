@@ -1099,3 +1099,46 @@ PROVA: log `[CARRO] chao inclinado: pitch=-6.3 roll=-0.0`, `teto=123.6 -> assent
 - Mocai "Skateboarding" (gratis, 9.4 s, 283 quadros, 30 fps): ja baixado em
   gerados/unreal/modelos/skate_mocai/skateboarding_ue5.fbx - esqueleto UE5 Manny (89 ossos: root, pelvis,
   spine_01..05, clavicle_l, upperarm_l...), sem malha; falta importar + retarget para man-rigged.
+
+## PALMA DAS MAOS: RETARGET GASP E MOCAI (medido 2026-12-26 15:20-15:40)
+
+- O retarget UEFN/Manny -> man-rigged entrega a MAO rodada ~90-100 graus em TODOS os clipes (nao so no carro):
+  medido em angulo do vetor A (index_01 - pinky_01) contra a fonte: Walk_FL L -95.5 R +93.0; Walk_FR -95.8/+90.7;
+  Walk_B -95.5/+94.5; Run_FL -100.7/+97.8; Run_FR -101.0/+98.0; mocai L -101.5 R +99.1. Idle, Walk_F e Run_F ja
+  estavam certos (palma para o corpo: dot palmo_corpo.L +0.99, R -0.99).
+- man-riggedwalk (Mixamo) tinha a palma para a FRENTE (dot fwd +0.86) -> o W passou a usar o GASP
+  Walk_Loop_F (ClipeAndarF em SkaterPawn.cpp, Modo 2).
+- CURA (gerados/unreal/scripts/fix_palmas_e_mocai.py, mesma matematica do fix_palma_e_fim.py): por quadro girar
+  SO o osso da mao em volta do eixo do antebraco pelo theta que alinha o A do alvo ao da FONTE. Fontes no
+  proprio projeto: /Game/Characters/UEFN_Mannequin/Animations/Walk|Run/M_Neutral_*. Residuo depois: 0.0 em
+  todos os quadros. Como o script le/escreve, o editor tem de estar FECHADO; conferir save: true no JSON.
+
+## SKATE COM O CLIPE MOCAI "Skateboarding" (import + retarget + Modo 0)
+
+- IMPORT: FBX UE5 Manny nao aceita ser importado direto para man-rigged. Importar para o esqueleto UE5 Manny que
+  ja existe no projeto: SKM_Manny em /Game/Characters/UE5_Mannequins/Meshes -> skeleton = /Game/Characters/UE5_Mannequins/Meshes/SK_Mannequin
+  (o get_editor_property('skeleton') da malha devolve o asset certo). Destino /Game/Personagem/SkateMocai.
+- RETARGET: IKRetargetBatchOperation com IKRetarget_ManRigged, source_mesh=SKM_Manny, target_mesh=man-rigged ->
+  /Game/Personagem/SkateMocaiRetarget/skateboarding_ue5 (283 quadros; run_batch_retarget so cria em memoria:
+  salvar com save_asset antes de sair). Script: gerados/unreal/scripts/mocai_import.py.
+- NORMALIZAR: Hips scale 1 -> 100; filhos JA em metros (LeftUpLeg 0.095 - nao multiplicar por 0.01 o que for < 0.5).
+- HIPS FORA DO SITIO: o pelvis do clipe estava em y = -280 cm (e x ~ +20) -> subtrair a media de (x,y) do Hips
+  em todos os quadros (gerados/unreal/scripts/mocai_alinhar.py). Depois: hips 87..98 em z.
+- ORIENTACAO: no clipe mocai o eixo do comprimento dos pes/charuto e o +X do mesh (separacao dos pes 44 cm em X)
+  e o peito olha (-0.64, +0.74) = de lado; o impulso do pe esquerdo vai em -X (logo o andar e +X). Na tabua
+  (que vive ao longo do +X do ator) -> corpo com yaw 0 (skm_yaw=0), NAO o pe_yaw=-90 do andar. Pe medio em
+  mesh x ~ +8 -> skm_x=-8 centra os pes na tabua.
+- O CLIPE FOI GRAVADO SEM TABUA: os dois pes (ball_l e ball_r) estao ao nivel do chao em todo o clipe; o fe
+  que empurra fica 2-3 cm abaixo do outro em Z e dispara para tras/para o ar. Na tabua: poe o pe de apoio em
+  cima do deck (deck top = z do chao + ~9 cm; telemetria: Rtoe ~13-15, deck top 12.1 com corpo_z=-87.5).
+- LIGACAO NO JOGO (SkaterPawn.cpp): Modo 0 tem dois caminhos: ABP_Skater (abp=1) ou SingleNode (abp=0 + anim=1 +
+  anim_tocar=1) com CaminhoDaAnimacao. `skate_clip=1` troca o caminho para o clipe mocai (BeginPlay) e no bloco
+  Modo 0 de AtualizarModo mete Corpo rel loc (skm_x, skm_y, ZDoCorpo) e yaw skm_yaw. ARMADILHA: AnimarCorpo()
+  (chamado depois de AtualizarModo) reescrevia loc/rot do Corpo em Modo 0 -> early return quando skate_clip=1.
+  AssentarNoChao() (auto-z) tambem reescreve a loc e retorna cedo quando ik=1; por isso o Z sai do corpo_z.
+- RITMO: anim_rate (2.4) x clamp(vel/anim_ref(3), 0.35, 1) — o clipe tem 2 impulsos em 9.4 s, a 2.4x da ~1.7 s
+  por impulso.
+- TESTE: no PIE o pawn nasce em Modo 0; W segurado (keybd_event depois de clicar dentro da janela "Teste
+  Preview") andou ~100 m e ao soltar desmontou sozinho (vel<0.06 -> pe_espera 0.25 -> Modo 1/2). telemetria=3
+  no skate_ajustes.txt grava Saved/telemetria.json com z de cada osso + prancha + camera (20 Hz) — foi assim
+  que se mediu pe vs deck sem precisar de print.
