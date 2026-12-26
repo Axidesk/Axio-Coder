@@ -962,3 +962,35 @@ ENCAIXE NO CARRO (SkaterPawn.cpp, ajustes):
 COMPILAR: `dotnet <UE>/Engine/Binaries/DotNET/UnrealBuildTool/UnrealBuildTool.dll TesteEditor Win64 Development -Project=<uproject> -WaitMutex -NoHotReload` (editor fechado).
 - "Unable to build while Live Coding is active" aparece logo depois de fechar o editor (lock ainda vivo) — esperar ~10 s e repetir.
 - Compilar 1 .cpp incremental: ~17-20 s. Depois de rodar UHT (mudou header): ~3 min.
+
+## MAOS DO MOCAP HERO CAR: O RETARGET ENTREGA A MAO RODADA ~90 GRAUS (2026-12-25 23:45)
+
+- SINTOMA: nas 3 animacoes do carro as palmas ficavam viradas para a FRENTE (nao para a coxa).
+- COMO MEDIR: vetor dos nos A = pos(index_01) - pos(pinky_01) no referencial do corpo:
+  up = norm(head - hips); right = norm(rsh - lsh) ortogonalizado; fwd = cross(right, up).
+  Mao natural (Idle GASP aprovado): A ~ (+0.9 fwd), palma ~ +0.9 para o lado do corpo.
+- O QUE ESTAVA: entre o mocap (fonte UEFN) e o retarget a mao ficava rodada um angulo CONSTANTE em volta do antebraco:
+  Exit L -95.0deg (faixa -173.9..-80.4), R +91.5 (83.1..107.4); Enter L -90.9, R +89.4; Loop L -87.7, R +89.6 (sinais opostos = espelho).
+- CURA (fix_palma_e_fim.py): por quadro girar SO a mao (LeftHand/RightHand) em torno de fd = norm(hand - forearm) pelo angulo theta
+  que alinha o A do alvo ao A da FONTE (projetados no plano perpendicular a fd):
+  ql_novo = qinv(Q_forearm) * qaxis(fd, theta) * Q_forearm * ql_velho. Residuo depois: 0.0 em todos os quadros.
+- ARMADILHAS DE MEDICAO:
+  1. No esqueleto UEFN hand_l e filho DIRETO de lowerarm_l (lowerarm_twist_01/02 sao IRMAOS, filhos de lowerarm_l) - conferido no FBX por Blender.
+  2. No UEFN os dedos sao hand_l -> index_metacarpal_l -> index_01_l... (sem o metacarpal o A da fonte sai errado).
+  3. O A e estavel para comparar; o N (cross) tem sinal ambiguo com o dedo esticado.
+
+## CORTE NO FIM DA SAIDA (Exit -> Idle): MEDIDO, NAO CURADO AINDA
+
+- Delta local (Exit ultimo quadro vs GASP Idle quadro 0): rightHand 123deg, rightHandRing2 116, rightHandMiddle2 115, leftHand 113,
+  rightHandIndex2 109, rightHandIndex1 80, rightForearm 69, leftForearm 64.
+  Facing: Exit acaba a -10.5deg; Idle depois do pe_yaw=-90 fica em -90+113 = 23deg (diferenca 33deg).
+  O "corte" e a mao direita a saltar do punho aberto do mocap para o punho fechado do Idle.
+- TENTATIVA QUE NAO PEGOU: `controller.set_bone_track_keys` com mais chaves (155+19) NAO estica o asset -
+  `number_of_sampled_keys` continua 155 e play_length 5.133 s. Para esticar precisa outro caminho (set number_of_sampled_keys,
+  ou Slot+Montage no AnimGraph, ou substituir os ultimos 14 quadros do clipe pela transicao para a pose Idle rodada -90deg).
+
+## FAB PELO MCP OFICIAL (visto a 2026-12-25 23:33)
+
+`list_toolsets` devolve `FabToolset.FabToolset`: search_fab_listings / get_fab_listing_details / search_fab_my_library /
+install_fab_listing (precisa sessao logada; fab_sign_in abre o browser). Da para achar e instalar da Fab sem operar o launcher a mao.
+O Epic launcher desta maquina ja esta aberto e logado (tool_computador opera-o).
