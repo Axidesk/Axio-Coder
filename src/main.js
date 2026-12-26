@@ -662,6 +662,7 @@ function todasAsViews() {
 }
 
 const vistasVisiveis = new Set();
+let previewOcultoPor = '';
 
 function previewVivo(area) {
   const dona = areaDaPreview(area);
@@ -1649,6 +1650,9 @@ app.on('ready', () => {
   ipcMain.on('preview:visivel', (e, visivel) => {
     if (veioDaJanelaPrincipal(e)) definirVisibilidadeDoPreview(!!visivel);
   });
+  ipcMain.on('preview:oculto', (e, motivo) => {
+    if (veioDaJanelaPrincipal(e)) previewOcultoPor = String(motivo || '');
+  });
   ipcMain.on('raciocinio:evento', (e, evento) => {
     if (veioDaJanelaPrincipal(e)) alimentarRaciocinio(evento);
   });
@@ -1844,11 +1848,19 @@ app.on('ready', () => {
         }
         return resultado;
       },
-      mostrar: (view, params) => (
-        daAreaAtiva(String((params && params.area) || ''))
-          ? trazerParaFrente()
-          : { ok: true, aviso: 'A janela nao foi trazida para a frente: a area que pediu nao e a que esta a vista.' }
-      ),
+      mostrar: async (view, params) => {
+        const area = String((params && params.area) || '');
+        if (!daAreaAtiva(area)) {
+          return { ok: true, visivel: false, aviso: 'A janela nao foi trazida para a frente: a area que pediu nao e a que esta a vista.' };
+        }
+        const frente = trazerParaFrente();
+        if (!frente || !frente.ok) return frente || { ok: false, erro: 'A janela principal nao esta disponivel.' };
+        avisarPreview('preview:mostrar', { area: areaDaPreview(area) });
+        await new Promise((resolver) => setTimeout(resolver, 500));
+        const alvo = previewVivo(area);
+        const visivel = !!alvo && vistasVisiveis.has(alvo);
+        return { ok: true, visivel: visivel, oculto_por: visivel ? '' : previewOcultoPor };
+      },
       agentes: (view, params) => overlayDosAgentes.atualizar(params)
     }
   }, async (porta, token) => {

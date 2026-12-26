@@ -1649,7 +1649,36 @@ def tool_operar_preview(acao="", seletor="", ponto="", alvo="", texto="", limpar
         dados, erro = ponte_preview.pedir("mostrar")
         if erro:
             return f"ERRO: {erro}."
-        return "O preview passou para a frente na janela do Axio."
+        if dados.get("ok") is False:
+            motivo = str(dados.get("erro") or "nao consegui trazer a janela para a frente").rstrip(".")
+            return f"ERRO: {motivo}."
+        aviso = str(dados.get("aviso") or "").strip()
+        visivel = bool(dados.get("visivel"))
+        estado = {}
+        falha = ""
+        if not visivel and not aviso:
+            for _ in range(8):
+                time.sleep(0.15)
+                estado, falha = ponte_preview.pedir("estado")
+                if falha:
+                    break
+                if not estado.get("tem_pagina"):
+                    break
+                if estado.get("visivel"):
+                    break
+            visivel = bool(estado.get("visivel"))
+        if visivel:
+            return "O preview passou para a frente na janela do Axio e esta a vista."
+        if aviso:
+            return f"AVISO: {aviso} O preview continua escondido."
+        if falha:
+            return f"AVISO: a janela foi trazida para a frente, mas nao consegui confirmar a vista do preview ({falha})."
+        if estado and not estado.get("tem_pagina"):
+            return ("O preview esta aberto mas sem pagina nenhuma. "
+                    "Use tool_operar_preview com acao='carregar'.")
+        motivo = str(dados.get("oculto_por") or "").strip() or "a interface do Axio nao deixou a vista aparecer"
+        return (f"AVISO: a janela foi trazida para a frente, mas o preview NAO ficou a vista: {motivo}. "
+                "A vista nao pinta nesse estado - confirme com acao='estado'.")
 
     if pedido == "recarregar":
         dados, erro = ponte_preview.pedir("recarregar")

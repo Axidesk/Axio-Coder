@@ -31,6 +31,7 @@ let entradaEm = 0;
 let limitesEnviados = '';
 let usoPendente = null;
 let relogioDoCarregando = 0;
+let motivoOcultoEnviado = '';
 
 let ipcRenderer = null;
 try {
@@ -210,9 +211,24 @@ function sincronizar() {
     }
     const mostrar = quer && (!estreia || performance.now() - entradaEm >= ESPERA_ENTRADA_MS);
     enviarLimites(limites);
+    const motivo = mostrar ? '' : motivoDeOcultar(ativa, limites);
+    if (motivo !== motivoOcultoEnviado) {
+        motivoOcultoEnviado = motivo;
+        enviar('preview:oculto', motivo);
+    }
     if (mostrar === state.previewVisivelEnviado) return;
     state.previewVisivelEnviado = mostrar;
     enviar('preview:visivel', mostrar);
+}
+
+function motivoDeOcultar(ativa, limites) {
+    if (!state.previewTemPagina) return 'nao ha pagina carregada no preview';
+    if (!ativa || !limites) return 'a vista do editor nao e o preview (outra vista esta a frente)';
+    if (state.previewLargado) return 'o preview esta largado (botao de largar)';
+    if (state.previewHistoricoAberto) return 'o historico do preview esta aberto';
+    const camada = camadaFlutuante(limites);
+    if (camada) return 'ha uma camada por cima: ' + (camada.id ? '#' + camada.id : (camada.className || camada.tagName || 'elemento'));
+    return 'a area do preview esta encoberta por outro elemento da janela';
 }
 
 function enviarLimites(limites) {
@@ -537,6 +553,13 @@ function ligarEventos() {
         ipcRenderer.on('preview:novo', () => {
             state.previewVisivelEnviado = null;
             agendar();
+        });
+        ipcRenderer.on('preview:mostrar', () => {
+            if (!state.previewTemPagina) return;
+            if (state.previewLargado) retomarPreview();
+            if (state.previewHistoricoAberto) esconderHistorico();
+            if (state.currentView !== 'preview') setView('preview');
+            agendar(SEGUIR_LAYOUT_MS);
         });
         ipcRenderer.on('preview:uso', (e, uso) => marcarUsoDoPreview(uso));
         ipcRenderer.on('preview:alvo', (e, dados) => refletirAlvoDoPreview(dados && dados.alvo));
