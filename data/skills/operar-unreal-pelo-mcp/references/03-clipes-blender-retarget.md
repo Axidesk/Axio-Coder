@@ -1076,3 +1076,26 @@ pitch/roll (FInterpTo 6).
 - ARMADILHA 3: CarroPontoEntrada usava unrotate so de yaw; usar Giro (com pitch) para o corpo sentado ficar
   alinhado ao carro.
 PROVA: log `[CARRO] chao inclinado: pitch=-6.3 roll=-0.0`, `teto=123.6 -> assento dz=-29.2`, entrar 4.67 s / sair 5.13 s.
+
+## ANDAR A PE COM VARIACOES GASP (medido 2026-12-26 15:14)
+
+- O que existia sem uso em /Game/Personagem/GASP: Walk_Loop_F/FL/FR/B, Run_Loop_F/FL/FR, Sprint_Loop_F,
+  Stand_Idle_Loop, Crouch_Loop_F, Jump_Loop_Fall, Slide_FootOut_Loop (retargeted, Hips 100/metros).
+- SkaterPawn.cpp (Modo 2, caminho SingleNode, pe_abp=0):
+  - W = andar (man-riggedwalk = Walk_F); A/D enquanto anda = Walk_Loop_FL/FR; S = andar de costas
+    (Walk_Loop_B, VelocidadeAtual NEGATIVA -1.3 m/s); Shift+W = Run_Loop_F a 4.9 m/s; parado = Stand_Idle_Loop.
+  - Taxa do clipe = |vel| / ref (pe_vel_ref=1.98 para Walk, pe_corrida_ref=4.93 para Run) x pe_anim_rate.
+  - Ajustes novos: pe_vel_corrida=4.9, pe_vel_tras=1.3, pe_corrida_min=3.0, pe_corrida_ref=4.93, pe_curva_clipe=0.35.
+  - Prova: log `[PE] clipe <nome> (vel X.XX)` a cada troca de clipe.
+- ARMADILHA 1: o Tick forca `VelocidadeAtual = Max(0, ...)` e aplica atrito com outro Max(0) a TODOS os modos:
+  para andar de costas o Modo 2 tem de ficar de fora desse bloco (senao a vel negativa morre a cada quadro).
+- ARMADILHA 2: pe_abp=1 no skate_ajustes.txt liga o ABP_Pe (congelado) e a tabela SingleNode nem corre.
+- TESTAR TECLAS (provado): a injecao por keybd_event so chega DEPOIS de um clique dentro da janela
+  "Teste Preview" (tool_operar_janela acao='clicar' ponto='janela:400,300'); ai TAB abre/fecha o menu e
+  keybd_event(vk, sc, 0, 0) -> sleep -> keybd_event(vk, sc, 2, 0) segura W/A/D/S/Shift (IsInputKeyDown ve).
+- MEDIDO NO PIE: idle -> Walk_F -> segurar A -> Walk_Loop_FL (frente vira (0.40,-0.92)) -> D -> Walk_Loop_FR ->
+  Shift -> Run_Loop_F (vel 4.90) -> S -> Walk_Loop_B (vel -1.30, X 13356.7 -> 13215.7) -> soltar -> Idle.
+- CitySampleCrowd Loco (123 clipes) usa o esqueleto MetaHuman (SK_Base) - precisa de IK Rig proprio (nao feito).
+- Mocai "Skateboarding" (gratis, 9.4 s, 283 quadros, 30 fps): ja baixado em
+  gerados/unreal/modelos/skate_mocai/skateboarding_ue5.fbx - esqueleto UE5 Manny (89 ossos: root, pelvis,
+  spine_01..05, clavicle_l, upperarm_l...), sem malha; falta importar + retarget para man-rigged.
