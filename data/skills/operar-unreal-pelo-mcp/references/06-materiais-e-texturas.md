@@ -361,3 +361,20 @@ No AjustarNuvens(), sem `mid=1` o material do VolumetricCloud nao e trocado (so 
 - PROVA (PIE): clique em "Resolucao 100%" -> log `[MENU] r.ScreenPercentage 100` e SearchCVars confirmou 100; clicar de novo -> 60. Print do menu: `.axio/prints/print_20261226_052753.png`.
 - ARMADILHA 3: o editor demora/ficha a fechar a janela (processo vivo 20+ s depois da janela sumir) — esperar e, se nao sair, `psutil.Process(pid).kill()`;
   senao o link falha com LNK1104 (DLL preso).
+
+## MENU DE QUALIDADE: TAB + CVARS READ-ONLY GRAVAM NO INI DO PROJETO (2026-12-26 05:53)
+
+- **TECLA**: o Esc do PIE e o atalho "Stop" do editor (para a simulacao) — o menu fica em **Tab** (`OnKeyDown` do
+  `SSkateMenu` e `WasInputKeyJustPressed(EKeys::Tab)` no `Entrada`); Esc nao e capturado pelo menu.
+- **CVARS READ-ONLY** (`Error: r.X is read only!`): `r.RayTracing` e `r.GenerateMeshDistanceFields` sao ECVF_ReadOnly —
+  `GEngine->Exec` nao os muda e a checkbox nunca marca (o estado era lido do cvar). Cura: gravar no INI do projeto
+  (`[/Script/Engine.RendererSettings]`, `r.RayTracing=True|False`) e o rotulo avisar "aplica ao reiniciar"; a checkbox le o INI.
+- **ARMADILHA DO INI**: `GConfig->SetBool(Sec, Chave, Valor, GEngineIni)` + `Flush(false, GEngineIni)` NAO escreveu no
+  `Config/DefaultEngine.ini` do projeto (mtime ficou no antigo e nada apareceu em `Saved/Config`) — no editor o GEngineIni
+  nao e esse ficheiro. Cura que funcionou: ler/gravar DIRETO com `FFileHelper::LoadFileToStringArray`/`SaveStringArrayToFile`
+  em `FPaths::ProjectConfigDir() / "DefaultEngine.ini"` (achar a secao, trocar a linha `chave=Valor`, ou inserir no fim dela).
+  O ficheiro e ASCII/CRLF (sem BOM) — o Load/Save preserva.
+- **PROVA (PIE)**: clique em Ray Tracing -> log `[MENU] r.RayTracing=True gravado em DefaultEngine.ini (aplica ao reiniciar)`,
+  ficheiro mudou (mtime + linha) e a caixa marcou; Distance Fields idem; clicar de novo -> `False` e ini igual ao original.
+- **COMO CLICAR NA CAIXA**: o `SCheckBox` tem ~12 px — clicar ao lado (no texto) nao marca; medir pelo print de regiao
+  (`janela:x,y`) e clicar no centro da caixinha (ex.: janela:438,350 para o Ray Tracing na janela 1286x760).

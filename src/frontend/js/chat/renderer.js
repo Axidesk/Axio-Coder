@@ -618,6 +618,10 @@ import './busca_chat.js';
                 atenderPedido(pendente.id);
                 return;
             }
+            // Com a rodada a correr e o campo vazio, o Enter nao cancela: cancelar e o botao Stop.
+            if (state.isGenerating && !(inputText && inputText.value.trim()) && !(state.attachedImages && state.attachedImages.length)) {
+                return;
+            }
             sendMessage();
         }
     });
