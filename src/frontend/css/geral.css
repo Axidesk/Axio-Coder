@@ -1209,15 +1209,38 @@ body.inspect-mode * {
     color: var(--text-mutado);
 }
 
-.dados-modelo {
+.dados-cartao {
     padding: 10px 13px;
     border-radius: 14px;
     background: rgba(255, 255, 255, 0.05);
     transition: background var(--dur-3) var(--ease-fluid);
 }
 
-.dados-modelo:hover {
+.dados-cartao:hover {
     background: rgba(255, 255, 255, 0.075);
+}
+
+.dados-cartao .dados-linha,
+.dados-cartao .dados-linha:hover {
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+}
+
+.dados-modelos {
+    display: flex;
+    gap: 18px;
+    margin-top: 10px;
+}
+
+.dados-modelo {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.dados-modelos .dados-valor {
+    flex: 0 0 auto;
+    white-space: nowrap;
 }
 
 .dados-modelo-topo {

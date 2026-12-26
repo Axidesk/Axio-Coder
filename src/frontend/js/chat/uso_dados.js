@@ -169,7 +169,7 @@ function linhaDoModelo(m) {
 }
 
 function linhaDoHistorico(hist) {
-    const linha = linhaBase();
+    const linha = linhaBase('dados-historico-linha');
     const noLimite = hist.limite && hist.mensagens >= hist.limite;
     const detalheHist = `${contar(hist.mensagens, 'mensagem', 'mensagens')}`
         + (noLimite ? ' (limite)' : '') + ` · ${formatarTokens(hist.tokens)}`;
@@ -191,6 +191,17 @@ function linhaDoHistorico(hist) {
     });
     linha.appendChild(lixo);
     return linha;
+}
+
+function cartaoDoHistorico(hist, modelos) {
+    const cartao = document.createElement('div');
+    cartao.className = 'dados-cartao';
+    cartao.appendChild(linhaDoHistorico(hist));
+    const lado = document.createElement('div');
+    lado.className = 'dados-modelos';
+    for (const m of (modelos || [])) lado.appendChild(linhaDoModelo(m));
+    cartao.appendChild(lado);
+    return cartao;
 }
 
 function linhaDaPasta(p) {
@@ -247,10 +258,7 @@ function pintar(dados) {
     }
     contexto.appendChild(linhaDeOpcao(dados.preferencias, 'usar_preferencias', 'Preferências de layout'));
     contexto.appendChild(linhaDeOpcao(dados.glossario, 'usar_glossario', 'Glossário de termos'));
-    contexto.appendChild(linhaDoHistorico(dados.historico));
-    for (const m of (dados.modelos || [])) {
-        contexto.appendChild(linhaDoModelo(m));
-    }
+    contexto.appendChild(cartaoDoHistorico(dados.historico, dados.modelos));
     for (const p of (dados.pastas || [])) {
         caches.appendChild(linhaDaPasta(p));
     }
