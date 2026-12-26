@@ -278,6 +278,15 @@ No AjustarNuvens(), sem `mid=1` o material do VolumetricCloud nao e trocado (so 
   Olhar = ator + Z*`cam_topo_alvo_z`(55); FOV `cam_topo_fov`(55); `RigidezDoCine = cam_topo_rigidez`(3);
   `DefinirTempoDeBlend(cam_topo_blend=1.0)`. Usa o MESMO blend SmoothStep do director (ida e volta suaves);
   com `DefinirCine(false)` todos os quadros quando desligada. Medido no PIE: a foto bate com a referencia.
+- **AJUSTE 2026-12-26 04:47 (pedido: mais recuada, mais alta, esticar ao andar, blend mais rapido)**:
+  defaults agora `cam_topo_dist`=420 (era 220), `cam_topo_alt`=700 (era 620), `cam_topo_blend`=0.35 (era 1.0).
+  O "esticar" com a velocidade: `GTopoVelocidade` = FInterpTo(VelocidadeAtual / `cam_topo_vel_ref`(6),
+  `cam_topo_vel_suave`(2.5)); DistTopo += `cam_topo_dist_vel`(150)*GTopoVelocidade e
+  AltTopo += `cam_topo_alt_vel`(50)*GTopoVelocidade (tudo em skate_ajustes.txt, lido ao vivo).
+  Medido no PIE: parado dist=420/alt=700; a andar 1.97 m/s dist=535/alt=716.5 (49 cm de extra + o lag do
+  VInterpTo com RigidezDoCine 3); para e volta a 420/700.
+- **ARMADILHA**: chave duplicada no skate_ajustes.txt — o mapa usa a ULTIMA; ao acrescentar uma chave, procurar
+  se ja existe (fez `pe_anda_teste=1` antes de `pe_anda_teste=0` e o valor ficou 0 sem aviso).
 - **PORQUE JA HAVIA CAMARA DE CIMA POR BAIXO DE ARVORE**: `USkateCameraDirector::ChaoAbaixo` faz LineTrace para baixo
   no XY da camara; por baixo da copa o trace bate na folhagem (`tree_pine_a8_75`) e sobe a camara para
   `Chao.Z + DistanciaMinimaDoChao` -> ~645 cm acima do ator, suavizado pelo VInterp. Confirmado no log.
