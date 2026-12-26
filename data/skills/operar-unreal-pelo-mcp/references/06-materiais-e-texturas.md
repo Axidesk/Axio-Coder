@@ -298,3 +298,36 @@ No AjustarNuvens(), sem `mid=1` o material do VolumetricCloud nao e trocado (so 
   ON: `r.VolumetricFog=1`, `r.VolumetricCloud=1`, `r.MotionBlurQuality=2`, `r.SkyAtmosphere=1`, SSAO por post-process.
   O visual vem da luz + PostProcessVolume do proprio Demo (`Daytime_Lighting`), nao de Lumen/RT.
   FPS medido pelo dt do log: 0.03-0.07 s -> ~15-33 fps.
+
+## TESTE DE LUMEN (2026-12-26 04:55-05:02): 29 -> 3.7 fps, REVERTIDO
+
+- Pedido: "tentar ligar Lumen + distance fields + ScreenPercentage 100; se ficar muito lento, volta".
+- Mudado no `Config/DefaultEngine.ini` (RendererSettings): `r.Shadow.Virtual.Enable=1`,
+  `r.GenerateMeshDistanceFields=True`, `r.DynamicGlobalIlluminationMethod=1`, `r.ReflectionMethod=1`;
+  e `[SystemSettings]` `r.ScreenPercentage=100`. Conferido pelo MCP (SearchCVars) que pegou: GI=1, Refl=1, DF=1, SP=100, VSM=1.
+- Custo no 1o arranque: rebuild de distance fields de dezenas de meshes (1-5 s cada, no log `LogMeshUtilities: Finished distance field build`);
+  depois disso o PIE rodou a dt=0.33 s = **3 fps** (contra 0.034 s = 29 fps antes do teste).
+- Efeito colateral medido: a GPU (GTX 1660 Ti Max-Q, 6 GB) ficou a **88 C e 1140 MHz (max 2100)** — thermal throttling:
+  mesmo DEPOIS de reverter o ini, a sessao seguinte deu 11 fps ate arrefecer (depois subiu a 21 fps).
+- Conclusao: nesta placa nao da — 3.7 fps. Ini REVERTIDO aos valores de antes (VSM=0, DF=False, GI=0, Refl=2, SP=60).
+  Para "mais qualidade" sem morrer: subir so o `r.ScreenPercentage` (60->70/80) ou ligar so `r.SSR.Quality`, um de cada vez e medindo o dt.
+
+## CAMARA DE CIMA: A TECLA 1 "NAO VOLTAVA" (2026-12-26 04:52-05:00) — CURADO
+
+- SINTOMA: pressionar 1 ligava a camara de cima (cine) mas nao voltava a normal; a camara ficava em 420/700.
+- CAUSA (provada por sonda): a condicao era `if (GCameraDeCima || Ajuste("cam_topo")>=0.5)` — o arquivo
+  `skate_ajustes.txt` tinha `cam_topo=0` e o jogo tinha em cache `cam_topo=1`. O reload so compara `FDateTime`
+  (GetTimeStamp); a edicao que pôs `cam_topo=0` caiu no MESMO timestamp da leitura -> nunca recarregou.
+  PROVA: reescrever o ficheiro (novo mtime) fez logar `ajustes lidos: 233` e a camara voltou na hora (dist 300, alt 80).
+- CURA (dupla):
+  1. o `cam_topo` agora e so o estado INICIAL, aplicado UMA vez por pawn: `static TWeakObjectPtr<const ASkaterPawn> GPawnDoTopo;
+     if (GPawnDoTopo.Get() != this) { GPawnDoTopo = this; GCameraDeCima = Ajuste("cam_topo",0)>=0.5; }` e o `if` usa so `GCameraDeCima`.
+     (static bool simples NUNCA — o process do editor vive varias sessoes PIE e a inicializacao nao voltava a correr.)
+  2. `Ajustes()` passou a comparar TAMBEM o tamanho do ficheiro: `const int64 Tamanho = IFileManager::Get().FileSize(*Caminho);
+     if (Data != GDataDosAjustes || Tamanho != GTamanhoDosAjustes) {...}`.
+- ESTICAR mais visivel (pedido: "um pouco mais alta, e ao andar afasta mais, tipo solavanco"): com `cam_topo_vel_ref=2.0`
+  (a velocidade de andar e ~1.98 m/s -> normaliza para ~1), `cam_topo_dist_vel=260`, `cam_topo_alt_vel=90`.
+  MEDIDO no PIE (a andar 1.97 m/s): dist=742 / alt=789 contra parado dist=420 / alt=700 (antes 535/716 era so +49 cm).
+  O lag do VInterp (RigidezDoCine 3) soma ~66 cm a 2 m/s — e o "solavanco" que o utilizador via na camara de 3a pessoa.
+- ARMADILHA do teste: ao por `cam_topo=1` no ajustes para uma foto, a tecla 1 continua a alternar; para o teste automatico
+  usar `pe_modo_teste=1` + `pe_anda_teste=1` (IniciarDesmonte + Frente=1 => anda sozinho em Modo 2) — e APAGAR os tres no fim.
