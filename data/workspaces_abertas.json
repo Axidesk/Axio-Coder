@@ -1,0 +1,26 @@
+{
+ "areas": [
+  {
+   "chave": "principal",
+   "nome": "coder",
+   "pasta": "D:\\Dropbox\\2 - Startup\\CODER\\coder"
+  },
+  {
+   "chave": "wsmx6wtj7p",
+   "nome": "Tibia74",
+   "pasta": "D:\\Dropbox\\2 - Startup\\Tibia74"
+  },
+  {
+   "chave": "wsmx6xtiij",
+   "nome": "VENDAS",
+   "pasta": "D:\\Dropbox\\2 - Startup\\VENDAS"
+  },
+  {
+   "chave": "wsmxwiqp7h",
+   "nome": "TRADER",
+   "pasta": "D:\\Dropbox\\2 - Startup\\TRADER"
+  }
+ ],
+ "ativa": "principal",
+ "atualizado": 1798298148.0465336
+}

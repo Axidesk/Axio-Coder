@@ -1124,10 +1124,11 @@ PROVA: log `[CARRO] chao inclinado: pitch=-6.3 roll=-0.0`, `teto=123.6 -> assent
 - NORMALIZAR: Hips scale 1 -> 100; filhos JA em metros (LeftUpLeg 0.095 - nao multiplicar por 0.01 o que for < 0.5).
 - HIPS FORA DO SITIO: o pelvis do clipe estava em y = -280 cm (e x ~ +20) -> subtrair a media de (x,y) do Hips
   em todos os quadros (gerados/unreal/scripts/mocai_alinhar.py). Depois: hips 87..98 em z.
-- ORIENTACAO: no clipe mocai o eixo do comprimento dos pes/charuto e o +X do mesh (separacao dos pes 44 cm em X)
-  e o peito olha (-0.64, +0.74) = de lado; o impulso do pe esquerdo vai em -X (logo o andar e +X). Na tabua
-  (que vive ao longo do +X do ator) -> corpo com yaw 0 (skm_yaw=0), NAO o pe_yaw=-90 do andar. Pe medio em
-  mesh x ~ +8 -> skm_x=-8 centra os pes na tabua.
+- ORIENTACAO (CORRIGIDA a 2026-12-26 15:51): eixo dos pes = +X do mesh (separacao ~44 cm em X),
+  peito olha (-0.64, +0.74). O empurrao, medido quadro a quadro (z do dedo no minimo ~8 em f45-f53, x do pe
+  de -35 a +15) vai em +X -> o chao anda +X -> o skater ANDA -X. Logo no jogo (o ator anda no +X) o corpo
+  tem de ir com skm_yaw=180 (e skm_x=+8, espelho do -8 de antes); depois disto o peito olha (+0.64, -0.74)
+  = frente-esquerda, stance natural. NAO usar skm_yaw=0 (era o "virado para o lado errado").
 - O CLIPE FOI GRAVADO SEM TABUA: os dois pes (ball_l e ball_r) estao ao nivel do chao em todo o clipe; o fe
   que empurra fica 2-3 cm abaixo do outro em Z e dispara para tras/para o ar. Na tabua: poe o pe de apoio em
   cima do deck (deck top = z do chao + ~9 cm; telemetria: Rtoe ~13-15, deck top 12.1 com corpo_z=-87.5).
@@ -1142,3 +1143,41 @@ PROVA: log `[CARRO] chao inclinado: pitch=-6.3 roll=-0.0`, `teto=123.6 -> assent
   Preview") andou ~100 m e ao soltar desmontou sozinho (vel<0.06 -> pe_espera 0.25 -> Modo 1/2). telemetria=3
   no skate_ajustes.txt grava Saved/telemetria.json com z de cada osso + prancha + camera (20 Hz) — foi assim
   que se mediu pe vs deck sem precisar de print.
+
+## DEDOS DAS MAOS (GASP) E RAIZ TRAVADA DO ANDAR (2026-12-26 15:52)
+
+- DEDOS: no retarget GASP os dedos do alvo nao batiam com a fonte UEFN: mao direita com Index 95, Middle 101,
+  Ring 87 (fonte 28/39/45) = mao em garra; Left 46-53 vs 30-40. Mesma familia do twist da palma (eixos dos
+  dedos do man-rigged diferentes dos da UEFN).
+  Cura (fix_dedos_gasp.py): por quadro e por dedo, alinhar a DIRECAO de cada segmento do alvo
+  (HandX1->HandX2 e HandX2->HandX3) com a do segmento correspondente da fonte (X_01->X_02 e X_02->X_03;
+  thumb igual), ambas no referencial do corpo (peito/direita/cima). Gira o osso no eixo do cross (rotacao
+  minima) e grava as chaves locais dos 30 ossos dos dedos (set_bone_track_keys). MEDIDO: residuo 0.0 deg em
+  todos os dedos dos 8 clipes (Walk F/FL/FR/B, Run F/FL/FR, Idle) -> ficam iguais a fonte (Walk_F: R Index
+  28.6 Middle 38.6 Ring 44.6 Pinky 46.0; L Index 29.7 Middle 36.2 Pinky 36.9 Thumb 9.1).
+  ARMADILHA: o clipe mocai retargetado ja tinha dedos bons (33-36 deg) — nao mexer.
+- RAIZ TRAVADA NO ANDAR: o C++ (ConstruirPersonagem e o lambda CarregarPe do Modo 2) punha
+  Seq->bForceRootLock=true / RootMotionRootLock=RefPose em toda UAnimSequence. No man-rigged o osso raiz e o
+  proprio Hips -> o root lock congelava a translacao do quadril: o Walk_F GASP tem hips z 87.1..95.95 (9 cm
+  de balanco) e x ±2.2 / y -0.9..4.4 -> ficava "pernas de pata, quadril imovel".
+  Cura: tirar o bForceRootLock (os clipes sao in-place; o pawn anda por codigo, nao por root motion).
+  Prova: o log deixou de imprimir "raiz travada no clipe ...".
+
+## SKATE mocai: FASES DO CLIPE E DIRECAO (medido 2026-12-26 15:51)
+
+- ESTRUTURA do clipe skateboarding_ue5 (283 q, 9.43 s, 30 fps; R fica sempre na tabua):
+  f0-30 (0.00-1.00 s) PARADO em cima da tabua (2 pes no deck);
+  f34-81 (1.13-2.70 s) EMPURRAR (pe esquerdo para fora, y+20..48; 2 impulsos);
+  f83-154 (2.77-5.13 s) ROLANDO (pe volta ao deck ~f96; 3.20-5.13 s e o trecho limpo);
+  f156-205 (5.20-6.83 s) EMPURRAR outra vez; f208-282 (6.93-9.40 s) ROLANDO.
+- ESTADO NO JOGO (SkaterPawn.cpp Tick, quando skate_clip=1): 3 fases pela posicao no clipe:
+  fase 0 parado -> loop [0, 1.0]; fase 1 empurrando -> [1.13, 2.73]; fase 2 rolando -> [3.2, 5.13].
+  Troca: 0->1 quando EntradaFrente>0.01 ou vel>0.15; 1->2 quando vel >= 0.98*Alvo; 2->1 quando quer
+  andar e vel < 0.55*Alvo; qualquer -> 0 quando vel<0.05 sem input.
+  VELOCIDADE: no Entrada, em Modo 0 com skate_clip, acelera so ate skate_vel_alvo (4.0 m/s; acel 3.0 m/s2)
+  em vez de ForcaDoImpulso 7.5 / max 15 m/s. Empurra ate ~4 m/s, rola com os 2 pes na tabua e so volta a
+  empurrar se cair abaixo de ~2.2 m/s com W apertado.
+  Ajustes: skate_vel_alvo, skate_acel, skate_anim_rate, skate_f_idle[_fim], skate_f_push[_fim],
+  skate_f_ride[_fim], skm_yaw=180, skm_x=8.
+  MEDIDO no PIE: fase 0 (vel 0) -> W -> fase 1 (0.27) -> fase 2 (3.97) em 1.3 s -> solta W: 3.97 -> 3.53;
+  S -> para -> [MODO] a desmontar -> [PE] Walk_F 1.98 m/s.
