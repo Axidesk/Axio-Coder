@@ -1269,3 +1269,40 @@ PROVA: log `[CARRO] chao inclinado: pitch=-6.3 roll=-0.0`, `teto=123.6 -> assent
   cl Module.Teste.gen.cpp.obj.rsp + cl SkaterPawn.cpp.obj.rsp + link). Depois disso o PIE passou de
   83 s+ vivo sem crash.
 - REGRA: mexeu no header -> build_bisect.bat (nunca so o build_pawn.bat).
+
+
+## DESMONTE/MONTAGEM SEM "MERGULHAR": CLIPE DE BLEND STANCE->IDLE E CORPO NO SITIO CERTO (medido 2026-12-26 18:12-18:35)
+
+- SINTOMA (analise do Gemini no video): o desmonte "mergulha para o asfalto e volta com o skate colado na mao".
+  MEDIDO no asset antigo `skate_desmonte` (49 chaves, 1.6 s): Hips local Z = 90 -> 51.9 (f24) -> 26.03 (f30, 1.0 s)
+  -> 94.03 (f48). Era um clipe feito para AGACHAR e pegar a prancha no chao.
+- CURA: refazer `skate_desmonte` como BLEND puro entre as DUAS poses que o jogo usa:
+  A = `skateboarding_ue5` frame 221 (t=7.367 s = skate_f_idle, a pose "parado"/calmo) e
+  B = `M_Neutral_Stand_Idle_Loop` frame 0 (o Idle do Modo 2). Script: `gerados/unreal/scripts/refazer_desmonte.py`
+  (commandlet com editor FECHADO): 49 chaves, w(smoothstep) por quadro, slerp nas rotacoes, lerp em translacao/
+  escala, `set_bone_track_keys` + `save_asset`. MEDIDO depois: erro f0 = 0.0 cm/0.0 graus vs f221; erro f48 =
+  0.0 vs Idle f0; Hips Z 92.0 -> 93.4 (sem mergulho). O mesmo clipe serve a montagem (Modo 3 toca-o ao contrario).
+- O C++ do Modo 1/3 usava `Base=(0,0,ZDoCorpo)` + `YawDoCorpo` (=0) + um `DeslocDoClipes` que existia para
+  compensar os 45 cm de Hips X do clipe antigo (f0 44.73 -> f18 -0.27). Com o clipe novo isso punha o corpo a
+  saltar: no primeiro quadro do desmonte o corpo ia de (skm_x=-6.9, skm_y=12.5, skm_yaw=214) para (0,0, yaw 0)
+  = giro de 214 graus de uma vez. CURA: o Modo 1 parte de `InicioSk=(skm_x, skm_y, ZDoCorpo)` e `YawSk=skm_yaw` e
+  vai para `APe`/`pe_yaw` com `FMath::FindDeltaAngleDegrees` (214->270 = +56 graus, o arco curto); o Modo 3 faz
+  o inverso; removidos `Base`, `DeslocDoClipes` e `BaseDaPrancha` (mortos).
+- PRANCHA: no desmonte fica onde estava (PranchaNoInicio) e sobe para a mao a partir de `pe_agarrar_t`;
+  na montagem segue a mao ate `pe_solta_t` (fraccao de Dur) e dai faz lerp (posicao + slerp) ate
+  `FTransform(ZeroRotator,(0,0,-82)) * GetActorTransform()` - antes ficava congelada no ar ate saltar para
+  debaixo dos pes no ultimo quadro.
+- `pe_desmonte_tempo`/`pe_montagem_tempo` = 1.2 (taxa 1.6/1.2 = 1.33). MEDIDO no PIE: desmonte 1.20 s
+  (18:32:37.401 -> 38.603), montagem 1.21 s; Hips em mundo z 97.5 -> 96.4 -> 93.5 -> 92.7 (suave); camera
+  parada x=-420 ate t=1.29 e so depois acompanha (sem salto).
+- CAMERA na transicao: `cam_transicao_lag=0.5` multiplica RigidezPosicao/RigidezRotacao nos Modos 1 e 3.
+- IMPULSO mais rapido: `skate_push_rate=1.5` -> o ciclo de empurrar (f138-210, 2.4 s a taxa 1) passa a 1.6 s;
+  a fase 0/2 continua a `skate_anim_rate`. (nao testado com Shift nesta rodada - o keybd_event nao pegou)
+- ARMADILHA DO RELOAD (custou 2 tentativas de teste): `Ajustes()` recarrega por (mtime, tamanho). Duas gravacoes
+  no MESMO segundo com o MESMO tamanho (ex: pe_modo_teste=0 -> =1) nao sao vistas -> o jogo fica com o valor
+  velho. Para testar por txt, mude o TAMANHO (acrescente um comentario `# ronda=N`) ou espere >1 s.
+- ARMADILHA DO BUILD: rodar o .bat por subprocess e matar o python aos 280 s mata o `cl.exe` filho (log fica so
+  com "SkaterPawn.cpp"). Usar `tool_executar_processo(modo='segundo_plano')` e acompanhar o log ate LINK_RC=0.
+  Com editor fechado o build levou ~105 s (disco ocupado), LINK_RC=0 sem avisos.
+- O `pe_modo_teste` por txt e o gatilho de teste: 1 = IniciarDesmonte (so de Modo 0), 2 = IniciarMontagem (so de
+  Modo 2). Depois de o usar, zerar (0) para o proximo teste.
