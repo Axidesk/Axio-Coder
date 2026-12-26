@@ -7,6 +7,7 @@ from src.backend.ai.deepseek import get_deepseek_client
 
 LIMITE_TOKENS_HISTORICO_GLOBAL = int(os.getenv("LIMITE_TOKENS_HISTORICO", "200000"))
 LIMITE_TOKENS_HISTORICO_MAX = int(os.getenv("LIMITE_TOKENS_HISTORICO_MAX", "1000000"))
+LIMITE_TOKENS_HISTORICO_GEMINI = int(os.getenv("LIMITE_TOKENS_HISTORICO_GEMINI", "30000"))
 MANTER_RECENTES_GLOBAL = 12
 TETO_AUTOMATICO_LIMIAR = float(os.getenv("TETO_AUTOMATICO_LIMIAR", "85"))
 TETO_AUTOMATICO_PASSOS = int(os.getenv("TETO_AUTOMATICO_PASSOS", "2"))
@@ -48,11 +49,19 @@ def eh_erro_transitorio(msg):
         "Deadline expired",
     ])
 
-def limite_tokens():
+def limite_tokens(use_deepseek=None):
+    """Teto do historico em tokens.
+
+    No Gemini o teto e mais baixo: o nivel gratuito limita os tokens de entrada
+    por minuto (250 mil por projeto) e cada chamada leva tambem a instrucao e as
+    ferramentas - com o historico inteiro um pedido sozinho estourava o minuto.
+    """
     ajustado = estado.get("limite_tokens_contexto")
-    if not ajustado:
-        return LIMITE_TOKENS_HISTORICO_GLOBAL
-    return max(1000, min(int(ajustado), LIMITE_TOKENS_HISTORICO_MAX))
+    base = int(ajustado) if ajustado else LIMITE_TOKENS_HISTORICO_GLOBAL
+    base = max(1000, min(base, LIMITE_TOKENS_HISTORICO_MAX))
+    if use_deepseek is False:
+        base = min(base, LIMITE_TOKENS_HISTORICO_GEMINI)
+    return base
 
 
 def ajustar_teto_automatico(percent):
@@ -228,7 +237,7 @@ def podar_historico_global(use_deepseek=False):
     if not hist:
         return
     total = sum(contar_tokens(texto_de_content(c)) for c in hist)
-    if total <= limite_tokens():
+    if total <= limite_tokens(use_deepseek=use_deepseek):
         return
     antigas = hist[:-MANTER_RECENTES_GLOBAL]
     recentes = hist[-MANTER_RECENTES_GLOBAL:]
@@ -276,7 +285,7 @@ def texto_de_ferramentas(ferramentas):
             partes.append(str(dados))
     return "\n".join(partes)
 
-def medir_contexto(extra_texto="", system_text="", ferramentas=None, historico=None, tokens_base=0, fase="acumulado"):
+def medir_contexto(extra_texto="", system_text="", ferramentas=None, historico=None, tokens_base=0, fase="acumulado", use_deepseek=None):
     if historico is None:
         historico = estado.get("historico_chat", [])
     usado = tokens_base + tokens_historico(historico)
@@ -286,12 +295,12 @@ def medir_contexto(extra_texto="", system_text="", ferramentas=None, historico=N
         usado += contar_tokens(texto_de_ferramentas(ferramentas))
     if extra_texto:
         usado += contar_tokens(extra_texto)
-    limite = limite_tokens()
+    limite = limite_tokens(use_deepseek=use_deepseek)
     percent = (usado / limite) * 100 if limite else 0.0
     acumulado = estado.get("contexto_absorvido", 0)
     estado["ultimo_uso_contexto"] = usado
     percent_acumulado = (acumulado / limite) * 100 if limite else 0.0
-    if ajustar_teto_automatico(percent):
+    if use_deepseek is not False and ajustar_teto_automatico(percent):
         limite = limite_tokens()
         percent = (usado / limite) * 100 if limite else 0.0
         percent_acumulado = (acumulado / limite) * 100 if limite else 0.0

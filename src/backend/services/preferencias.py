@@ -78,19 +78,56 @@ def remover(area):
     return True
 
 
-def bloco():
+RESUMO_TETO = 420
+
+
+def resumir_texto(texto, teto=RESUMO_TETO):
+    """Corta um texto longo preservando o inicio (as regras escritas primeiro)."""
+    t = str(texto or "").strip()
+    if len(t) <= teto:
+        return t
+    partes = []
+    usado = 0
+    for linha in (l.strip() for l in t.splitlines() if l.strip()):
+        if usado + len(linha) <= teto:
+            partes.append(linha)
+            usado += len(linha) + 1
+            continue
+        sobra = teto - usado
+        if sobra > 60:
+            partes.append(linha[:sobra].rsplit(" ", 1)[0] + "…")
+        break
+    return " ".join(partes).strip() or t[:teto]
+
+
+def bloco(compacto=True):
     """Bloco pronto a injetar no prompt. Vazio quando nao ha nada registado.
 
     O titulo vem DENTRO do bloco de proposito: assim um cofre sem preferencias
-    nao deixa um cabecalho orfao no prompt.
+    nao deixa um cabecalho orfao no prompt. Em modo 'compacto' cada area entra
+    resumida (texto completo em data/preferencias.json) para o prompt caber no
+    limite de tokens por minuto dos modelos gratuitos.
     """
     itens = carregar()["itens"]
     if not itens:
         return ""
-    linhas = [f"- {item.get('area')}: {item.get('texto')}" for item in itens]
+    linhas = []
+    for item in itens:
+        texto = item.get('texto')
+        if compacto:
+            texto = resumir_texto(texto)
+        linhas.append(f"- {item.get('area')}: {texto}")
+    nota = (" (resumo; o texto completo de cada area esta em data/preferencias.json -"
+            " leia-o com tool_ler_arquivo quando precisar do detalhe)") if compacto else ""
     return (
         "=== PREFERENCIAS DE LAYOUT DO USUARIO (permanentes, valem em qualquer projeto) ===\n"
         + "\n".join(linhas)
-        + "\n(Aplique-as SEM esperar que ele as repita. Ao perceber uma nova - ou quando ele corrigir "
-        "o que fiz - registe-a na mesma rodada com tool_gerenciar_preferencias(acao='escrever').)\n"
+        + f"\n(Aplique-as SEM esperar que ele as repita. Ao perceber uma nova - ou quando ele corrigir "
+        f"o que fiz - registe-a na mesma rodada com tool_gerenciar_preferencias(acao='escrever').){nota}\n"
     )
+
+
+def tamanho():
+    itens = carregar()["itens"]
+    return {"areas": len(itens), "chars_completos": len(bloco(compacto=False)),
+            "chars_compactos": len(bloco(compacto=True))}

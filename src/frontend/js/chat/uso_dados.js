@@ -1,0 +1,153 @@
+import { showAlert, showConfirm } from './ui.js';
+import { contar } from './texto.js';
+import { svgDaLixeira } from './icones.js';
+
+function linhaBase(classe) {
+    const linha = document.createElement('div');
+    linha.className = 'dados-linha' + (classe ? ' ' + classe : '');
+    return linha;
+}
+
+function textoSemCaixa(linha, nome, detalhe) {
+    const caixa = document.createElement('div');
+    caixa.className = 'skills-texto';
+    const n = document.createElement('div');
+    n.className = 'skills-nome';
+    n.textContent = nome;
+    caixa.appendChild(n);
+    if (detalhe) {
+        const d = document.createElement('div');
+        d.className = 'skills-descricao';
+        d.textContent = detalhe;
+        caixa.appendChild(d);
+    }
+    linha.appendChild(caixa);
+    return caixa;
+}
+
+function botaoLixeira(titulo) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'skills-acao';
+    b.title = titulo;
+    b.innerHTML = svgDaLixeira();
+    return b;
+}
+
+function formatarTokens(n) {
+    const v = Number(n) || 0;
+    if (v >= 1000) return (v / 1000).toFixed(1).replace('.', ',') + ' mil tokens';
+    return v + ' tokens';
+}
+
+function linhaDeOpcao(dados, chave, nome) {
+    const linha = linhaBase();
+    const check = document.createElement('input');
+    check.type = 'checkbox';
+    check.className = 'dados-check';
+    check.checked = !!dados.ligado;
+    check.title = 'Incluir no prompt';
+    linha.appendChild(check);
+    const detalhe = chave === 'usar_preferencias'
+        ? `${contar(dados.areas, 'área', 'áreas')} · ${formatarTokens(dados.tokens)}`
+        : `${contar(dados.termos, 'termo', 'termos')} · ${formatarTokens(dados.tokens)}`;
+    textoSemCaixa(linha, nome, detalhe);
+    check.addEventListener('change', async () => {
+        const valor = check.checked;
+        try {
+            const resp = await fetch('/api/uso_dados/preferencia', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ chave, valor }),
+            });
+            const r = await resp.json();
+            if (!resp.ok || !r.ok) throw new Error((r && r.erro) || 'falha ao gravar');
+            pintar(r);
+        } catch (e) {
+            check.checked = !valor;
+            showAlert('Não consegui gravar: ' + e.message);
+        }
+    });
+    return linha;
+}
+
+function linhaDoHistorico(hist) {
+    const linha = linhaBase();
+    textoSemCaixa(linha, 'Histórico da conversa',
+        `${contar(hist.mensagens, 'mensagem', 'mensagens')} · ${formatarTokens(hist.tokens)}`);
+    const lixo = botaoLixeira('Apagar o histórico desta conversa');
+    lixo.addEventListener('click', () => {
+        showConfirm('Apagar o histórico desta conversa?', 'Apagar', async () => {
+            try {
+                const resp = await fetch('/api/clear_context', { method: 'POST' });
+                if (!resp.ok) throw new Error('falha ao limpar');
+                const { limparConversa } = await import('./messages.js');
+                try { limparConversa(); } catch (_) { /* sem conversa na tela */ }
+                await carregarUsoDados();
+            } catch (e) {
+                showAlert('Não consegui apagar o histórico: ' + e.message);
+            }
+        });
+    });
+    linha.appendChild(lixo);
+    return linha;
+}
+
+function linhaDaPasta(p) {
+    const linha = linhaBase();
+    const detalhe = p.ficheiros
+        ? `${contar(p.ficheiros, 'arquivo', 'arquivos')} · ${String(p.mb).replace('.', ',')} MB`
+        : 'vazio';
+    textoSemCaixa(linha, p.rotulo, detalhe);
+    const lixo = botaoLixeira('Apagar o conteúdo de ' + p.rotulo.toLowerCase());
+    lixo.disabled = !p.ficheiros;
+    lixo.addEventListener('click', () => {
+        showConfirm(`Apagar ${p.rotulo.toLowerCase()} (${detalhe})?`, 'Apagar', async () => {
+            try {
+                const resp = await fetch('/api/uso_dados/limpar', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ pasta: p.chave }),
+                });
+                const r = await resp.json();
+                if (!resp.ok || !r.ok) throw new Error((r && r.erro) || 'falha ao limpar');
+                await carregarUsoDados();
+            } catch (e) {
+                showAlert('Não consegui limpar: ' + e.message);
+            }
+        });
+    });
+    linha.appendChild(lixo);
+    return linha;
+}
+
+function pintar(dados) {
+    const contexto = document.getElementById('dados-contexto');
+    const caches = document.getElementById('dados-caches');
+    if (!contexto || !caches) return;
+    contexto.innerHTML = '';
+    caches.innerHTML = '';
+    if (!dados || !dados.ok) {
+        const vazio = document.createElement('div');
+        vazio.className = 'dados-vazio';
+        vazio.textContent = 'Não consegui ler o uso de dados.';
+        contexto.appendChild(vazio);
+        return;
+    }
+    contexto.appendChild(linhaDeOpcao(dados.preferencias, 'usar_preferencias', 'Preferências de layout'));
+    contexto.appendChild(linhaDeOpcao(dados.glossario, 'usar_glossario', 'Glossário de termos'));
+    contexto.appendChild(linhaDoHistorico(dados.historico));
+    for (const p of (dados.pastas || [])) {
+        caches.appendChild(linhaDaPasta(p));
+    }
+}
+
+export async function carregarUsoDados() {
+    try {
+        const resp = await fetch('/api/uso_dados');
+        const dados = await resp.json();
+        pintar(dados);
+    } catch (e) {
+        pintar(null);
+    }
+}

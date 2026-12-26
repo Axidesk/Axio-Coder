@@ -5,6 +5,7 @@ import { surgirTexto, trocarVista } from './troca_suave.js';
 import { contar } from './texto.js';
 import { carregarCofre, ligarEventosCofre } from './cofre.js';
 import { carregarMcp } from './mcp.js';
+import { carregarUsoDados } from './uso_dados.js';
 import { carregarCatalogoSkills } from './skills_catalogo.js';
 import { AUTOR_DA_CASA, LOGO_DA_CASA, seloDeItem } from './selo.js';
 import {
@@ -528,6 +529,7 @@ export function mostrarAbaSettings(nome) {
     if (nome === 'cofre') carregarCofre();
     if (nome === 'skills') carregarSkills();
     if (nome === 'mcp') carregarMcp();
+    if (nome === 'dados') carregarUsoDados();
     if (nome === 'apis') {
         requestAnimationFrame(_ajustarColunasDosCreditos);
         setTimeout(_ajustarColunasDosCreditos, 260);

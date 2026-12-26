@@ -776,7 +776,7 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
     lista_historico = estado["historico_chat"]
     historico_sessao = list(lista_historico) + [types.Content(role="user", parts=partes_usuario)]
     _tokens_fixos = contar_tokens(instrucao) + contar_tokens(texto_de_ferramentas(ferramentas_base))
-    medir_contexto(historico=historico_sessao, tokens_base=_tokens_fixos, fase="execucao")
+    medir_contexto(historico=historico_sessao, tokens_base=_tokens_fixos, fase="execucao", use_deepseek=use_deepseek)
     
     ferramentas_usadas_rodada = []
     pensamentos_da_rodada = []
@@ -890,7 +890,7 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
                 historico_sessao.append(response.candidates[0].content)
                 partes_resposta = []
                 imagens_das_ferramentas = []
-                medir_contexto(historico=historico_sessao, tokens_base=_tokens_fixos, fase="execucao")
+                medir_contexto(historico=historico_sessao, tokens_base=_tokens_fixos, fase="execucao", use_deepseek=use_deepseek)
                 
                 if estado.get("cancel_requested"):
                     estado["cancel_requested"] = False
@@ -911,7 +911,7 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
                     if partes_visao:
                         historico_sessao.append(types.Content(role="user", parts=partes_visao))
                 emit_event("status")
-                medir_contexto(historico=historico_sessao, tokens_base=_tokens_fixos, fase="execucao")
+                medir_contexto(historico=historico_sessao, tokens_base=_tokens_fixos, fase="execucao", use_deepseek=use_deepseek)
                 
             else:
                 # O modelo decidiu fechar a rodada. Antes de aceitar, olha para a fila: se

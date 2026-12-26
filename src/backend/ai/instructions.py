@@ -13,6 +13,11 @@ from src.backend.tools.process import bloco_processos
 
 GLOSSARIO_TETO_DESCRICAO = 320
 GLOSSARIO_MAX_DETALHES = 8
+GLOSSARIO_MAX_ALIASES = 2
+GLOSSARIO_TETO_ALIAS = 26
+GLOSSARIO_TETO_LINHA = 100
+
+from src.backend.services.settings import load_settings as _carregar_settings
 
 DIRETRIZ_MODELAGEM = (
     "=== MODELAGEM A PARTIR DE REFERENCIA (DIRETRIZ PERMANENTE) ===\n"
@@ -439,31 +444,31 @@ def _chave_casa(chave, texto):
 
 
 def _indice_do_glossario(termos):
-    """Uma linha por termo, sem a descricao - o mapa inteiro num formato barato.
+    """Uma linha curta por termo, sem a descricao - o mapa inteiro num formato barato.
 
-    Era a descricao que fazia o bloco pesar: 130 termos com mediana de 529
-    caracteres davam ~104000 caracteres de contexto em TODAS as rodadas, e a
-    descricao quase nunca era precisa - o identificador concreto e a localizacao
-    ja dizem onde ir.
+    A linha leva no maximo GLOSSARIO_TETO_LINHA caracteres e dois aliases curtos:
+    com os aliases todos, 355 termos davam 79 mil caracteres em TODAS as rodadas
+    (23 mil tokens), o que sozinho estourava o limite de tokens por minuto do
+    nivel gratuito do Gemini. As entradas cujo alvo ja nao existe saem daqui.
     """
     linhas = []
     for entrada in termos:
-        termo = entrada.get("termo", "")
-        aliases = ", ".join(entrada.get("aliases", []) or [])
-        ident = entrada.get("identificador", "")
         loc = entrada.get("localizacao", {}) or {}
+        if loc.get("ausente"):
+            continue
+        termo = entrada.get("termo", "")
+        aliases = [a for a in (entrada.get("aliases", []) or []) if a and a.lower() != str(termo).lower()]
+        aliases = sorted(set(aliases), key=len)[:GLOSSARIO_MAX_ALIASES]
+        ident = entrada.get("identificador", "")
         arquivo = loc.get("arquivo", "")
         partes = [f'"{termo}"']
         if aliases:
-            partes.append(f"[{aliases}]")
+            partes.append("[" + ", ".join(a[:GLOSSARIO_TETO_ALIAS] for a in aliases) + "]")
         if ident:
             partes.append(f"-> {ident}")
         if arquivo:
-            if loc.get("ausente"):
-                partes.append(f"({arquivo} - ALVO NAO ENCONTRADO: entrada obsoleta)")
-            else:
-                partes.append(f"({arquivo}:{loc.get('linha', '')})")
-        linhas.append(" ".join(partes))
+            partes.append(f"({arquivo}:{loc.get('linha', '')})")
+        linhas.append(" ".join(partes)[:GLOSSARIO_TETO_LINHA])
     return linhas
 
 
@@ -803,8 +808,16 @@ def build_system_instructions(modo, contexto_memoria, contexto_ai_memory, bloco_
         f"{bloco_pesquisa_web}\n"
 
     )
-    glossario = _formatar_glossario(mensagem_usuario)
-    bloco_preferencias = preferencias.bloco()
+    try:
+        _cfg_dados = _carregar_settings().get("dados") or {}
+    except Exception:
+        _cfg_dados = {}
+    usar_glossario = bool(_cfg_dados.get("usar_glossario", True))
+    usar_preferencias = bool(_cfg_dados.get("usar_preferencias", True))
+    glossario = _formatar_glossario(mensagem_usuario) if usar_glossario else ""
+    bloco_glossario = (f"=== GLOSSÁRIO (termo leigo → código) ===\n{glossario}\n"
+                       if usar_glossario else "")
+    bloco_preferencias = preferencias.bloco() if usar_preferencias else ""
     bloco_pendencias = _bloco_pendencias()
     bloco_plano = _bloco_plano()
     bloco_persistente = _bloco_modo_persistente()
@@ -849,7 +862,7 @@ def build_system_instructions(modo, contexto_memoria, contexto_ai_memory, bloco_
         f"reescreva a resposta no idioma certo antes de a enviar. Nomes técnicos (funções, ficheiros, "
         f"termos de código) podem ficar em inglês.\n"
         f"{bloco_preferencias}"
-        f"=== GLOSSÁRIO (termo leigo → código) ===\n{glossario}\n"
+        f"{bloco_glossario}"
         f"{bloco_skills}"
         f"{bloco_mcp}"
         f"{bloco_terminal}"

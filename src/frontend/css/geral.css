@@ -1174,6 +1174,50 @@ body.inspect-mode * {
     padding: 18px 24px 20px;
 }
 
+.dados-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 12px;
+}
+
+.dados-linha {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 13px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.05);
+    transition: background var(--dur-3) var(--ease-fluid);
+}
+
+.dados-linha:hover {
+    background: rgba(255, 255, 255, 0.075);
+}
+
+.dados-check {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    accent-color: var(--oliva);
+    cursor: pointer;
+}
+
+.dados-secao {
+    margin-top: 22px;
+    font-size: 0.67rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-mutado);
+}
+
+.dados-vazio {
+    font-size: 0.78rem;
+    color: var(--text-mutado);
+    padding: 4px 2px;
+}
+
 .vista-saindo {
     position: absolute;
     z-index: 1;

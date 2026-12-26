@@ -46,6 +46,7 @@ from src.backend.routes.viewer import viewer_bp
 from src.backend.routes.despertador import despertador_bp
 from src.backend.routes.persistente import persistente_bp
 from src.backend.routes.mcp import mcp_bp
+from src.backend.routes.uso_dados import uso_dados_bp
 
 for _stream in (sys.stdout, sys.stderr):
     if hasattr(_stream, "reconfigure"):
@@ -87,6 +88,7 @@ app.register_blueprint(viewer_bp)
 app.register_blueprint(despertador_bp)
 app.register_blueprint(persistente_bp)
 app.register_blueprint(mcp_bp)
+app.register_blueprint(uso_dados_bp)
 
 log = logging.getLogger('werkzeug')
 log.setLevel(logging.ERROR)

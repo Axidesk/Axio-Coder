@@ -31,6 +31,7 @@ DEFAULT_SETTINGS = {
     "preview": {"abas_fixadas": []},
     "depurador": {"asan": False},
     "gpu": {"local": True},
+    "dados": {"usar_preferencias": True, "usar_glossario": True},
 }
 
 def gpu_local():
