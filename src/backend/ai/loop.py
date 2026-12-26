@@ -17,7 +17,7 @@ from src.backend.memory.vector import wing_da_pasta, espelhar_notas_existentes, 
 from src.backend.services.session import (carregar_checkpoint, emitir_diffs_dos_scripts,
                                           formatar_checkpoint, salvar_checkpoint,
                                           registar_rodada_de_fundo)
-from src.backend.ai.context import ErroContextoExcedido, eh_erro_transitorio, compactar_historico, contar_tokens, texto_de_ferramentas, medir_contexto, podar_historico_global, truncar_mensagem_historico
+from src.backend.ai.context import ErroContextoExcedido, eh_erro_transitorio, compactar_historico, contar_tokens, texto_de_ferramentas, medir_contexto, podar_historico_global, truncar_mensagem_historico, poupar_budget_gemini
 from src.backend.ai.coleta import coletar_contexto
 from src.backend.ai.atrito import registrar_uso_ferramenta, fechar_rodada, aviso_de_pendentes_no_texto
 from src.backend.ai import paralelo, subagentes
@@ -845,6 +845,9 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
                 emit_event("status", message="Enviando...")
             else:
                 emit_event("status")
+            if use_deepseek is False and poupar_budget_gemini(historico_sessao):
+                medir_contexto(historico=historico_sessao, tokens_base=_tokens_fixos, fase="execucao",
+                               use_deepseek=use_deepseek)
             response = chamar_api_com_retry(historico_sessao, config, use_deepseek=use_deepseek, ai_model=ai_model,
                                             cancelavel=True)
             tentativas_transitorias = 0

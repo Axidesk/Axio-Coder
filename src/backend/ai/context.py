@@ -208,8 +208,15 @@ def contar_tokens(texto):
             pass
     return max(1, len(texto) // 4)
 
+RESUMO_GEMINI_MAX_CHARS = 120000
+TRUNCAR_RESULTADO_GEMINI = (4000, 1500, 500)
+
+
 def resumir_com_llm(texto, use_deepseek=False):
     from google.genai import types
+    if not use_deepseek and len(texto) > RESUMO_GEMINI_MAX_CHARS:
+        texto = truncar_cabeca_cauda(texto, RESUMO_GEMINI_MAX_CHARS,
+                                     aviso="[...{removidos} caracteres antigos fora do resumo...]")
     prompt = (
         "Resuma a conversa abaixo em um único parágrafo técnico e conciso, preservando TODAS as "
         "decisões, fatos, números, nomes de arquivos, caminhos, funções e conclusões importantes. "
@@ -226,6 +233,22 @@ def resumir_com_llm(texto, use_deepseek=False):
                 ],
             )
             return (resp.choices[0].message.content or "").strip() or None
+        try:
+            from src.backend.ai.base import _chamar_gemini_com_rotacao
+            resp = _chamar_gemini_com_rotacao(
+                [types.Content(role="user", parts=[types.Part.from_text(text=prompt)])],
+                types.GenerateContentConfig(
+                    temperature=0.2,
+                    automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
+                ),
+                "gemini-flash",
+                False,
+            )
+            texto = (resp.text or "").strip()
+            if texto:
+                return texto
+        except Exception:
+            pass
         for modelo in ("gemini-3.5-flash-lite", "gemini-3.8-flash"):
             try:
                 resp = get_gemini_client().models.generate_content(
@@ -250,8 +273,8 @@ def podar_historico_global(use_deepseek=False):
     hist = estado.get("historico_chat", [])
     if not hist:
         return
-    total = sum(contar_tokens(texto_de_content(c)) for c in hist)
-    if total <= limite_tokens(use_deepseek=use_deepseek):
+    teto = limite_tokens(use_deepseek=use_deepseek)
+    if tokens_historico(hist) <= teto:
         return
     antigas = hist[:-MANTER_RECENTES_GLOBAL]
     recentes = hist[-MANTER_RECENTES_GLOBAL:]
@@ -260,18 +283,76 @@ def podar_historico_global(use_deepseek=False):
         for c in antigas
         if texto_de_content(c).strip()
     )
-    if not texto_antigas:
-        return
-    resumo_texto = resumir_com_llm(texto_antigas, use_deepseek)
+    resumo_texto = resumir_com_llm(texto_antigas, use_deepseek) if texto_antigas else None
+    cabeca = []
     if resumo_texto:
         bloco_resumo = (
             "=== RESUMO DA CONVERSA ANTERIOR (gerado por IA para liberar contexto) ===\n"
             f"{resumo_texto}"
         )
-        estado["historico_chat"] = [types.Content(role="model", parts=[types.Part.from_text(text=bloco_resumo)])] + recentes
-    else:
-        estado["historico_chat"] = recentes
+        cabeca = [types.Content(role="model", parts=[types.Part.from_text(text=bloco_resumo)])]
+    while len(recentes) > 1 and tokens_historico(cabeca + recentes) > teto:
+        recentes = recentes[1:]
+    if tokens_historico(cabeca + recentes) > teto:
+        for c in recentes:
+            texto = texto_de_content(c)
+            reduzido = truncar_cabeca_cauda(texto, 12000)
+            if reduzido != texto:
+                c.parts = [types.Part.from_text(text=reduzido)]
+            if tokens_historico(cabeca + recentes) <= teto:
+                break
+    estado["historico_chat"] = cabeca + recentes
     estado["compactacoes_contexto"] = estado.get("compactacoes_contexto", 0) + 1
+
+
+def _indices_com_resposta(historico):
+    return [i for i, c in enumerate(historico)
+            if any(getattr(p, "function_response", None) for p in (getattr(c, "parts", None) or []))]
+
+
+def _pares_de_ferramenta(historico):
+    pares = []
+    for i, c in enumerate(historico):
+        partes = getattr(c, "parts", None) or []
+        if not any(getattr(p, "function_call", None) for p in partes) or i + 1 >= len(historico):
+            continue
+        seguintes = getattr(historico[i + 1], "parts", None) or []
+        if any(getattr(p, "function_response", None) for p in seguintes):
+            pares.append(i)
+    return pares
+
+
+def poupar_budget_gemini(historico):
+    """Mantem o historico da rodada dentro do teto do Gemini: corta trocas de ferramenta antigas.
+
+    Sem isto o historico de uma rodada longa crescia com cada resultado de
+    ferramenta e cada chamada levava dezenas de milhares de tokens, estourando o
+    limite de tokens por minuto do nivel gratuito.
+    """
+    teto = limite_tokens(use_deepseek=False)
+    if tokens_historico(historico) <= teto:
+        return False
+    reduziu = False
+    for max_chars in TRUNCAR_RESULTADO_GEMINI:
+        indices = _indices_com_resposta(historico)
+        if len(indices) < 2:
+            break
+        if compactar_historico(historico[:indices[-1]], max_chars=max_chars):
+            reduziu = True
+        if tokens_historico(historico) <= teto:
+            return True
+    while tokens_historico(historico) > teto:
+        pares = _pares_de_ferramenta(historico)
+        if len(pares) <= 1:
+            break
+        del historico[pares[0]:pares[0] + 2]
+        reduziu = True
+    for max_chars in TRUNCAR_RESULTADO_GEMINI:
+        if tokens_historico(historico) <= teto:
+            break
+        if compactar_historico(historico, max_chars=max_chars):
+            reduziu = True
+    return reduziu
 
 def texto_de_ferramentas(ferramentas):
     if not ferramentas:
@@ -310,6 +391,8 @@ def medir_contexto(extra_texto="", system_text="", ferramentas=None, historico=N
     if extra_texto:
         usado += contar_tokens(extra_texto)
     limite = limite_tokens(use_deepseek=use_deepseek)
+    if use_deepseek is False and tokens_base:
+        limite = limite + tokens_base
     percent = (usado / limite) * 100 if limite else 0.0
     acumulado = estado.get("contexto_absorvido", 0)
     estado["ultimo_uso_contexto"] = usado
