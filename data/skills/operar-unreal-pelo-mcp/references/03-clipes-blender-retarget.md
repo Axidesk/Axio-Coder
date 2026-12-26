@@ -1219,3 +1219,53 @@ PROVA: log `[CARRO] chao inclinado: pitch=-6.3 roll=-0.0`, `teto=123.6 -> assent
 - Compilar com o editor FECHADO: `build_pawn.bat` (cl do rsp + link). Se mudar o HEADER (tamanho de classe), recompilar
   TAMBEM Module.Teste.gen.cpp.obj (IMPLEMENT_CLASS usa sizeof) antes do link. Um cl.exe que fica com 0% CPU depois
   do banner "SkaterPawn.cpp" esta pendurado (aconteceu 2x com a maquina ocupada): matar a arvore e repetir.
+
+
+## SKATE: SHIFT = IMPULSO, VIRADA NO LUGAR (GASP Stand_Turn) E O BUG DO REMONTE (2026-12-26 17:30-17:40)
+
+- BUG "travado depois de remontar": ao acabar o Modo 3 (AtualizarModo) o Corpo continua com `skate_desmonte`
+  (o que IniciarMontagem pos). O bloco de fases do Modo 0 chamava `Corpo->Play(true)` + `SetPosition(CalmoIni=7.367)`:
+  no clipe de 1.6 s o GetPosition fica em 1.6 (< PushIni-0.05=4.55) -> log "fase 1 (empurrando) outro ciclo" A CADA
+  QUADRO (~30 ms) e pose congelada com a palma aberta. CURA: `EntrarNaFase` chama
+  `Corpo->PlayAnimation(ClipeSkateMocai, true)` (LoadObject de /Game/Personagem/SkateMocaiRetarget/skateboarding_ue5)
+  antes de SetPlayRate/SetPosition. Prova: depois de [MODO] no skate sai UMA vez `fase 0 (parado) vel=0.00` e fica la.
+- O reload automatico dos ajustes (bloco GVersaoDosAjustes no Tick) forçava `Corpo->SetAnimation(mocai)` em
+  QUALQUER modo: a pe (Modo 2) a static ClipePeAtual==Idle fazia o Idle nao ser re-aplicado e o corpo ficava com
+  o clipe do skate. CURA: guardar com `Modo == 0`.
+- SHIFT = IMPULSO no skate: `Entrada` calcula `EntradaImpulso` (Modo 0 + skate_clip + Shift + Frente>=-0.01);
+  o bloco de fasе usa `bQuerImpulsar = EntradaImpulso > 0.5`. W (EntradaFrente) ja NAO acelera no skate - fica
+  na pose de descanso (loop calmo f221-257). Acelera so na fase 1 (empurrando) ate `skate_vel_alvo` (4 m/s).
+  Com `skate_acel=0.9`: +2.0 m/s por ciclo de 2.4 s -> 2 ciclos ate ~3.7-4 m/s; ao passar EmpurraFim (0.9*Alvo=3.6)
+  muda so para fase 2 (rolando) mesmo com Shift apertado. MEDIDO no PIE: 0 -> 2.01 (outro ciclo) -> 3.70
+  (rolando) com Shift 9 s; solto: 3.68 -> 2.41 em ~8 s.
+- VIRADA NO LUGAR (parado, A/D): GASP tem os clipes no projeto em
+  /Game/Characters/UEFN_Mannequin/Animations/Idle -> M_Neutral_Stand_Turn_{045,090,135,180}_{L,R}.
+  Retarget (Saved/viradas.py, molde do retarget_batch4) + fix palmas (Saved/fix_palmas_viradas.py) + dedos
+  (Saved/fix_dedos_viradas.py) -> /Game/Personagem/GASP. MEDIDO no asset: 090_L Hips yaw 10 -> -80 (-90 graus),
+  090_R 10 -> +100 (+90), dur 2.0 s (61 chaves): a rotacao esta DENTRO do clipe.
+  No jogo (SkaterPawn.cpp): estado ViradaNoLugar (+-1); ao disparar (Modo 2, |vel|<0.05, A/D, pe_virada=1) toca
+  o clipe 090_L/R com playrate = len/pe_virada_tempo (1.3 s); durante o clipe: actor yaw = YawIni + Graus*Suave
+  (smoothstep, para a camera acompanhar) e o corpo CONTRA-roda `pe_yaw - Graus*Suave` -> o visivel e SO a
+  rotacao do clipe. No fim o actor fica em Y0+Graus e o corpo volta a pe_yaw (continuo). AddActorWorldRotation
+  do input fica desligado enquanto ViradaNoLugar != 0. MEDIDO no PIE: log "[PE] virada no lugar esquerda/direita"
+  e "terminou"; frente (1,0,0) -> (-0.03,-1.00,0) em 1.1-1.3 s.
+- Caminhada em curva: skate_ajustes pe_curva_yaw 12->20 e pe_curva_roll 0->8 (inclinacao na curva). A virada
+  ANDANDO ainda usa clipes direcionais + giro do actor; next: os M_Neutral_Walk_Turn_{L,R}_{045..180}_{Lfoot,Rfoot}
+  (ja no projeto) como clipes de transicao.
+- CRASHES de PIE desta rodada (17:34 Assert InCount>=0; 17:36 AccessViolation 0x0): stack UnrealEditor-CoreUObject
+  em Background Worker - o MESMO stack dos crashes antigos 12-23 03:05/03:14 e 12-24 15:08 (Saved/Crashes).
+  Nao e do codigo novo; reabrir o editor e seguir.
+
+
+### A CRASH DE ~60 s DEPOIS DO PIE: gen.cpp DESATUALIZADO DEPOIS DE MEXER NO HEADER (medido 2026-12-26 17:33-17:52)
+
+- SINTOMA: PIE morre SEMPRE ~57-63 s depois do Play, thread "Background Worker" (GC a cada 60 s),
+  stack SO Core/CoreUObject: ora `Assertion failed: InCount >= 0 [ArrayView.h:228]`, ora
+  `EXCEPTION_ACCESS_VIOLATION reading 0x0`. Aconteceu 4 vezes seguidas. NAO tem relacao com a acao
+  (aconteceu parado, sem input).
+- CAUSA: o SkaterPawn.h ganhou 5 campos (classe maior), `build_pawn.bat` so recompilava SkaterPawn.cpp ->
+  `Module.Teste.gen.cpp.obj` ficou com o sizeof antigo; GC percorre os UObject com o layout errado.
+- CURA: recompilar TAMBEM Module.Teste.gen.cpp.obj antes do link (`Saved/build_bisect.bat`:
+  cl Module.Teste.gen.cpp.obj.rsp + cl SkaterPawn.cpp.obj.rsp + link). Depois disso o PIE passou de
+  83 s+ vivo sem crash.
+- REGRA: mexeu no header -> build_bisect.bat (nunca so o build_pawn.bat).
