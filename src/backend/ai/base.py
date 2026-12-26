@@ -276,19 +276,24 @@ def _avisar_chave(rodou, rotulo):
         pass
 
 
+_ESPERA_CURTA_GEMINI = 90.0
+_MAX_ESPERAS_CURTAS = 6
+
+
 def _chamar_gemini_com_rotacao(historico, config, ai_model, cancelavel):
     """Chama o Gemini e, num 429, troca de chave (outro projeto do cofre) e de modelo.
 
-    As contas do Google AI Studio tem quota diaria POR PROJETO, e a cota muda
-    com o MODELO: o nivel gratuito nao inclui os modelos Pro (RPD 0) e da 20
-    RPD no Flash e 500 no Flash Lite. Quando uma chave bate no limite, a chave
-    do projeto seguinte assume na hora; quando todas as chaves do modelo batem
-    no limite (ou o modelo deu 503/timeout), desce-se para o modelo seguinte.
-    O proprio erro do Google diz quanto falta para a cota voltar ("Please retry
-    in 11h33m"): a chave fica marcada ate la e nao volta a ser tentada a cada
-    chamada. Quando TODAS as chaves e modelos estao com espera longa (cota do
-    dia), o erro sobe na hora - sem a espera de 30..150 s do retry - para o
-    utilizador trocar de modelo e seguir.
+    A conta do Google AI Studio tem cota POR PROJETO e POR MODELO, em tres
+    eixos: pedidos por minuto, tokens de entrada por minuto (TPM) e pedidos
+    por dia (RPD). Quando uma chave bate no limite, a chave do projeto
+    seguinte assume na hora; quando todas as chaves do modelo batem no limite
+    (ou o modelo da 503/timeout), desce-se para o modelo seguinte.
+
+    O 429 pode ser do minuto (TPM: o pedido do chat chega perto dos 250 mil
+    tokens de entrada por minuto do nivel gratuito) ou do dia. O proprio erro
+    do Google diz quanto esperar ("Please retry in 32s" ou "in 11h33m"): a
+    chave fica marcada ate la. Espera curta e aguardada e a volta e tentada de
+    novo; espera longa (cota do dia) sobe na hora.
     """
     from src.backend.ai import gemini
 
@@ -301,60 +306,73 @@ def _chamar_gemini_com_rotacao(historico, config, ai_model, cancelavel):
             config=config,
         )
 
-    ultimo_erro = None
-    ultimo_429 = None
-    for idx, modelo in enumerate(cadeia):
-        tentadas = set()
-        while True:
-            atual = gemini.chave_gemini_atual()
-            if atual in tentadas or gemini.chave_sem_cota(modelo, atual):
-                nova = gemini.proxima_chave_gemini(tentadas, modelo)
-                if not nova:
-                    break
-                _avisar_chave(modelo, nova[0])
-                continue
-            tentadas.add(atual)
-            try:
-                resposta = _chamar_ou_cancelar(lambda: _pedido(modelo), cancelavel)
-                gemini.anotar_modelo_preferido(modelo)
-                return resposta
-            except ErroCancelado:
-                raise
-            except Exception as e:
-                texto = str(e)
-                if "429" in texto or "RESOURCE_EXHAUSTED" in texto:
-                    gemini.marcar_cota_esgotada(modelo, atual, gemini.segundos_ate_retry(texto) or 60.0)
-                    ultimo_erro = e
-                    ultimo_429 = e
+    esperas = 0
+    while True:
+        ultimo_erro = None
+        ultimo_429 = None
+        for idx, modelo in enumerate(cadeia):
+            tentadas = set()
+            while True:
+                atual = gemini.chave_gemini_atual()
+                if atual in tentadas or gemini.chave_sem_cota(modelo, atual):
                     nova = gemini.proxima_chave_gemini(tentadas, modelo)
-                    if nova:
-                        _avisar_chave(modelo, nova[0])
-                        continue
-                    break
-                if not any(x in texto for x in ("503", "UNAVAILABLE", "high demand", "404", "NOT_FOUND",
-                                                "timeout", "timed out", "DEADLINE", "ReadTimeout")):
+                    if not nova:
+                        break
+                    _avisar_chave(modelo, nova[0])
+                    continue
+                tentadas.add(atual)
+                try:
+                    resposta = _chamar_ou_cancelar(lambda: _pedido(modelo), cancelavel)
+                    gemini.anotar_modelo_preferido(modelo)
+                    return resposta
+                except ErroCancelado:
                     raise
-                gemini.castigar_modelo(modelo)
-                ultimo_erro = e
-                break
-        if idx + 1 < len(cadeia):
-            _avisar_troca_de_modelo(modelo, cadeia[idx + 1])
+                except Exception as e:
+                    texto = str(e)
+                    if "429" in texto or "RESOURCE_EXHAUSTED" in texto:
+                        gemini.marcar_cota_esgotada(modelo, atual, gemini.segundos_ate_retry(texto) or 60.0)
+                        ultimo_erro = e
+                        ultimo_429 = e
+                        nova = gemini.proxima_chave_gemini(tentadas, modelo)
+                        if nova:
+                            _avisar_chave(modelo, nova[0])
+                            continue
+                        break
+                    if not any(x in texto for x in ("503", "UNAVAILABLE", "high demand", "404", "NOT_FOUND",
+                                                    "timeout", "timed out", "DEADLINE", "ReadTimeout")):
+                        raise
+                    gemini.castigar_modelo(modelo)
+                    ultimo_erro = e
+                    break
+            if idx + 1 < len(cadeia):
+                _avisar_troca_de_modelo(modelo, cadeia[idx + 1])
 
-    if ultimo_erro is None:
         espera = gemini.menor_espera_de_cota()
-        if espera > 0:
+        if 0 < espera <= _ESPERA_CURTA_GEMINI and esperas < _MAX_ESPERAS_CURTAS:
+            esperas += 1
+            aviso = f"Limite de tokens por minuto do Gemini atingido; aguardo {int(espera) + 1}s e continuo."
+            print(f"[API] {aviso}")
+            try:
+                emit_event("status", message=aviso, workspace=chave_do_workspace())
+            except Exception:
+                pass
+            _dormir_ou_cancelar(espera + 0.5, cancelavel)
+            continue
+
+        if ultimo_erro is None:
+            if espera > 0:
+                raise RuntimeError(_texto_cota_esgotada(cadeia, espera))
+            raise RuntimeError("Gemini: nenhuma chave disponivel para os modelos pedidos.")
+        if ultimo_erro is ultimo_429 and espera > 300:
             raise RuntimeError(_texto_cota_esgotada(cadeia, espera))
-        raise RuntimeError("Gemini: nenhuma chave disponivel para os modelos pedidos.")
-    if ultimo_erro is ultimo_429 and gemini.menor_espera_de_cota() > 300:
-        raise RuntimeError(_texto_cota_esgotada(cadeia, gemini.menor_espera_de_cota()))
-    raise ultimo_erro
+        raise ultimo_erro
 
 
 def _texto_cota_esgotada(cadeia, espera):
     horas = max(1, int(round(espera / 3600.0))) if espera > 3600 else 0
     quando = f" em ~{horas}h" if horas else f" em ~{int(espera / 60) + 1} min"
-    return ("Cota diaria esgotada nos projetos do Gemini (" + ", ".join(cadeia) + "). "
-            "Troque para o DeepSeek no botao + ou aguarde o reset da cota" + quando + ".")
+    return ("Limite do Gemini atingido nos projetos (" + ", ".join(cadeia) + "). "
+            "Troque para o DeepSeek no botao + ou aguarde o limite abrir" + quando + ".")
 
 
 def _chamar_com_retry_interno(historico, config, max_tentativas=5, use_deepseek=False, ai_model="gemini", pensar=None,
