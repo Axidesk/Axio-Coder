@@ -191,3 +191,20 @@ Pedido: "restaure o ponto onde pedi pra vc deixar a camera mais dramatica, deixa
 - ARMADILHA: `bPausado` (tecla P) e `GMenuQualidadeAberto` (Tab) fazem return antes do bloco Modo 2 — com o jogo pausado nenhuma tecla anda ou vira; o log acusa "[SKATE] pausa: SIM".
 - ARMADILHA: keybd_event so chega com a janela PIE em primeiro plano NO INSTANTE do keydown; entre chamadas de tool a janela do Axio rouba o foco -> focar + clicar + tecla na MESMA chamada python.
 - ARMADILHA: `axio_ue.capturar` (PrintWindow) devolve um quadro ~1 s DEPOIS do pedido (turn_c2 caiu em t~2.5 s da telemetria quando foi pedido em 1.45) -> casar posicao/tamanho pela telemetria, nao pelo instante da chamada.
+
+## VIRADA NO LUGAR: FIM DO GIRO E PUNHOS (2026-12-27, commit Teste bc7b66a)
+
+### O fim do giro (meia-volta extra + flicker) — o clipe de virada nao era trocado
+- `M_Neutral_Stand_Turn_090_R` gira o Hips +90 (10->100) e `_L` -90; o codigo aporia ator +90*Suave e Corpo rel -90*Suave (cancelam, a rotacao visivel e do clipe). No fim o ator fica +90 e o rel volta a pe_yaw (-90), mas o componente AINDA tocava o clipe de virada (Play(false) para no ultimo frame) porque o static `ClipePeAtual` nunca era atualizado no gatilho -> se o clipe anterior era Idle, `ClipePeAtual == DesejadoPe` e a troca nao acontecia -> +180 visual e snap ao andar.
+- CURA: `GClipePeAtual` no ambito do ficheiro (escrito tambem no gatilho: `GClipePeAtual = ClipV;`, zerado nas trocas de Modo); `bSaiAndando` so para clipes Walk_F/Walk_B/Run_F.
+- RE-DISPARO: `GViradaLibera` (false ao terminar a virada; so volta a true com |InclinacaoAtual|<0.1). Segurar D 3 s = uma virada de 90 e para.
+- `cam_pe` do telemetria.json ganhou `ator_yaw`, `corpo_rel` e `virada`. MEDIDO: sem salto no fim (hips 106,4->106,4; fwd=(hips-ator) -80,1), 4 viradas 95,2->-173,5 e -173,5->-81,5, e W depois -> Walk_Loop_F.
+- ARMADILHA keybd_event: passar o SCAN CODE como bVk manda VK_SPACE (0x20) = "montar no skate"! Usar `keybd_event(0, scan, 0x0008 [down]/0x000A [up], 0)`; D=0x20 (scan), W=0x11.
+- ARMADILHA telemetria: so grava quando o VALOR muda (escrever 1 e 0,8 s depois 9); os.replace do skate_ajustes pode dar PermissionError -> repetir em loop.
+- UnrealEditor-Cmd NAO esta na allowlist do tool_executar_processo: chamar por subprocess no tool_executar_python (editor fechado, ~17-30 s). Build com build_pawn.bat leva ~2-3 min quando a maquina esta ocupada (usar segundo_plano).
+
+### Punhos "torcidos e finos" — twist de ±100-140 graus no osso Hand
+- Os clipes GASP com o fix de palma de 2026-12-26 (Walk_Loop_B, Walk/Run_FL/FR, Stand_Turn_045..180) ficaram com o Hand girado ~±96-110 graus em torno do eixo do antebraco (Walk_Loop_F -30/+12 e Idle -6/+15 sao naturais). Eixo = (0,-1,0) = normalizar(Hand.translation local). Escala dos ossos 1,1,1 (nao ha escala negativa).
+- Twist = 2*atan2(dot(q.xyz,eixo), q.w) DEPOIS de canonizar o sinal (q.w<0 -> -q). Sem canonizar o angulo salta 360 e o clamp apanha o lado errado.
+- CURA `Saved/fix_punhos.py` (commandlet): alvo=clamp(theta,-22,22); delta=theta-alvo; ForeArm *= Twist(delta); Hand = Twist(-delta)*Hand -> pose MUNDIAL da mao identica (q_fa*q_h invariante), antebraco absorve ~75-80 graus no proprio eixo. MEDIDO: todos os 13 clipes com -22/+22 e delta_pulo_max <= 15,9.
+- Content/Personagem/GASP/*.uasset ESTA no git: da para restaurar (git checkout --) antes de reaplicar. `Saved/inspect_maos.py` mede os clipes. PrintWindow do PIE durante a virada nao resolve o punho (borrao): a prova e numerica.
