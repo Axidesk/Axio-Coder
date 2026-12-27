@@ -208,3 +208,13 @@ Pedido: "restaure o ponto onde pedi pra vc deixar a camera mais dramatica, deixa
 - Twist = 2*atan2(dot(q.xyz,eixo), q.w) DEPOIS de canonizar o sinal (q.w<0 -> -q). Sem canonizar o angulo salta 360 e o clamp apanha o lado errado.
 - CURA `Saved/fix_punhos.py` (commandlet): alvo=clamp(theta,-22,22); delta=theta-alvo; ForeArm *= Twist(delta); Hand = Twist(-delta)*Hand -> pose MUNDIAL da mao identica (q_fa*q_h invariante), antebraco absorve ~75-80 graus no proprio eixo. MEDIDO: todos os 13 clipes com -22/+22 e delta_pulo_max <= 15,9.
 - Content/Personagem/GASP/*.uasset ESTA no git: da para restaurar (git checkout --) antes de reaplicar. `Saved/inspect_maos.py` mede os clipes. PrintWindow do PIE durante a virada nao resolve o punho (borrao): a prova e numerica.
+
+## FLICKER DE 1 QUADRO NO FIM DA VIRADA (2026-12-27, commit Teste 21d4d66)
+
+- SINTOMA: no fim do giro a pe o boneco pisca de lado (+-90 graus) por UM quadro e volta.
+- CAUSA: o pose de animacao e avaliado no tick do COMPONENTE, que corre ANTES do Tick do ator. Logo `Corpo->SetAnimation(...)` so vale no quadro seguinte, enquanto o `SetRelativeRotation(...)` do mesmo Tick vale JAH neste quadro. No troco Turn->Idle o rel mudava -90 (de -180 para pe_yaw) com o pose ainda do ultimo quadro da virada (+90 de hips): 1 quadro com 90 graus de erro.
+- CURA: 1 quadro de compensacao. Ao terminar a virada: `GSinalDaVirada = ViradaNoLugar; GCompensaExtra = (ajuste pe_compensa_extra, default 1) ? 1 : 0`; no caminho normal o rel fica `pe_yaw + CurvaYaw - Compensa` (`Compensa = pe_virada_graus * GSinalDaVirada` enquanto `GCompensaExtra > 0`) e decrementa-se. MEDIDO: salto no troco 0,0-0,1 grau em 7 viradas (antes: 90,1 num quadro).
+- COMO SE MEDE (ajuste `pe_traco=1`, linha `[TR]` em Tick depois de AlimentarAnimacao): visivel do quadro = `hips + (comp - comp0)`, onde `hips` e' o yaw MUNDIAL do osso Hips lido no INICIO do Tick (pose do clique do componente) e `comp0/comp` sao o yaw do componente (ator+rel) antes/depois do Tick. A telemetria 20 Hz NAO ve o piscar de 1 quadro (amostra 3 em 3).
+- 2a DERIVA apanhada no mesmo traco: segurando D depois do giro, `pe_curva_yaw/roll` (10/5) torciam o corpo PARADO (+10 graus em ~0,3 s e voltava ao soltar). Cura: `PesoDaCurva = clamp(|VelocidadeAtual| / pe_curva_vel (0.5), 0, 1)` no alvo do CurvaDoPe -> parado 0,3-0,5 grau, andando igual.
+- GViradaLibera volta a true tambem quando |VelocidadeAtual| > 0,05 (antes so com |Inclinacao| < 0,1: segurando D depois do giro e andando com W, o ator NAO virava mais).
+- `pe_compensa_extra` e `pe_traco` NAO ficam no skate_ajustes.txt (default do codigo cobre); deixar `pe_traco=1` enche o log.
