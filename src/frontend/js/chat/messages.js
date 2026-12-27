@@ -905,7 +905,7 @@ async function tratar_context_usage(data) {
         const pctDoRotulo = emExecucao ? pct : Math.max(0, Math.min(100, data.percent_acumulado != null ? data.percent_acumulado : 0));
         let txt = `${fmtTok(usadoDoRotulo)} / ${fmtTok(data.limite)} (${pctDoRotulo}%)`;
         if (emExecucao && data.compactacoes > 0) txt += ` · compactou ${data.compactacoes}x`;
-        const titulo = emExecucao ? 'Memória usada na sessão' : 'Memória Acumulada';
+        const titulo = emExecucao ? 'Memória de contexto atual' : 'Memória de contexto acumulada';
         contextUsageLabel.innerHTML = '<span class="balao-titulo">' + titulo + ':</span> ' + escapeHtml(txt);
     }
     if (contextUsageSessao) {

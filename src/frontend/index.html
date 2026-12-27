@@ -310,7 +310,7 @@
                     <div id="context-usage-popup" class="balao balao-fade context-usage-popup">
                         <div class="context-popup-section">
                             <div class="context-popup-row">
-                                <span class="context-popup-label">Memória da rodada atual:</span>
+                                <span class="context-popup-label">Memória de contexto atual:</span>
                                 <span class="context-popup-info" data-info-target="context-info-sessao">i</span>
                             </div>
                             <div class="context-popup-bar context-popup-bar-sessao">
@@ -320,7 +320,7 @@
                         </div>
                         <div class="context-popup-section">
                             <div class="context-popup-row">
-                                <span class="context-popup-label">Memória Acumulada:</span>
+                                <span class="context-popup-label">Memória de contexto acumulada:</span>
                                 <span class="context-popup-info" data-info-target="context-info-acumulada">i</span>
                             </div>
                             <div class="context-popup-bar context-popup-bar-acumulada">
@@ -333,7 +333,7 @@
                                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                                     </button>
                                 </div>
-                                É a soma de tokens usados em todas as chamadas desde que o backend arrancou. Zera ao reiniciar a interface, ao trocar de área ou ao limpar a conversa.
+                                É a soma do contexto da conversa ao final de cada rodada, desde que o backend arrancou. Não inclui instruções nem ferramentas. Zera ao reiniciar a interface, ao trocar de área ou ao limpar a conversa.
                             </div>
                         </div>
                         <div class="context-popup-section context-popup-agentes" id="context-popup-agentes" hidden>
