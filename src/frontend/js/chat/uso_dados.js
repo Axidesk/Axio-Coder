@@ -109,10 +109,7 @@ function linhaDoModelo(m, hist) {
     topo.className = 'dados-modelo-topo';
     const detalhe = textoSemCaixa(topo, m.nome, textoDoHistoricoDoModelo(m, hist));
     if (detalhe) {
-        const h = m.historico || {};
-        detalhe.title = h.no_teto
-            ? 'No teto deste modelo: acima dele o Axio resume o histórico antigo só para este modelo; a conversa guardada não muda.'
-            : 'Tokens do histórico da conversa que este modelo recebe (teto de ' + formatarTokens(m.teto) + ').';
+        detalhe.title = 'Acima disto o antigo vira resumo.';
     }
     bloco.appendChild(topo);
 
