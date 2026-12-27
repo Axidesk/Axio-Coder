@@ -20,6 +20,23 @@ Jogo, cena 3D, mundo aberto, cidade, rua, personagem: **ANTES de modelar ou mont
 4. Se "Adicionar ao projeto" parar a meio: copiar com `robocopy /MT:16` da FabLibrary para o `Content` do projeto e conferir contagem/tamanho (o Axio já permite robocopy; `/MIR`/`/PURGE` são recusados).
 5. Pôr a pasta do pack no `.gitignore` do projeto (packs têm GBs).
 
+## Fab no painel do Epic Games Launcher (medido 2026-12-27)
+O launcher do Epic corre a **Fab Desktop App** dentro da própria janela: `tool_operar_janela(acao='janelas')` mostra `Epic Games Launcher` (ex.: hwnd 919834, pid do EpicGamesLauncher.exe) e uma Pane chamada `com.epicgames.eglv2-siw` (o webview da loja).
+- A árvore UIA da janela tem centenas de elementos (754 numa busca de carros): botões dos produtos (`Button '4-Door: Rigged, Game-Ready Sedan with Full I'`), o autor em `Hyperlink`, e os menus da janela (`MenuItem 'Sistema'`, `Button 'Restaurar'/'Maximizar'/'Fechar'`).
+- **Armadilha medida**: com a janela minimizada todos os elementos vêm com caixa `(0,0 0x0)` e as coordenadas de clique não servem. Restaurar/maximizar primeiro (`tool_operar_janela(acao='clicar', alvo='Restaurar'/'Maximizar')`) e voltar a medir o mapa.
+- Para procurar um modelo: já lá dentro, o campo de busca da Fab é um elemento da árvore (procurar por `Search`/`Pesquisar` no mapa). Os resultados são `Button` com o título do produto + `Hyperlink` com o nome do autor.
+- O download pela Fab cai em `D:\Programas\UE4\PROJETOS\FabLibrary` (ver acima). A página fab.com no preview/Chrome só serve para comparar/ver renders - a conta Epic não está logada no browser, está no launcher.
+
+## Sketchfab (modelos de marca com textura, CC-BY/CC-BY-NC)
+Caminho para achar um carro de marca **real e texturizado** (o `ferrari.glb` antigo não tinha UMA textura) - medido a 2026-12-27 ao trocar o carro do projeto Teste:
+1. Buscar é pela API pública, sem chave: `https://api.sketchfab.com/v3/search?type=models&q=<termo>&downloadable=true&sort_by=-likeCount&count=24` (devolve uid, nome, likes, faceCount, user, license).
+2. **Olhar o render ANTES de baixar** (pedido explícito do utilizador): o thumbnail grande está em `r['thumbnails']['images']` (ordenar por width, pegar o último) em `media.sketchfab.com/models/<uid>/thumbnails/...jpeg` → `tool_baixar_arquivo` para `gerados/unreal/imagens/carro_cand/` e `tool_ver_imagem`. Comparar 6-12 candidatos.
+3. A licença decide: CC Attribution (BY) serve; CC BY-NC não serve para uso comercial.
+4. **Conta**: o botão Download exige login. O cofre guarda `sketchfab` (email do cofre + senha padrão; criada em 2026-12-27 em `sketchfab.com/signup` - o formulário de email faz LOGIN **e** SIGNUP; depois vem o onboarding: "Purchase or download 3D models for my project" → nome/perfil "Game Developer" → CONTINUE → feed). A sessão vive no preview do Axio (aba `web`).
+5. Abrir a página do modelo no preview (`tool_operar_preview acao='carregar'`), clicar no botão `Download 3D Model`, e na modal escolher a opção - a 1ª `DOWNLOAD` é o `Original format` (.glb/.zip); há também glTF convertido e GLB 2k/1k.
+6. **Armadilha do ficheiro**: o download da Sketchfab cai em `C:\Users\<user>\Downloads\<uuid>.tmp` e o Chromium do Axio NÃO o renomeia para .zip. O `.tmp` já está COMPLETO (o fim de zip `PK\x05\x06` está lá) - copiar com o seu nome (`shutil.copy` para `gerados/unreal/modelos/<carro>/`) e extrair. Pode vir um zip dentro de outro (`source/*.zip` com o .glb lá dentro).
+7. Conferir o modelo: `tool_medir_malha` (vertices/faces/caixa) e `tool_ver_imagem vista='3q;frente' cima='y'` (desenho da geometria - **sem textura**, serve para a forma; o aspeto PBR vê-se no thumbnail do passo 2).
+
 ## Packs grátis que valem (UE)
 - **Downtown West Modular Pack** (PurePolygons) — ~11,8 GB; 1252 ficheiros (341 malhas modulares, 549 texturas, 247 MIs, 18 decals, 11 Blueprints); mapa `Demo_Environment` (6028 atores) com luz/post-process prontos nos sub-levels; o melhor para rua urbana realista.
 - **City Sample Buildings** (Epic) — módulos (paredes, cantos, entradas, andares) do City Sample.

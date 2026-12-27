@@ -529,6 +529,11 @@
       "area": "textos-de-tooltip",
       "texto": "Texto de tooltip e uma descricao curta e informativa do que a coisa E, numa frase seca - nunca o caminho do ficheiro, nunca parenteses, nunca instrucao de uso (\"clique para...\"). Exemplos aprovados: \"Termos leigos convertidos em termos tecnicos.\", \"Seus gostos e estilos, que eu sigo sempre.\", \"Acima disto o antigo vira resumo.\"",
       "atualizado": "2026-12-27 03:07:24"
+    },
+    {
+      "area": "publicacao-de-video",
+      "texto": "NUNCA publicar video (TikTok, Instagram, YouTube) sem antes ABRIR o arquivo final e assistir/olhar de ponta a ponta: conferir que e animacao de verdade e nao slideshow de imagens estaticas com narracao. Video montado so com imagens paradas + TTS NAO serve como entrega e nao se publica. A nomenclatura tem de ser honesta: se e rascunho/montagem, dizer 'rascunho', nunca 'episodio final'.",
+      "atualizado": "2026-12-27 17:46:00"
     }
   ]
 }

@@ -804,10 +804,10 @@
       "descricao": "Contrato duro: comando irreversivel (git reset --hard, del /s, drop table) e recusado antes de tudo, e cada ferramenta com equivalente nativo e recusada com a dica da ferramenta. Fora isso vale uma lista fixa de executaveis (compiladores, gestores de pacotes, linters, git, midia, rede/sistema) MAIS qualquer .exe que viva DENTRO da pasta do projeto aberto - e o programa que o proprio projeto compilou, e poder arranca-lo e o que permite ler o arranque dele. Um caminho absoluto com espacos continua a ter de vir entre aspas, senao o tokenizador parte-o.",
       "localizacao": {
         "arquivo": "src/backend/tools/process.py",
-        "linha": 369,
+        "linha": 370,
         "conferido": [
-          1798254460.857,
-          72693
+          1798359356.611,
+          72448
         ]
       }
     },
@@ -879,10 +879,10 @@
       "descricao": "Revisor automatico de saude da memoria: detecta glossario com alvo desaparecido e notas de knowledge que citam ficheiros inexistentes; o bloco de aviso so aparece na injecao quando ha algo a curar",
       "localizacao": {
         "arquivo": "src/backend/memory/manutencao.py",
-        "linha": 959,
+        "linha": 941,
         "conferido": [
-          1798320681.97,
-          52154
+          1798357127.967,
+          51532
         ]
       }
     },
@@ -898,10 +898,10 @@
       "descricao": "Mede TUDO o que entra no contexto do agente (glossario, notas de knowledge, vetor, busca semantica) e devolve veredito LIMPA ou N pontos a curar; exposto como tool_gerenciar_memoria(acao='diagnostico')",
       "localizacao": {
         "arquivo": "src/backend/memory/manutencao.py",
-        "linha": 1069,
+        "linha": 1051,
         "conferido": [
-          1798320681.97,
-          52154
+          1798357127.967,
+          51532
         ]
       }
     },
@@ -1089,8 +1089,8 @@
         "arquivo": "src/backend/routes/chat.py",
         "linha": 48,
         "conferido": [
-          1798347790.155,
-          22931
+          1798357012.679,
+          22927
         ]
       }
     },
@@ -2329,10 +2329,10 @@
       "descricao": "Decodificador da saida dos processos geridos: fixa a pagina do stream no primeiro byte nao-ASCII (nao no primeiro bloco) e guarda os bytes cortados a meio por read1(4096). Os subprocessos arrancam com PYTHONUTF8=1 e PYTHONIOENCODING=utf-8, postos por montar_env_processo (src/backend/services/process_manager.py). O sintoma classico era \"Não há\" aparecer como \"NÒo hß\" (cp1252 lido como cp850).",
       "localizacao": {
         "arquivo": "src/backend/tools/process.py",
-        "linha": 545,
+        "linha": 546,
         "conferido": [
-          1798254460.857,
-          72693
+          1798359356.611,
+          72448
         ]
       }
     },
@@ -2561,10 +2561,10 @@
       "descricao": "Servidor HTTP efemero que o processo principal do Electron abre em 127.0.0.1 no arranque (src/preview-cdp.js:iniciarPonte), com token aleatorio por sessao e so a aceitar pedidos de casa e so por POST. E o unico caminho pelo qual as minhas ferramentas (que vivem no Flask) alcancam o Chrome DevTools Protocol do preview: o Python nao fala IPC. A porta e o token chegam ao Flask por AXIO_PONTE_PORTA/AXIO_PONTE_TOKEN, injetados no ambiente do spawn (src/main.js:startFlask) - por isso um Flask nascido antes desta mudanca nao tem ponte nenhuma, e as ferramentas avisam para fechar e reabrir o Axio. Sem ponte: mensagem honesta, nunca falha silenciosa.",
       "localizacao": {
         "arquivo": "src/preview-cdp.js",
-        "linha": 2950,
+        "linha": 2939,
         "conferido": [
-          1797880418.064,
-          118242
+          1798358661.467,
+          117820
         ]
       }
     },
@@ -2583,8 +2583,8 @@
         "arquivo": "src/preview-cdp.js",
         "linha": 1713,
         "conferido": [
-          1797880418.064,
-          118242
+          1798358661.467,
+          117820
         ]
       }
     },
@@ -2595,10 +2595,10 @@
       "descricao": "Clique e escrita a serio na pagina do preview, pelo Chrome DevTools Protocol - o clique vai por Input.dispatchMouseEvent (mover, premir, largar, no centro do elemento) e o texto por Input.insertText, por isso funciona com React, Vue e ouvintes nativos. O seletor e RE-RESOLVIDO no instante do gesto (preview-cdp.js:caixaDoPedido) e, antes de disparar, um hit-test (funcao tapa, dentro do SNIPPET_ALVOS) pergunta quem esta no topo no ponto do gesto: se for OUTRO elemento, RECUSA e diz quem tapa; se o centro cair fora da janela, RECUSA tambem. O gesto devolve o proprio EFEITO (assinatura da pagina, erros novos da consola, pedidos falhados, estado do alvo). Ferramenta: tool_operar_preview em src/backend/tools/preview.py (acoes carregar, mostrar, clicar, escrever, teclar).",
       "localizacao": {
         "arquivo": "src/preview-cdp.js",
-        "linha": 2326,
+        "linha": 2315,
         "conferido": [
-          1797880418.064,
-          118242
+          1798358661.467,
+          117820
         ]
       }
     },
@@ -2618,8 +2618,8 @@
         "arquivo": "src/preview-cdp.js",
         "linha": 1719,
         "conferido": [
-          1797880418.064,
-          118242
+          1798358661.467,
+          117820
         ]
       }
     },
@@ -2636,10 +2636,10 @@
       "descricao": "Circulo de 14px com anel verde --oliva que aparece na PAGINA do preview, no ponto exato onde eu vou clicar ou escrever, para o utilizador ver o gesto a acontecer - o papel que no Codex cabe ao cursor do rato. E um div fixo injetado por Runtime.evaluate (id __axio_cursor, pointer-events none, z-index maximo) com estilos INLINE (nunca um <style>, que uma CSP restritiva bloquearia): aparece antes do gesto com uma pausa de PAUSA_CURSOR_MS (150ms), encolhe no clique e desvanece num setTimeout de 240ms. So corre quando cursorAVista(view) e verdadeiro (o preview a frente) - com o preview atras de outra vista o gesto nao ganha atraso nenhum e nada e injetado. Vive em preview-cdp.js:desenharCursor, usado por acaoClicar e acaoEscrever.",
       "localizacao": {
         "arquivo": "src/preview-cdp.js",
-        "linha": 2176,
+        "linha": 2165,
         "conferido": [
-          1797880418.064,
-          118242
+          1798358661.467,
+          117820
         ]
       }
     },
@@ -2676,10 +2676,10 @@
       "descricao": "Recarga da pagina do preview pelo CDP com ignoreCache: true, para eu testar codigo frontend recem-editado sem risco de estar a medir uma versao velha. Distinta do botao de recarregar da barra (main.js:recarregarPreview), que usa a cache como qualquer navegador. A janela principal continua a correr o JS antigo ate o utilizador fazer Ctrl+R; o preview apanha o novo sozinho.",
       "localizacao": {
         "arquivo": "src/preview-cdp.js",
-        "linha": 2638,
+        "linha": 2627,
         "conferido": [
-          1797880418.064,
-          118242
+          1798358661.467,
+          117820
         ]
       }
     },
@@ -3634,7 +3634,11 @@
       "descricao": "Pasta padrao de tudo o que se gera, com o nome do projeto na frente e uma subpasta por assunto, criada sozinha: gerados/coder/planos/, gerados/tibia74/baixados/monstros/. Sempre no gerados/ do Axio, em caminho absoluto, mesmo com outro projeto aberto - a pasta do projeto fica limpa. O plano grava-se sozinho em gerados/<projeto>/planos/ e a cada tarefa concluida o mesmo ficheiro e reescrito.",
       "localizacao": {
         "arquivo": "src/backend/services/materiais.py",
-        "linha": 85
+        "linha": 85,
+        "conferido": [
+          1798357128.117,
+          5932
+        ]
       }
     },
     {
@@ -3653,10 +3657,10 @@
       "descricao": "Etiqueta cada fonte da busca por confianca (OFICIAL, REPOSITORIO, COMUNIDADE, BLOG) usando a tabela DOMINIOS_OFICIAIS/DOMINIOS_FRACOS; sem fonte oficial entre as encontradas, avisa e manda refazer a busca com 'dominios' (um filtro que privilegia o dominio da documentacao oficial).",
       "localizacao": {
         "arquivo": "src/backend/tools/web.py",
-        "linha": 121,
+        "linha": 118,
         "conferido": [
-          1797788674.032,
-          39489
+          1798359402.489,
+          39402
         ]
       }
     },
@@ -3676,10 +3680,10 @@
       "descricao": "Aba de Configuracoes onde o utilizador guarda o que eu reuso entre sessoes: identidade, email (com servidor_imap), contas de sites, chaves de API e acessos a servidores. E UM ficheiro so (data/cofre.json no DATA_DIR do Axio), logo partilhado por TODOS os projetos. Cada entrada e um cartao que RECOLHE (so a linha do titulo, clicar expande) e TRAVA depois de guardar (botao vira 'Editar'); o selo 'falta: <campo>' so acende a falta de um campo sensivel. O segredo usa-se sem ser visto: '{{cofre:<id>.<campo>}}' no texto de tool_operar_preview/janela(escrever). Servico em src/backend/services/cofre.py, UI em src/frontend/js/chat/cofre.js.",
       "localizacao": {
         "arquivo": "src/backend/tools/cofre.py",
-        "linha": 55,
+        "linha": 56,
         "conferido": [
-          1796340147.456,
-          11010
+          1798359367.483,
+          10826
         ]
       }
     },
@@ -3726,8 +3730,8 @@
         "arquivo": "src/preview-cdp.js",
         "linha": 674,
         "conferido": [
-          1797880418.064,
-          118242
+          1798358661.467,
+          117820
         ]
       }
     },
@@ -3745,8 +3749,8 @@
         "arquivo": "src/preview-cdp.js",
         "linha": 910,
         "conferido": [
-          1797880418.064,
-          118242
+          1798358661.467,
+          117820
         ]
       }
     },
@@ -3805,10 +3809,10 @@
       "descricao": "Acao de escrever no repositorio: poe em stage, grava o commit, cria a etiqueta e empurra para o remoto (recusa se houver credencial entre os ficheiros).",
       "localizacao": {
         "arquivo": "src/backend/tools/git.py",
-        "linha": 608,
+        "linha": 607,
         "conferido": [
-          1797885287.714,
-          42271
+          1798359397.792,
+          42158
         ]
       }
     },
@@ -3825,10 +3829,10 @@
       "descricao": "Leitura: raiz, branch e relacao com o remoto, ultimo commit, tags e o que esta em stage. Nao escreve nada.",
       "localizacao": {
         "arquivo": "src/backend/tools/git.py",
-        "linha": 581,
+        "linha": 580,
         "conferido": [
-          1797885287.714,
-          42271
+          1798359397.792,
+          42158
         ]
       }
     },
@@ -3905,10 +3909,10 @@
       "descricao": "Le o ficheiro no endereco de leitura do remoto e confere-o contra o disco: pede CADA imagem referenciada com o status HTTP e as dimensoes reais (e o que denuncia a imagem servida por um endereco em cache) e lista os blocos do disco que ainda nao aparecem inteiros no publicado. Uma imagem que o utilizador jura estar desatualizada no GitHub, quando a medida diz que o publicado e byte a byte o do disco, e cache da URL - e o conserto e mudar o nome do ficheiro.",
       "localizacao": {
         "arquivo": "src/backend/tools/git.py",
-        "linha": 913,
+        "linha": 908,
         "conferido": [
-          1797885287.714,
-          42271
+          1798359397.792,
+          42158
         ]
       }
     },
@@ -3925,10 +3929,10 @@
       "descricao": "O que o GitHub mostra a quem chega de fora: descricao, topics, licenca, estrelas, quem segue, discussions e os Releases publicados (cruzados com as tags locais). Sai dentro do tool_estado_git.",
       "localizacao": {
         "arquivo": "src/backend/tools/git.py",
-        "linha": 768,
+        "linha": 763,
         "conferido": [
-          1797885287.714,
-          42271
+          1798359397.792,
+          42158
         ]
       }
     },
@@ -3945,10 +3949,10 @@
       "descricao": "Publica o Release de uma etiqueta ja empurrada: e o Release (e nao a etiqueta) que aparece na aba /releases e notifica quem segue o repositorio. Le a chave do GitHub do cofre (cartao 'github', campo 'chave') e, sem notas, gera o corpo das mensagens dos commits desde a etiqueta anterior. Correr duas vezes na mesma etiqueta atualiza em vez de duplicar.",
       "localizacao": {
         "arquivo": "src/backend/tools/git.py",
-        "linha": 637,
+        "linha": 636,
         "conferido": [
-          1797885287.714,
-          42271
+          1798359397.792,
+          42158
         ]
       }
     },
@@ -4056,10 +4060,10 @@
       "descricao": "tool_operar_preview(acao='ficheiro', alvo='<caminho>') poe um ficheiro do disco num campo de ficheiro da pagina SEM abrir a janela nativa do Windows (DOM.setFileInputFiles, por backendNodeId se a propria pagina ja abriu o escolhedor, ou pelo objectId do campo). O campo recebe o ficheiro e o evento de mudanca, logo React/Vue reagem. O caminho resolve-se por resolver_caminho_arquivo (relativo a raiz do projeto ou absoluto). A alternativa para dialogos nativos de OUTROS programas e tool_operar_janela (UI Automation: escrever no campo \"Nome do ficheiro\" e invocar \"Abrir\"). Os dialogos da propria pagina (alert/confirm/beforeunload) fecham-se sozinhos e ficam registados na consola do preview.",
       "localizacao": {
         "arquivo": "src/preview-cdp.js",
-        "linha": 2665,
+        "linha": 2654,
         "conferido": [
-          1797880418.064,
-          118242
+          1798358661.467,
+          117820
         ]
       }
     },
@@ -4127,10 +4131,10 @@
       "descricao": "O gesto que um canvas exige e que um clique nao substitui: press no primeiro ponto, movimentos interpolados (fatias de ~24 px, teto de 60 por segmento e 400 no total) com o botao premido, e release onde o rato parou. 'ponto' leva dois ou mais pontos ('x1,y1 x2,y2 ...'), o mesmo formato da ferramenta das janelas nativas. Nasceu da queixa do utilizador a 2026-10 ('interage com o canvas pra gente testar'): sem ele o agente nao tinha como desenhar, panoramizar ou puxar nada dentro de uma pagina.",
       "localizacao": {
         "arquivo": "src/preview-cdp.js",
-        "linha": 2405,
+        "linha": 2394,
         "conferido": [
-          1797880418.064,
-          118242
+          1798358661.467,
+          117820
         ]
       }
     },
@@ -4147,10 +4151,10 @@
       "descricao": "Roda do rato por cima de um ponto da pagina (ou do centro de um 'seletor'), o gesto do zoom de um mapa ou de um desenho: manda um 'mouseWheel' pelo CDP com deltaY em pixeis (negativo aproxima, positivo afasta; sem valor, -240). O canvas do visualizador DXF tem um ouvinte de 'wheel' proprio (src/frontend/js/viewer/leitores/dxf.js:aoRoda:114), logo so uma roda a serio o move.",
       "localizacao": {
         "arquivo": "src/preview-cdp.js",
-        "linha": 2442,
+        "linha": 2431,
         "conferido": [
-          1797880418.064,
-          118242
+          1798358661.467,
+          117820
         ]
       }
     },
@@ -4169,10 +4173,10 @@
       "descricao": "Le o instante de ARRANQUE real de cada processo do Axio (interface Electron e servidor Python, por ctypes/kernel32) e compara-o com a data dos ficheiros, dizendo o que falta em cada um e a acao: fechar e reabrir o Axio (Electron), Ctrl+Shift+B (Python) ou so recarregar (frontend, servido do disco a cada pedido).",
       "localizacao": {
         "arquivo": "src/backend/tools/execucao.py",
-        "linha": 324,
+        "linha": 321,
         "conferido": [
-          1797885287.378,
-          15092
+          1798359390.813,
+          15078
         ]
       }
     },
@@ -4618,10 +4622,10 @@
       "descricao": "Descodificacao da saida de um subprocesso: em modo texto o decode acontece numa thread leitora e um byte fora do UTF-8 mata-a, deixando o stdout como None (saida perdida). A leitura passa a ser binaria e o texto sai por `_texto_de_saida`, com o mesmo criterio do stream.",
       "localizacao": {
         "arquivo": "src/backend/tools/process.py",
-        "linha": 573,
+        "linha": 574,
         "conferido": [
-          1798254460.857,
-          72693
+          1798359356.611,
+          72448
         ]
       }
     },
@@ -4644,8 +4648,8 @@
         "arquivo": "src/preview-cdp.js",
         "linha": 743,
         "conferido": [
-          1797880418.064,
-          118242
+          1798358661.467,
+          117820
         ]
       }
     },
@@ -5045,10 +5049,10 @@
       "descricao": "A linha \"Stack:\" do bloco ESTRUTURA DO PROJETO e do painel de informacoes. Passou a ler o que o PROJETO aberto declara (CMakeLists/package.json/Cargo.toml/go.mod/.sln) com detalhe nativo (Qt, C++ standard, Node); o interpretador do Axio so entra se o projeto for mesmo Python. Sem marcador, decide a extensao dominante dos ficheiros.",
       "localizacao": {
         "arquivo": "src/backend/tools/projeto_info.py",
-        "linha": 129,
+        "linha": 130,
         "conferido": [
-          1790795031.631,
-          20001
+          1798359387.492,
+          19958
         ]
       }
     },
@@ -5416,10 +5420,10 @@
       "descricao": "Sessao de depuracao: C++ pelo cdb, Python pelo pdb em card do terminal. Quando a execucao para (ou rebenta), o vigia emite 'debug_stop' com o caminho e a linha; abrirParagemDoDepurador (workspace.js) abre o ficheiro numa aba e pinta a linha (vermelha se foi erro). Numa queda vale o sitio do ERRO - o ultimo quadro do traceback - e nao o sitio onde o depurador ficou parado: um erro de sintaxe dentro de um modulo importado nao tem quadro proprio, e o pdb fica no import que o chamou.",
       "localizacao": {
         "arquivo": "src/backend/tools/builds.py",
-        "linha": 716,
+        "linha": 717,
         "conferido": [
-          1798353966.306,
-          43740
+          1798359356.969,
+          43781
         ]
       }
     },
@@ -5530,10 +5534,10 @@
       "descricao": "Interruptor 'Depurar com AddressSanitizer' dentro do submenu Ferramentas -> C++. Ligado, o depurar em C++ compila com /fsanitize=address antes de abrir a sessao (configuracao 'asan' do motor, arvore build/axio-asan). O estado vive em settings.json -> depurador.asan e e lido por asan_ligado().",
       "localizacao": {
         "arquivo": "src/backend/services/settings.py",
-        "linha": 195,
+        "linha": 202,
         "conferido": [
-          1798318627.404,
-          10928
+          1798358551.176,
+          10569
         ]
       }
     },
@@ -5618,10 +5622,10 @@
       "descricao": "",
       "localizacao": {
         "arquivo": "src/backend/tools/builds.py",
-        "linha": 485,
+        "linha": 486,
         "conferido": [
-          1798353966.306,
-          43740
+          1798359356.969,
+          43781
         ]
       }
     },
@@ -5643,8 +5647,8 @@
         "arquivo": "src/backend/tools/transfer.py",
         "linha": 44,
         "conferido": [
-          1798254616.889,
-          12549
+          1798359357.296,
+          12539
         ]
       }
     },
@@ -5789,8 +5793,8 @@
         "arquivo": "src/backend/tools/html_ligacoes.py",
         "linha": 159,
         "conferido": [
-          1795925844.464,
-          12407
+          1798359398.158,
+          12408
         ]
       }
     },
@@ -5807,10 +5811,10 @@
       "descricao": "O nome que o card do terminal mostra num build: \"Compiler: <ferramenta> - <Configuracao> <plataforma>\". CMake nomeia o gerador, MSBuild o produto, Qt o kit; o comando cru fica no title do card.",
       "localizacao": {
         "arquivo": "src/backend/tools/builds.py",
-        "linha": 572,
+        "linha": 573,
         "conferido": [
-          1798353966.306,
-          43740
+          1798359356.969,
+          43781
         ]
       }
     },
@@ -5934,8 +5938,8 @@
         "arquivo": "src/backend/ai/loop.py",
         "linha": 454,
         "conferido": [
-          1798353424.327,
-          53513
+          1798357012.148,
+          53509
         ]
       }
     },
@@ -5953,10 +5957,10 @@
       "descricao": "Pede o reinicio da janela + servidor no FIM da rodada (nunca a meio) e a conversa fica a vista: a guarda vive em src/frontend/js/chat/conversa_viva.js (sessionStorage) e a janela reinicia por ipcMain.on('interface:reiniciar') em src/main.js.",
       "localizacao": {
         "arquivo": "src/backend/tools/execucao.py",
-        "linha": 368,
+        "linha": 365,
         "conferido": [
-          1797885287.378,
-          15092
+          1798359390.813,
+          15078
         ]
       }
     },
@@ -6017,10 +6021,10 @@
       "descricao": "Lê um ficheiro .rec do TibiaCAM e devolve os eventos em texto com hora ao milésimo (dano com valor/cor/tile, efeito por id e tile, vida, fala, loot, magia), filtrável por intervalo de tempo e por grupo.",
       "localizacao": {
         "arquivo": "src/backend/tools/gravacoes.py",
-        "linha": 146,
+        "linha": 147,
         "conferido": [
-          1798353415.311,
-          99596
+          1798359366.722,
+          99458
         ]
       }
     },
@@ -6106,8 +6110,8 @@
         "arquivo": "src/backend/memory/skills_catalogo.py",
         "linha": 51,
         "conferido": [
-          1795974292.247,
-          11327
+          1798357013.712,
+          11324
         ]
       }
     },
@@ -6324,10 +6328,10 @@
       "descricao": "Pill do despertar dentro de #chat-pills. Nasce oculta e so aparece quando se clica no icone do despertador. Primeira linha: 'volto as HHhMM (tempo restante)' a esquerda e a lixeira a direita; segunda linha: bolinha e o titulo deixado pela IA; clicar no titulo expande (grid 0fr->1fr) a nota com um separador de 1px por cima.",
       "localizacao": {
         "arquivo": "src/frontend/js/chat/despertador.js",
-        "linha": 235,
+        "linha": 234,
         "conferido": [
-          1798315984.885,
-          21363
+          1798358609.841,
+          21296
         ]
       }
     }

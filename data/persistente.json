@@ -2,17 +2,17 @@
   "workspaces": {
     "principal": {
       "ativo": true,
-      "objetivo": "Animações e física realistas no projeto Teste (UE 5.8) em UMA rodada: desmonte/montagem sem teleporte (corpo desce do skate, agacha, pega o skate; volta, coloca e sobe), prancha presa à mão (segue a rotação da mão, palma encaixada), caminhada com mãos viradas corretamente, virada a pé com animação de corpo (tronco, cabeça, braços, pernas) ao A/D sem W, carro com porta que abre, colisão real (não atravessar o carro) e entrada/saída animada (sem fantasma). Não deixar nada para \"próxima etapa\": entregar tudo que está no critério nesta missão. Régua: vídeos em gerados/unreal/videos.",
-      "criterio_fim": "Medido e visto em PIE (prints/folhas): (1) desmonte: sem salto — corpo vai suavemente para o lado do skate, agacha, mão agarra, levanta com o skate; montagem: coloca o skate no chão e sobe sem teleporte; (2) prancha na mão segue mão/rotação durante a caminhada; mãos do walk corrigidas; (3) A/D parado: corpo gira com animação de passada/tronco/cabeça (sem flutuar); (4) carro: colisão bloqueia atravessar, porta abre antes de entrar e fecha, entrada/saída com animação; (5) compilado (DLL), commitado no Teste e documentado em skill/plano.",
-      "plano": "D:\\Dropbox\\2 - Startup\\CODER\\coder\\gerados\\unreal\\planos\\skate_realismo.md",
-      "inicio": 1798057050.637592,
+      "objetivo": "Mesclar os helpers duplicados (_dominio, _leitor, _agora, _hora, _tamanho, duracao_texto) num dono unico e subir o teto _MAX_POR_SECAO da auditoria de ligacoes.",
+      "criterio_fim": "Duplicados confirmados e mesclados com uma unica implementacao; _MAX_POR_SECAO subido; sintaxe, provas de comportamento, similaridade, imports, rotas e checkup de ferramentas validados; commit local feito e memoria gravada.",
+      "plano": "gerados/coder/planos/mesclar_duplicados_md.md",
+      "inicio": 1798359336.9784126,
       "voltas": 0,
       "sem_progresso": 0,
       "concluido": true,
       "motivo_fim": "concluido",
       "pausado": false,
       "motivo_pausa": "",
-      "prova_final": "Projeto Teste commit 9d67123; DLL 20:43:04 (513.536 B) compilada pelo build manual e editor reaberto as 20:43:41. (1) MAOS: medido por sockets (cross fingers x index-pinky) palma dot_frente -0.69/-0.82 (para tras) -> apos twist 180 em X local das tracks lefthand/righthand do man-riggedwalk as palmas ficam frente/dentro; foto walk_v4.png. (2) PRANCHA: posicao segue RightHand com GiroDaMao compensado (q*Quat(1,0,0,0)) e rotacao slerp para a orientacao estavel 0.65 — nao gira mais com o pulso (walk_v4.png mostra a prancha pendurada ao lado). (3) DESMONTE/MONTAGEM: Corpo interpola Base<->APe em 0.45 s (pe_mover_t); desmonte_folha2.png e montagem_folha.png sem snap. (4) VIRADA A PE: A/D parado toca o walk (pe_giro_rate 0.8) e vira 0.65 de taxa com Corpo yaw 24/roll 11; giro_A.png mostra o corpo girando com passada. (5) CARRO: carroceria aberta em 9 pecas com vao de porta x -52..52; porta abre PARA FORA (CarroYaw+Ang) — carro_novo.png (porta abre, entra e senta visivel), carro_sair.png (sai pela porta). (6) COLISAO: caixa orientada 243x120.5 no Tick (Modo 2, sobre o Corpo) com deslize por eixo; medido W de 200 -> 349.1 e para com o carro em x=600 (colisao_carro.png). (7) Sem pendencias: camera e mouse-so-corpo intocados; skill operar-unreal-pelo-mcp (commit Axio b13283c) e plano skate_realismo.md atualizados; memoria gravada; prompt do modo persistente ganhou a regra SEM PENDENCIAS (commit Axio 8f96dda).",
+      "prova_final": "Duplicados verificados e mesclados (commit a1721e1, 20 ficheiros, +92/-118): services/formato.py (agora_texto, hora_local, duracao_texto, tamanho_do_ficheiro, tamanho_legivel) substitui _agora, _hora, duracao_texto, _tamanho (getsize) e os formatadores de tamanho em cofre/gravacoes/recentes; dominio(url) em paginas_web usado por busca_deepseek e web; leitor_sem_proxy() em http_json usado por git e github; _MAX_POR_SECAO 8->30 em html_ligacoes.py. Provas: 44 asserts em processo novo, sintaxe 20/20, imports sem FALTANTE, rotas 46 OK/0 problemas, checkup 130/130 0 colisoes, similaridade sem os pares mesclados, auditoria de ligacoes no disco com 30. Memoria gravada; reinicio marcado.",
       "ultima_volta_em": 0,
       "aviso_saldo_em": 0,
       "aviso_piso_em": 0,
@@ -23,7 +23,7 @@
         "use_deepseek": true,
         "ai_model": "deepseek"
       },
-      "fim": 1798058700.9879138
+      "fim": 1798359475.6440625
     }
   }
 }
