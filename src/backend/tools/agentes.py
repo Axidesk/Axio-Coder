@@ -12,7 +12,8 @@ from src.backend.tools.registry import register
     "tool_agentes",
     "Divide um trabalho em subagentes que correm em SEGUNDO PLANO: devolve ja o recibo e o "
     "resumo de cada um cai na fila ao vivo, para ler entre duas chamadas - nao esperes por "
-    "eles. Podes chamar varias vezes na mesma rodada. LEIA O MANUAL: tool_manual('tool_agentes')",
+    "eles. Podes chamar varias vezes na mesma rodada. LEIA O MANUAL: tool_manual('tool_agentes'). "
+    "Ex.: tarefas='[{\"nome\":\"docs\",\"papel\":\"...\",\"instrucao\":\"...\"}]', objetivo='...', trabalhadores=2",
     {
         "tarefas": {
             "tipo": "STRING",

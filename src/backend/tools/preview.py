@@ -1281,7 +1281,7 @@ def _em_lote(pedido, alvos, limite, medida):
 
 @register(
     "tool_observar_preview",
-    "Olha para o que esta aberto no navegador do preview - qualquer site da internet, ou a PROPRIA janela do Axio com tela='janela' - e devolve o que a pagina diz de si propria: mapa, estado, consola, rede, elemento, avaliar, estilo, cena3d, canvas, quadros, print. Para uma janela de FORA do Axio (programa nativo) use tool_medir_fluidez. LEIA O MANUAL antes de usar: e a lista das acoes com o que cada uma devolve e quando serve. LEIA O MANUAL: tool_manual('tool_observar_preview').",
+    "Olha para o que esta aberto no navegador do preview - qualquer site da internet, ou a PROPRIA janela do Axio com tela='janela' - e devolve o que a pagina diz de si propria: mapa, estado, consola, rede, elemento, avaliar, estilo, cena3d, canvas, quadros, print. Para uma janela de FORA do Axio (programa nativo) use tool_medir_fluidez. LEIA O MANUAL antes de usar: e a lista das acoes com o que cada uma devolve e quando serve. LEIA O MANUAL: tool_manual('tool_observar_preview'). Ex.: {acao:'mapa'}; {acao:'avaliar', js:'document.title'}; {acao:'estado', tela:'janela'}.",
     {
         "acao": {
             "tipo": "STRING", "obrig": True, "padrao": "estado",

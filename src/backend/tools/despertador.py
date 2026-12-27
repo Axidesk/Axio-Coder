@@ -14,7 +14,7 @@ from src.backend.tools.registry import register
 
 @register(
     "tool_agendar_despertar",
-    "Agenda um despertar: FECHA a rodada e o Axio volta sozinho quando a condicao se cumprir, com a 'nota' como primeira mensagem da rodada nova. O intervalo e escolha sua: de 1 minuto a dias ('30m', '2h', '2d'), o que a estrategia pedir - nunca para compilar, instalar ou testar, que se resolvem na mesma rodada. Gatilhos: depois_de, quando, quando_processo (o preferido para o que ja corre), quando_ficheiro; 'sinal' acorda mais cedo e 'prazo' e o teto. Detalhe de cada um: tool_manual('tool_agendar_despertar').",
+    "Agenda um despertar: FECHA a rodada e o Axio volta sozinho quando a condicao se cumprir, com a 'nota' como primeira mensagem da rodada nova. O intervalo e escolha sua: de 1 minuto a dias ('30m', '2h', '2d'), o que a estrategia pedir - nunca para compilar, instalar ou testar, que se resolvem na mesma rodada. Gatilhos: depois_de, quando, quando_processo (o preferido para o que ja corre), quando_ficheiro; 'sinal' acorda mais cedo e 'prazo' e o teto. Detalhe de cada um: tool_manual('tool_agendar_despertar'). Ex.: {acao:'agendar', quando_processo:'proc_3', nota:'...', motivo:'...'}.",
     {
         "acao": {
             "tipo": "STRING",

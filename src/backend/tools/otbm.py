@@ -40,7 +40,7 @@ _CACHE_DE_AREAS = {}
 
 @register(
     "tool_medir_mapa_otbm",
-    "Le um mapa .otbm e responde por MEDICAO, sem o abrir no editor: 'ponto' (o que existe numa coordenada, com action id e teleporte), 'vazios' (tiles sem chao), 'resumo', 'portas' e 'spawns'. Aceita varios pontos numa chamada e desenha a regiao em GRADE. Num mapa grande o 'ponto' responde na hora. A armadilha do tile com chao e a dos spawns repetidos: tool_manual('tool_medir_mapa_otbm').",
+    "Le um mapa .otbm e responde por MEDICAO, sem o abrir no editor: 'ponto' (o que existe numa coordenada, com action id e teleporte), 'vazios' (tiles sem chao), 'resumo', 'portas' e 'spawns'. Aceita varios pontos numa chamada e desenha a regiao em GRADE. Num mapa grande o 'ponto' responde na hora. A armadilha do tile com chao e a dos spawns repetidos: tool_manual('tool_medir_mapa_otbm'). Ex.: {caminho_relativo:'mapa.otbm', acao:'ponto', x:100, y:200, z:7}; {caminho_relativo:'mapa.otbm', acao:'portas', regiao:'100,200,120,220,7'}.",
     {
         "caminho_relativo": {
             "tipo": "STRING",
@@ -421,7 +421,7 @@ def tool_comparar_items_xml(caminho_relativo, comparado, ids=""):
 
 @register(
     "tool_validar_monstro",
-    "Confere o XML de um monstro do Tibia74 contra o .mon da CipSoft, o items.xml e o motor, e diz o que esta errado antes de o servidor carregar: loot, identidade, flags, invocacoes, vozes e motor. Aceita varios monstros, um por linha; vazio devolve o CENSO DA OUTFIT. LEIA O MANUAL antes de usar: tool_manual('tool_validar_monstro').",
+    "Confere o XML de um monstro do Tibia74 contra o .mon da CipSoft, o items.xml e o motor, e diz o que esta errado antes de o servidor carregar: loot, identidade, flags, invocacoes, vozes e motor. Aceita varios monstros, um por linha; vazio devolve o CENSO DA OUTFIT. LEIA O MANUAL antes de usar: tool_manual('tool_validar_monstro'). Ex.: {monstros:'minotaur archer'}; {monstros:''} (censo da outfit); {monstros:'dipthrah', pasta:'D:/Tibia74'}.",
     {
         "monstros": {
             "tipo": "STRING",

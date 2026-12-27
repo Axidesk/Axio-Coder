@@ -17,7 +17,7 @@ _FONTES_QUE_VALEM_NOME = 5
 
 @register(
     "tool_gerir_projeto",
-    "Projeto que NAO e o Axio (CMake, C++, Qt, Visual Studio): detetar o que e, escolher o kit, compilar, correr, depurar, ver avisos e instalar modulos. Construir e correr saem como card do terminal. Nao serve para ler nem editar codigo. LEIA O MANUAL: tool_manual('tool_gerir_projeto').",
+    "Projeto que NAO e o Axio (CMake, C++, Qt, Visual Studio): detetar o que e, escolher o kit, compilar, correr, depurar, ver avisos e instalar modulos. Construir e correr saem como card do terminal. Nao serve para ler nem editar codigo. LEIA O MANUAL: tool_manual('tool_gerir_projeto'). Ex.: {acao:'construir', configuracao:'release'}; {acao:'depurar', breakpoints:'main.cpp:42', comandos:'bp main.cpp:42; g'}.",
     {
         "acao": {
             "tipo": "STRING",
