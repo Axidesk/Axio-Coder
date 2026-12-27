@@ -907,12 +907,12 @@ async function tratar_context_usage(data) {
         contextUsageLabel.innerHTML = '<span class="balao-titulo">Memória de contexto:</span> ' + escapeHtml(rodada);
     }
     if (contextUsageSessao) {
-        let txt = rodada;
+        let txt = `Total da rodada: ${rodada}`;
         if (data.compactacoes > 0) txt += ` · compactou ${data.compactacoes}x`;
         contextUsageSessao.textContent = txt;
     }
     if (contextUsageChamada) {
-        contextUsageChamada.textContent = `Tamanho de uma chamada: ${chamada}`;
+        contextUsageChamada.textContent = `Janela atual: ${chamada}`;
     }
     if (contextSessaoFill) {
         aplicarCorBarraContexto(contextSessaoFill, pct, emExecucao);
