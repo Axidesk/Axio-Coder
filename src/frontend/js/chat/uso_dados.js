@@ -41,7 +41,7 @@ function abrirLocal(caminho, selecionar) {
 function clicavel(el, caminho, selecionar, dica) {
     if (!el || !caminho) return;
     el.classList.add('dados-clicavel');
-    el.title = (dica ? dica + ' ' : '') + '(clique abre no Windows)';
+    if (dica) el.title = dica;
     el.addEventListener('click', (e) => {
         e.stopPropagation();
         abrirLocal(caminho, selecionar);

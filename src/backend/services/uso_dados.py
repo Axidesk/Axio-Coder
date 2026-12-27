@@ -19,13 +19,13 @@ def _pasta_do_estado_do_projeto(nome):
 
 
 PASTAS = (
-    ("anexos", "Imagens anexadas no chat", "Imagens que colaste no chat desta área.", lambda: _pasta_do_estado_do_projeto("anexos")),
-    ("prints", "Prints das ferramentas", "Prints tirados pelas ferramentas nesta área.", lambda: _pasta_do_estado_do_projeto("prints")),
-    ("imagens", "Imagens geradas", "Imagens feitas por IA na pasta do projeto.", lambda: os.path.join(materiais.raiz_do_material(), "imagens")),
-    ("pesquisas", "Pesquisas salvas", "Textos das buscas na web guardados para releitura.", lambda: os.path.join(materiais.raiz_do_material(), "pesquisas")),
-    ("videos", "Vídeos gerados", "Vídeos feitos por IA na pasta do projeto.", lambda: os.path.join(materiais.raiz_do_material(), "videos")),
-    ("capturas", "Capturas", "Capturas de prova tiradas no projeto.", lambda: os.path.join(materiais.raiz_do_material(), "capturas")),
-    ("gravacoes", "Gravações", "Gravações de tela feitas no projeto.", lambda: os.path.join(materiais.raiz_do_material(), "gravacoes")),
+    ("anexos", "Imagens anexadas no chat", "Imagens que você colou no chat.", lambda: _pasta_do_estado_do_projeto("anexos")),
+    ("prints", "Prints das ferramentas", "Prints que as ferramentas tiraram.", lambda: _pasta_do_estado_do_projeto("prints")),
+    ("imagens", "Imagens geradas", "Imagens feitas por IA.", lambda: os.path.join(materiais.raiz_do_material(), "imagens")),
+    ("pesquisas", "Pesquisas salvas", "Textos das buscas na web.", lambda: os.path.join(materiais.raiz_do_material(), "pesquisas")),
+    ("videos", "Vídeos gerados", "Vídeos feitos por IA.", lambda: os.path.join(materiais.raiz_do_material(), "videos")),
+    ("capturas", "Capturas", "Capturas de prova do projeto.", lambda: os.path.join(materiais.raiz_do_material(), "capturas")),
+    ("gravacoes", "Gravações", "Gravações de tela.", lambda: os.path.join(materiais.raiz_do_material(), "gravacoes")),
 )
 
 
@@ -239,19 +239,19 @@ def retrato():
         "preferencias": {"ligado": bool(cfg.get("usar_preferencias", True)),
                          "areas": prefs["areas"],
                          "tokens": round(prefs["chars_compactos"] / 3.2),
-                         "descricao": "Seu gosto fixo de interface e de método (bordas, transições, listas). Arquivo global do Axio; desligar vale só nesta área.",
+                         "descricao": "Seu gosto de tela e de método, que eu sigo sempre.",
                          "caminho": caminho_data(preferencias.NOME_ARQUIVO),
                          "selecionar": True},
         "glossario": {"ligado": bool(cfg.get("usar_glossario", True)),
                       "termos": len(termos),
                       "tokens": round(len(bloco_gloss) / 3.2),
-                      "descricao": "Mapa de termos leigos → arquivo e código real deste projeto. Desligado, não vai no prompt.",
+                      "descricao": "Seus nomes de coisas ligados ao código real.",
                       "caminho": gloss_abrir,
                       "selecionar": gloss_selecionar},
         "modelos": modelos,
         "historico": {"mensagens": mensagens_hist, "tokens": tokens_hist,
                       "limite": MAXIMO_DE_MENSAGENS,
-                      "descricao": "A conversa guardada desta área (máx. 80 mensagens); a lixeira apaga-a.",
+                      "descricao": "A conversa guardada desta área.",
                       "caminho": hist_abrir, "local": arquivo_hist,
                       "selecionar": hist_selecionar},
         "pastas": pastas,
