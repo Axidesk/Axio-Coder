@@ -171,12 +171,28 @@ def _medir_historico(chave):
                 msgs = (json.load(f) or {}).get("mensagens") or []
             textos = [str((m or {}).get("text") or "") for m in msgs]
         except Exception:
-            return 0, 0
+            return 0, 0, []
     if _cache_hist.get("assinatura") == assinatura:
-        return _cache_hist["mensagens"], _cache_hist["tokens"]
-    tokens = sum(contar_tokens(t) for t in textos)
-    _cache_hist.update({"assinatura": assinatura, "mensagens": len(textos), "tokens": tokens})
-    return len(textos), tokens
+        return _cache_hist["mensagens"], _cache_hist["tokens"], _cache_hist["por_mensagem"]
+    por_mensagem = [contar_tokens(t) for t in textos]
+    tokens = sum(por_mensagem)
+    _cache_hist.update({"assinatura": assinatura, "mensagens": len(textos), "tokens": tokens,
+                        "por_mensagem": por_mensagem})
+    return len(textos), tokens, por_mensagem
+
+
+def _mensagens_no_teto(por_mensagem, teto):
+    """Quantas mensagens, do fim para tras, cabem em teto tokens."""
+    if not por_mensagem:
+        return 0
+    soma = 0
+    contadas = 0
+    for tokens in reversed(por_mensagem):
+        if soma + tokens > teto:
+            break
+        soma += tokens
+        contadas += 1
+    return max(1, contadas)
 
 
 def retrato():
@@ -194,7 +210,7 @@ def retrato():
         gloss_abrir, gloss_selecionar = arquivo_gloss, True
     else:
         gloss_abrir, gloss_selecionar = ancestral_existente(arquivo_gloss), False
-    mensagens_hist, tokens_hist = _medir_historico(area_chave)
+    mensagens_hist, tokens_hist, por_mensagem = _medir_historico(area_chave)
     pastas = []
     for chave, rotulo, descricao, caminho_fn in PASTAS:
         caminho = caminho_fn()
@@ -208,6 +224,8 @@ def retrato():
     modelos = []
     for chave_modelo, info in MODELOS.items():
         teto = cfg.get(info["chave"], info["padrao"])
+        no_teto = tokens_hist >= teto
+        mensagens_vista = _mensagens_no_teto(por_mensagem, teto) if no_teto else mensagens_hist
         modelos.append({
             "id": chave_modelo,
             "nome": info["nome"],
@@ -217,10 +235,11 @@ def retrato():
             "max": info["max"],
             "padrao": info["padrao"],
             "historico": {
-                "mensagens": mensagens_hist,
+                "mensagens": mensagens_vista,
+                "mensagens_total": mensagens_hist,
                 "tokens": min(tokens_hist, teto),
                 "total": tokens_hist,
-                "no_teto": tokens_hist >= teto,
+                "no_teto": no_teto,
             },
         })
     area = workspace_atual()
