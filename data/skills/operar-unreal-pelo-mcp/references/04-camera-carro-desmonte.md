@@ -179,3 +179,15 @@ Pedido: "restaure o ponto onde pedi pra vc deixar a camera mais dramatica, deixa
 - Log diagnostico `[CAM-PE] YawErro= VelAngularCam= LadoTela=` (junto do log de 2 s) e campo `"cam_pe"` no telemetria.json.
 - ARMADILHA: no telemetria.json cada osso e' [x,y,z,pitch,yaw,roll] -> yaw = indice 4 (indice 5 e' roll).
 - REABRIR O EDITOR SEM tool_editor_do_unreal: `subprocess.Popen(UnrealEditor.exe, ...)` morre com o job object; usar `powershell Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{CommandLine='\"exe\" \"proj\"'; CurrentDirectory='...'}` (Win32_Process.Create). MCP StartPIE {playMode: PlayMode_InEditorFloating, warmupSeconds: 3} abre a janela "Teste Preview".
+
+## CAMERA A PE CINEMATOGRAFICA - APROXIMA NO GIRO (2026-12-27, commit Teste 76f19ed)
+
+- REFERENCIA (7 quadros de um video vertical, GTA-like; medido por pixel): a andar o cabelo ocupa ~18.5% da altura do quadro e o centro do boneco fica em x 0.44-0.50; a virar a camera APROXIMA (~34% da altura = 1.84x) e o boneco fica em x 0.36-0.43.
+- `SkateCameraDirector`: `DefinirCinemaAPe(ombroNoGiro, ataque, solta, giroRef, olharNoGiro)` + getter `GiroSuaveAPe()`. `GAPeGiroSuave` (0..1) = FInterpTo de clamp((|GAPeTaxaAtor|-15)/(giroRef-15)) com ataque 5.0 e solta 1.3 (1/s) -> entrada rapida, volta lenta.
+- Com GAPeGiroSuave: `DistanciaAtual *= lerp(1, fatorDist, giro)` (0.40); `LadoDaCurva = lado*lerp(1,fatorLado,giro) + ombro*giro` (fatorLado=1.0, ombro=16); o ponto de olhar sobe `olharNoGiro*giro` (5 cm).
+- O MESH do Modo 2 vive a `pe_lado=-45` do ator (APe) e a mira da camera e no ator: o boneco visivel aparecia a x=0.31. Compensado com `cam_pe_lado=-38` (x 0.47 em repouso).
+- Ajustes finais: cam_pe_lado=-38, cam_pe_giro_dist=0.40, cam_pe_giro_lado=1.0, cam_pe_ombro=16, cam_pe_cinema_ataque=5.0, cam_pe_cinema_solta=1.3, cam_pe_cinema_ref=90, cam_pe_cinema_olhar=5; yaw 88/130/280.
+- MEDIDO (telemetria 20 Hz, 1 virada de 90°): dist 298 -> 180 (min em t=1.44) -> 298 em ~4 s, curva exponencial sem saltos; x do boneco 0.469 -> 0.409; YawErro max 37.8°; vel angular 84-97°/s. S a andar (1.98 m/s): giro_suave satura em 0.50 (taxa do ator ~52°/s), dist 317->226, x 0.44-0.47, YawErro <=10°.
+- ARMADILHA: `bPausado` (tecla P) e `GMenuQualidadeAberto` (Tab) fazem return antes do bloco Modo 2 — com o jogo pausado nenhuma tecla anda ou vira; o log acusa "[SKATE] pausa: SIM".
+- ARMADILHA: keybd_event so chega com a janela PIE em primeiro plano NO INSTANTE do keydown; entre chamadas de tool a janela do Axio rouba o foco -> focar + clicar + tecla na MESMA chamada python.
+- ARMADILHA: `axio_ue.capturar` (PrintWindow) devolve um quadro ~1 s DEPOIS do pedido (turn_c2 caiu em t~2.5 s da telemetria quando foi pedido em 1.45) -> casar posicao/tamanho pela telemetria, nao pelo instante da chamada.
