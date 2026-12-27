@@ -168,3 +168,14 @@ Pedido: "restaure o ponto onde pedi pra vc deixar a camera mais dramatica, deixa
 - Ajuste novo: `carro_cam_aprox_dist` (def 380).
 - ARMADILHA do teste: carro_teste=3 (e 1) so funcionam em Modo 2 (a pe) — em Modo 0 (skate) IniciarEntradaNoCarro sai calado.
   Por isso: pe_modo_teste=1 -> esperar ~4 s (desmonta) -> carro_teste=3.
+
+## CAMERA A PE (Modo 2) + CAMINHADA SEM FL/FR (2026-12-27, commit Teste 9ccf094)
+
+- `SkateCameraDirector`: metodos `DefinirModoAPe(bool)` e `DefinirAjustesAPe(deadzone, giroParado, giroAndando, aceleracao, fatorLado, fatorDist, rigidezRot, blurMin)`; estado em estaticas do .cpp (header sem membros novos = sizeof/gen.cpp intactos). Getters `YawErroAPe()/VelAngularAPe()/LadoTelaAPe()`.
+- Mode a pe usa SEMPRE o yaw do ator (nao a direcao da velocidade): curou o flip de 180° ao andar de tras (S). Deadzone 8° (4° andando), taxa maxima 95°/s parado e 140°/s andando, aceleracao angular 400°/s2, feed-forward da taxa do ator (k=8, kp=5); RigidezRotacao de 24; pivo em AlturaDoOlhar + Direita*Lado (lado cai a 18% no giro; distancia a 90% parado); FOV congela enquanto |vel yaw| >= 12°/s (velocidade suavizada k=1.5); motion blur = override por `Camara->PostProcessSettings.bOverride_MotionBlurAmount` (base lida das PostProcessVolumes ou cvar r.MotionBlurAmount), 1.0->0.25 entre 20 e 100°/s.
+- Ajustes: cam_pe_yaw_deadzone=8, cam_pe_yaw_parado=95, cam_pe_yaw_andando=140, cam_pe_yaw_acel=400, cam_pe_giro_lado=0.18, cam_pe_giro_dist=0.9, cam_pe_rot=24, cam_pe_blur_min=0.25.
+- MEDIDO (telemetria 20 Hz): 360° parado (4 clipes, 5.1 s) YawErro max 32.7, vel angular cam 103°/s, LadoTela max 5.2% da meia-largura (antes simulado: 25%); S caminhando (W+D/W+A, 1.98 m/s) YawErro max 12.6, LadoTela 4.4-5.2% (antes 19.9%); andar de tras nao vira a camera.
+- CAMINHADA: `Walk_Loop_FL/FR` sao direcionais (quadril ~±45° do rumo) e com `pe_curva_yaw/roll` 20/8 torciam o corpo ate +64/-38° do yaw do ator; contacto do pe deslizava 118/135 cm/s (FR/FL) contra 56 no F; trocar de clipe reiniciava no quadro 0. Cura: Modo 2 usa so Walk_Loop_F / Run_Loop_F / Walk_Loop_B, preserva fase (GetPosition/GetPlayLength) ao trocar Walk<->Run, e pe_curva_yaw/roll=10/5. Medido depois: so Walk_Loop_F; corpo_vs_ator -28..+4°.
+- Log diagnostico `[CAM-PE] YawErro= VelAngularCam= LadoTela=` (junto do log de 2 s) e campo `"cam_pe"` no telemetria.json.
+- ARMADILHA: no telemetria.json cada osso e' [x,y,z,pitch,yaw,roll] -> yaw = indice 4 (indice 5 e' roll).
+- REABRIR O EDITOR SEM tool_editor_do_unreal: `subprocess.Popen(UnrealEditor.exe, ...)` morre com o job object; usar `powershell Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{CommandLine='\"exe\" \"proj\"'; CurrentDirectory='...'}` (Win32_Process.Create). MCP StartPIE {playMode: PlayMode_InEditorFloating, warmupSeconds: 3} abre a janela "Teste Preview".
