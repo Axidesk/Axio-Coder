@@ -294,6 +294,7 @@ def _erros_do_log(projeto="", filtro="", limite=40):
         "regiao": {"tipo": "STRING", "obrig": False, "padrao": "",
                    "desc": "Com acao='olhar': recorta 'x,y,largura,altura' do print antes de o modelo ver - o caminho para julgar um detalhe (um pe, uma aresta) que a janela inteira esconde."},
     },
+    familia="unreal",
 )
 def tool_editor_do_unreal(acao, projeto="", pergunta="", janela="", filtro="", regiao=""):
     escolha = str(acao or "").strip().lower()

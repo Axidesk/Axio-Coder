@@ -809,6 +809,7 @@ def _sentido_do_combate(direcao):
             "padrao": "",
         },
     },
+    familia="tibia",
 )
 
 

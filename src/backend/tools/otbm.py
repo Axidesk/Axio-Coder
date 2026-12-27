@@ -104,6 +104,7 @@ _CACHE_DE_AREAS = {}
             "padrao": "",
         },
     },
+    familia="tibia",
 )
 def tool_medir_mapa_otbm(
     caminho_relativo,
@@ -199,6 +200,7 @@ def tool_medir_mapa_otbm(
             "padrao": False,
         },
     },
+    familia="tibia",
 )
 def tool_marcar_portas_otbm(caminho_relativo, posicoes="", actionid=0, ids="", aplicar=False, trocar=False):
     emit_event("executing", function=f"Marcando portas no mapa: {caminho_relativo}")
@@ -319,6 +321,7 @@ def tool_marcar_portas_otbm(caminho_relativo, posicoes="", actionid=0, ids="", a
             "padrao": "flags",
         },
     },
+    familia="tibia",
 )
 def tool_ler_items_otb(caminho_relativo, ids="", items_xml="", acao="flags"):
     emit_event("executing", function=f"Lendo items.otb: {caminho_relativo}")
@@ -374,6 +377,7 @@ def tool_ler_items_otb(caminho_relativo, ids="", items_xml="", acao="flags"):
             "padrao": "",
         },
     },
+    familia="tibia",
 )
 def tool_comparar_items_xml(caminho_relativo, comparado, ids=""):
     emit_event("executing", function=f"Comparando items.xml: {caminho_relativo}")
@@ -432,6 +436,7 @@ def tool_comparar_items_xml(caminho_relativo, comparado, ids=""):
             "padrao": "",
         },
     },
+    familia="tibia",
 )
 def tool_validar_monstro(monstros, pasta=""):
     base = tibia_dados.base_do_projeto()
@@ -509,6 +514,7 @@ def _ids_por_nome_do_servidor(base):
             "padrao": "",
         },
     },
+    familia="tibia",
 )
 def tool_mapear_loot_mon(monstros, pasta=""):
     base = tibia_dados.base_do_projeto()

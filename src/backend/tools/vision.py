@@ -228,7 +228,7 @@ def _imagens_em_pedacos(imagem, relativo, caixas):
         },
         "regiao": {
             "tipo": "STRING", "obrig": False, "padrao": "",
-            "desc": "Retangulo a capturar, 'x,y,largura,altura' em pixeis, nas coordenadas da area total dos monitores (podem ser negativas, quando ha um ecra a esquerda do principal). Vazio captura o ecra inteiro. Quanto menor a regiao, mais nitida ela chega ao modelo: abaixo de ~640 000 px chega em tamanho original - use uma tira estreita para ler texto fino.",
+            "desc": "Retangulo 'x,y,largura,altura' em pixeis da area total dos monitores (podem ser negativos). Vazio = ecra inteiro. Abaixo de ~640 000 px chega ao modelo em tamanho original: use uma tira estreita para ler texto fino.",
         },
         "ecra": {
             "tipo": "STRING", "obrig": False, "padrao": "principal",
@@ -241,7 +241,7 @@ def _imagens_em_pedacos(imagem, relativo, caixas):
         },
         "regioes": {
             "tipo": "STRING", "obrig": False, "padrao": "",
-            "desc": "VARIAS capturas numa so chamada: uma regiao por linha, 'x,y,largura,altura' ou 'nome = x,y,largura,altura'. Todas seguem com esta resposta, na ordem pedida - e o caminho para comparar varias zonas (ou varios cantos de uma janela) sem uma chamada por zona. Preenchido, 'regiao' e ignorado e o mesmo 'ecra'/'janela' vale para todas.",
+            "desc": "VARIAS capturas numa so chamada: uma regiao por linha, 'x,y,largura,altura' ou 'nome = x,y,largura,altura'. Todas voltam na ordem pedida. Preenchido, 'regiao' e ignorado e o mesmo 'ecra'/'janela' vale para todas.",
         },
     },
 )

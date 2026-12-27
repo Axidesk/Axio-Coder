@@ -52,6 +52,7 @@ MINIMO_DE_QUADROS = 3
             "desc": "Quantas janelas de anomalia mostrar (ordenadas pela pior).",
         },
     },
+    familia="unreal",
 )
 def tool_telemetria_unreal(log, comparar_com="", limiares="", janelas=5):
     """Audita um log de telemetria de movimento e devolve metricas e janelas de anomalia."""

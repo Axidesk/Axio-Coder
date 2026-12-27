@@ -79,6 +79,7 @@ from src.backend.tools import (
     preferencias,
     preview,
     process,
+    projeto,
     publicacao,
     py_imports,
     read,

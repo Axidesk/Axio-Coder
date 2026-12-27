@@ -32,10 +32,9 @@ _FONTES_QUE_VALEM_NOME = 5
         },
         "configuracao": {
             "tipo": "STRING",
-            "desc": "debug (por omissao), release ou asan. O 'asan' e o build de Debug com o "
-                    "AddressSanitizer, que apanha erros de memoria que NAO rebentam (use-after-free, "
-                    "out-of-bounds, uso depois do fim do bloco) e escreve o relatorio com o ficheiro "
-                    "e a linha. Cada configuracao tem a sua pasta de build.",
+            "desc": "debug (por omissao), release ou asan. O 'asan' e o build de Debug com "
+                    "AddressSanitizer (apanha erros de memoria que nao rebentam). "
+                    "Cada configuracao tem a sua pasta de build.",
             "enum": ["debug", "release", "asan"],
             "padrao": "debug",
         },
@@ -60,11 +59,10 @@ _FONTES_QUE_VALEM_NOME = 5
         },
         "comandos": {
             "tipo": "STRING",
-            "desc": "Comandos para conduzir a sessao de 'depurar' (um por linha ou separados por ';'). "
-                    "Em C++: k, dv /t /v, ?? variavel, l+s, p, t, g, bp ficheiro:linha, q. Em Python: "
-                    "c, n, s, p variavel, w, l, b ficheiro:linha, q - e aqui o 'p' IMPRIME uma "
-                    "variavel (quem anda uma linha e o 'n'). Comandos sem breakpoints vao para a "
-                    "sessao que ja esta aberta e a resposta volta aqui.",
+            "desc": "Comandos da sessao de 'depurar' (um por linha ou separados por ';'). Em C++: "
+                    "k, dv /t /v, ?? variavel, l+s, p, t, g, bp ficheiro:linha, q. Em Python: c, n, "
+                    "s, p variavel, w, l, b ficheiro:linha, q ('p' IMPRIME a variavel; quem anda "
+                    "uma linha e o 'n'). Sem breakpoints, vao para a sessao aberta.",
             "padrao": "",
         },
     },

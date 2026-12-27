@@ -33,6 +33,7 @@ ACOES = ("marcar", "tela", "retrato", "limpar")
             "padrao": "",
         },
     },
+    familia="unreal",
 )
 def tool_cena_do_unreal(acao="marcar", agentes="", destino=""):
     escolhida = str(acao or "marcar").strip().lower()

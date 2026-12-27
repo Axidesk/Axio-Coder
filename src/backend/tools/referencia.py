@@ -45,7 +45,7 @@ MARCAS = medicao.MARCAS
         },
         "quadro": {
             "tipo": "STRING",
-            "desc": "Para quando a separacao do fundo falha (o relato diz que a silhueta encosta a moldura): olhe para a imagem, diga onde esta o objeto. A partir daqui a ferramenta corta o objeto DENTRO desse quadro por corte de grafos (GrabCut) e mede a forma dele - proporcao, largura por faixa, centro - com as marcas acesas relativas ao objeto; so quando esse corte nao da resultado fiavel (quadro a cobrir quase toda a imagem) e que fica valendo o quadro indicado. Quatro numeros SEPARADOS POR VIRGULA, em porcentagem da imagem, no sentido x0,y0,x1,y1 a partir do canto superior esquerdo (ex: '15,6,86,93'). Sem ele, a imagem sem fundo separavel so da o desenho do diagnostico.",
+            "desc": "Para quando a separacao do fundo falha (a silhueta encosta a moldura): olhe a imagem e diga onde esta o objeto. A ferramenta corta o objeto DENTRO desse quadro (GrabCut) e mede a forma dele, com as marcas relativas ao objeto. x0,y0,x1,y1 em % da imagem, do canto superior esquerdo (ex: '15,6,86,93'). Sem ele, imagem sem fundo separavel so da o desenho do diagnostico.",
             "padrao": "",
         },
         "destino": {

@@ -2444,7 +2444,7 @@ def _passos_em_serie(passos, janela):
         "acao": {
             "tipo": "STRING", "obrig": True,
             "enum": ["janelas", "abrir", "mapa", "elemento", "clicar", "escrever", "teclas", "arrastar", "fechar", "dispensar", "situacao", "print", "mover", "esperar", "roteiro", "colar_ficheiro", "texto_copiado"],
-            "desc": "'janelas' lista o que esta aberto; 'abrir' lanca um programa (o 'alvo' leva o nome ou o caminho); 'mapa' indexa os elementos operaveis e as superficies [sup]; 'elemento' detalha um alvo; 'clicar'/'escrever'/'teclas' agem num alvo; 'arrastar' desenha por coordenadas do ecra; 'fechar' fecha e responde ao aviso sem gravar nada; 'dispensar' responde a TODOS os avisos a espera, inclusive os que nao declaram botao nenhum (le a imagem e carrega no que esta escrito); 'situacao' diz o que ficou pendente; 'print' entrega imagem (funciona tapada); 'colar_ficheiro' leva um ficheiro a outra sessao (a janela tem de mostrar a pasta); 'texto_copiado' le o que esta copiado.",
+            "desc": "'janelas' lista as abertas; 'abrir' lanca um programa (o 'alvo' leva nome ou caminho); 'mapa' indexa elementos e superficies [sup]; 'elemento' detalha um alvo; 'clicar'/'escrever'/'teclas' agem num alvo; 'arrastar' por coordenadas do ecra; 'fechar' fecha e responde ao aviso; 'dispensar' responde a TODOS os avisos (le a imagem e carrega no que esta escrito); 'situacao' diz o que ficou pendente; 'print' entrega imagem (funciona tapada); 'colar_ficheiro' leva um ficheiro (a janela tem de mostrar a pasta); 'texto_copiado' le o copiado.",
         },
         "janela": {
             "tipo": "STRING", "obrig": False, "padrao": "",

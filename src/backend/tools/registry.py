@@ -41,7 +41,8 @@ import traceback
 
 from src.backend.ai import territorio
 from src.backend.services.transferencia import duracao_texto
-from src.backend.state import chave_do_workspace, emit_event, ligar_area_da_thread, set_turn_id, turn_id_atual
+from src.backend.state import (chave_do_workspace, emit_event, estado, ligar_area_da_thread,
+                               no_diretorio_do_axio, set_turn_id, turn_id_atual)
 
 TOOL_REGISTRY = {}
 
@@ -57,7 +58,7 @@ def _origem(fn):
     return f"{getattr(fn, '__module__', '?')}.{getattr(fn, '__qualname__', '?')}"
 
 
-def register(nome, descricao, params=None, disponivel="sempre"):
+def register(nome, descricao, params=None, disponivel="sempre", familia=None):
     """Registra a ferramenta decorada. `params` None = declaracao sem parametros.
 
     `disponivel` aceita tambem uma funcao sem argumentos, para a ferramenta
@@ -76,6 +77,7 @@ def register(nome, descricao, params=None, disponivel="sempre"):
             "descricao": descricao,
             "params": params,
             "disponivel": disponivel,
+            "familia": familia,
         }
         return fn
 
@@ -144,6 +146,66 @@ def peso_das_descricoes():
     }
 
 
+_PALAVRAS_DA_FAMILIA = {
+    "tibia": ("tibia",),
+    "unreal": ("unreal",),
+}
+
+_MARCAS_DA_FAMILIA = {
+    "tibia": (".otbm", ".mon"),
+    "unreal": (".uproject",),
+}
+
+_PASTAS_SEM_VARRER = {
+    "node_modules", ".venv", "venv", ".git", "build", "dist", "target",
+    "obj", "bin", "intermediate", "saved", "gerados", "__pycache__",
+}
+
+_CACHE_DA_FAMILIA = {}
+
+
+def _tem_marca_de_familia(raiz, extensoes):
+    if not raiz or not extensoes:
+        return False
+    raiz = os.path.abspath(raiz)
+    niveis = raiz.rstrip("\\/").count(os.sep)
+    vistos = 0
+    for base, pastas, arquivos in os.walk(raiz):
+        if base.rstrip("\\/").count(os.sep) - niveis >= 4:
+            pastas[:] = []
+            continue
+        pastas[:] = [p for p in pastas
+                     if p.lower() not in _PASTAS_SEM_VARRER and not p.startswith(".")]
+        for nome in arquivos:
+            vistos += 1
+            if nome.lower().endswith(extensoes):
+                return True
+        if vistos >= 3000:
+            break
+    return False
+
+
+def _familia_ativa(familia):
+    if not familia:
+        return True
+    foco = str(estado.get("projeto_material") or "").strip().lower()
+    raiz = estado.get("pasta_raiz", "") or ""
+    chave = (familia, foco, raiz)
+    if chave in _CACHE_DA_FAMILIA:
+        return _CACHE_DA_FAMILIA[chave]
+    pasta = os.path.basename(os.path.normpath(raiz)).lower() if raiz else ""
+    palavras = _PALAVRAS_DA_FAMILIA.get(familia, (familia,))
+    ativa = any(p in foco or p in pasta for p in palavras)
+    if not ativa and raiz and not no_diretorio_do_axio():
+        ativa = _tem_marca_de_familia(raiz, _MARCAS_DA_FAMILIA.get(familia, ()))
+    _CACHE_DA_FAMILIA[chave] = ativa
+    return ativa
+
+
+def familias_ativas():
+    return [f for f in _PALAVRAS_DA_FAMILIA if _familia_ativa(f)]
+
+
 def _disponivel_agora(disponivel, modo, use_deepseek, web_ok, ai_model):
     if callable(disponivel):
         try:
@@ -172,11 +234,13 @@ def _esquema_parametro(types, meta):
     return types.Schema(**campos)
 
 
-def build_function_declarations(types, modo="auto", use_deepseek=False, web_ok=False, ai_model="gemini"):
+def build_function_declarations(types, modo="auto", use_deepseek=False, web_ok=False, ai_model="gemini", todas_as_familias=False):
     """Declaracoes para o SDK, na ordem de registo, filtradas pela disponibilidade."""
     decls = []
     for nome, entry in TOOL_REGISTRY.items():
         if not _disponivel_agora(entry["disponivel"], modo, use_deepseek, web_ok, ai_model):
+            continue
+        if not todas_as_familias and not _familia_ativa(entry.get("familia")):
             continue
         params = entry["params"]
         if params is None:

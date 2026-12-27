@@ -329,9 +329,11 @@ def _declaracoes():
     except ImportError as erro:
         return None, f"google.genai indisponivel: {erro}"
     try:
-        comuns = build_function_declarations(types, modo="semi", use_deepseek=True, web_ok=True)
+        comuns = build_function_declarations(types, modo="semi", use_deepseek=True, web_ok=True,
+                                             todas_as_familias=True)
         do_computador = build_function_declarations(
-            types, modo="semi", use_deepseek=False, web_ok=True, ai_model="gemini-flash"
+            types, modo="semi", use_deepseek=False, web_ok=True, ai_model="gemini-flash",
+            todas_as_familias=True
         )
         vistos = {d.name for d in comuns}
         return comuns + [d for d in do_computador if d.name not in vistos], None

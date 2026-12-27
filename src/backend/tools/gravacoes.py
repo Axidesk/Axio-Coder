@@ -141,6 +141,7 @@ _CLIENTES = {}
             "padrao": False,
         },
     },
+    familia="tibia",
 )
 def tool_ler_rec(gravacao="", pasta="", inicio="", fim="", grupo="", evento="", limite=TETO_DE_LINHAS, terreno=False, loot="", varrer="", raca="", dano="", area="", velocidade="", projeteis="", texto=""):
     if str(varrer or "").strip():
