@@ -907,7 +907,7 @@ async function tratar_context_usage(data) {
         contextUsageLabel.innerHTML = '<span class="balao-titulo">Memória de contexto:</span> ' + escapeHtml(rodada);
     }
     if (contextUsageSessao) {
-        let txt = `Total da rodada: ${rodada}`;
+        let txt = `Total: ${rodada}`;
         if (data.compactacoes > 0) txt += ` · compactou ${data.compactacoes}x`;
         contextUsageSessao.textContent = txt;
     }
