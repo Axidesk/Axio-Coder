@@ -339,19 +339,21 @@
                             </div>
                             <div id="agentes-faixa" class="agentes-faixa" hidden></div>
                         </div>
-                        <div class="context-popup-section" id="context-popup-persistente" hidden>
+                        <div class="context-popup-section context-popup-persistente" id="context-popup-persistente" hidden>
                             <div class="context-popup-row">
                                 <span class="context-popup-label">Modo Persistente</span>
                             </div>
-                            <div id="persistente-detalhe" class="context-popup-info-text"></div>
+                            <div class="agentes-faixa">
+                                <span class="agente-item" id="persistente-item" data-estado="parado">
+                                    <span class="agente-ponto" aria-hidden="true"></span>
+                                    <span class="agente-nome" id="persistente-texto"></span>
+                                </span>
+                            </div>
                         </div>
                     </div>
 
                     <div id="chat-pills" class="pills-zona" data-vista="chat">
-                        <div id="persistente-barra" class="persistente-barra" hidden>
-                            <span class="persistente-ponto" aria-hidden="true"></span>
-                            <span id="persistente-texto" class="persistente-texto"></span>
-                        </div>
+
                         <div class="despertador-linha" data-despertador="linha" hidden>
                             <div id="despertador-barra" class="despertador-barra" data-despertador="barra" hidden>
                                 <div class="despertador-cards" data-despertador="cards" hidden></div>

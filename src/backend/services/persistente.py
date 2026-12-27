@@ -96,6 +96,7 @@ def publicar_estado(workspace=None):
         situacao=situacao,
         volta=int(dados.get("voltas") or 0) + 1,
         inicio=dados.get("inicio") or 0,
+        fim=dados.get("fim") or 0,
         desde=(_hora_curta(dados.get("inicio")) if dados.get("inicio") else ""),
         objetivo=dados.get("objetivo") or "",
         plano=dados.get("plano") or "",

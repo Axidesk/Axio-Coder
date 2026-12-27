@@ -526,6 +526,9 @@
 .agente-item[data-estado="falhou"] .agente-ponto {
     background: #d16060;
 }
+.agente-item[data-estado="parado"] .agente-ponto {
+    background: var(--text-mutado);
+}
 .agente-item[data-estado="a comecar"] .agente-ponto,
 .agente-item[data-estado="a trabalhar"] .agente-ponto {
     animation: agente-pulso 1.3s ease-in-out infinite;
