@@ -18,7 +18,7 @@ import { aoRestaurar, esquecerConversa, guardarConversa, reiniciarAInterface, re
 import { atualizarTravaDoEnvio, cancelarDespertador, iniciarDespertador, tratarDespertador } from './despertador.js';
 import { iniciarPersistente, tratarPersistente } from './persistente.js';
 
-const { alertPopup, alertPopupContent, btnSend, chatContainerLeft, chatContainerRight, chatInnerLeft, chatInnerRight, contextAcumuladaFill, contextInfoLimite, contextSessaoFill, contextUsage, contextUsageAcumulada, contextUsageFill, contextUsageLabel, contextUsageSessao, currentLogsList, currentLogsWrapper, inputText, lblExecuting, lblFolder, lblMetrics, lblStatus, terminalMode } = dom;
+const { alertPopup, alertPopupContent, btnSend, chatContainerLeft, chatContainerRight, chatInnerLeft, chatInnerRight, contextAcumuladaFill, contextSessaoFill, contextUsage, contextUsageAcumulada, contextUsageFill, contextUsageLabel, contextUsageSessao, currentLogsList, currentLogsWrapper, inputText, lblExecuting, lblFolder, lblMetrics, lblStatus, terminalMode } = dom;
 
 let currentPlanContainer = null;
 
@@ -89,10 +89,6 @@ function _fmtTokens(n) {
     return n >= 1000000 ? (n / 1000000).toFixed(1) + 'M' : n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n);
 }
 
-function _textoDoTeto(limite) {
-    const tokens = limite >= 1000000 ? (limite / 1000000) + ' milhão de tokens' : (limite / 1000) + ' mil tokens';
-    return tokens + ' (cerca de ' + Math.round(limite * 0.7 / 1000) + ' mil palavras)';
-}
 
 export {
   sendMessage,
@@ -932,7 +928,6 @@ async function tratar_context_usage(data) {
         aplicarCorBarraContexto(contextAcumuladaFill, pctAcumulada, false);
         contextAcumuladaFill.style.transform = 'scaleX(' + (pctAcumulada / 100) + ')';
     }
-    if (contextInfoLimite && data.limite) contextInfoLimite.textContent = _textoDoTeto(data.limite);
 }
 
 function _limparUsoDeContexto() {
@@ -949,8 +944,7 @@ window.__axioRepintarContexto = function () {
     else _limparUsoDeContexto();
 };
 
-async function tratar_context_limit(data) {
-    if (contextInfoLimite && data.limite) contextInfoLimite.textContent = _textoDoTeto(data.limite);
+async function tratar_context_limit() {
     if (lblStatus) lblStatus.textContent = 'Memória da rodada reajustada.';
     if (contextUsage) {
         contextUsage.classList.remove('context-usage-limite');

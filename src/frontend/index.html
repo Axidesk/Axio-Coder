@@ -316,7 +316,7 @@
                             <div class="context-popup-bar context-popup-bar-sessao">
                                 <div id="context-sessao-fill" class="context-popup-fill context-popup-fill-sessao"></div>
                             </div>
-                            <div class="context-popup-info-text" id="context-info-sessao"><div class="context-popup-usage" id="context-usage-sessao"></div>Essa é a memória que o Axio utiliza para manter o contexto enquanto lê sua resposta, trechos de código e executa ferramentas. Quanto mais trechos de código e ferramentas o Axio consumir, maior será o consumo de tokens na rodada. Ao atingir <span id="context-info-limite">200 mil tokens (cerca de 140 mil palavras)</span>, ele começa a substituir e resumir o conteúdo mais antigo pelo novo, e poderá não se lembrar do que já foi substituído.</div>
+                            <div class="context-popup-info-text" id="context-info-sessao"><div class="context-popup-usage" id="context-usage-sessao"></div>É a soma de tokens que cada rodada consome: instruções, ferramentas, histórico, a pergunta, a resposta e o que as ferramentas devolvem. É utilizada para manter o contexto. Ao atingir o teto, o conteúdo mais antigo é resumido e substituído pelo mais novo. O teto pode ser ajustado na janela de Configurações.</div>
                         </div>
                         <div class="context-popup-section">
                             <div class="context-popup-row">
@@ -333,7 +333,7 @@
                                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                                     </button>
                                 </div>
-                                É o acúmulo do contexto absorvido pela memória da sessão: as perguntas e respostas das rodadas anteriores, além do resumo das ferramentas usadas e do que foi feito. Essa memória é reinjetada na memória da sessão a cada nova rodada.
+                                É a soma de tokens usados em todas as chamadas desde que o backend arrancou. Zera ao reiniciar a interface, ao trocar de área ou ao limpar a conversa.
                             </div>
                         </div>
                         <div class="context-popup-section context-popup-agentes" id="context-popup-agentes" hidden>

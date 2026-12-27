@@ -91,7 +91,6 @@ export const contextUsagePopup = document.getElementById('context-usage-popup');
 export const contextSessaoFill = document.getElementById('context-sessao-fill');
 export const contextAcumuladaFill = document.getElementById('context-acumulada-fill');
 export const contextUsageSessao = document.getElementById('context-usage-sessao');
-export const contextInfoLimite = document.getElementById('context-info-limite');
 export const cofreCorpo = document.getElementById('cofre-corpo');
 export const btnCofreRevelar = document.getElementById('btn-cofre-revelar');
 export const contextUsageAcumulada = document.getElementById('context-usage-acumulada');
