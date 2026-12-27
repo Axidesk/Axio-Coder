@@ -251,7 +251,7 @@ def retrato():
         "modelos": modelos,
         "historico": {"mensagens": mensagens_hist, "tokens": tokens_hist,
                       "limite": MAXIMO_DE_MENSAGENS,
-                      "descricao": "A conversa guardada desta área.",
+                      "descricao": "A conversa guardada desta área, que todos os modelos leem.",
                       "caminho": hist_abrir, "local": arquivo_hist,
                       "selecionar": hist_selecionar},
         "pastas": pastas,

@@ -916,7 +916,8 @@ async function tratar_context_usage(data) {
     if (contextUsageAcumulada) {
         const pctAcum = Math.max(0, Math.min(100, data.percent_acumulado != null ? data.percent_acumulado : 0));
         const usAcum = data.usado_acumulado != null ? data.usado_acumulado : 0;
-        contextUsageAcumulada.textContent = `${fmtTok(usAcum)} / ${fmtTok(data.limite)} (${pctAcum}%)`;
+        const limiteAcum = data.limite_acumulado != null ? data.limite_acumulado : data.limite;
+        contextUsageAcumulada.textContent = `${fmtTok(usAcum)} / ${fmtTok(limiteAcum)} (${pctAcum}%)`;
     }
     if (contextSessaoFill) {
         const pctSessao = Math.max(0, Math.min(100, data.percent_sessao != null ? data.percent_sessao : pct));
