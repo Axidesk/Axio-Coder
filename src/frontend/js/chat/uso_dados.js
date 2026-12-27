@@ -163,13 +163,13 @@ function linhaDoHistorico(hist) {
     caixa.className = 'skills-texto';
     const titulo = document.createElement('div');
     titulo.className = 'skills-nome';
-    titulo.textContent = 'Memória de contexto';
+    titulo.textContent = 'Histórico da conversa';
     clicavel(titulo, hist.caminho, hist.selecionar, hist.descricao);
     caixa.appendChild(titulo);
     linha.appendChild(caixa);
-    const lixo = botaoLixeira('Apagar a memória de contexto desta conversa');
+    const lixo = botaoLixeira('Apagar o histórico desta conversa');
     lixo.addEventListener('click', () => {
-        showConfirm('Apagar a memória de contexto desta conversa?', 'Apagar', async () => {
+        showConfirm('Apagar o histórico desta conversa?', 'Apagar', async () => {
             try {
                 const resp = await fetch('/api/clear_context', { method: 'POST' });
                 if (!resp.ok) throw new Error('falha ao limpar');
