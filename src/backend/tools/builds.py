@@ -4,10 +4,11 @@ import time
 from src.backend.builds import avisos, construir, depurar, detetar, diagnosticos, instalar, kits
 from src.backend.config import APP_ROOT
 from src.backend.services import sugestoes
+from src.backend.services.formato import duracao_texto
 from src.backend.services.saida import recortar_texto
 from src.backend.services.settings import asan_ligado
 from src.backend.state import chave_do_workspace, emit_event, estado, notificar_mudanca_arquivos
-from src.backend.tools.process import (correr_como_card, duracao_texto, escrever_stdin_processo,
+from src.backend.tools.process import (correr_como_card, escrever_stdin_processo,
                                        iniciar_processo, parar_processo_reg, registrar_linha_processo,
                                        seguir_saida_processo)
 from src.backend.tools.registry import register

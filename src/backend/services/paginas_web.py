@@ -75,6 +75,10 @@ def _em_comum_ate(url, referencia):
     return comuns
 
 
+def dominio(url):
+    return (urlparse(url or "").netloc or "").lower().removeprefix("www.")
+
+
 def _pasta(url, quantos=None):
     pedacos = _segmentos(urlparse(url).path)
     if os.path.splitext(pedacos[-1] if pedacos else "")[1]:

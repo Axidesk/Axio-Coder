@@ -29,6 +29,7 @@ import time
 from datetime import datetime, timezone
 
 from src.backend.config import caminho_data
+from src.backend.services.formato import agora_texto
 from src.backend.services.persistencia import gravar_json_atomico
 from src.backend.state import estado
 
@@ -108,10 +109,6 @@ def _projetos(dados=None):
     dados = dados if dados is not None else _ler()
     projetos = dados.get("projetos")
     return projetos if isinstance(projetos, dict) else {}
-
-
-def _agora():
-    return datetime.now().strftime("%Y-%m-%d %H:%M")
 
 
 def e_pico(instante=None):
@@ -246,7 +243,7 @@ def registar(resposta, modelo):
             linha["valor"] = round(float(linha.get("valor") or 0) + valor, 6)
             linha["entrada"] = int(linha.get("entrada") or 0) + hit + miss
             linha["saida"] = int(linha.get("saida") or 0) + saida
-            linha["atualizado"] = _agora()
+            linha["atualizado"] = agora_texto()
             projetos[chave] = linha
             dados["projetos"] = projetos
             _gravar(dados)

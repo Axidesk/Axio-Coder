@@ -7,7 +7,6 @@ import tempfile
 import time
 import urllib.error
 import urllib.parse
-import urllib.request
 
 from PIL import Image
 
@@ -15,6 +14,7 @@ from src.backend.config import APP_ROOT
 from src.backend.services import cofre, github
 from src.backend.services.file_service import git_saida, raiz_repositorio
 from src.backend.services.git_projeto import criar_repositorio
+from src.backend.services.http_json import leitor_sem_proxy
 from src.backend.state import estado
 from src.backend.tools.registry import register
 
@@ -734,10 +734,6 @@ def _base_do_remoto(raiz, ramo):
     return f"https://{host}/{caminho}/raw/{ramo}"
 
 
-def _leitor_sem_proxy():
-    return urllib.request.build_opener(urllib.request.ProxyHandler({}))
-
-
 def _ler_remoto(leitor, url):
     with leitor.open(url, timeout=30) as resposta:
         return resposta.read()
@@ -856,7 +852,7 @@ def _linhas_da_conferencia(raiz, ficheiro, ramo, max_frases):
     base = _base_do_remoto(raiz, ramo)
     if not base:
         return ["ERRO: o remoto 'origin' nao deu um endereco de leitura (esperado: GitHub ou um host com '/raw/')."]
-    leitor = _leitor_sem_proxy()
+    leitor = leitor_sem_proxy()
     url = f"{base}/{ficheiro}"
     try:
         publicado = _ler_remoto(leitor, url).decode("utf-8", errors="replace")

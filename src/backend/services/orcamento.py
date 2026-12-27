@@ -9,9 +9,9 @@ import json
 import threading
 import time
 import urllib.request
-from datetime import datetime
 
 from src.backend.config import caminho_data
+from src.backend.services.formato import agora_texto
 from src.backend.services.persistencia import gravar_json_atomico
 from src.backend.services.settings import load_settings
 
@@ -36,10 +36,6 @@ def _ler():
 
 def _gravar(dados):
     gravar_json_atomico(_caminho(), dados or {})
-
-
-def _agora():
-    return datetime.now().strftime("%Y-%m-%d %H:%M")
 
 
 def _numero(valor):
@@ -99,7 +95,7 @@ def definir_teto(valor):
     dados["teto"] = numero
     dados.setdefault("lancamentos", [])
     if not dados.get("criado_em"):
-        dados["criado_em"] = _agora()
+        dados["criado_em"] = agora_texto()
     _gravar(dados)
     return {"ok": True, "teto": numero, "gasto": gasto(dados), "resta": resta(dados)}
 
@@ -117,7 +113,7 @@ def registar(valor, motivo, categoria=""):
     categoria = (categoria or "").strip() or "geral"
     if categoria.lower() in CATEGORIAS_DE_OPERACAO:
         lancamento = {
-            "quando": _agora(),
+            "quando": agora_texto(),
             "valor": numero,
             "motivo": motivo,
             "categoria": categoria,
@@ -141,7 +137,7 @@ def registar(valor, motivo, categoria=""):
             "resta": disponivel,
         }
     lancamento = {
-        "quando": _agora(),
+        "quando": agora_texto(),
         "valor": numero,
         "motivo": motivo,
         "categoria": (categoria or "").strip() or "geral",
@@ -230,7 +226,7 @@ def _saldo_do_fornecedor():
         "saldo": _numero(conta.get("total_balance")),
         "ofertado": _numero(conta.get("granted_balance")),
         "carregado": _numero(conta.get("topped_up_balance")),
-        "lido_em": _agora(),
+        "lido_em": agora_texto(),
     }
     dados = _ler()
     anterior = dados.get("saldo_api") or {}

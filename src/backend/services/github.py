@@ -6,7 +6,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from src.backend.services.http_json import pedido_json
+from src.backend.services.http_json import leitor_sem_proxy, pedido_json
 
 API = "https://api.github.com"
 
@@ -73,7 +73,7 @@ def anexar_ficheiro(slug, release_id, caminho, token):
     url = f"{API}/repos/{slug}/releases/{release_id}/assets?name={urllib.parse.quote(nome)}"
     pedido = urllib.request.Request(url, data=dados, headers=cabecalhos, method="POST")
     try:
-        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(pedido, timeout=600) as resposta:
+        with leitor_sem_proxy().open(pedido, timeout=600) as resposta:
             texto = resposta.read().decode("utf-8", "replace")
         return (json.loads(texto) if texto.strip() else {}), ""
     except urllib.error.HTTPError as falha:

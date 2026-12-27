@@ -11,6 +11,8 @@ import stat
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
+from src.backend.services.formato import duracao_texto, tamanho_do_ficheiro
+
 RAIZ_DO_AXIO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 NOME_DA_PASSAGEM = "_axio_passagem"
@@ -67,18 +69,6 @@ def ancestral_existente(caminho):
     return atual
 
 
-def duracao_texto(segundos):
-    segundos = max(0.0, float(segundos or 0))
-    if segundos < 10:
-        return f"{segundos:.1f}s"
-    segundos = int(segundos)
-    if segundos < 60:
-        return f"{segundos}s"
-    if segundos < 3600:
-        return f"{segundos // 60}m{segundos % 60:02d}s"
-    return f"{segundos // 3600}h{(segundos % 3600) // 60:02d}m"
-
-
 def _raiz_da_passagem(destino):
     """Uma pasta de trabalho no MESMO disco do destino e FORA da pasta de sincronia, ou ''."""
     unidade = os.path.splitdrive(os.path.abspath(destino))[0]
@@ -105,13 +95,6 @@ def pasta_de_passagem(destino):
     return pasta
 
 
-def _tamanho(caminho):
-    try:
-        return os.path.getsize(caminho)
-    except OSError:
-        return 0
-
-
 def amostra(origem, quantos=FICHEIROS_DA_SONDA):
     """Ficheiros ESPALHADOS pela arvore (passo constante, nao os primeiros) para representar o todo."""
     if os.path.isfile(origem):
@@ -126,7 +109,7 @@ def amostra(origem, quantos=FICHEIROS_DA_SONDA):
     escolhidos = []
     bytes_ = 0
     for caminho in todos[::passo]:
-        tamanho = _tamanho(caminho)
+        tamanho = tamanho_do_ficheiro(caminho)
         if tamanho > LIMITE_DE_FICHEIRO_GRANDE:
             continue
         escolhidos.append(caminho)

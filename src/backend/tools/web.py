@@ -115,12 +115,9 @@ ETIQUETAS_DE_FONTE = {
     "outra": "NAO CLASSIFICADA (verificar origem)",
 }
 
-def _dominio(url):
-    return (urlparse(url or "").netloc or "").lower().removeprefix("www.")
-
 def _nivel_da_fonte(url):
     """Confianca da fonte: oficial, codigo, comunidade, blog ou outra (nao classificada)."""
-    dominio = _dominio(url)
+    dominio = paginas_web.dominio(url)
     if not dominio:
         return "outra"
     if dominio.startswith(("docs.", "developer.", "learn.")):

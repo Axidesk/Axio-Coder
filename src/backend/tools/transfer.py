@@ -8,8 +8,8 @@ import tempfile
 import time
 
 from src.backend.services.file_service import resolver_caminho
-from src.backend.services.transferencia import (LIMITE_DE_FICHEIRO_GRANDE, duracao_texto,
-                                                limpar_passagem, planear)
+from src.backend.services.formato import duracao_texto
+from src.backend.services.transferencia import LIMITE_DE_FICHEIRO_GRANDE, limpar_passagem, planear
 from src.backend.state import emit_event, estado, notificar_mudanca_arquivos
 from src.backend.tools.process import correr_como_card
 from src.backend.tools.registry import register

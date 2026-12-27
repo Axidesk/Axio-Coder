@@ -21,6 +21,7 @@ import os
 import time
 
 from src.backend.config import APP_ROOT
+from src.backend.services.formato import hora_local
 from src.backend.state import ARRANQUE, emit_event, pedir_reinicio_da_interface
 from src.backend.tools.registry import register
 
@@ -191,10 +192,6 @@ def _membros(vivos, raiz):
     return membros
 
 
-def _hora(quando):
-    return time.strftime("%d/%m %H:%M:%S", time.localtime(quando))
-
-
 def _idade(inicio, agora):
     segundos = max(0, int(agora - inicio))
     horas, resto = divmod(segundos, 3600)
@@ -258,7 +255,7 @@ def _bloco_do_grupo(titulo, processo, caminhos, agora):
     inicio = processo.get("inicio") or 0.0
     linhas.append(
         f"  {processo['nome']} pid {processo['pid']} arrancou "
-        + (f"{_hora(inicio)} ({_idade(inicio, agora)})" if inicio else "(arranque desconhecido)")
+        + (f"{hora_local(inicio)} ({_idade(inicio, agora)})" if inicio else "(arranque desconhecido)")
     )
     if not inicio:
         linhas.append("  sem o instante de arranque nao ha como comparar com o disco")
@@ -269,7 +266,7 @@ def _bloco_do_grupo(titulo, processo, caminhos, agora):
         return linhas, 0
     linhas.append(f"  {len(recentes)} ficheiro(s) editado(s) DEPOIS do arranque:")
     for escrito, relativo in recentes[:8]:
-        linhas.append(f"    {relativo}  ({_hora(escrito)})")
+        linhas.append(f"    {relativo}  ({hora_local(escrito)})")
     if len(recentes) > 8:
         linhas.append(f"    ... e mais {len(recentes) - 8}")
     return linhas, len(recentes)
@@ -283,7 +280,7 @@ def _bloco_do_frontend():
         return linhas
     linhas.append(f"  {len(recentes)} ficheiro(s) editado(s) desde o arranque - nao exige reiniciar:")
     for escrito, relativo in recentes[:5]:
-        linhas.append(f"    {relativo}  ({_hora(escrito)})")
+        linhas.append(f"    {relativo}  ({hora_local(escrito)})")
     if len(recentes) > 5:
         linhas.append(f"    ... e mais {len(recentes) - 5}")
     linhas.append(
@@ -300,7 +297,7 @@ def _processos_principais(vivos, interface, servidor, agora):
             linhas.append(f"  {papel}: nao identificado")
             continue
         inicio = processo.get("inicio") or 0.0
-        quando = f"{_hora(inicio)} ({_idade(inicio, agora)})" if inicio else "arranque desconhecido"
+        quando = f"{hora_local(inicio)} ({_idade(inicio, agora)})" if inicio else "arranque desconhecido"
         linhas.append(f"  {processo['nome']} pid {processo['pid']} - {papel} - arrancou {quando}")
     if interface:
         outros = _membros(vivos, interface)
@@ -328,7 +325,7 @@ def tool_diagnosticar_execucao():
         return "ERRO: nao consegui ler os processos do sistema (kernel32 indisponivel por ctypes)."
     interface, servidor = _elo_de_arranque(vivos)
     agora = time.time()
-    linhas = [f"AGORA {_hora(agora)}", "", "A CORRER (arranque lido do sistema, nao da data dos ficheiros)"]
+    linhas = [f"AGORA {hora_local(agora)}", "", "A CORRER (arranque lido do sistema, nao da data dos ficheiros)"]
     linhas.extend(_processos_principais(vivos, interface, servidor, agora))
     linhas.append("")
     linhas.append("CODIGO DO DISCO QUE ESTES PROCESSOS NAO TEM")

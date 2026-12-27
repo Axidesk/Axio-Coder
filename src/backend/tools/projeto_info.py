@@ -29,6 +29,7 @@ from src.backend.tools.projeto_comum import (
     ler_cache_projeto,
 )
 from src.backend.services.file_watcher import e_pasta_de_outro_projeto
+from src.backend.services.formato import tamanho_do_ficheiro
 
 MAX_PROF_ARVORE = 4
 MAX_NO_ARVORE = 1500
@@ -205,12 +206,6 @@ def _contar_ficheiros(pasta):
         total += len(ficheiros)
     return total
 
-def _tamanho(caminho):
-    try:
-        return os.path.getsize(caminho)
-    except OSError:
-        return 0
-
 def _no_oculto(nome, caminho):
     """No de um ficheiro que o painel esconde: linhas quando e texto, peso quando nao.
 
@@ -221,7 +216,7 @@ def _no_oculto(nome, caminho):
     no = {"nome": nome, "tipo": "ficheiro", "oculto": True,
           "ext": os.path.splitext(nome)[1].lower() if eh_arquivo_de_codigo(nome) else "",
           "linhas": 0}
-    tamanho = _tamanho(caminho)
+    tamanho = tamanho_do_ficheiro(caminho)
     if eh_arquivo_texto(nome) and tamanho <= LIMITE_LINHAS_OCULTOS:
         no["linhas"] = contar_linhas(caminho)
     else:

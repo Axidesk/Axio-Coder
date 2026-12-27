@@ -40,7 +40,7 @@ import time
 import traceback
 
 from src.backend.ai import territorio
-from src.backend.services.transferencia import duracao_texto
+from src.backend.services.formato import duracao_texto
 from src.backend.state import (chave_do_workspace, emit_event, estado, ligar_area_da_thread,
                                no_diretorio_do_axio, set_turn_id, turn_id_atual)
 

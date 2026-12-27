@@ -11,6 +11,7 @@ import json
 import re
 
 from src.backend.services import cofre
+from src.backend.services.formato import tamanho_legivel
 from src.backend.tools.registry import register
 
 
@@ -213,15 +214,6 @@ def _remover_do_cofre(id):
     return f"Entrada '{id}' removida do cofre."
 
 
-def _tamanho_legivel(bytes_):
-    numero = int(bytes_ or 0)
-    if numero < 1024:
-        return f"{numero} B"
-    if numero < 1024 * 1024:
-        return f"{round(numero / 1024)} KB"
-    return f"{numero / (1024 * 1024):.1f} MB"
-
-
 def _documentos_do_cofre():
     """Documentos do titular, com o caminho que se passa a anexar e o que conferir antes.
 
@@ -239,7 +231,7 @@ def _documentos_do_cofre():
     linhas = ["Documentos do titular guardados no cofre (caminho pronto a anexar):"]
     for item in documentos:
         linhas.append(
-            f"  {item['nome']} ({_tamanho_legivel(item['bytes'])}, {item['modificado']})"
+            f"  {item['nome']} ({tamanho_legivel(item['bytes'])}, {item['modificado']})"
             f"\n    {item['caminho']}"
         )
     linhas.extend([

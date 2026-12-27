@@ -6,6 +6,8 @@ from urllib.parse import parse_qs, urlparse
 
 import requests
 
+from src.backend.services import paginas_web
+
 BASE = "https://api.deepseek.com"
 _ESCAPE_MARKDOWN = re.compile(r"\\([#*_.()\[\]\-+!|:<>%=&/$~^`{},;?@])")
 LIMITE_DO_RESUMO = 700
@@ -286,10 +288,6 @@ def _distintivos(query):
     return termos
 
 
-def _dominio(url):
-    return (urlparse(url or "").netloc or "").lower().removeprefix("www.")
-
-
 def _cobertura(item, termos):
     alvo = " ".join((
         item.get("title") or "", item.get("content") or "", item.get("url") or ""
@@ -319,7 +317,7 @@ def _pede_ajuda_com_problema(query):
 
 def _da_fonte_do_projeto(item, termos):
     """O dominio que carrega o nome do proprio projeto (docs.vulkan.org para 'vulkan')."""
-    dominio = _dominio(item.get("url") or "")
+    dominio = paginas_web.dominio(item.get("url") or "")
     return bool(dominio) and any(termo in dominio for termo in termos)
 
 

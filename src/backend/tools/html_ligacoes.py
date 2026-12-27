@@ -30,7 +30,7 @@ from src.backend.tools.projeto_comum import (
 from src.backend.tools.registry import register
 
 _MAX_FICHEIROS = 1500
-_MAX_POR_SECAO = 8
+_MAX_POR_SECAO = 30
 _IGNORAR_SEMPRE = frozenset(PASTAS_IGNORADAS - {"vendor", "gen"})
 
 

@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 
 from src.backend.services.file_service import resolver_caminho
+from src.backend.services.formato import tamanho_legivel
 from src.backend.state import emit_event
 from src.backend.tools.registry import register
 
@@ -408,7 +409,7 @@ def _ler_bruto(caminho, miner, clientes, terreno):
 def _cabecalho(caminho, blocos, versao):
     segundos = _duracao(blocos)
     linhas = [
-        f"GRAVACAO: {os.path.basename(caminho)} ({_bytes(os.path.getsize(caminho))})",
+        f"GRAVACAO: {os.path.basename(caminho)} ({tamanho_legivel(os.path.getsize(caminho))})",
         f"  pasta: {os.path.dirname(caminho)}",
         f"  versao {versao} | {_hora(segundos * 1000)} de duracao | {len(blocos)} blocos",
     ]
@@ -2272,14 +2273,6 @@ def _hora(milissegundos):
     total = float(milissegundos) / 1000.0
     minutos = int(total // 60)
     return f"{minutos}:{total - minutos * 60:05.2f}"
-
-
-def _bytes(tamanho):
-    if tamanho < 1024:
-        return f"{tamanho} B"
-    if tamanho < 1024 * 1024:
-        return f"{tamanho / 1024:.0f} KB"
-    return f"{tamanho / (1024 * 1024):.1f} MB"
 
 
 def _filtro(grupo, evento):

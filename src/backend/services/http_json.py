@@ -5,7 +5,7 @@ import urllib.error
 import urllib.request
 
 
-def _leitor():
+def leitor_sem_proxy():
     return urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
@@ -29,7 +29,7 @@ def pedido_json(url, cabecalhos=None, corpo=None, metodo="GET", timeout=30):
         cabecalhos["Content-Type"] = "application/json"
     pedido = urllib.request.Request(url, data=carga, headers=cabecalhos, method=metodo)
     try:
-        with _leitor().open(pedido, timeout=timeout) as resposta:
+        with leitor_sem_proxy().open(pedido, timeout=timeout) as resposta:
             texto = resposta.read().decode("utf-8", "replace")
         return (json.loads(texto) if texto.strip() else {}), ""
     except urllib.error.HTTPError as falha:

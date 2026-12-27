@@ -9,6 +9,7 @@ import os
 import time
 
 from src.backend.services.file_service import resolver_caminho
+from src.backend.services.formato import hora_local, tamanho_legivel
 from src.backend.state import emit_event
 from src.backend.tools.registry import register
 
@@ -27,18 +28,6 @@ PASTAS_DE_FORA = frozenset(
 SEGUNDOS_DE_BUSCA = 30
 LIMITE_DE_VISITAS = 600000
 LIMITE_POR_OMISSAO = 120
-
-
-def _tamanho(bytes_):
-    if bytes_ < 1024:
-        return f"{bytes_} B"
-    if bytes_ < 1024 * 1024:
-        return f"{bytes_ / 1024:.0f} KB"
-    return f"{bytes_ / (1024 * 1024):.1f} MB"
-
-
-def _hora(quando):
-    return time.strftime("%d/%m %H:%M:%S", time.localtime(quando))
 
 
 def _varrer(raiz, desde, filtro, achados, prazo):
@@ -147,7 +136,7 @@ def tool_arquivos_recentes(raizes="", minutos=30, filtro="", limite=LIMITE_POR_O
         )
 
     linhas = [
-        f"{len(achados)} ficheiro(s) escritos desde {_hora(desde)} (ha {minutos} min) | "
+        f"{len(achados)} ficheiro(s) escritos desde {hora_local(desde)} (ha {minutos} min) | "
         f"{len(por_pasta)} pasta(s) | {visitas} item(ns) visitados"
     ]
     if not varreu_tudo:
@@ -169,6 +158,6 @@ def tool_arquivos_recentes(raizes="", minutos=30, filtro="", limite=LIMITE_POR_O
                     f"   ... (+{len(achados) - mostrados} ficheiro(s) - repita com limite maior)"
                 )
                 break
-            linhas.append(f"   {_hora(quando)}  {_tamanho(tamanho):>9}  {nome}")
+            linhas.append(f"   {hora_local(quando)}  {tamanho_legivel(tamanho):>9}  {nome}")
             mostrados += 1
     return "\n".join(linhas)

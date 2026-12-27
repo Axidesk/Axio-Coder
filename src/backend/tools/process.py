@@ -11,6 +11,7 @@ import time
 import webbrowser
 
 from src.backend.services import arvore_processos, executaveis
+from src.backend.services.formato import duracao_texto
 from src.backend.services.process_manager import montar_env_processo, tokenizar_linha
 from src.backend.services.saida import linhas_com_termo, recortar_linhas
 from src.backend.services.sugestoes import detectar_url_na_saida
@@ -1449,17 +1450,6 @@ def _rotulo_do_comando(comando):
         primeiro = texto.split()[0]
     nome = os.path.basename(primeiro.replace("\\", "/").replace('"', "").rstrip("/")) or primeiro
     return nome[:_ROTULO_CURTO]
-
-
-def duracao_texto(decorrido):
-    total = int(decorrido)
-    if total < 60:
-        return f"{total}s"
-    minutos, segundos = divmod(total, 60)
-    if minutos < 60:
-        return f"{minutos}m{segundos:02d}s"
-    horas, minutos = divmod(minutos, 60)
-    return f"{horas}h{minutos:02d}m"
 
 
 def _ultima_linha_legivel(log):
