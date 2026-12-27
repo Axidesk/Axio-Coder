@@ -444,14 +444,14 @@ def medir_contexto(extra_texto="", system_text="", ferramentas=None, historico=N
     if extra_texto:
         usado += contar_tokens(extra_texto)
     limite = limite_tokens(use_deepseek=use_deepseek)
-    if use_deepseek is False and tokens_base:
+    if tokens_base:
         limite = limite + tokens_base
     percent = (usado / limite) * 100 if limite else 0.0
     acumulado = acumulado_do_modelo(modelo)
     estado["ultimo_uso_contexto"] = usado
     percent_acumulado = (acumulado / limite) * 100 if limite else 0.0
     if use_deepseek is True and ajustar_teto_automatico(percent):
-        limite = limite_tokens(use_deepseek=True)
+        limite = limite_tokens(use_deepseek=True) + tokens_base
         percent = (usado / limite) * 100 if limite else 0.0
         percent_acumulado = (acumulado / limite) * 100 if limite else 0.0
     emit_event(
