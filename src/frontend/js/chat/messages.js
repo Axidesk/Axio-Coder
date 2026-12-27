@@ -18,7 +18,7 @@ import { aoRestaurar, esquecerConversa, guardarConversa, reiniciarAInterface, re
 import { atualizarTravaDoEnvio, cancelarDespertador, iniciarDespertador, tratarDespertador } from './despertador.js';
 import { iniciarPersistente, tratarPersistente } from './persistente.js';
 
-const { alertPopup, alertPopupContent, btnSend, chatContainerLeft, chatContainerRight, chatInnerLeft, chatInnerRight, contextSessaoFill, contextUsage, contextUsageChamada, contextUsageFill, contextUsageLabel, contextUsageSessao, currentLogsList, currentLogsWrapper, inputText, lblExecuting, lblFolder, lblMetrics, lblStatus, terminalMode } = dom;
+const { alertPopup, alertPopupContent, btnSend, chatContainerLeft, chatContainerRight, chatInnerLeft, chatInnerRight, contextSessaoFill, contextUsage, contextUsageAtual, contextUsageFill, contextUsageLabel, contextUsageTotal, currentLogsList, currentLogsWrapper, inputText, lblExecuting, lblFolder, lblMetrics, lblStatus, terminalMode } = dom;
 
 let currentPlanContainer = null;
 
@@ -906,13 +906,13 @@ async function tratar_context_usage(data) {
     if (contextUsageLabel) {
         contextUsageLabel.innerHTML = '<span class="balao-titulo">Memória de contexto:</span> ' + escapeHtml(rodada);
     }
-    if (contextUsageSessao) {
+    if (contextUsageAtual) {
+        contextUsageAtual.textContent = `Contexto atual: ${chamada}`;
+    }
+    if (contextUsageTotal) {
         let txt = `Total: ${rodada}`;
         if (data.compactacoes > 0) txt += ` · compactou ${data.compactacoes}x`;
-        contextUsageSessao.textContent = txt;
-    }
-    if (contextUsageChamada) {
-        contextUsageChamada.textContent = `Janela atual: ${chamada}`;
+        contextUsageTotal.textContent = txt;
     }
     if (contextSessaoFill) {
         aplicarCorBarraContexto(contextSessaoFill, pct, emExecucao);
@@ -924,8 +924,8 @@ function _limparUsoDeContexto() {
     if (contextUsageFill) contextUsageFill.style.strokeDashoffset = '100';
     if (contextSessaoFill) contextSessaoFill.style.transform = 'scaleX(0)';
     if (contextUsageLabel) contextUsageLabel.innerHTML = '';
-    if (contextUsageSessao) contextUsageSessao.textContent = '';
-    if (contextUsageChamada) contextUsageChamada.textContent = '';
+    if (contextUsageAtual) contextUsageAtual.textContent = '';
+    if (contextUsageTotal) contextUsageTotal.textContent = '';
 }
 
 window.__axioRepintarContexto = function () {
