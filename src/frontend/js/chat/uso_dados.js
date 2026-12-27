@@ -149,9 +149,7 @@ function linhaDoModelo(m, hist) {
 function textoDoHistoricoDoModelo(m, hist) {
     const h = m.historico || {};
     const mensagens = h.mensagens != null ? h.mensagens : (hist ? hist.mensagens : 0);
-    const noLimite = hist && hist.limite && mensagens >= hist.limite;
     let texto = contar(mensagens, 'mensagem', 'mensagens')
-        + (noLimite ? ' (limite)' : '')
         + ' · ' + formatarTokens(h.tokens);
     if (h.no_teto) texto += ' (no teto)';
     return texto;

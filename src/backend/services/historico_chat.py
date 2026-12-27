@@ -22,8 +22,8 @@ from src.backend.services.persistencia import gravar_json_atomico
 
 PASTA_DO_HISTORICO = os.path.join(DATA_DIR, "historico_chat")
 
-MAXIMO_DE_MENSAGENS = 80
-MAXIMO_DE_CARACTERES = 2_000_000
+MAXIMO_DE_MENSAGENS = 2000
+MAXIMO_DE_CARACTERES = 2_400_000
 
 
 def _chave_segura(chave):

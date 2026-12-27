@@ -104,11 +104,11 @@ PADRAO = {
     "usar_preferencias": True,
     "usar_glossario": True,
     "teto_gemini": 30000,
-    "teto_deepseek": 200000,
+    "teto_deepseek": 74000,
 }
 
 MODELOS = {
-    "deepseek": {"nome": "DeepSeek", "chave": "teto_deepseek", "min": 8000, "max": 600000, "padrao": 200000},
+    "deepseek": {"nome": "DeepSeek", "chave": "teto_deepseek", "min": 8000, "max": 600000, "padrao": 74000},
     "gemini": {"nome": "Gemini", "chave": "teto_gemini", "min": 8000, "max": 900000, "padrao": 30000},
 }
 
@@ -151,10 +151,6 @@ def teto_do_modelo(modelo):
     return opcoes()[MODELOS[modelo]["chave"]]
 
 
-def maximo_do_modelo(modelo):
-    return MODELOS[modelo]["max"]
-
-
 _cache_hist = {}
 
 
@@ -186,7 +182,7 @@ def _medir_historico(chave):
 def retrato():
     from src.backend.ai import instructions as _ins
     from src.backend.memory.glossary import caminho_do_glossario, load_glossary
-    from src.backend.services.historico_chat import MAXIMO_DE_MENSAGENS, caminho_do_historico
+    from src.backend.services.historico_chat import caminho_do_historico
     from src.backend.state import chave_do_workspace, workspace_atual
 
     area_chave = chave_do_workspace()
@@ -250,7 +246,6 @@ def retrato():
                       "selecionar": gloss_selecionar},
         "modelos": modelos,
         "historico": {"mensagens": mensagens_hist, "tokens": tokens_hist,
-                      "limite": MAXIMO_DE_MENSAGENS,
                       "descricao": "A conversa guardada desta área, que todos os modelos leem.",
                       "caminho": hist_abrir, "local": arquivo_hist,
                       "selecionar": hist_selecionar},

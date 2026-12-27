@@ -10,8 +10,10 @@ conversa cabe antes de o Axio resumir e perder detalhe.
 
 Máximos recomendados (janela do modelo menos a instrução e a reserva de resposta):
 
-- DeepSeek (`deepseek-flash` / `deepseek-v4-pro`): padrão 200.000, máximo 600.000.
-  Janela de 1M tokens e saída máxima de 384K (doc oficial, api-docs.deepseek.com).
+- DeepSeek (`deepseek-flash` / `deepseek-v4-pro`): padrão 74.000 (o equivalente a 80
+  mensagens, medido 2026-12-27: 45 mensagens desta area davam 41.296 tokens, media de
+  918 por mensagem), máximo 600.000. Janela de 1M tokens e saída máxima de 384K
+  (doc oficial, api-docs.deepseek.com).
 - Gemini (`gemini-3.8-flash` e abaixo): padrão 30.000, máximo 900.000. Janela de
   1M tokens e saída máxima de 65.536 (docs ai.google.dev). No nível gratuito o
   limite de 250 mil tokens de entrada por minuto por projeto segura o teto

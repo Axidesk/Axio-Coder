@@ -1,4 +1,3 @@
-import os
 import json
 
 from src.backend.state import estado, emit_event
@@ -6,8 +5,6 @@ from src.backend.ai.gemini import get_gemini_client
 from src.backend.ai.deepseek import get_deepseek_client
 
 MANTER_RECENTES_GLOBAL = 12
-TETO_AUTOMATICO_LIMIAR = float(os.getenv("TETO_AUTOMATICO_LIMIAR", "85"))
-TETO_AUTOMATICO_PASSOS = int(os.getenv("TETO_AUTOMATICO_PASSOS", "2"))
 
 token_encoder = None
 class ErroContextoExcedido(Exception):
@@ -59,7 +56,7 @@ def limite_tokens(use_deepseek=None):
     try:
         return int(uso_dados.teto_do_modelo(modelo_do_contexto(use_deepseek)))
     except Exception:
-        return 200000 if modelo_do_contexto(use_deepseek) == "deepseek" else 30000
+        return 74000 if modelo_do_contexto(use_deepseek) == "deepseek" else 30000
 
 
 def acumulado_do_modelo(modelo):
@@ -85,31 +82,6 @@ def absorver_uso_do_modelo(modelo=None):
         estado["contexto_absorvido_por_modelo"] = por
     por[modelo] = int(por.get(modelo) or 0) + uso
     return por[modelo]
-
-
-def ajustar_teto_automatico(percent):
-    """Sobe o teto do DeepSeek quando a memoria da rodada se aproxima do limite.
-
-    So quando o teto esta no padrao (quem mudou no slide decidiu o valor) e no
-    maximo duas vezes por sessao, ate o maximo recomendado do modelo. Devolve
-    True quando subiu.
-    """
-    from src.backend.services import uso_dados
-    teto = limite_tokens(use_deepseek=True)
-    maximo = uso_dados.maximo_do_modelo("deepseek")
-    if uso_dados.opcoes().get("teto_deepseek") != uso_dados.PADRAO["teto_deepseek"]:
-        return False
-    if percent < TETO_AUTOMATICO_LIMIAR or teto >= maximo:
-        return False
-    if estado.get("tetos_automaticos", 0) >= TETO_AUTOMATICO_PASSOS:
-        return False
-    novo = min(maximo, teto * 2)
-    uso_dados.definir("teto_deepseek", novo)
-    estado["tetos_automaticos"] = estado.get("tetos_automaticos", 0) + 1
-    motivo = f"a memoria da rodada chegou a {percent:.0f}% do teto"
-    emit_event("context_limit", anterior=teto, limite=novo, maximo=maximo, motivo=motivo)
-    emit_event("status", message="Memória da rodada reajustada.")
-    return True
 
 
 def truncar_cabeca_cauda(texto, max_chars=3000, aviso=None):
@@ -449,11 +421,6 @@ def medir_contexto(extra_texto="", system_text="", ferramentas=None, historico=N
     acumulado = acumulado_do_modelo(modelo)
     estado["ultimo_uso_contexto"] = usado
     percent_acumulado = (acumulado / teto) * 100 if teto else 0.0
-    if use_deepseek is True and ajustar_teto_automatico(percent):
-        teto = limite_tokens(use_deepseek=True)
-        limite = teto + tokens_base
-        percent = (usado / limite) * 100 if limite else 0.0
-        percent_acumulado = (acumulado / teto) * 100 if teto else 0.0
     emit_event(
         "context_usage",
         usado=usado,
