@@ -13,7 +13,6 @@ let _relogio = null;
 let _relogioDeSincronia = null;
 let _modo = 'fixo';
 let _rotulo = '';
-let _tipo = '';
 let _motivo = '';
 let _nota = '';
 let _areaDoAlarme = '';
@@ -383,7 +382,6 @@ function _mostrar(dados) {
     const decorrido = Number(dados && dados.decorrido) || 0;
     const alvoDoServidor = Number(dados && dados.gatilho && dados.gatilho.alvo_ts) || 0;
     _rotulo = _semPrazo(dados && dados.descricao) || 'agendado';
-    _tipo = String((dados && dados.tipo) || '');
     _motivo = _semPrazo(dados && dados.motivo) || '';
     _pararRelogio();
     if (falta > 0) {

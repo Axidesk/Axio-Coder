@@ -1951,15 +1951,6 @@ async function enquadrarAlvo(depurador, seletor) {
   return resposta && !resposta.erro && resposta.valor && typeof resposta.valor === 'object' ? resposta.valor : null;
 }
 
-async function densidadeDaVista(depurador) {
-  const resposta = await enviarComando(depurador, 'Runtime.evaluate', {
-    expression: 'window.devicePixelRatio || 1',
-    returnByValue: true
-  }).catch(() => null);
-  const valor = resposta && resposta.result ? Number(resposta.result.value) : 1;
-  return Number.isFinite(valor) && valor > 0 ? valor : 1;
-}
-
 async function acaoPrint(view, params) {
   const pronto = await prepararAlvo(view, params);
   if (pronto.erro) return { ok: false, erro: pronto.erro };
@@ -2006,8 +1997,6 @@ async function acaoPrint(view, params) {
   }
 
   const vista = await medidaDisposta(depurador).catch(() => null);
-  const densidade = await densidadeDaVista(depurador);
-
 
   let escondida = false;
   if (view && view.__axioVisivel === false && typeof revelarParaCaptura === 'function') {

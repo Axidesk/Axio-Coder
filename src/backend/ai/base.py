@@ -326,7 +326,7 @@ def chamar_gemini_com_rotacao(historico, config, ai_model, cancelavel):
                     continue
                 tentadas.add(atual)
                 try:
-                    resposta = _chamar_ou_cancelar(lambda: _pedido(modelo), cancelavel)
+                    resposta = _chamar_ou_cancelar(lambda m=modelo: _pedido(m), cancelavel)
                     gemini.anotar_modelo_preferido(modelo)
                     return resposta
                 except ErroCancelado:
@@ -487,14 +487,14 @@ def _chamar_com_retry_interno(historico, config, max_tentativas=5, use_deepseek=
                     if pensar:
                         pedido["reasoning_effort"] = "high"
                 response = _chamar_ou_cancelar(
-                    lambda: get_deepseek_client().chat.completions.create(**pedido), cancelavel)
+                    lambda p=pedido: get_deepseek_client().chat.completions.create(**p), cancelavel)
                 _anotar_cache_do_prompt(response)
                 creditos.registar(response, pedido.get("model"))
 
                 res_msg = response.choices[0].message
                 
                 class MockResponse:
-                    def __init__(self, msg_obj, idx_ref):
+                    def __init__(self, msg_obj):
                         self.text = msg_obj.content or ""
                         self.reasoning_content = getattr(msg_obj, 'reasoning_content', None)
                         self.function_calls = []
@@ -509,7 +509,7 @@ def _chamar_com_retry_interno(historico, config, max_tentativas=5, use_deepseek=
                         parts.append(type('obj', (object,), {'text': self.text}))
 
                         if msg_obj.tool_calls:
-                            for j, tc in enumerate(msg_obj.tool_calls):
+                            for tc in msg_obj.tool_calls:
                                 try:
                                     args = json.loads(tc.function.arguments)
                                 except json.JSONDecodeError:
@@ -525,7 +525,7 @@ def _chamar_com_retry_interno(historico, config, max_tentativas=5, use_deepseek=
                         })]
                         self.usage_metadata = None
 
-                return MockResponse(res_msg, len(historico))
+                return MockResponse(res_msg)
 
             else:
                 from google.genai import types

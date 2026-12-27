@@ -205,10 +205,6 @@ def listar_skills():
     return skills
 
 
-def esta_ligada(nome):
-    return str(nome) not in set(_ler_estado()["desligadas"])
-
-
 def definir_ligada(nome, ligada):
     """Liga ou desliga uma skill; devolve o estado final."""
     pasta = pasta_skills(criar=False)

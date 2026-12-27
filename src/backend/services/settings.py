@@ -40,7 +40,21 @@ def gpu_local():
     Desligado, tudo corre na CPU: mais lento, mas o processo deixa de segurar o
     contexto CUDA (medido a 2026-12-07: 3,3 GB de VRAM presos durante toda a vida
     do processo, mesmo ocioso)."""
-    return bool((load_settings().get("gpu") or {}).get("local", True))
+    return _gpu_ligado(load_settings())
+
+def _gpu_ligado(dados):
+    return bool((dados.get("gpu") or {}).get("local", True))
+
+def _avisar_mudanca_de_gpu(ligado_antes, dados):
+    """Trocar o interruptor tem de valer para quem guarda o modo em cache de processo."""
+    if ligado_antes == _gpu_ligado(dados):
+        return
+    try:
+        from src.backend.services import aceleracao
+
+        aceleracao.esquecer()
+    except Exception:
+        pass
 
 def _deep_merge(base, extra):
     for chave, valor in (extra or {}).items():
@@ -163,8 +177,11 @@ def atualizar_settings(parcial):
     e' so a espera de um milissegundo."""
     with _TRAVA_DE_GRAVACAO:
         dados = load_settings()
+        antes_gpu = _gpu_ligado(dados)
         _deep_merge(dados, parcial or {})
-        return _gravar_settings(dados)
+        gravado = _gravar_settings(dados)
+    _avisar_mudanca_de_gpu(antes_gpu, gravado)
+    return gravado
 
 def git_automatico():
     """Modo automatico: a cada rodada o agente guarda o ponto sem o utilizador pedir."""
@@ -247,6 +264,7 @@ def _save_settings_travado(dados):
             gemini["vertex_json_name"] = (gemini.get("project_id") or "conta_servico") + ".json"
 
     _gravar_settings(dados)
+    _avisar_mudanca_de_gpu(_gpu_ligado(anteriores), dados)
 
     from src.backend.ai.deepseek import reset_deepseek_client
     from src.backend.ai.gemini import reset_gemini_client

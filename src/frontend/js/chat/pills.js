@@ -14,7 +14,6 @@ const INTERVALO_RELOGIO = 1000;
 let pedidos = [];
 let recebidoEm = 0;
 let temporizadorBusca = null;
-let temporizadorRelogio = null;
 let vistaPintada = null;
 
 function zonasDasPills() {
@@ -250,7 +249,7 @@ function iniciarPills() {
     seguirAlturaDoRodape();
     seguirTrocaDeVista();
     temporizadorBusca = setInterval(buscarPedidos, INTERVALO_BUSCA);
-    temporizadorRelogio = setInterval(() => {
+    setInterval(() => {
         pintaSeATrocarDeVista();
         atualizarTemposDasPills();
     }, INTERVALO_RELOGIO);

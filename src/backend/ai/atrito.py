@@ -130,17 +130,6 @@ def _gravar_vistas(chaves):
         pass
 
 
-def _gravar_descartadas(chaves):
-    try:
-        os.makedirs(os.path.dirname(_caminho_descartadas()), exist_ok=True)
-        gravar_json_atomico(_caminho_descartadas(), {
-            "chaves": sorted(set(chaves)),
-            "quando": time.strftime("%Y-%m-%d %H:%M:%S"),
-        })
-    except OSError:
-        pass
-
-
 _LINHA_PENDENTE = re.compile(r"^-\s*\[([^\]]*)\]\s*(?:\(x(\d+)\)\s*)?(.+?)\s*$")
 _RE_MESMA_FERRAMENTA = re.compile(r"^(\w+) chamada (\d+)x na mesma rodada")
 _RE_IDENTICAS = re.compile(r"^\d+ chamada\(s\) IDENTICA\(s\).*?a pior: (\w+) (\d+)x")

@@ -395,7 +395,6 @@ def _linhas_da_publicacao(raiz, mensagem, ficheiros, tag, empurrar, escopo=""):
     if proibidos:
         return [_recusa_de_publicacao(proibidos, motivo) + " Nada foi posto em stage."]
 
-    antes = _ficheiros_em_stage(raiz, escopo)
     todas_antes = _ficheiros_em_stage(raiz)
     linhas = []
     if lista:
