@@ -912,7 +912,7 @@ async function tratar_context_usage(data) {
         contextUsageSessao.textContent = txt;
     }
     if (contextUsageChamada) {
-        contextUsageChamada.textContent = `Janela do modelo na chamada atual: ${chamada}`;
+        contextUsageChamada.textContent = `Tamanho de uma chamada: ${chamada}`;
     }
     if (contextSessaoFill) {
         aplicarCorBarraContexto(contextSessaoFill, pct, emExecucao);
