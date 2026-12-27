@@ -244,8 +244,5 @@
     background: var(--azul-acao);
     filter: drop-shadow(0 0 3px var(--azul-glow));
 }
-.context-popup-fill-acumulada {
-    background: var(--oliva);
-    filter: drop-shadow(0 0 3px var(--oliva-glow));
-}
+
 

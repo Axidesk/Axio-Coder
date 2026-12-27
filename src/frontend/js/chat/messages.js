@@ -18,7 +18,7 @@ import { aoRestaurar, esquecerConversa, guardarConversa, reiniciarAInterface, re
 import { atualizarTravaDoEnvio, cancelarDespertador, iniciarDespertador, tratarDespertador } from './despertador.js';
 import { iniciarPersistente, tratarPersistente } from './persistente.js';
 
-const { alertPopup, alertPopupContent, btnSend, chatContainerLeft, chatContainerRight, chatInnerLeft, chatInnerRight, contextAcumuladaFill, contextSessaoFill, contextUsage, contextUsageAcumulada, contextUsageFill, contextUsageLabel, contextUsageSessao, currentLogsList, currentLogsWrapper, inputText, lblExecuting, lblFolder, lblMetrics, lblStatus, terminalMode } = dom;
+const { alertPopup, alertPopupContent, btnSend, chatContainerLeft, chatContainerRight, chatInnerLeft, chatInnerRight, contextSessaoFill, contextUsage, contextUsageAcumulada, contextUsageFill, contextUsageLabel, contextUsageSessao, currentLogsList, currentLogsWrapper, inputText, lblExecuting, lblFolder, lblMetrics, lblStatus, terminalMode } = dom;
 
 let currentPlanContainer = null;
 
@@ -900,41 +900,28 @@ async function tratar_context_usage(data) {
         contextUsageFill.style.filter = 'drop-shadow(0 0 3px ' + glow + ')';
     }
     const fmtTok = _fmtTokens;
+    const acumulado = `${fmtTok(data.usado_acumulado || 0)} tokens`;
     if (contextUsageLabel) {
-        const usadoDoRotulo = emExecucao ? data.usado : (data.usado_acumulado != null ? data.usado_acumulado : 0);
-        const pctDoRotulo = emExecucao ? pct : Math.max(0, Math.min(100, data.percent_acumulado != null ? data.percent_acumulado : 0));
-        let txt = `${fmtTok(usadoDoRotulo)} / ${fmtTok(data.limite)} (${pctDoRotulo}%)`;
-        if (emExecucao && data.compactacoes > 0) txt += ` · compactou ${data.compactacoes}x`;
         const titulo = emExecucao ? 'Memória de contexto atual' : 'Consumo acumulado';
+        let txt = emExecucao ? `${fmtTok(data.usado)} / ${fmtTok(data.limite)} (${pct}%)` : acumulado;
+        if (emExecucao && data.compactacoes > 0) txt += ` · compactou ${data.compactacoes}x`;
         contextUsageLabel.innerHTML = '<span class="balao-titulo">' + titulo + ':</span> ' + escapeHtml(txt);
     }
     if (contextUsageSessao) {
-        const pctSessao = Math.max(0, Math.min(100, data.percent_sessao != null ? data.percent_sessao : pct));
-        const usSessao = data.usado_sessao != null ? data.usado_sessao : data.usado;
-        contextUsageSessao.textContent = `${fmtTok(usSessao)} / ${fmtTok(data.limite)} (${pctSessao}%)`;
+        contextUsageSessao.textContent = `${fmtTok(data.usado)} / ${fmtTok(data.limite)} (${pct}%)`;
     }
     if (contextUsageAcumulada) {
-        const pctAcum = Math.max(0, Math.min(100, data.percent_acumulado != null ? data.percent_acumulado : 0));
-        const usAcum = data.usado_acumulado != null ? data.usado_acumulado : 0;
-        const limiteAcum = data.limite_acumulado != null ? data.limite_acumulado : data.limite;
-        contextUsageAcumulada.textContent = `${fmtTok(usAcum)} / ${fmtTok(limiteAcum)} (${pctAcum}%)`;
+        contextUsageAcumulada.textContent = acumulado;
     }
     if (contextSessaoFill) {
-        const pctSessao = Math.max(0, Math.min(100, data.percent_sessao != null ? data.percent_sessao : pct));
-        aplicarCorBarraContexto(contextSessaoFill, pctSessao, emExecucao);
-        contextSessaoFill.style.transform = 'scaleX(' + (pctSessao / 100) + ')';
-    }
-    if (contextAcumuladaFill) {
-        const pctAcumulada = Math.max(0, Math.min(100, data.percent_acumulado != null ? data.percent_acumulado : 0));
-        aplicarCorBarraContexto(contextAcumuladaFill, pctAcumulada, false);
-        contextAcumuladaFill.style.transform = 'scaleX(' + (pctAcumulada / 100) + ')';
+        aplicarCorBarraContexto(contextSessaoFill, pct, emExecucao);
+        contextSessaoFill.style.transform = 'scaleX(' + (pct / 100) + ')';
     }
 }
 
 function _limparUsoDeContexto() {
     if (contextUsageFill) contextUsageFill.style.strokeDashoffset = '100';
     if (contextSessaoFill) contextSessaoFill.style.transform = 'scaleX(0)';
-    if (contextAcumuladaFill) contextAcumuladaFill.style.transform = 'scaleX(0)';
     if (contextUsageLabel) contextUsageLabel.innerHTML = '';
     if (contextUsageSessao) contextUsageSessao.textContent = '';
     if (contextUsageAcumulada) contextUsageAcumulada.textContent = '';

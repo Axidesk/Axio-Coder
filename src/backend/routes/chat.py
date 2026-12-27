@@ -20,7 +20,7 @@ from src.backend.services.historico_chat import (carregar as carregar_conversa_d
                                                  apagar as apagar_conversa_da_area,
                                                  conversa_foi_limpa)
 from src.backend.services.session_index import preaquecer_indices_de_sessao
-from src.backend.ai.context import absorver_uso_do_modelo, medir_contexto, truncar_mensagem_historico
+from src.backend.ai.context import medir_contexto, truncar_mensagem_historico
 from src.backend.services.envio_automatico import agendar_envio
 from src.backend.services.file_watcher import iniciar_watcher, parar_watcher
 from src.backend.services.settings import atualizar_settings, load_settings
@@ -141,9 +141,8 @@ def _limpar_estado_do_projeto():
     estado["edicoes_rodada"] = []
     estado["memorias_injetadas"] = {}
     estado["compactacoes_contexto"] = 0
-    estado["contexto_absorvido_por_modelo"] = {}
+    estado["consumo_por_modelo"] = {}
     estado["resumos_do_historico"] = {}
-    estado["ultimo_uso_contexto"] = 0
 
 @chat_bp.route('/api/desanexar_pasta', methods=['POST'])
 def desanexar_pasta():
@@ -355,7 +354,6 @@ def chat():
         if not tem_studio and not tem_vertex:
             return jsonify({"error": "Defina a chave do modelo nas Configurações."}), 400
 
-    absorver_uso_do_modelo()
     estado["ultimo_modelo"] = {"use_deepseek": bool(use_deepseek), "ai_model": ai_model}
     chave_ws = chave_do_workspace()
     threading.Thread(target=_correr_loop,
@@ -445,9 +443,8 @@ def clear_context():
     apagar_conversa_da_area(chave_do_workspace())
     estado["memorias_injetadas"] = {}
     estado["compactacoes_contexto"] = 0
-    estado["contexto_absorvido_por_modelo"] = {}
+    estado["consumo_por_modelo"] = {}
     estado["resumos_do_historico"] = {}
-    estado["ultimo_uso_contexto"] = 0
     medir_contexto()
     return jsonify({"status": "ok"})
 

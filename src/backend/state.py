@@ -29,7 +29,7 @@ def _estado_novo():
         "bloquear_edicao": False,
         "processos": {},
         "compactacoes_contexto": 0,
-        "contexto_absorvido_por_modelo": {},
+        "consumo_por_modelo": {},
         "resumos_do_historico": {},
         "cwd_terminal": "",
         "terminal_shell": "",

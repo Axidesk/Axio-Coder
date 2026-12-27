@@ -59,8 +59,17 @@ def limite_tokens(use_deepseek=None):
         return 74000 if modelo_do_contexto(use_deepseek) == "deepseek" else 30000
 
 
-def acumulado_do_modelo(modelo):
-    por = estado.get("contexto_absorvido_por_modelo")
+def janela_do_modelo(use_deepseek=None):
+    """Quanto cabe numa chamada do modelo em uso - nao depende do slide."""
+    from src.backend.services import uso_dados
+    try:
+        return int(uso_dados.MODELOS[modelo_do_contexto(use_deepseek)]["max"])
+    except Exception:
+        return 600000 if modelo_do_contexto(use_deepseek) == "deepseek" else 900000
+
+
+def consumo_do_modelo(modelo):
+    por = estado.get("consumo_por_modelo")
     if not isinstance(por, dict):
         return 0
     try:
@@ -69,18 +78,21 @@ def acumulado_do_modelo(modelo):
         return 0
 
 
-def absorver_uso_do_modelo(modelo=None):
-    uso = int(estado.get("ultimo_uso_contexto") or 0)
-    estado["ultimo_uso_contexto"] = 0
-    if not uso:
+def registrar_consumo(tokens, modelo=None):
+    """Soma ao consumo da sessao o tamanho do contexto que a chamada leva."""
+    try:
+        tokens = int(tokens or 0)
+    except (TypeError, ValueError):
+        return 0
+    if tokens <= 0:
         return 0
     if modelo is None:
         modelo = modelo_do_contexto()
-    por = estado.get("contexto_absorvido_por_modelo")
+    por = estado.get("consumo_por_modelo")
     if not isinstance(por, dict):
         por = {}
-        estado["contexto_absorvido_por_modelo"] = por
-    por[modelo] = int(por.get(modelo) or 0) + uso
+        estado["consumo_por_modelo"] = por
+    por[modelo] = int(por.get(modelo) or 0) + tokens
     return por[modelo]
 
 
@@ -415,22 +427,15 @@ def medir_contexto(extra_texto="", system_text="", ferramentas=None, historico=N
         usado += contar_tokens(texto_de_ferramentas(ferramentas))
     if extra_texto:
         usado += contar_tokens(extra_texto)
-    teto = limite_tokens(use_deepseek=use_deepseek)
-    limite = teto + tokens_base if tokens_base else teto
+    limite = janela_do_modelo(use_deepseek=use_deepseek)
     percent = (usado / limite) * 100 if limite else 0.0
-    acumulado = acumulado_do_modelo(modelo)
-    estado["ultimo_uso_contexto"] = usado
-    percent_acumulado = (acumulado / teto) * 100 if teto else 0.0
     emit_event(
         "context_usage",
         usado=usado,
         limite=limite,
-        limite_acumulado=teto,
         percent=round(min(100.0, percent), 1),
         compactacoes=estado.get("compactacoes_contexto", 0),
         fase=fase,
-        usado_sessao=usado,
-        percent_sessao=round(min(100.0, percent), 1),
-        usado_acumulado=acumulado,
-        percent_acumulado=round(min(100.0, percent_acumulado), 1),
+        usado_acumulado=consumo_do_modelo(modelo),
     )
+    return usado

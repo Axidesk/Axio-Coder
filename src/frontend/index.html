@@ -316,15 +316,12 @@
                             <div class="context-popup-bar context-popup-bar-sessao">
                                 <div id="context-sessao-fill" class="context-popup-fill context-popup-fill-sessao"></div>
                             </div>
-                            <div class="context-popup-info-text" id="context-info-sessao"><div class="context-popup-usage" id="context-usage-sessao"></div>É o que cada chamada leva agora: instruções, ferramentas, a conversa guardada, a pergunta, a resposta e o que as ferramentas devolvem. O limite soma o teto da conversa do modelo, ajustado em Configurações, às instruções e ferramentas. Ao bater o teto, o antigo da conversa vira resumo.</div>
+                            <div class="context-popup-info-text" id="context-info-sessao"><div class="context-popup-usage" id="context-usage-sessao"></div>É o que cada chamada leva agora: instruções, ferramentas, a conversa guardada, a pergunta, a resposta e o que as ferramentas devolvem. O limite é a janela do modelo em uso. O slide de Configurações é outro número: o teto do histórico, acima do qual o antigo da conversa vira resumo.</div>
                         </div>
                         <div class="context-popup-section">
                             <div class="context-popup-row">
                                 <span class="context-popup-label">Consumo acumulado:</span>
                                 <span class="context-popup-info" data-info-target="context-info-acumulada">i</span>
-                            </div>
-                            <div class="context-popup-bar context-popup-bar-acumulada">
-                                <div id="context-acumulada-fill" class="context-popup-fill context-popup-fill-acumulada"></div>
                             </div>
                             <div class="context-popup-info-text" id="context-info-acumulada">
                                 <div class="context-popup-usage-linha">
@@ -333,7 +330,7 @@
                                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                                     </button>
                                 </div>
-                                É a soma do tamanho da conversa ao final de cada rodada, desde que o backend arrancou. Não inclui instruções nem ferramentas. Zera ao reiniciar a interface, ao trocar de área ou ao limpar a conversa.
+                                É a soma dos tokens enviados ao modelo em todas as chamadas desde que o backend arrancou. Zera ao reiniciar a interface, ao trocar de área ou ao limpar a conversa.
                             </div>
                         </div>
                         <div class="context-popup-section context-popup-agentes" id="context-popup-agentes" hidden>

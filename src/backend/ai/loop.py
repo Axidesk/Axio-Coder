@@ -17,7 +17,7 @@ from src.backend.memory.vector import wing_da_pasta, espelhar_notas_existentes, 
 from src.backend.services.session import (carregar_checkpoint, emitir_diffs_dos_scripts,
                                           formatar_checkpoint, salvar_checkpoint,
                                           registar_rodada_de_fundo)
-from src.backend.ai.context import ErroContextoExcedido, eh_erro_transitorio, compactar_historico, contar_tokens, texto_de_ferramentas, medir_contexto, historico_para_o_modelo, truncar_mensagem_historico, poupar_budget_gemini
+from src.backend.ai.context import ErroContextoExcedido, eh_erro_transitorio, compactar_historico, contar_tokens, texto_de_ferramentas, medir_contexto, historico_para_o_modelo, truncar_mensagem_historico, poupar_budget_gemini, tokens_historico, registrar_consumo
 from src.backend.ai.coleta import coletar_contexto
 from src.backend.ai.atrito import registrar_uso_ferramenta, fechar_rodada, aviso_de_pendentes_no_texto
 from src.backend.ai import paralelo, subagentes
@@ -844,9 +844,13 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
                 emit_event("status", message="Enviando...")
             else:
                 emit_event("status")
+            usado_da_chamada = 0
             if use_deepseek is False and poupar_budget_gemini(historico_sessao):
-                medir_contexto(historico=historico_sessao, tokens_base=_tokens_fixos, fase="execucao",
-                               use_deepseek=use_deepseek)
+                usado_da_chamada = medir_contexto(historico=historico_sessao, tokens_base=_tokens_fixos, fase="execucao",
+                                                  use_deepseek=use_deepseek)
+            if not usado_da_chamada:
+                usado_da_chamada = _tokens_fixos + tokens_historico(historico_sessao)
+            registrar_consumo(usado_da_chamada, "deepseek" if use_deepseek else "gemini")
             response = chamar_api_com_retry(historico_sessao, config, use_deepseek=use_deepseek, ai_model=ai_model,
                                             cancelavel=True)
             tentativas_transitorias = 0
@@ -995,7 +999,7 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
                 nome_agente_atual = "Axio Coder"
                 texto_historico = f"[{nome_agente_atual}]: {texto_final}"
                 estado["historico_chat"].append(types.Content(role="model", parts=[types.Part.from_text(text=texto_historico)]))
-                medir_contexto()
+                medir_contexto(tokens_base=_tokens_fixos, use_deepseek=use_deepseek)
                 
                 timestamp = str(int(time.time()))
                 pasta_chats = caminho_estado_projeto("chats")
