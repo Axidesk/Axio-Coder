@@ -408,13 +408,19 @@ def texto_de_ferramentas(ferramentas):
         dados = None
         for metodo in ("model_dump", "to_json_dict"):
             m = getattr(f, metodo, None)
-            if callable(m):
+            if not callable(m):
+                continue
+            try:
+                dados = m(exclude_none=True)
+            except TypeError:
                 try:
                     dados = m()
-                    if dados is not None:
-                        break
                 except Exception:
                     continue
+            except Exception:
+                continue
+            if dados is not None:
+                break
         if dados is None:
             dados = {
                 "name": getattr(f, "name", ""),
