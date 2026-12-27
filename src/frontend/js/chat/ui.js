@@ -2,9 +2,9 @@ import { state } from './state.js';
 import * as dom from './dom.js';
 import { setHistoryActionButtonsVisible, updateActionButtons } from './historico/acoes.js';
 import { closeCol3, closePanelCol, isHistoryOpen, isLogDockOpen, openLogDock } from './layout.js';
-import { sendMessage, startSSE } from './messages.js';
+import { limparConversa, sendMessage, startSSE } from './messages.js';
 
-const { btnClearContext, btnOpenLog, btnSend, btnSessionHistory, btnWorkspace, chatContainerLeft, chatContainerRight, chatInnerLeft, chatInnerRight, chatMode, confirmClearContextContent, confirmClearContextPopup, contextUsageLabel, contextUsagePopup, currentLogsList, currentLogsWrapper, glossaryChip, historyLogsWrapper, inputText, lblExecuting, lblFolder, lblStatus, panelCol2, termInput, terminalMode } = dom;
+const { btnOpenLog, btnSend, btnSessionHistory, btnWorkspace, chatContainerLeft, chatContainerRight, chatInnerLeft, chatInnerRight, chatMode, confirmClearContextContent, confirmClearContextPopup, contextUsageLabel, contextUsagePopup, currentLogsList, currentLogsWrapper, glossaryChip, historyLogsWrapper, inputText, lblExecuting, lblFolder, lblStatus, panelCol2, termInput, terminalMode } = dom;
 
 export const INSTRUCAO_LIMPAR_CONTEXTO = 'Salve na memória de longo prazo o que é importante desta conversa: decisões, regras, arquivos alterados e o que ficou pendente';
 
@@ -51,11 +51,24 @@ export const INSTRUCAO_LIMPAR_CONTEXTO = 'Salve na memória de longo prazo o que
             window.pendingContextClear = false;
         }
     }
-    function updateClearContextButton(disabled) {
-        if (!btnClearContext) return;
-        btnClearContext.disabled = !!disabled;
-        btnClearContext.classList.toggle('context-popup-desativado', !!disabled);
-        btnClearContext.title = disabled ? 'Aguarde a conclusão da resposta atual' : 'Salvar o importante na memória de longo prazo e apagar a conversa';
+    async function apagarContextoSemSalvar() {
+        closeClearContextPopup();
+        if (state.isGenerating) {
+            showAlert('Aguarde a conclusão da resposta atual antes de limpar o contexto.');
+            return;
+        }
+        if (!lblFolder.textContent) {
+            showAlert('Selecione uma pasta antes de limpar o contexto.');
+            return;
+        }
+        try {
+            const resp = await fetch('/api/clear_context', { method: 'POST' });
+            if (!resp.ok) throw new Error('falha ao limpar');
+            try { limparConversa(); } catch (_) { /* sem conversa na tela */ }
+            window.dispatchEvent(new Event('contexto-apagado'));
+        } catch (e) {
+            showAlert('Não consegui apagar o histórico: ' + e.message);
+        }
     }
     function resizeChatInput() {
         if (!inputText) return;
@@ -323,7 +336,6 @@ export const INSTRUCAO_LIMPAR_CONTEXTO = 'Salve na memória de longo prazo o que
         }
     }
     function setLogsLoading(active) {
-        updateClearContextButton(active);
         document.querySelectorAll('#current-logs-wrapper > div.log-pulsing').forEach(el => el.classList.remove('log-pulsing'));
         document.querySelectorAll('#current-logs-wrapper .logs-spinner').forEach(el => el.classList.add('hidden'));
         if (active) {
@@ -527,7 +539,7 @@ export {
     openClearContextPopup,
     closeClearContextPopup,
     clearContextMemory,
-    updateClearContextButton,
+    apagarContextoSemSalvar,
     resizeChatInput,
     normalizarTermo,
     loadGlossary,

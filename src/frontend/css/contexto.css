@@ -93,40 +93,6 @@
 .context-usage-popup.balao-visible {
     pointer-events: auto;
 }
-.context-popup-lixeira {
-    width: 18px;
-    height: 18px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border: none;
-    background: transparent;
-    color: var(--text-mutado);
-    cursor: pointer;
-    padding: 0;
-    border-radius: 4px;
-    flex-shrink: 0;
-    transition: color var(--dur-1) ease, background var(--dur-1) ease;
-}
-.context-popup-lixeira:hover {
-    color: var(--vermelho-excluir);
-    background: var(--bg-hover);
-}
-.context-popup-lixeira.context-popup-desativado {
-    opacity: 0.4;
-    cursor: not-allowed;
-}
-.context-popup-lixeira.context-popup-desativado:hover {
-    color: var(--text-mutado);
-    background: transparent;
-}
-.context-popup-lixeira svg {
-    width: 13px;
-    height: 13px;
-    stroke: currentColor;
-    stroke-width: 2.5;
-    stroke-linecap: round;
-}
 .context-popup-row {
     display: flex;
     align-items: center;
@@ -149,15 +115,6 @@
     font-size: 12px;
     white-space: nowrap;
     margin: 0 0 6px;
-}
-.context-popup-usage-linha {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin: 0 0 6px;
-}
-.context-popup-usage-linha .context-popup-usage {
-    margin: 0;
 }
 .context-popup-agentes {
     padding-top: 0;

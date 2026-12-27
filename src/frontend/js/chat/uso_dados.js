@@ -1,4 +1,4 @@
-import { showAlert, showConfirm } from './ui.js';
+import { openClearContextPopup, showAlert, showConfirm } from './ui.js';
 import { contar } from './texto.js';
 import { svgDaLixeira } from './icones.js';
 
@@ -166,19 +166,7 @@ function linhaDoHistorico(hist) {
     caixa.appendChild(titulo);
     linha.appendChild(caixa);
     const lixo = botaoLixeira('Apagar o histórico desta conversa');
-    lixo.addEventListener('click', () => {
-        showConfirm('Apagar o histórico desta conversa?', 'Apagar', async () => {
-            try {
-                const resp = await fetch('/api/clear_context', { method: 'POST' });
-                if (!resp.ok) throw new Error('falha ao limpar');
-                const { limparConversa } = await import('./messages.js');
-                try { limparConversa(); } catch (_) { /* sem conversa na tela */ }
-                await carregarUsoDados();
-            } catch (e) {
-                showAlert('Não consegui apagar o histórico: ' + e.message);
-            }
-        });
-    });
+    lixo.addEventListener('click', () => openClearContextPopup());
     linha.appendChild(lixo);
     return linha;
 }
@@ -281,6 +269,10 @@ function vigiarUsoDados() {
 
 window.addEventListener('focus', () => {
     if (painelVisivel() && !campoEmEdicao()) carregarUsoDados();
+});
+
+window.addEventListener('contexto-apagado', () => {
+    if (painelVisivel()) carregarUsoDados(true);
 });
 
 document.addEventListener('visibilitychange', () => {

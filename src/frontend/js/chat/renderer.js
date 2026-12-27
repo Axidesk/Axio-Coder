@@ -54,9 +54,9 @@ import {
     contextUsage,
     contextUsageLabel,
     contextUsagePopup,
-    btnClearContext,
     confirmClearContextPopup,
     btnCancelClearContext,
+    btnClearContextSemSalvar,
     btnConfirmClearContext,
     alertPopup,
     alertPopupContent,
@@ -100,7 +100,7 @@ import { renderThoughts, renderTools, sendMessage, showQuestionPanel, sortToolAr
 import { atenderPedido, pedidoPendente } from './pills.js';
 import { restaurarConversa } from './conversa_viva.js';
 import { aplicarEstadoReveal, aplicarEstadoToggleDeepseek, aplicarEstadoToggleGemini, aplicarEstadoToggleVertex, atualizarBotaoLimparVertex, closeSettingsModal, limparErroDeepseek, limparErroGemini, mostrarErroDeepseek, mostrarErroGemini, openSettingsModal, salvarConfiguracoes, validarChaveDeepseek, validarChaveStudio } from './settings.js';
-import { applyGlossaryChip, clearContextMemory, closeClearContextPopup, confirmarEscolha, contextPopupVisivel, esconderChip, esconderIconTooltip, fecharConfirmPopup, loadGlossary, mostrarIconTooltip, openClearContextPopup, posicionarContextUsageUI, posicionarIconTooltip, recolherContextPopup, renderCurrentSessionLogs, resizeChatInput, showAlert, showGlossaryChip, syncMenuIcons, syncWorkspaceTopBar, toggleWorkspaceView } from './ui.js';
+import { apagarContextoSemSalvar, applyGlossaryChip, clearContextMemory, closeClearContextPopup, confirmarEscolha, contextPopupVisivel, esconderChip, esconderIconTooltip, fecharConfirmPopup, loadGlossary, mostrarIconTooltip, posicionarContextUsageUI, posicionarIconTooltip, recolherContextPopup, renderCurrentSessionLogs, resizeChatInput, showAlert, showGlossaryChip, syncMenuIcons, syncWorkspaceTopBar, toggleWorkspaceView } from './ui.js';
 import { copiarTexto } from './clipboard.js';
 import { abrirProjetoInfo, fecharProjetoInfo, projetoInfoAberto } from './projeto.js';
 import { alternarCamadaNotas, criarNota, traduzirNota } from './projeto_notas.js';
@@ -534,21 +534,8 @@ import './busca_chat.js';
     }
     if (confirmPopup) confirmPopup.addEventListener('click', (e) => e.stopPropagation());
 
-    if (btnClearContext) {
-        btnClearContext.addEventListener('click', (e) => {
-            e.stopPropagation();
-            e.preventDefault();
-            if (state.isGenerating) {
-                showAlert('Aguarde a conclusão da resposta atual antes de limpar o contexto.');
-                return;
-            }
-            if (contextUsageLabel) contextUsageLabel.classList.remove('balao-visible');
-            if (contextUsagePopup) contextUsagePopup.classList.remove('balao-visible');
-            state.contextPopupExpanded = false;
-            openClearContextPopup();
-        });
-    }
     if (btnCancelClearContext) btnCancelClearContext.addEventListener('click', closeClearContextPopup);
+    if (btnClearContextSemSalvar) btnClearContextSemSalvar.addEventListener('click', apagarContextoSemSalvar);
     if (btnConfirmClearContext) btnConfirmClearContext.addEventListener('click', clearContextMemory);
 
     btnCancelRestore.addEventListener('click', (e) => {

@@ -95,10 +95,11 @@
 
     <div id="confirm-clear-context-popup" class="opacity-0 pointer-events-none transition-opacity duration-[var(--dur-7)] fixed inset-0 bg-[var(--overlay)] backdrop-blur-sm z-[72] flex justify-center items-center p-6">
         <div id="confirm-clear-context-content" class="modal-card p-6 max-w-md w-full text-center transform scale-95 transition-transform duration-[var(--dur-7)]">
-            <p id="lbl-clear-context-message" class="text-[var(--text-claro)] mb-6 text-sm text-left">Deseja apagar o histórico da conversa? O que for importante é guardado na memória de longo prazo e o modelo esquece o que foi feito (ferramentas usadas, ficheiros editados etc) desde o início da sessão.</p>
+            <p id="lbl-clear-context-message" class="text-[var(--text-claro)] mb-6 text-sm text-left">Apagar o histórico desta conversa? "Salvar e apagar" guarda antes o que for importante na memória de longo prazo; "Só apagar" esquece sem guardar.</p>
             <div class="flex gap-3">
                 <button id="btn-cancel-clear-context" class="bg-[var(--border)] hover:bg-[var(--border-suave)] text-[var(--text-branco)] font-medium py-2 px-4 rounded transition-colors flex-1">Cancelar</button>
-                <button id="btn-confirm-clear-context" class="bg-[var(--vermelho-excluir)] hover:bg-[var(--vermelho-excluir-hover)] text-[var(--text-branco)] font-medium py-2 px-4 rounded transition-colors flex-1">Apagar</button>
+                <button id="btn-clear-context-sem-salvar" class="bg-[var(--vermelho-excluir)] hover:bg-[var(--vermelho-excluir-hover)] text-[var(--text-branco)] font-medium py-2 px-4 rounded transition-colors flex-1">Só apagar</button>
+                <button id="btn-confirm-clear-context" class="bg-[var(--oliva)] hover:bg-[var(--oliva-hover)] text-[var(--preto)] font-medium py-2 px-4 rounded transition-colors flex-1">Salvar e apagar</button>
             </div>
         </div>
     </div>
@@ -317,12 +318,7 @@
                                 <div id="context-sessao-fill" class="context-popup-fill context-popup-fill-sessao"></div>
                             </div>
                             <div class="context-popup-info-text" id="context-info-sessao">
-                                <div class="context-popup-usage-linha">
-                                    <div class="context-popup-usage" id="context-usage-sessao"></div>
-                                    <button id="btn-clear-context" class="context-popup-lixeira" type="button" title="Salvar o importante na memória de longo prazo e apagar a conversa">
-                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                                    </button>
-                                </div>
+                                <div class="context-popup-usage" id="context-usage-sessao"></div>
                                 <div class="context-popup-usage" id="context-usage-chamada"></div>
                                 É o que esta rodada já gastou: a soma de todas as chamadas de API desde a sua última mensagem. A barra mostra quanto da janela do modelo a chamada atual ocupa. Zera ao enviar a próxima mensagem.
                             </div>
