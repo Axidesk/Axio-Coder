@@ -19,13 +19,13 @@ def _pasta_do_estado_do_projeto(nome):
 
 
 PASTAS = (
-    ("anexos", "Imagens anexadas no chat", lambda: _pasta_do_estado_do_projeto("anexos")),
-    ("prints", "Prints das ferramentas", lambda: _pasta_do_estado_do_projeto("prints")),
-    ("imagens", "Imagens geradas", lambda: os.path.join(materiais.raiz_do_material(), "imagens")),
-    ("pesquisas", "Pesquisas salvas", lambda: os.path.join(materiais.raiz_do_material(), "pesquisas")),
-    ("videos", "Vídeos gerados", lambda: os.path.join(materiais.raiz_do_material(), "videos")),
-    ("capturas", "Capturas", lambda: os.path.join(materiais.raiz_do_material(), "capturas")),
-    ("gravacoes", "Gravações", lambda: os.path.join(materiais.raiz_do_material(), "gravacoes")),
+    ("anexos", "Imagens anexadas no chat", "Imagens que colaste no chat desta área.", lambda: _pasta_do_estado_do_projeto("anexos")),
+    ("prints", "Prints das ferramentas", "Prints tirados pelas ferramentas nesta área.", lambda: _pasta_do_estado_do_projeto("prints")),
+    ("imagens", "Imagens geradas", "Imagens feitas por IA na pasta do projeto.", lambda: os.path.join(materiais.raiz_do_material(), "imagens")),
+    ("pesquisas", "Pesquisas salvas", "Textos das buscas na web guardados para releitura.", lambda: os.path.join(materiais.raiz_do_material(), "pesquisas")),
+    ("videos", "Vídeos gerados", "Vídeos feitos por IA na pasta do projeto.", lambda: os.path.join(materiais.raiz_do_material(), "videos")),
+    ("capturas", "Capturas", "Capturas de prova tiradas no projeto.", lambda: os.path.join(materiais.raiz_do_material(), "capturas")),
+    ("gravacoes", "Gravações", "Gravações de tela feitas no projeto.", lambda: os.path.join(materiais.raiz_do_material(), "gravacoes")),
 )
 
 
@@ -200,10 +200,10 @@ def retrato():
         gloss_abrir, gloss_selecionar = ancestral_existente(arquivo_gloss), False
     mensagens_hist, tokens_hist = _medir_historico(area_chave)
     pastas = []
-    for chave, rotulo, caminho_fn in PASTAS:
+    for chave, rotulo, descricao, caminho_fn in PASTAS:
         caminho = caminho_fn()
         f, b = _medir_pasta(caminho)
-        pastas.append({"chave": chave, "rotulo": rotulo, "ficheiros": f,
+        pastas.append({"chave": chave, "rotulo": rotulo, "descricao": descricao, "ficheiros": f,
                        "mb": round(b / (1024 * 1024), 2),
                        "local": caminho,
                        "caminho": ancestral_existente(caminho),
@@ -239,16 +239,19 @@ def retrato():
         "preferencias": {"ligado": bool(cfg.get("usar_preferencias", True)),
                          "areas": prefs["areas"],
                          "tokens": round(prefs["chars_compactos"] / 3.2),
+                         "descricao": "Seu gosto fixo de interface e de método (bordas, transições, listas). Arquivo global do Axio; desligar vale só nesta área.",
                          "caminho": caminho_data(preferencias.NOME_ARQUIVO),
                          "selecionar": True},
         "glossario": {"ligado": bool(cfg.get("usar_glossario", True)),
                       "termos": len(termos),
                       "tokens": round(len(bloco_gloss) / 3.2),
+                      "descricao": "Mapa de termos leigos → arquivo e código real deste projeto. Desligado, não vai no prompt.",
                       "caminho": gloss_abrir,
                       "selecionar": gloss_selecionar},
         "modelos": modelos,
         "historico": {"mensagens": mensagens_hist, "tokens": tokens_hist,
                       "limite": MAXIMO_DE_MENSAGENS,
+                      "descricao": "A conversa guardada desta área (máx. 80 mensagens); a lixeira apaga-a.",
                       "caminho": hist_abrir, "local": arquivo_hist,
                       "selecionar": hist_selecionar},
         "pastas": pastas,

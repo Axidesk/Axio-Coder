@@ -38,10 +38,10 @@ function abrirLocal(caminho, selecionar) {
     }).catch(() => {});
 }
 
-function clicavel(el, caminho, selecionar) {
+function clicavel(el, caminho, selecionar, dica) {
     if (!el || !caminho) return;
     el.classList.add('dados-clicavel');
-    el.title = 'Abrir no Windows: ' + caminho;
+    el.title = (dica ? dica + ' ' : '') + '(clique abre no Windows)';
     el.addEventListener('click', (e) => {
         e.stopPropagation();
         abrirLocal(caminho, selecionar);
@@ -75,13 +75,7 @@ function linhaDeOpcao(dados, chave, nome) {
         ? `${contar(dados.areas, 'área', 'áreas')} · ${formatarTokens(dados.tokens)}`
         : `${contar(dados.termos, 'termo', 'termos')} · ${formatarTokens(dados.tokens)}`;
     const detalheEl = textoSemCaixa(linha, nome, detalhe);
-    clicavel(detalheEl, dados.caminho, dados.selecionar);
-    if (detalheEl && dados.caminho) {
-        detalheEl.title = 'Abrir no Windows: ' + dados.caminho
-            + (chave === 'usar_preferencias'
-                ? ' (conteudo global do Axio; ligar/desligar vale so nesta area)'
-                : ' (glossario so desta area)');
-    }
+    clicavel(detalheEl, dados.caminho, dados.selecionar, dados.descricao);
     check.addEventListener('change', async () => {
         const valor = check.checked;
         try {
@@ -170,7 +164,7 @@ function linhaDoHistorico(hist) {
     const titulo = document.createElement('div');
     titulo.className = 'skills-nome';
     titulo.textContent = 'Histórico da conversa';
-    clicavel(titulo, hist.caminho, hist.selecionar);
+    clicavel(titulo, hist.caminho, hist.selecionar, hist.descricao);
     caixa.appendChild(titulo);
     linha.appendChild(caixa);
     const lixo = botaoLixeira('Apagar o histórico desta conversa');
@@ -208,8 +202,7 @@ function linhaDaPasta(p) {
         ? `${contar(p.ficheiros, 'arquivo', 'arquivos')} · ${String(p.mb).replace('.', ',')} MB`
         : 'vazio';
     const detalhePasta = textoSemCaixa(linha, p.rotulo, detalhe);
-    clicavel(detalhePasta, p.caminho, false);
-    if (detalhePasta && p.local) detalhePasta.title = 'Abrir no Windows: ' + p.local;
+    clicavel(detalhePasta, p.caminho, false, p.descricao);
     const lixo = botaoLixeira('Apagar o conteúdo de ' + p.rotulo.toLowerCase());
     lixo.disabled = !p.ficheiros;
     lixo.addEventListener('click', () => {
