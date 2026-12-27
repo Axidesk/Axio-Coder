@@ -1175,8 +1175,8 @@
         "arquivo": "src/backend/tools/harness.py",
         "linha": 373,
         "conferido": [
-          1795925991.696,
-          23382
+          1798353483.595,
+          23075
         ]
       }
     },
@@ -2248,8 +2248,8 @@
         "arquivo": "src/backend/tools/harness.py",
         "linha": 121,
         "conferido": [
-          1795925991.696,
-          23382
+          1798353483.595,
+          23075
         ]
       }
     },
@@ -2376,8 +2376,8 @@
         "arquivo": "src/backend/tools/vision.py",
         "linha": 248,
         "conferido": [
-          1797885304.345,
-          34513
+          1798353484.234,
+          34268
         ]
       }
     },
@@ -2421,8 +2421,8 @@
         "arquivo": "src/backend/tools/vision.py",
         "linha": 422,
         "conferido": [
-          1797885304.345,
-          34513
+          1798353484.234,
+          34268
         ]
       }
     },
@@ -2717,8 +2717,8 @@
         "arquivo": "src/backend/tools/preview.py",
         "linha": 737,
         "conferido": [
-          1798295550.17,
-          88102
+          1798353945.039,
+          88193
         ]
       }
     },
@@ -2738,8 +2738,8 @@
         "arquivo": "src/backend/tools/preview.py",
         "linha": 325,
         "conferido": [
-          1798295550.17,
-          88102
+          1798353945.039,
+          88193
         ]
       }
     },
@@ -2803,8 +2803,8 @@
         "arquivo": "src/backend/tools/janelas.py",
         "linha": 2499,
         "conferido": [
-          1796765577.597,
-          112726
+          1798353944.07,
+          112742
         ]
       }
     },
@@ -2824,8 +2824,8 @@
         "arquivo": "src/backend/tools/janelas.py",
         "linha": 1219,
         "conferido": [
-          1796765577.597,
-          112726
+          1798353944.07,
+          112742
         ]
       }
     },
@@ -2846,8 +2846,8 @@
         "arquivo": "src/backend/tools/janelas.py",
         "linha": 2151,
         "conferido": [
-          1796765577.597,
-          112726
+          1798353944.07,
+          112742
         ]
       }
     },
@@ -3006,8 +3006,8 @@
         "arquivo": "src/backend/tools/vision.py",
         "linha": 459,
         "conferido": [
-          1797885304.345,
-          34513
+          1798353484.234,
+          34268
         ]
       }
     },
@@ -3598,8 +3598,8 @@
         "arquivo": "src/backend/tools/janelas.py",
         "linha": 1134,
         "conferido": [
-          1796765577.597,
-          112726
+          1798353944.07,
+          112742
         ]
       }
     },
@@ -3851,8 +3851,8 @@
         "arquivo": "src/backend/tools/vision.py",
         "linha": 609,
         "conferido": [
-          1797885304.345,
-          34513
+          1798353484.234,
+          34268
         ]
       }
     },
@@ -4492,8 +4492,8 @@
         "arquivo": "src/backend/tools/referencia.py",
         "linha": 63,
         "conferido": [
-          1795925867.269,
-          11637
+          1798353483.431,
+          11343
         ]
       }
     },
@@ -4513,8 +4513,8 @@
         "arquivo": "src/backend/tools/referencia.py",
         "linha": 133,
         "conferido": [
-          1795925867.269,
-          11637
+          1798353483.431,
+          11343
         ]
       }
     },
@@ -4554,8 +4554,8 @@
         "arquivo": "src/backend/tools/vision.py",
         "linha": 719,
         "conferido": [
-          1797885304.345,
-          34513
+          1798353484.234,
+          34268
         ]
       }
     },
@@ -5370,8 +5370,8 @@
         "arquivo": "src/backend/tools/preview.py",
         "linha": 1362,
         "conferido": [
-          1798295550.17,
-          88102
+          1798353945.039,
+          88193
         ]
       }
     },
@@ -5420,10 +5420,10 @@
       "descricao": "Sessao de depuracao: C++ pelo cdb, Python pelo pdb em card do terminal. Quando a execucao para (ou rebenta), o vigia emite 'debug_stop' com o caminho e a linha; abrirParagemDoDepurador (workspace.js) abre o ficheiro numa aba e pinta a linha (vermelha se foi erro). Numa queda vale o sitio do ERRO - o ultimo quadro do traceback - e nao o sitio onde o depurador ficou parado: um erro de sintaxe dentro de um modulo importado nao tem quadro proprio, e o pdb fica no import que o chamou.",
       "localizacao": {
         "arquivo": "src/backend/tools/builds.py",
-        "linha": 718,
+        "linha": 716,
         "conferido": [
-          1795925488.023,
-          43845
+          1798353966.306,
+          43740
         ]
       }
     },
@@ -5622,10 +5622,10 @@
       "descricao": "",
       "localizacao": {
         "arquivo": "src/backend/tools/builds.py",
-        "linha": 487,
+        "linha": 485,
         "conferido": [
-          1795925488.023,
-          43845
+          1798353966.306,
+          43740
         ]
       }
     },
@@ -5811,10 +5811,10 @@
       "descricao": "O nome que o card do terminal mostra num build: \"Compiler: <ferramenta> - <Configuracao> <plataforma>\". CMake nomeia o gerador, MSBuild o produto, Qt o kit; o comando cru fica no title do card.",
       "localizacao": {
         "arquivo": "src/backend/tools/builds.py",
-        "linha": 574,
+        "linha": 572,
         "conferido": [
-          1795925488.023,
-          43845
+          1798353966.306,
+          43740
         ]
       }
     },
@@ -5856,8 +5856,8 @@
         "arquivo": "src/backend/tools/janelas.py",
         "linha": 2499,
         "conferido": [
-          1796765577.597,
-          112726
+          1798353944.07,
+          112742
         ]
       }
     },
@@ -6001,8 +6001,8 @@
         "arquivo": "src/backend/tools/preview.py",
         "linha": 1362,
         "conferido": [
-          1798295550.17,
-          88102
+          1798353945.039,
+          88193
         ]
       }
     },

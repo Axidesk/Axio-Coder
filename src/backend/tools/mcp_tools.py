@@ -419,7 +419,7 @@ def _com_o_log(registro, texto):
 
 @register(
     "tool_buscar_mcp",
-    "Busca MCPs no registry oficial (registry.modelcontextprotocol.io) e devolve nome, descricao, transporte e se e instalavel aqui. Serve para Blender, Unreal, Gmail, banco de dados, Figma e o resto. Use antes de tool_instalar_mcp.",
+    "Busca MCPs no registry oficial (registry.modelcontextprotocol.io) e devolve nome, descricao, transporte e se e instalavel aqui. Use so quando nao souberes o nome de um MCP; com o nome ou um termo, instale direto com tool_instalar_mcp.",
     {
         "termo": {"tipo": "STRING", "desc": "O que procurar ('unreal', 'blender', 'gmail', 'postgres').", "padrao": ""},
         "limite": {"tipo": "INTEGER", "desc": "Quantos devolver (1-100, padrao 20).", "padrao": 20},
@@ -443,7 +443,7 @@ def tool_buscar_mcp(termo="", limite=20):
 
 @register(
     "tool_instalar_mcp",
-    "Instala um MCP no Axio a partir do registry: grava o comando/URL em data/mcp.json e testa a ligacao listando as ferramentas dele. Aceita o nome exato do registry ou um termo que o encontre. Com o cadeado FECHADO recusa. LEIA O MANUAL: tool_manual('tool_instalar_mcp').",
+    "Instala um MCP no Axio a partir do registry: grava o comando/URL em data/mcp.json e testa a ligacao listando as ferramentas dele. Aceita o nome exato do registry ou um termo que o encontre ('blender' acha o MCP do Blender). Ja com o nome ou um termo, use esta direto, sem tool_buscar_mcp antes. Com o cadeado FECHADO recusa. LEIA O MANUAL: tool_manual('tool_instalar_mcp').",
     {
         "nome": {"tipo": "STRING", "desc": "Nome do registry ('com.blenderbridge/blender-bridge') ou termo que o encontre ('blender bridge').", "obrig": True},
         "testar": {"tipo": "BOOLEAN", "desc": "Se True (padrao) arranca o servidor e lista as ferramentas.", "padrao": True},

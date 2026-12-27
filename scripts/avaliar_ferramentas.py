@@ -9,10 +9,12 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if RAIZ not in sys.path:
     sys.path.insert(0, RAIZ)
 
+from src.backend.ai import instructions as _inst
 from src.backend.ai import loop
 from src.backend.ai.base import converter_schema_google_para_openai
 from src.backend.ai.deepseek import get_deepseek_client
 from src.backend.ai.turno import config_do_turno
+from src.backend.state import estado
 from src.backend.tools import registry
 from src.backend.tools.web import busca_configurada
 
@@ -94,6 +96,7 @@ def _avaliar(caso, chamadas):
             "acerto_argumentos": acertou,
             "acerto_total": acertou,
             "via_manual": False,
+            "via_preparo": False,
             "motivo": "" if acertou else "chamou ferramenta sem precisar",
             "obtida": chamadas[0][0] if chamadas else "",
             "faltam": [],
@@ -106,6 +109,7 @@ def _avaliar(caso, chamadas):
             "acerto_argumentos": False,
             "acerto_total": False,
             "via_manual": False,
+            "via_preparo": False,
             "motivo": "respondeu sem chamar ferramenta",
             "obtida": "",
             "faltam": [],
@@ -115,20 +119,22 @@ def _avaliar(caso, chamadas):
     nome, args = chamadas[0]
     esperadas = caso.get("esperada") or []
     via_manual = nome == "tool_manual" and str(args.get("nome", "")) in esperadas
-    acertou = nome in esperadas or via_manual
+    via_preparo = nome in (caso.get("preparo") or [])
+    acertou = nome in esperadas or via_manual or via_preparo
     if not acertou:
         return {
             "acerto_ferramenta": False,
             "acerto_argumentos": False,
             "acerto_total": False,
             "via_manual": False,
+            "via_preparo": False,
             "motivo": "ferramenta errada",
             "obtida": nome,
             "faltam": [],
             "desconhecidos": [],
             "enum_invalido": [],
         }
-    base = nome if nome in esperadas else str(args.get("nome"))
+    base = str(args.get("nome")) if via_manual else nome
     faltam = [] if via_manual else _faltam_obrigatorios(base, args)
     desconhecidos = [] if via_manual else [x[0] for x in registry.argumentos_desconhecidos(_parametros(base), args)]
     invalidos = [] if via_manual else _enums_invalidos(base, args)
@@ -138,6 +144,7 @@ def _avaliar(caso, chamadas):
         "acerto_argumentos": total,
         "acerto_total": total,
         "via_manual": via_manual,
+        "via_preparo": via_preparo,
         "motivo": "" if total else "argumentos incorretos",
         "obtida": nome,
         "faltam": faltam,
@@ -146,8 +153,18 @@ def _avaliar(caso, chamadas):
     }
 
 
+def _neutralizar_blocos_da_sessao():
+    _inst._bloco_plano = lambda: ""
+    _inst._bloco_pendencias = lambda: ""
+    _inst._bloco_modo_persistente = lambda: ""
+    _inst._bloco_sessao = lambda: ""
+    _inst.bloco_atrito = lambda: ""
+
+
 def _correr(casos, workers):
     cliente = get_deepseek_client()
+    estado["multi_agentes"] = True
+    _neutralizar_blocos_da_sessao()
     instrucao = loop.build_system_instructions(
         "auto", "", "", "", tem_web_search=busca_configurada(), use_deepseek=True,
         mensagem_usuario="", ai_model=MODELO,
@@ -209,6 +226,7 @@ def _resumir(resultados):
         "acerto_total": acertos_totais,
         "taxa_acerto_total": round(100.0 * acertos_totais / len(com), 1) if com else 0,
         "via_manual": via_manual,
+        "via_preparo": sum(1 for r in com if r.get("via_preparo")),
         "sem_ferramenta": len(sem),
         "acerto_sem_ferramenta": sem_acerto,
         "entrada_total": sum((r.get("uso") or {}).get("entrada", 0) for r in resultados),
@@ -223,6 +241,7 @@ def main():
     parser.add_argument("--casos", default=os.path.join("scripts", "tarefas_das_ferramentas.json"))
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--limite", type=int, default=0)
+    parser.add_argument("--ids", default="")
     parser.add_argument("--saida", default="")
     args = parser.parse_args()
 
@@ -230,6 +249,9 @@ def main():
         casos = json.load(f)
     if args.limite:
         casos = casos[:args.limite]
+    if args.ids:
+        queridos = {x.strip() for x in args.ids.split(",") if x.strip()}
+        casos = [c for c in casos if c.get("id") in queridos]
 
     resultados, visiveis = _correr(casos, args.workers)
     resumo = _resumir(resultados)
