@@ -4,7 +4,8 @@ from src.backend.state import estado, emit_event
 from src.backend.ai.gemini import get_gemini_client
 from src.backend.ai.deepseek import get_deepseek_client
 
-MANTER_RECENTES_GLOBAL = 12
+RESERVA_DO_RESUMO = 2000
+OCUPACAO_DAS_RECENTES = 0.8
 
 token_encoder = None
 class ErroContextoExcedido(Exception):
@@ -278,6 +279,22 @@ def _vista_do_cache(modelo, hist):
     return cabeca + hist[ate:]
 
 
+def espaco_das_recentes(teto):
+    alvo = max(1000, int(teto * 0.7))
+    return max(500, int((alvo - RESERVA_DO_RESUMO) * OCUPACAO_DAS_RECENTES))
+
+
+def recentes_que_cabem(tokens_por_mensagem, espaco):
+    soma = 0
+    contadas = 0
+    for tokens in reversed(tokens_por_mensagem):
+        if contadas and soma + tokens > espaco:
+            break
+        soma += tokens
+        contadas += 1
+    return contadas
+
+
 def historico_para_o_modelo(use_deepseek=False):
     """O historico da chamada, ja no teto DESTE modelo, sem apagar a conversa guardada.
 
@@ -299,8 +316,12 @@ def historico_para_o_modelo(use_deepseek=False):
     vista = _vista_do_cache(modelo, hist)
     if vista is not None and tokens_historico(vista) <= alvo:
         return vista
-    antigas = hist[:-MANTER_RECENTES_GLOBAL]
-    recentes = hist[-MANTER_RECENTES_GLOBAL:]
+    n_recentes = recentes_que_cabem(
+        [contar_tokens(texto_completo_de_content(c)) for c in hist],
+        espaco_das_recentes(teto),
+    )
+    recentes = hist[-n_recentes:] if n_recentes else hist
+    antigas = hist[:-n_recentes] if n_recentes else hist
     texto_antigas = "\n".join(
         f"[{getattr(c, 'role', '?')}]: {texto_de_content(c).strip()}"
         for c in antigas

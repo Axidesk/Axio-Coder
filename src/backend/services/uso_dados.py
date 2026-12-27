@@ -181,22 +181,9 @@ def _medir_historico(chave):
     return len(textos), tokens, por_mensagem
 
 
-def _mensagens_no_teto(por_mensagem, teto):
-    """Quantas mensagens, do fim para tras, cabem em teto tokens."""
-    if not por_mensagem:
-        return 0
-    soma = 0
-    contadas = 0
-    for tokens in reversed(por_mensagem):
-        if soma + tokens > teto:
-            break
-        soma += tokens
-        contadas += 1
-    return max(1, contadas)
-
-
 def retrato():
     from src.backend.ai import instructions as _ins
+    from src.backend.ai.context import contar_tokens, espaco_das_recentes, recentes_que_cabem
     from src.backend.memory.glossary import caminho_do_glossario, load_glossary
     from src.backend.services.historico_chat import caminho_do_historico
     from src.backend.state import chave_do_workspace, workspace_atual
@@ -225,7 +212,15 @@ def retrato():
     for chave_modelo, info in MODELOS.items():
         teto = cfg.get(info["chave"], info["padrao"])
         no_teto = tokens_hist >= teto
-        mensagens_vista = _mensagens_no_teto(por_mensagem, teto) if no_teto else mensagens_hist
+        if no_teto:
+            mensagens_vista = recentes_que_cabem(por_mensagem, espaco_das_recentes(teto))
+            tokens_vista = sum(por_mensagem[-mensagens_vista:]) if mensagens_vista else 0
+            guardado = (estado.get("resumos_do_historico") or {}).get(chave_modelo) or {}
+            if guardado.get("ate") == mensagens_hist - mensagens_vista and guardado.get("resumo"):
+                tokens_vista += contar_tokens(guardado["resumo"])
+        else:
+            mensagens_vista = mensagens_hist
+            tokens_vista = tokens_hist
         modelos.append({
             "id": chave_modelo,
             "nome": info["nome"],
@@ -237,7 +232,7 @@ def retrato():
             "historico": {
                 "mensagens": mensagens_vista,
                 "mensagens_total": mensagens_hist,
-                "tokens": min(tokens_hist, teto),
+                "tokens": tokens_vista,
                 "total": tokens_hist,
                 "no_teto": no_teto,
             },
