@@ -99,12 +99,16 @@ def converter_schema_google_para_openai(schema):
     if not schema:
         return {"type": "object", "properties": {}}
     res = {"type": getattr(schema, "type", "string").lower() if isinstance(getattr(schema, "type", ""), str) else "object"}
+    if getattr(schema, "description", None):
+        res["description"] = schema.description
     if hasattr(schema, 'properties') and schema.properties:
         res["properties"] = {k: converter_schema_google_para_openai(v) for k, v in schema.properties.items()}
     if hasattr(schema, 'required') and schema.required:
         res["required"] = schema.required
     if hasattr(schema, 'enum') and schema.enum:
         res["enum"] = schema.enum
+    if getattr(schema, "items", None):
+        res["items"] = converter_schema_google_para_openai(schema.items)
     return res
 
 def _imagem_da_parte(parte):
