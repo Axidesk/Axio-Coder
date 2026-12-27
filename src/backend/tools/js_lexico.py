@@ -182,7 +182,8 @@ def exports_do_texto(c):
     ex.update(re.findall(r'export\s+function\s+([A-Za-z_$][\w$]*)', c))
     ex.update(re.findall(r'export\s+class\s+([A-Za-z_$][\w$]*)', c))
     for declaracao in re.findall(r'export\s+(?:const|let|var)\s+([^;\n]+)', c):
-        for parte in declaracao.split(','):
+        limpa = re.sub(r"'[^']*'|\"[^\"]*\"|`[^`]*`", ' ', declaracao)
+        for parte in limpa.split(','):
             nome = re.match(r'\s*\{?\s*([A-Za-z_$][\w$]*)', parte)
             if nome:
                 ex.add(nome.group(1))

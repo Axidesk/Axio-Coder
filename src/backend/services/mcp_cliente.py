@@ -377,12 +377,6 @@ def _com_servidor(registro, acao, tempo_limite):
             return acao(servidor)
 
 
-def fechar_servidores():
-    with _FILA:
-        for chave in list(_ABERTOS):
-            _descartar(chave)
-
-
 def listar_ferramentas(registro, tempo_limite=TEMPO_LIMITE):
     return _com_servidor(registro, lambda servidor: servidor.listar_ferramentas(), tempo_limite)
 

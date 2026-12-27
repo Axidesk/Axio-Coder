@@ -158,18 +158,6 @@ def novos_com_espera(espera=0.3, limite=_LINHAS_A_GUARDAR, tentativas=2):
     return linhas
 
 
-def ultimos(limite=_LINHAS_A_GUARDAR):
-    caminho = caminho_do_log()
-    if not caminho:
-        return []
-    try:
-        with open(caminho, "r", encoding="utf-8", errors="replace") as ficheiro:
-            linhas = ficheiro.readlines()
-    except OSError:
-        return []
-    return _relevantes(linhas)[-limite:]
-
-
 def _sem_estampado(linha):
     return _ESTAMPADO.sub("", linha).strip()
 

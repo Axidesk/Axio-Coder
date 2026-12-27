@@ -333,15 +333,15 @@ def _arrancar_rodada_da_entrega():
 
 def _rodada_da_entrega(modelo, chave):
     """Corre a rodada automatica: e o mesmo loop do turno, com o pedido da entrega."""
-    from src.backend.routes.chat import _correr_loop   # import-local: routes.chat importa este modulo
+    from src.backend.routes.chat import correr_loop   # import-local: routes.chat importa este modulo
     try:
-        _correr_loop(_pedido_da_entrega(), "auto", [], bool(modelo.get("use_deepseek")),
+        correr_loop(_pedido_da_entrega(), "auto", [], bool(modelo.get("use_deepseek")),
                      f"leva-{int(time.time() * 1000)}", modelo.get("ai_model") or "gemini",
                      chave, bool(estado.get("multi_agentes")))
     except Exception as erro:
         emit_event("status", message=f"A rodada que ia ler o resumo dos subagentes falhou: {erro}")
     finally:
-        # O _correr_loop larga a area no finally dele: sem voltar a prender esta thread,
+        # O correr_loop larga a area no finally dele: sem voltar a prender esta thread,
         # estas escritas caíam no workspace principal e a marca ficava la.
         try:
             ligar_workspace(chave)

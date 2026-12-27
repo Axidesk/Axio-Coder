@@ -153,5 +153,3 @@ def pastas_permitidas():
     return pastas
 
 
-def limpar_cache():
-    _cache.clear()

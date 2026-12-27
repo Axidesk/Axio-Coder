@@ -6,8 +6,3 @@ export function areaAtiva() {
         return 'principal';
     }
 }
-
-export function daAreaAtiva(area) {
-    const dona = String(area || '');
-    return !dona || dona === areaAtiva();
-}

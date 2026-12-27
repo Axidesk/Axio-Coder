@@ -693,7 +693,7 @@ def _area_viva(area, pasta):
 
 
 def _rodada_na_area(nota, turn_id, use_deepseek, modelo, area="", pasta=""):
-    from src.backend.routes.chat import _correr_loop  # import-local: evita ciclo routes.chat <-> services
+    from src.backend.routes.chat import correr_loop  # import-local: evita ciclo routes.chat <-> services
 
     try:
         ligar_workspace(area or "principal")
@@ -702,7 +702,7 @@ def _rodada_na_area(nota, turn_id, use_deepseek, modelo, area="", pasta=""):
             nomear_workspace(area, os.path.basename(os.path.normpath(pasta)))
         if pasta and not estado.get("historico_chat"):
             estado["historico_chat"] = carregar_conversa_da_area(area or "principal", pasta)
-        _correr_loop(nota, "auto", [], use_deepseek, turn_id, modelo, area or "principal")
+        correr_loop(nota, "auto", [], use_deepseek, turn_id, modelo, area or "principal")
     except Exception as erro:
         try:
             import traceback

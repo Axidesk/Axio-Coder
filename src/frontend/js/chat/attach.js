@@ -2,13 +2,7 @@ import { state } from './state.js';
 import * as dom from './dom.js';
 import { closePlusMenus } from './layout.js';
 
-const { btnAttach, btnAttachImage, expandedImg, fileInput, imagePreviewContainer, inputText, modal } = dom;
-
-    if (btnAttach) {
-        btnAttach.addEventListener('click', () => {
-            fileInput.click();
-        });
-    }
+const { btnAttachImage, expandedImg, fileInput, imagePreviewContainer, inputText, modal } = dom;
 
     if (btnAttachImage) {
         btnAttachImage.addEventListener('click', () => {

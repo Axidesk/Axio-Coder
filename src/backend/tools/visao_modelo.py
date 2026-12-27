@@ -44,7 +44,7 @@ def _bytes_do_ficheiro(caminho):
         return ficheiro.read(), tipo, alvo
 
 
-def _perguntar_ao_modelo(dados, tipo, pergunta, modelo):
+def perguntar_ao_modelo(dados, tipo, pergunta, modelo):
     from google.genai import types
 
     from src.backend.ai.gemini import get_gemini_client_estudio
@@ -107,7 +107,7 @@ def tool_ver_com_visao(caminho="", janela="", pergunta="", modelo=""):
         if dados is None:
             return "ERRO: " + str(tipo)
         origem = f"captura da janela '{janela}'" if janela else "captura da tela"
-    texto, erro = _perguntar_ao_modelo(dados, tipo, str(pergunta or "").strip() or PERGUNTA_PADRAO,
+    texto, erro = perguntar_ao_modelo(dados, tipo, str(pergunta or "").strip() or PERGUNTA_PADRAO,
                                        str(modelo or "").strip())
     if texto is None:
         return f"ERRO: a visao do modelo falhou: {erro}"

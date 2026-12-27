@@ -50,7 +50,6 @@ import {
     restoreConfirmPopup,
     btnCancelRestore,
     btnConfirmRestoreYes,
-    answerEl,
     contextUsage,
     contextUsageLabel,
     contextUsagePopup,
@@ -436,7 +435,7 @@ import './busca_chat.js';
                             clipboardText += '\n\n---\n\n';
                         }
                     });
-                    const expanded = answerEl && !answerEl.classList.contains('hidden');
+                    const expanded = !!document.querySelector('.ai-answer-wrap.ai-answer-open');
                     if (expanded && state.currentViewingAiResponse) {
                         let answerText = state.currentViewingAiResponse.replace(/<[^>]*>/g, '');
                         answerText = answerText.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/&quot;/g, '"');

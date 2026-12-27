@@ -121,7 +121,7 @@ def _gravar_estado(dados):
         json.dump(dados, fh, ensure_ascii=False, indent=2)
 
 
-def _separar_cabecalho(texto):
+def separar_cabecalho(texto):
     """(campos do frontmatter, corpo) de um SKILL.md.
 
     Aceita os escalares de uma linha e os blocos dobrados (`>` e `|`), que
@@ -167,7 +167,7 @@ def ler_skill(nome):
             bruto = fh.read()
     except (OSError, UnicodeError):
         return None
-    campos, corpo = _separar_cabecalho(bruto)
+    campos, corpo = separar_cabecalho(bruto)
     pasta_da_skill = os.path.dirname(alvo)
     return {
         "nome": str(nome),
@@ -289,7 +289,7 @@ def _gravar_autor(destino, autor):
     casamento = _RE_CABECALHO.match(texto)
     if not casamento:
         return False
-    campos, _corpo = _separar_cabecalho(texto)
+    campos, _corpo = separar_cabecalho(texto)
     if (campos.get("author") or "").strip():
         return False
     cabeca = casamento.group(1).rstrip("\n") + "\nauthor: " + _valor_yaml(str(autor))
@@ -314,7 +314,7 @@ def _gravar_projeto(destino, projeto=""):
     casamento = _RE_CABECALHO.match(texto)
     if not casamento:
         return False
-    campos, _corpo = _separar_cabecalho(texto)
+    campos, _corpo = separar_cabecalho(texto)
     if (campos.get("project") or "").strip():
         return False
     cabeca = casamento.group(1).rstrip("\n") + "\nproject: " + _valor_yaml(projeto)
@@ -333,7 +333,7 @@ def importar_skill(origem, ligada=True, autor=""):
     if not os.path.isfile(os.path.join(origem, FICHEIRO_DA_SKILL)):
         raise ValueError("a pasta de origem nao tem SKILL.md")
     with open(os.path.join(origem, FICHEIRO_DA_SKILL), "r", encoding="utf-8") as fh:
-        campos, _corpo = _separar_cabecalho(fh.read())
+        campos, _corpo = separar_cabecalho(fh.read())
     slug = nome_de_skill(campos.get("name") or os.path.basename(origem))
     pasta = pasta_skills()
     destino = os.path.join(pasta, slug)

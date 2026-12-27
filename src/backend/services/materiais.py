@@ -134,11 +134,6 @@ def carimbo(agora=None):
     return (agora or datetime.now()).strftime("%Y-%m-%d_%H%M")
 
 
-def destino_datado(assunto, rotulo, extensao="md"):
-    """gerados/<assunto>/<data>_<hora>_<rotulo>.<ext> - dois do mesmo dia nao se sobrepoem."""
-    return destino_de_material(assunto, f"{carimbo()}_{slug(rotulo)}.{extensao.lstrip('.')}")
-
-
 def _normalizar(caminho):
     return str(caminho or "").replace("\\", "/").strip().lstrip("./")
 

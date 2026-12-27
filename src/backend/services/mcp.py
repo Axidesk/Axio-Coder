@@ -1,7 +1,6 @@
 import json
 import os
 import shlex
-import shutil
 import time
 import urllib.parse
 import urllib.request
@@ -332,10 +331,6 @@ def obter(nome):
         if servidor.get("nome") == (nome or "").strip():
             return servidor
     return None
-
-
-def esta_instalado(nome):
-    return obter(nome) is not None
 
 
 def _fundir_ambiente(antigo, novo):

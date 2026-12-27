@@ -3630,15 +3630,11 @@
         "pasta do que eu gero",
         "gerados do projeto"
       ],
-      "identificador": "raiz_do_material / pasta_do_material / destino_datado",
+      "identificador": "raiz_do_material / pasta_do_material",
       "descricao": "Pasta padrao de tudo o que se gera, com o nome do projeto na frente e uma subpasta por assunto, criada sozinha: gerados/coder/planos/, gerados/tibia74/baixados/monstros/. Sempre no gerados/ do Axio, em caminho absoluto, mesmo com outro projeto aberto - a pasta do projeto fica limpa. O plano grava-se sozinho em gerados/<projeto>/planos/ e a cada tarefa concluida o mesmo ficheiro e reescrito.",
       "localizacao": {
         "arquivo": "src/backend/services/materiais.py",
-        "linha": 85,
-        "conferido": [
-          1797803507.959,
-          6180
-        ]
+        "linha": 85
       }
     },
     {

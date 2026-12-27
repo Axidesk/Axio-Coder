@@ -50,6 +50,8 @@ def _indexar(files):
     limpos = {}
     limpos_sem_export = {}
     exports_by_file = {}
+    caminho_por_nome = {}
+    exports_por_caminho = {}
     for p, fname in zip(files, fnames):
         with open(p, "r", encoding="utf-8") as f:
             c = f.read()
@@ -57,6 +59,8 @@ def _indexar(files):
         limpos[fname] = limpar(c)
         limpos_sem_export[fname] = remover_exports(limpos[fname])
         exports_by_file[fname] = exports_do_texto(c)
+        caminho_por_nome.setdefault(fname, p)
+        exports_por_caminho[os.path.normcase(os.path.abspath(p))] = exports_by_file[fname]
 
     for p in _fontes_da_pasta_acima(files):
         fname = os.path.basename(p)
@@ -68,7 +72,9 @@ def _indexar(files):
         limpos[fname] = limpar(c)
         limpos_sem_export[fname] = remover_exports(limpos[fname])
         exports_by_file[fname] = exports_do_texto(c)
-    return fnames, contents, limpos, limpos_sem_export, exports_by_file
+        caminho_por_nome.setdefault(fname, p)
+        exports_por_caminho[os.path.normcase(os.path.abspath(p))] = exports_by_file[fname]
+    return fnames, contents, limpos, limpos_sem_export, exports_by_file, exports_por_caminho, caminho_por_nome
 
 
 def _indexar_exportadores(exports_by_file):
@@ -189,14 +195,22 @@ def _faltantes(limpo, exporters, imp, fname):
     return faltantes
 
 
-def _imports_quebrados(fname, contents, exports_by_file):
+def _imports_quebrados(fname, contents, exports_by_file, exports_por_caminho=None, caminho_por_nome=None):
     quebrados = []
+    base = ""
+    if caminho_por_nome and caminho_por_nome.get(fname):
+        base = os.path.dirname(os.path.abspath(caminho_por_nome[fname]))
     for m in re.finditer(r'import\s*\{([^}]*)\}\s*from\s*[\'"]([^\'"]+)[\'"]', contents[fname]):
         modulo = m.group(2)
         if not modulo.startswith("."):
             continue
         alvo = os.path.basename(modulo)
-        exportados = exports_by_file.get(alvo)
+        exportados = None
+        if base and exports_por_caminho is not None:
+            alvo_abs = os.path.normcase(os.path.abspath(os.path.join(base, modulo)))
+            exportados = exports_por_caminho.get(alvo_abs)
+        if exportados is None:
+            exportados = exports_by_file.get(alvo)
         if exportados is None or re.search(r'export\s*\*', contents.get(alvo, "")):
             continue
         for item in m.group(1).split(','):
@@ -217,6 +231,9 @@ def _dead_code_global(fname, exports_by_file, sem_exp, limpos, namespace_by_file
             if o == fname:
                 continue
             if contar_simbolo(simb, limpo_outro) >= 1:
+                usado_fora = True
+                break
+            if re.search(r'\bimport\s*\(', limpo_outro) and re.search(r'\.\s*' + re.escape(simb) + r'\b', limpo_outro):
                 usado_fora = True
                 break
             for alias, mod in namespace_by_file.get(o, {}).items():
@@ -256,7 +273,7 @@ def tool_auditar_imports_js(caminho_relativo):
     if not files:
         return f"Nenhum arquivo .js encontrado em '{caminho_relativo}'."
 
-    fnames, contents, limpos, limpos_sem_export, exports_by_file = _indexar(files)
+    fnames, contents, limpos, limpos_sem_export, exports_by_file, exports_por_caminho, caminho_por_nome = _indexar(files)
     exporters = _indexar_exportadores(exports_by_file)
     imports_by_file, namespace_by_file = _imports_dos_ficheiros(fnames, contents)
 
@@ -280,7 +297,7 @@ def tool_auditar_imports_js(caminho_relativo):
             (_locais(limpo, exports_by_file, fname), "  [DECLARACOES LOCAIS NAO USADAS]"),
             (_funcoes(limpo, exports_by_file, fname), "  [FUNCOES LOCAIS NAO USADAS]"),
             (_faltantes(limpo, exporters, imp, fname), "  [FALTANTES (usado mas nao importado)]"),
-            (_imports_quebrados(fname, contents, exports_by_file),
+            (_imports_quebrados(fname, contents, exports_by_file, exports_por_caminho, caminho_por_nome),
              "  [IMPORTS QUEBRADOS (nome que o ficheiro de origem nao exporta)]"),
             (_dead_code_global(fname, exports_by_file, limpos_sem_export[fname], limpos, namespace_by_file),
              "  [DEAD CODE GLOBAL (candidatos a apagar)]"),

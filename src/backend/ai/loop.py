@@ -469,7 +469,7 @@ def _extrair_resumo(texto):
         resumo = resumo[:_LIMITE_DO_RESUMO].rstrip() + " [...resumo cortado]"
     return texto[:achado.start()].strip(), resumo
 
-def _montar_bloco_continuidade():
+def montar_bloco_continuidade():
     """Bloco de continuidade: checkpoint pendente + bootstrap em andamento."""
     contexto_continuidade = ""
     bloco_continuidade = ""
@@ -623,7 +623,7 @@ def _duracao_do_turno(turno, inicio):
     return int(max(0.0, time.time() - (inicio or time.time())) * 1000)
 
 
-def _gravar_rodada_de_fundo(prompt_usuario, texto_final, ferramentas, pensamentos, inicio):
+def gravar_rodada_de_fundo(prompt_usuario, texto_final, ferramentas, pensamentos, inicio):
     """Deixa o turno no log da sessao mesmo que o frontend da area nao o veja.
 
     Uma rodada que corre numa area que nao esta a vista (o despertador a acordar
@@ -739,7 +739,7 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
         emit_event("cancel")
         return
 
-    contexto_continuidade, bloco_continuidade = _montar_bloco_continuidade()
+    contexto_continuidade, bloco_continuidade = montar_bloco_continuidade()
 
     instrucao = build_system_instructions(modo, contexto_memoria, contexto_ai_memory, bloco_continuidade, contexto_projeto, contexto_codigo, contexto_edicoes, tem_web_search=busca_configurada(), use_deepseek=use_deepseek, mensagem_usuario=prompt_usuario, ai_model=ai_model, contexto_skills=contexto_skills)
 
@@ -1025,7 +1025,7 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
                 emit_event("ai_response", message=texto_exibicao)
                 emit_event("ai_question", text=prompt_usuario)
                 emitir_diffs_dos_scripts()
-                _gravar_rodada_de_fundo(prompt_usuario, texto_exibicao,
+                gravar_rodada_de_fundo(prompt_usuario, texto_exibicao,
                                         ferramentas_usadas_rodada,
                                         pensamentos_da_rodada, tempo_inicio_rodada)
                 havia_pedido = ha_pedido_de_reinicio()

@@ -42,16 +42,6 @@ def gpu_local():
     do processo, mesmo ocioso)."""
     return bool((load_settings().get("gpu") or {}).get("local", True))
 
-def definir_gpu_local(ligado):
-    atualizar_settings({"gpu": {"local": bool(ligado)}})
-    try:
-        from src.backend.services import aceleracao
-
-        aceleracao.esquecer()
-    except Exception:
-        pass
-    return gpu_local()
-
 def _deep_merge(base, extra):
     for chave, valor in (extra or {}).items():
         if isinstance(valor, dict) and isinstance(base.get(chave), dict):
@@ -207,28 +197,12 @@ def pasta_anexada():
         return bool(projeto.get("pasta_anexada"))
     return bool(str(projeto.get("ultima_pasta") or "").strip())
 
-def imagem_premium():
-    """O icone da imagem ligado: o Google entra antes do Cloudflare."""
-    return bool((load_settings().get("imagens") or {}).get("premium"))
-
-def video_ativo():
-    """O icone do video ligado, com chave do fal.ai configurada."""
-    videos = load_settings().get("videos") or {}
-    return bool(videos.get("ativo")) and bool(str(videos.get("api_key") or "").strip())
-
 PROVEDORES_DE_BUSCA = ("auto", "tavily", "deepseek")
 
 def provedor_de_busca():
     """Provedor da busca na web: tavily, deepseek ou auto (Tavily primeiro, DeepSeek como rede)."""
     valor = str((load_settings().get("busca") or {}).get("provedor") or "auto").strip().lower()
     return valor if valor in PROVEDORES_DE_BUSCA else "auto"
-
-def definir_provedor_de_busca(valor):
-    valor = str(valor or "auto").strip().lower()
-    if valor not in PROVEDORES_DE_BUSCA:
-        raise ValueError(f"provedor de busca invalido: {valor!r}")
-    atualizar_settings({"busca": {"provedor": valor}})
-    return valor
 
 _CHAVES_PRESERVADAS = ("api_key", "studio_api_key")
 

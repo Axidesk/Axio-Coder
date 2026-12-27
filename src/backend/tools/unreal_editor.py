@@ -11,7 +11,7 @@ from src.backend.services import cena
 from src.backend.state import emit_event
 from src.backend.tools import janelas, vision
 from src.backend.tools.registry import register
-from src.backend.tools.visao_modelo import _perguntar_ao_modelo
+from src.backend.tools.visao_modelo import perguntar_ao_modelo
 
 ARQUIVO_DO_UNREAL = os.path.join(DATA_DIR, "unreal.json")
 PASTAS_COMUNS = ("D:\\Programas\\UE4", "C:\\Programas\\UE4", "C:\\Program Files\\Epic Games",
@@ -329,7 +329,7 @@ def tool_editor_do_unreal(acao, projeto="", pergunta="", janela="", filtro="", r
         dados, erro = _captura(janela, regiao)
         if dados is None:
             return "ERRO: " + erro
-        texto, falha = _perguntar_ao_modelo(dados, "image/png",
+        texto, falha = perguntar_ao_modelo(dados, "image/png",
                                             str(pergunta or "").strip() or PERGUNTA_DA_CENA, "")
         if texto is None:
             return "ERRO: a visao do modelo falhou: " + falha

@@ -367,10 +367,6 @@ def concluir(nome, segundos=180):
         fluxo.fechar()
 
 
-def em_curso(nome):
-    return (nome or "").strip() in _fluxos
-
-
 def situacao(nome):
     fluxo = _fluxos.get((nome or "").strip())
     if not fluxo:
@@ -386,42 +382,3 @@ def cancelar(nome):
     return True
 
 
-def renovar(credencial, url_servidor):
-    if not credencial or not credencial.get("refresh"):
-        raise ErroOauth("sem refresh_token para renovar")
-    corpo = {
-        "grant_type": "refresh_token",
-        "refresh_token": credencial["refresh"],
-        "client_id": credencial.get("client_id") or "",
-        "resource": url_servidor,
-    }
-    if credencial.get("client_secret"):
-        corpo["client_secret"] = credencial["client_secret"]
-    pedido = urllib.request.Request(
-        credencial["token_endpoint"],
-        data=urllib.parse.urlencode(corpo).encode("utf-8"),
-        method="POST",
-        headers={
-            "Content-Type": "application/x-www-form-urlencoded",
-            "Accept": "application/json",
-            "User-Agent": "axio-mcp/1.0",
-        },
-    )
-    try:
-        with urllib.request.urlopen(pedido, timeout=TEMPO_LIMITE) as resposta:
-            dados = json.loads(resposta.read().decode("utf-8"))
-    except urllib.error.HTTPError as e:
-        detalhe = e.read().decode("utf-8", "replace")[:200]
-        raise ErroOauth(f"a renovacao do token falhou (HTTP {e.code}): {detalhe}")
-    if not dados.get("access_token"):
-        raise ErroOauth("a renovacao nao devolveu access_token")
-    validade = dados.get("expires_in")
-    return {
-        "token": dados["access_token"],
-        "refresh": dados.get("refresh_token") or credencial.get("refresh") or "",
-        "expira_em": (time.time() + float(validade)) if validade else 0,
-        "token_endpoint": credencial.get("token_endpoint") or "",
-        "client_id": credencial.get("client_id") or "",
-        "client_secret": credencial.get("client_secret") or "",
-        "alcances": dados.get("scope") or credencial.get("alcances") or "",
-    }

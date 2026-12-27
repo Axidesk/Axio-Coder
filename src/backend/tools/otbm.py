@@ -331,7 +331,7 @@ def tool_ler_items_otb(caminho_relativo, ids="", items_xml="", acao="flags"):
     if not os.path.isfile(alvo):
         return f"ERRO: arquivo nao encontrado: {caminho_relativo}"
 
-    itens = _itens_do_otb(_bytes_do_mapa(alvo))
+    itens = itens_do_otb(_bytes_do_mapa(alvo))
     if not itens:
         return f"ERRO: '{caminho_relativo}' nao parece um items.otb (nenhum no de item encontrado)."
 
@@ -573,7 +573,7 @@ def _atributo_do_item(corpo, chave):
     return achado.group(1) if achado else ""
 
 
-def _itens_do_otb(dados):
+def itens_do_otb(dados):
     itens = {}
     padrao = rb"\xfe(.)(....)\x10\x02\x00(..)\x11\x02\x00(..)"
     for achado in re.finditer(padrao, dados, re.S):

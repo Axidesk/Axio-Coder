@@ -232,8 +232,8 @@ def resumir_com_llm(texto, use_deepseek=False):
             )
             return (resp.choices[0].message.content or "").strip() or None
         try:
-            from src.backend.ai.base import _chamar_gemini_com_rotacao
-            resp = _chamar_gemini_com_rotacao(
+            from src.backend.ai.base import chamar_gemini_com_rotacao
+            resp = chamar_gemini_com_rotacao(
                 [types.Content(role="user", parts=[types.Part.from_text(text=prompt)])],
                 types.GenerateContentConfig(
                     temperature=0.2,

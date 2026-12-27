@@ -10,7 +10,7 @@ import urllib.request
 import zipfile
 
 from src.backend.memory import skills_dependencias
-from src.backend.memory.skills import _separar_cabecalho, importar_skill, nome_de_skill, pasta_skills
+from src.backend.memory.skills import separar_cabecalho, importar_skill, nome_de_skill, pasta_skills
 
 BASE = "https://agentskills.codes/api/v1/skills"
 DESCARGA = "https://agentskills.codes/api/skills/download/{id}"
@@ -201,7 +201,7 @@ def instalar_de_link(texto):
             bruto = _pedir(url, bruto=True).decode("utf-8", "replace")
             if not bruto.strip():
                 raise ValueError("o link veio vazio")
-            campos, _corpo = _separar_cabecalho(bruto)
+            campos, _corpo = separar_cabecalho(bruto)
             if not (campos.get("name") or "").strip():
                 bruto = (
                     "---\nname: %s\ndescription: Importada do link %s\n---\n\n" % (_nome_do_link(url), url)
@@ -232,7 +232,7 @@ def _campos_da_skill(pasta):
     if not os.path.isfile(caminho):
         return {}
     with open(caminho, "r", encoding="utf-8") as fh:
-        campos, _corpo = _separar_cabecalho(fh.read())
+        campos, _corpo = separar_cabecalho(fh.read())
     return campos
 
 

@@ -184,24 +184,6 @@ def _apagar_notas(nomes):
     return apagadas
 
 
-def curar_notas_redundantes(notas=None):
-    """Remove AUTOMATICAMENTE as notas de corpo identico (acao, nao aviso).
-
-    Antes so existia o aviso em `pendencias_de_memoria`; este e o passo que age,
-    chamado pelo ciclo de manutencao a cada rodada. Mantem sempre a nota mais
-    recente de cada grupo. Devolve os nomes efetivamente apagados.
-    """
-    if notas is None:
-        notas = coletar_notas_knowledge()
-    nomes = _notas_a_remover(notas)
-    if not nomes:
-        return []
-    apagadas = _apagar_notas(nomes)
-    if apagadas:
-        _pendencias_cache["t"] = 0.0
-    return apagadas
-
-
 IDADE_PARA_DESCARTE = 90
 
 _RE_CITACAO_DE_NOTA = re.compile(r"[\(\"']([^\)\"'\n]{12,140})[\)\"']")
@@ -962,7 +944,7 @@ def pendencias_de_memoria(intervalo=INTERVALO_PENDENCIAS):
     So devolve o que e MEDIVEL por codigo: entradas do glossario cujo alvo
     desapareceu e notas de knowledge que citam ficheiros (ou simbolos dentro
     deles) que ja nao existem.
-    Notas de corpo IDENTICO ja nao entram aqui: `curar_notas_redundantes` apaga-as
+    Notas de corpo IDENTICO ja nao entram aqui: `curar_notas_antigas` apaga-as
     sozinho no ciclo de manutencao (acao, nao aviso). Uma nota desatualizada mas
     sintaticamente valida NAO e detetavel aqui - essa continua a depender da
     leitura do agente. Lista vazia = memoria saudavel (o bloco nem aparece na

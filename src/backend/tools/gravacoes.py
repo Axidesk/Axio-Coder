@@ -1573,12 +1573,12 @@ def _itens_que_nao_se_pegam():
         return _CACHE["nao_pega"]
     fixos = frozenset()
     try:
-        from src.backend.tools.otbm import _itens_do_otb
+        from src.backend.tools.otbm import itens_do_otb
         for caminho in _caminhos_do_tibia("Server", "data", "items", "items.otb"):
             if not os.path.isfile(caminho):
                 continue
             with open(caminho, "rb") as fh:
-                itens = _itens_do_otb(fh.read())
+                itens = itens_do_otb(fh.read())
             if itens:
                 fixos = frozenset(i for i, (_cliente, flags) in itens.items() if not flags & 0x20)
                 break

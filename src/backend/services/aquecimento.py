@@ -77,7 +77,7 @@ def aquecer_contexto_do_turno(porta=0, espera=0.0):
             buscar_codigo_relevante_para_contexto,
         )
         from src.backend.ai import instructions
-        from src.backend.ai.loop import _montar_bloco_continuidade
+        from src.backend.ai.loop import montar_bloco_continuidade
 
         raiz = estado.get("pasta_raiz") or os.getcwd()
         wing = wing_da_pasta(raiz)
@@ -88,7 +88,7 @@ def aquecer_contexto_do_turno(porta=0, espera=0.0):
             ("projeto", gerar_contexto_projeto),
             ("hardware", instructions._bloco_maquina),
             ("curadoria", instructions._bloco_pendencias),
-            ("continuidade", _montar_bloco_continuidade),
+            ("continuidade", montar_bloco_continuidade),
             ("glossario", lambda: instructions._formatar_glossario("aquecimento")),
             ("simbolos", lambda: indice_simbolos.construir(raiz)),
         )

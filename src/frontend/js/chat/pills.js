@@ -187,10 +187,6 @@ export function pedidoPendente() {
     return pedidos.length ? pedidos[pedidos.length - 1] : null;
 }
 
-export function haPedidoPendente() {
-    return pedidos.length > 0;
-}
-
 function textoDoCampo() {
     const campo = document.getElementById('input-text');
     return campo && typeof campo.value === 'string' ? campo.value : '';

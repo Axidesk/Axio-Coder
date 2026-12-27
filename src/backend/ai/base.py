@@ -284,7 +284,7 @@ _ESPERA_CURTA_GEMINI = 90.0
 _MAX_ESPERAS_CURTAS = 6
 
 
-def _chamar_gemini_com_rotacao(historico, config, ai_model, cancelavel):
+def chamar_gemini_com_rotacao(historico, config, ai_model, cancelavel):
     """Chama o Gemini e, num 429, troca de chave (outro projeto do cofre) e de modelo.
 
     A conta do Google AI Studio tem cota POR PROJETO e POR MODELO, em tres
@@ -537,7 +537,7 @@ def _chamar_com_retry_interno(historico, config, max_tentativas=5, use_deepseek=
                 
                 config.http_options = types.HttpOptions(timeout=30000)
 
-                return _chamar_gemini_com_rotacao(historico, config, ai_model, cancelavel)
+                return chamar_gemini_com_rotacao(historico, config, ai_model, cancelavel)
 
         except ErroCancelado:
             raise

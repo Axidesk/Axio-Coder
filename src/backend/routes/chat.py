@@ -166,7 +166,7 @@ def desanexar_pasta():
     return jsonify({"folder": "", "status": "desanexado", "processos_parados": parados,
                     "arvore_morta": arvore_morta, "sobreviventes": sobreviventes})
 
-def _correr_loop(mensagem, modo, imagens_b64, use_deepseek, turn_id, ai_model="gemini", chave_ws=CHAVE_DO_PRINCIPAL, multi_agentes=False, persistente=False):
+def correr_loop(mensagem, modo, imagens_b64, use_deepseek, turn_id, ai_model="gemini", chave_ws=CHAVE_DO_PRINCIPAL, multi_agentes=False, persistente=False):
     """Corre o loop do turno com a marca de ocupacao, limpa em QUALQUER saida.
 
     O loop tem varios returns antecipados (cancelamento) e pode estourar excecao:
@@ -191,8 +191,8 @@ def _correr_loop(mensagem, modo, imagens_b64, use_deepseek, turn_id, ai_model="g
         except Exception:
             pass
         try:
-            from src.backend.ai.loop import _gravar_rodada_de_fundo
-            _gravar_rodada_de_fundo(mensagem, falha, [], [], inicio)
+            from src.backend.ai.loop import gravar_rodada_de_fundo
+            gravar_rodada_de_fundo(mensagem, falha, [], [], inicio)
         except Exception:
             pass
     finally:
@@ -357,7 +357,7 @@ def chat():
 
     estado["ultimo_modelo"] = {"use_deepseek": bool(use_deepseek), "ai_model": ai_model}
     chave_ws = chave_do_workspace()
-    threading.Thread(target=_correr_loop,
+    threading.Thread(target=correr_loop,
                      args=(mensagem, modo, imagens_b64, use_deepseek, turn_id, ai_model, chave_ws, multi_agentes, persistente),
                      daemon=True).start()
     return jsonify({"status": "processing", "turn_id": turn_id})
