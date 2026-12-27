@@ -311,7 +311,7 @@
                     <div id="context-usage-popup" class="balao balao-fade context-usage-popup">
                         <div class="context-popup-section">
                             <div class="context-popup-row">
-                                <span class="context-popup-label">Memória de contexto atual:</span>
+                                <span class="context-popup-label">Memória de contexto:</span>
                                 <span class="context-popup-info" data-info-target="context-info-sessao">i</span>
                             </div>
                             <div class="context-popup-bar context-popup-bar-sessao">
@@ -323,16 +323,7 @@
                                 É o que esta rodada já gastou: a soma de todas as chamadas de API desde a sua última mensagem. A barra mostra quanto da janela do modelo a chamada atual ocupa. Zera ao enviar a próxima mensagem.
                             </div>
                         </div>
-                        <div class="context-popup-section">
-                            <div class="context-popup-row">
-                                <span class="context-popup-label">Consumo acumulado:</span>
-                                <span class="context-popup-info" data-info-target="context-info-acumulada">i</span>
-                            </div>
-                            <div class="context-popup-info-text" id="context-info-acumulada">
-                                <div class="context-popup-usage" id="context-usage-acumulada"></div>
-                                É a soma dos tokens enviados ao modelo em todas as chamadas desde que o Axio abriu, incluindo rodadas anteriores desta sessão. Zera só ao reiniciar a interface.
-                            </div>
-                        </div>
+
                         <div class="context-popup-section context-popup-agentes" id="context-popup-agentes" hidden>
                             <div class="context-popup-row">
                                 <span class="context-popup-label">Multi Agentes</span>

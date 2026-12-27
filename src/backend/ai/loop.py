@@ -851,7 +851,7 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
                                                   use_deepseek=use_deepseek)
             if not usado_da_chamada:
                 usado_da_chamada = _tokens_fixos + tokens_historico(historico_sessao)
-            registrar_consumo(usado_da_chamada, "deepseek" if use_deepseek else "gemini")
+            registrar_consumo(usado_da_chamada)
             response = chamar_api_com_retry(historico_sessao, config, use_deepseek=use_deepseek, ai_model=ai_model,
                                             cancelavel=True)
             tentativas_transitorias = 0

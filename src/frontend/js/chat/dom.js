@@ -93,7 +93,6 @@ export const contextUsageSessao = document.getElementById('context-usage-sessao'
 export const contextUsageChamada = document.getElementById('context-usage-chamada');
 export const cofreCorpo = document.getElementById('cofre-corpo');
 export const btnCofreRevelar = document.getElementById('btn-cofre-revelar');
-export const contextUsageAcumulada = document.getElementById('context-usage-acumulada');
 export const confirmClearContextPopup = document.getElementById('confirm-clear-context-popup');
 export const confirmClearContextContent = document.getElementById('confirm-clear-context-content');
 export const btnCancelClearContext = document.getElementById('btn-cancel-clear-context');

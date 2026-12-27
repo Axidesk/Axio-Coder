@@ -68,16 +68,6 @@ def janela_do_modelo(use_deepseek=None):
         return 600000 if modelo_do_contexto(use_deepseek) == "deepseek" else 900000
 
 
-_CONSUMO_DA_SESSAO = {}
-
-
-def consumo_do_modelo(modelo):
-    try:
-        return int(_CONSUMO_DA_SESSAO.get(modelo) or 0)
-    except (TypeError, ValueError):
-        return 0
-
-
 def consumo_da_rodada():
     try:
         return int(estado.get("consumo_da_rodada") or 0)
@@ -85,19 +75,16 @@ def consumo_da_rodada():
         return 0
 
 
-def registrar_consumo(tokens, modelo=None):
-    """Soma o tamanho da chamada ao consumo da rodada e ao da sessao."""
+def registrar_consumo(tokens):
+    """Soma o tamanho da chamada ao consumo da rodada."""
     try:
         tokens = int(tokens or 0)
     except (TypeError, ValueError):
         return 0
     if tokens <= 0:
         return 0
-    if modelo is None:
-        modelo = modelo_do_contexto()
-    _CONSUMO_DA_SESSAO[modelo] = consumo_do_modelo(modelo) + tokens
     estado["consumo_da_rodada"] = consumo_da_rodada() + tokens
-    return _CONSUMO_DA_SESSAO[modelo]
+    return estado["consumo_da_rodada"]
 
 
 def truncar_cabeca_cauda(texto, max_chars=3000, aviso=None):
@@ -440,7 +427,6 @@ def medir_contexto(extra_texto="", system_text="", ferramentas=None, historico=N
         percent=round(min(100.0, percent), 1),
         compactacoes=estado.get("compactacoes_contexto", 0),
         fase=fase,
-        usado_acumulado=consumo_do_modelo(modelo),
         usado_rodada=consumo_da_rodada(),
     )
     return usado
