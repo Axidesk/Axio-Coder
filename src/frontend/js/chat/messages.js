@@ -900,7 +900,8 @@ async function tratar_context_usage(data) {
         contextUsageFill.style.filter = 'drop-shadow(0 0 3px ' + glow + ')';
     }
     const fmtTok = _fmtTokens;
-    const rodada = `${fmtTok(data.usado_rodada || 0)} tokens`;
+    const n = data.chamadas_rodada || 0;
+    const rodada = `${fmtTok(data.usado_rodada || 0)} tokens` + (n > 1 ? ` (${n} chamadas)` : '');
     const chamada = `${fmtTok(data.usado)} / ${fmtTok(data.limite)} (${pct}%)`;
     if (contextUsageLabel) {
         contextUsageLabel.innerHTML = '<span class="balao-titulo">Memória de contexto:</span> ' + escapeHtml(rodada);

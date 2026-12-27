@@ -142,6 +142,7 @@ def _limpar_estado_do_projeto():
     estado["memorias_injetadas"] = {}
     estado["compactacoes_contexto"] = 0
     estado["consumo_da_rodada"] = 0
+    estado["chamadas_da_rodada"] = 0
     estado["resumos_do_historico"] = {}
 
 @chat_bp.route('/api/desanexar_pasta', methods=['POST'])
@@ -444,6 +445,7 @@ def clear_context():
     estado["memorias_injetadas"] = {}
     estado["compactacoes_contexto"] = 0
     estado["consumo_da_rodada"] = 0
+    estado["chamadas_da_rodada"] = 0
     estado["resumos_do_historico"] = {}
     medir_contexto()
     return jsonify({"status": "ok"})

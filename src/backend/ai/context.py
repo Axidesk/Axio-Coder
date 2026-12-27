@@ -75,6 +75,13 @@ def consumo_da_rodada():
         return 0
 
 
+def chamadas_da_rodada():
+    try:
+        return int(estado.get("chamadas_da_rodada") or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
 def registrar_consumo(tokens):
     """Soma o tamanho da chamada ao consumo da rodada."""
     try:
@@ -84,6 +91,7 @@ def registrar_consumo(tokens):
     if tokens <= 0:
         return 0
     estado["consumo_da_rodada"] = consumo_da_rodada() + tokens
+    estado["chamadas_da_rodada"] = chamadas_da_rodada() + 1
     return estado["consumo_da_rodada"]
 
 
@@ -428,5 +436,6 @@ def medir_contexto(extra_texto="", system_text="", ferramentas=None, historico=N
         compactacoes=estado.get("compactacoes_contexto", 0),
         fase=fase,
         usado_rodada=consumo_da_rodada(),
+        chamadas_rodada=chamadas_da_rodada(),
     )
     return usado

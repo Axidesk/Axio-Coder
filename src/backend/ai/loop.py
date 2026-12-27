@@ -705,6 +705,7 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
     texto_da_rodada = ""
     estado["bloquear_edicao"] = (modo == "semi")
     estado["consumo_da_rodada"] = 0
+    estado["chamadas_da_rodada"] = 0
     estado["urls_navegadas_turno"] = set()
     estado["indice_antes_do_script"] = None
     estado["multi_agentes"] = bool(multi_agentes)

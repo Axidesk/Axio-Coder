@@ -17,10 +17,10 @@
       "descricao": "Barra superior do workspace que lista os ficheiros abertos em abas (#editor-tabs, pintadas por editor.js:renderTabs). O que o utilizador chama 'tabview' ou 'tab bar'. A aba acesa e decidida por editor.js:pathDaAbaAtiva() = state.abaAtiva || state.currentFile: state.abaAtiva e posto por focarAba(path), que files.js chama quando se clica num card do log (a aba acompanha o card mesmo antes da entrega no Monaco), e state.currentFile e o ficheiro que esta mesmo carregado no editor.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 529,
+        "linha": 516,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -37,10 +37,10 @@
       "descricao": "Janela/painel do workspace que mostra a arvore de ficheiros",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 588,
+        "linha": 575,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -56,10 +56,10 @@
       "descricao": "Primeira janela do dock, mostra os logs da sessao atual",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 576,
+        "linha": 563,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -74,10 +74,10 @@
       "descricao": "Container do dock que agrupa as janelas de log/arquivos/codigo",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 575,
+        "linha": 562,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -93,10 +93,10 @@
       "descricao": "Segunda coluna do dock, mostra os arquivos editados da sessao",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 196,
+        "linha": 197,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -114,10 +114,10 @@
       "descricao": "Code view da DOC (ficheiros, diffs, ferramentas, raciocinio, pergunta). Deixou de ser uma terceira coluna do #log-dock em 2026-09-13: e a CAMADA que abre por cima da area do Monaco (position absolute, inset 0, opacity), ao lado da gemea #panel-col-3-history. Ambas nascem no HTML no #sliding-panel-container e sao montadas em #editor-host-wrap por editor/workspace.js:mountLogDockIntoWorkspace. Abrir a camada nao encolhe a arvore nem faz o dock crescer (o antigo has-code foi eliminado). O TITULO da coluna 3 e o CORPO sao o MESMO GESTO desde 2026-09-13: ambos chamam files.js:entregarAoMonaco (a funcao abrirTituloNoEditor foi eliminada) - o titulo entregava por openFileFromLog sem linha nenhuma e por isso o Monaco nao acompanhava o trecho.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 233,
+        "linha": 234,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -133,10 +133,10 @@
       "descricao": "Overlay deslizante do historico de sessoes",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 106,
+        "linha": 107,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -152,10 +152,10 @@
       "descricao": "Modo terminal do workspace (janela de comandos). Alterna com #chat-mode",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 467,
+        "linha": 454,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -173,10 +173,10 @@
       "descricao": "O textarea do rodape onde se escreve a mensagem para o agente, ao lado do #btn-send e dos botoes de modelo de IA. A entrada antiga apontava para um #linha inexistente no index.html (nunca existiu com esse nome).",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 449,
+        "linha": 436,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -192,10 +192,10 @@
       "descricao": "Container que lista os itens apagados dentro do painel da lixeira (distinto do botao #btn-trash)",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 639,
+        "linha": 626,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -219,10 +219,10 @@
       "descricao": "Botao que alterna o dock entre inferior (dock-bottom, padrao, formato horizontal) e lateral direita (dock-right, formato vertical). applyDockLayout (src/frontend/js/editor/workspace.js:208) aplica as classes dock-right/dock-bottom no #editor-panel, no modo direita o eixo redimensionavel passa de height para WIDTH (applyExplorerSize) e o explorer entra em modo arvore (applyFilesLayout remove a classe files-vertical). O layout do Monaco e diferido com setTimeout(layoutAllEditors, DOCK_ANIM_MS) porque a row tem transition de width/height de 0.4s. Estado persistido em localStorage (chave axio-dock-prefs) por persistDockPrefs/initDockPrefs.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 628,
+        "linha": 615,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -238,10 +238,10 @@
       "descricao": "Icone/botao da sidebar que abre o editor de codigo (Monaco)",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 262,
+        "linha": 263,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -280,10 +280,10 @@
       "descricao": "Area onde o editor Monaco renderiza o codigo",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 562,
+        "linha": 549,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -301,10 +301,10 @@
       "descricao": "Botao do header de #panel-col-1 (Historico) que abre a busca nas conversas",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 111,
+        "linha": 112,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -321,10 +321,10 @@
       "descricao": "Label que exibe o status atual da IA no rodape (ex: Processando..., Pensando..., Navegando...)",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 459,
+        "linha": 446,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -344,10 +344,10 @@
       "descricao": "Botao que alterna entre enviar mensagem e parar/interromper a geracao (vira pause/stop durante a resposta)",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 450,
+        "linha": 437,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -364,10 +364,10 @@
       "descricao": "Botao com icone de olho nas Configuracoes que alterna entre mostrar (olho aberto) e ocultar (olho riscado) as chaves de API dos inputs",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 857,
+        "linha": 844,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -384,10 +384,10 @@
       "descricao": "Balao/popup que exibe as barras de uso de contexto (memoria da rodada atual e acumulada), com botao de zerar memoria",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 310,
+        "linha": 311,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -422,10 +422,10 @@
       "descricao": "Botão que expande a coluna 3 para mostrar o raciocínio (Chain of Thought) da IA",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 202,
+        "linha": 203,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -484,10 +484,10 @@
       "descricao": "Lado esquerdo do workspace que mostra as mensagens do usuario e o input da IA (alterna com #terminal-mode)",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 300,
+        "linha": 301,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -505,10 +505,10 @@
       "descricao": "Campo do rodape do terminal e o UNICO caminho para um comando. O destino tem UM dono de cada vez, decidido em src/frontend/js/editor/workspace.js (keydown do state.termInput) por ordem: (1) 'cls'/'clear' limpam (clearLog); (2) com o modo shell ativo (state.shellAtivo) OU um 'cd' a frente, vai tudo ao PTY pelo socket (runCommand); (3) com um card SELECIONADO o texto entra NESSE card (terminal_cards.js:escreverNoCardSelecionado -> stdin do processo se ele corre, ou o comando passa a correr no proprio card se ele ja terminou); (4) sem selecao nasce um card novo (lancarComando -> POST /api/terminal/exec). Nem 'cd' nem 'cls'/'clear' entram num card: sao builtins do cmd e vao sempre ao PTY. O placeholder e 'Terminal' (PLACEHOLDER_INPUT) e muda para 'Responder ao card' com QUALQUER card selecionado. O campo nao tem borda. O Esc do campo ja NAO vive aqui: descartar a selecao passou a ser um listener de keydown no document, dentro de terminal_cards.js, para funcionar mesmo com o foco fora do campo.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 518,
+        "linha": 505,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -625,10 +625,10 @@
       "descricao": "Barra horizontal (4px, cursor row-resize) que redimensiona a altura do explorer/dock. Handler initExplorerResizer (src/frontend/js/editor/workspace.js) -> applyExplorerSize (#dock-bottom-row).className resizing desliga a transition de height durante o arrasto",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 573,
+        "linha": 560,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -664,10 +664,10 @@
       "descricao": "Botao de olho no header da janela de arquivos (#panel-col-2) que alterna o modo foco (exibir apenas os trechos alterados do diff). Só aparece quando o conteudo mostrado é um diff. NAO confundir com o \"olhinho\" das Configuracoes (#btn-reveal-keys).",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 208,
+        "linha": 209,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -682,10 +682,10 @@
       "descricao": "Botao X do header de #panel-col-2. So aparece dentro do #log-dock e fica oculto em DUAS situacoes equivalentes: (a) ha card de ficheiro selecionado (.file-card-selected, posto por marcarFileSelecionado em files.js:156); (b) a vista de ficheiro esta ativa (#btn-undo sem .hidden). Como undo/redo so aparecem com a vista de ficheiro ativa, o X nunca coexiste com eles. O X e o grupo undo/label/redo/label vivem no MESMO container direito (flex shrink-0) -> undo/redo ficam sempre justificados a direita e nao se deslocam quando o olhinho (#btn-eye-diff) aparece/some.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 222,
+        "linha": 223,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -721,10 +721,10 @@
       "descricao": "Barra horizontal (6px, scaleX) da memoria da rodada atual dentro do popup do contexto. A cor deixa de ser fixa azul: e aplicada em runtime por aplicarCorBarraContexto (src/frontend/js/chat/messages.js) usando corDeUsoContexto, os mesmos limiares do anel #context-usage-fill",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 317,
+        "linha": 318,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -741,10 +741,10 @@
       "descricao": "Circulo SVG (stroke-dasharray 100) que mostra o uso do contexto no botao do card. Cor definida no handler context_usage (src/frontend/js/chat/messages.js) via corDeUsoContexto",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 286,
+        "linha": 287,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -760,10 +760,10 @@
       "descricao": "Botao do header de #panel-col-2 que mostra o painel da pergunta/resposta na coluna 3. Estado ativo e hover usam a cor verde --oliva (igual a #btn-show-tools e #btn-eye-diff); a cor antiga --ambar-pergunta foi removida do projeto.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 199,
+        "linha": 200,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -980,10 +980,10 @@
       "descricao": "Icone da sidebar (entre o inspecionar e o anel de contexto) que abre a janela de informacoes do projeto: stack, linguagens, dependencias, arvore com linhas e totais.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 271,
+        "linha": 272,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -1001,10 +1001,10 @@
       "descricao": "Painel (nao modal) que desliza da esquerda como o historico, com a largura das colunas 1+2 (35vw): Stack, Linguagens (nome completo + contagem entre parenteses, sem recolher), Dependencias (declaradas + 'usado no codigo', expandiveis com +) e Estrutura (arvore classica com guias continuas, pastas amarelas var(--alerta), contagem apos o nome). Secoes com o resumo ao lado do titulo (ex: 'Estrutura | 108 arquivos, 13 pastas'). Sem icone de recarregar: a medicao e automatica em abrirProjetoInfo. Corpo renderizado por chat/projeto.js, estilo em css/projeto.css.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 792,
+        "linha": 779,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -1375,10 +1375,10 @@
       "descricao": "O \"doc\" e a COLUNA DA DIREITA inteira (index.html:363): as abas #chat-view, #editor-view e #preview-view mais a barra #ws-top-bar. Dentro de #editor-view vivem o Monaco (#editor-host) e o dock de logs (#log-dock) com a arvore de ficheiros (#explorer-view). No clique-fora (renderer.js) a regra distingue CONTEUDO do doc de PAINEIS do doc: clicar no Monaco (#editor-host-wrap) ou no chat da direita (#chat-container-right) fecha os paineis que deslizam (historico e projeto), mas o dock do log fica; clicar na arvore ou no dock do log nao fecha nada.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 559,
+        "linha": 546,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -1395,10 +1395,10 @@
       "descricao": "Icone da barra lateral (title 'Terminal') que alterna a vista do terminal: toggleWorkspaceView (js/chat/ui.js:347), que troca #chat-mode/#terminal-mode com 220ms de transicao. Ao ABRIR o terminal, o handler (js/chat/renderer.js:~182) chama recolherPaineisLaterais() (~535) antes da troca: historico e painel de informacoes do projeto recolhem para nao ficarem a frente do terminal, mas isso NAO acontece quando o terminal ja esta aberto e o clique o fecha. Nao confundir com #term-input (campo do prompt) nem com #term-log (a janela com o output).",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 265,
+        "linha": 266,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -1415,10 +1415,10 @@
       "descricao": "Balao acima do input (dentro do #input-footer-inner) que sugere o identificador de codigo quando o texto digitado TERMINA num termo do glossario. A regra vive em findGlossaryMatch/showGlossaryChip (src/frontend/js/chat/ui.js:84), reavaliada a cada evento input: compara o FIM do texto normalizado contra termo+aliases, escolhe o candidato mais LONGO e NAO faz trim a direita - dar um espaco depois do termo ja fecha o balao, que so volta quando o termo tornar a ser o fim do texto. Com o termo repetido na frase, o [Tab] (applyGlossaryChip) troca a ULTIMA ocorrencia cortando o sufixo pelo comprimento do match, sem indexOf. ARMADILHA: trocar endsWith por includes faz o balao ficar persistente por cima do input enquanto o utilizador escreve outra coisa qualquer.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 307,
+        "linha": 308,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -1435,10 +1435,10 @@
       "descricao": "Colunas 2 e 3 PROPRIAS do historico, dentro do #sliding-panel-container: nao sao as mesmas da doc. A coluna 2 desliza ao lado da lista quando se clica numa tarefa do #history-logs-wrapper. A vista e registada/criada em src/frontend/js/chat/colunas.js + files.js (vistaDe('dock') / vistaDe('historico'))",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 152,
+        "linha": 153,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -1457,10 +1457,10 @@
       "descricao": "Camada do HISTORICO que abre POR CIMA da area do editor (o lugar do Monaco), com o code view, as ferramentas e o raciocinio da tarefa selecionada no historico. Nao e uma coluna do painel que desliza: nasce no HTML dentro do #sliding-panel-container e e montada em #editor-host-wrap no arranque por mountLogDockIntoWorkspace (js/editor/workspace.js), no MESMO ponto que monta a gemea #panel-col-3 (docs). Abre/fecha por opacity (position absolute, inset 0, z-index 6 - fica por cima da camada da doc, que e 5), e a vista do historico chama WorkspaceView.showEditor() antes de a mostrar. Os botoes que a abrem sao #btn-show-question-history/#btn-show-thoughts-history/#btn-show-tools-history no header da #panel-col-2-history, ligados em js/chat/renderer.js por ligarBotoesCol3.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 174,
+        "linha": 175,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -1479,10 +1479,10 @@
       "descricao": "REESCRITO A 2026-10-06 (o campo aceita hash e os vizinhos do cabecalho voltaram a ser escondidos durante a busca). O campo da busca do historico vive NO CABECALHO da coluna 1 - dentro de #history-search-box, IRMAO do botao #btn-history-search (index.html, o mesmo cabecalho que tem \"Historico\"). NAO esta mais embaixo: o painel #history-search-panel passou a ter SO as duas colunas de resultados. O efeito e o do chat: o botao encolhe e some (.hide: width 20px -> 0, opacity 0, scale 0.4) enquanto #history-search-box cresce em largura (.aberta: flex 0 1 0 -> 1 1 0) e EMPURRA os icones ao lado ate ao limite - o grupo do cabecalho precisa de flex: 1 1 auto (dock.css) senao nada cresce. O campo e a pilula PARTILHADA .busca-campo / .busca-campo-lupa / .busca-campo-input de src/frontend/css/busca.css (a mesma do chat). Fecha pelo clique na lupa de dentro do campo (historySearchLupa -> collapseHistorySearchInline) ou pelo botao. Componente de busca: busca.css; posicao e animacao: dock.css; abrir/fechar: src/frontend/js/chat/historico/busca.js:abrirBuscaInline.\n\nA LABEL diz \"Buscar conversas ou hash\" (placeholder e title do botao). As colunas nao tem texto de espera nenhum: sem termo ficam so os rotulos Perguntas/Respostas; com termo e sem resultado fica \"Nenhuma pergunta/resposta encontrada com esse termo.\".\n\nBUSCA POR HASH: quem decide e busca.js:pareceHash(termo) - 4 a 40 caracteres de [0-9a-f] - e, havendo TAREFA que case (busca.js:tarefasPorHash, que le o campo commit e a lista commits de cada log e casa por PREFIXO do hash), a busca entra em MODO HASH: #history-search-cols ganha .busca-hash e com isso caem o separador vertical (.busca-coluna border-right), os rotulos Perguntas/Respostas com os contadores e a SEGUNDA coluna - fica UMA lista, com a tarefa e o hash em .busca-ponto (monospace, --text-mutado) ao lado do dia. Se o termo parecer hash mas nao casar com tarefa nenhuma, a busca segue normal, com as duas colunas. O modo e limpo em limparColunas e em collapseHistorySearchInline.\n\nOS VIZINHOS: com a busca aberta os dois icones do git do cabecalho (#btn-show-git-history e #btn-git-enviar-history) recebem .busca-oculta (dock.css: width 0, margin-left -12px, opacity 0, scale 0.4) e ficam so o TITULO e o campo. O margin-left -12px (o gap-3 do cabecalho) devolve o lugar que cada icone ocupava - sem ele ficava um buraco de 12px por icone. MEDIDO a 320px: com os dois escondidos o campo comeca em x=101,4, EXACTAMENTE o mesmo sitio de quando so havia a lupa, e o input tem 158,6px de largura (134,6 antes). A classe e gerida por busca.js:ocultarBotoesDoGit e NAO mexe no 'hidden' de cada botao: o aviao continua a ser escondido por git_panel.js:pintarBotaoEnvio quando nao ha nada por subir.\n\nLIMITE CONHECIDO: selectHistoryTaskInPile so encontra o card de um dia que esteja na pilha (renderHistoryCards faz dias.slice(0, 3)), logo um resultado de um dia mais antigo fecha a busca mas nao seleciona card nenhum.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 121,
+        "linha": 122,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -1771,10 +1771,10 @@
       "descricao": "Botao que ABRE E FECHA (toggle) a camada de notas por cima da area do Monaco: js/chat/projeto_notas.js:alternarCamadaNotas. MUDOU DE SITIO A 2026-10-06: vivia ao lado do titulo do painel de informacoes do projeto e passou para o cabecalho da ARVORE de ficheiros do explorer, como ULTIMO icone da direita, logo depois de #btn-git-doc (o de salvar). MOTIVO: leva-lo para junto do trabalho, em vez de o esconder dentro de um painel que tem de estar aberto. CONSEQUENCIA: deixou de ser preciso abrir o painel de informacoes para chegar as notas, e o painel deixou de as fechar ao fechar-se (a chamada a fecharCamadaNotas saiu de js/chat/projeto.js:fecharProjetoInfo e a funcao foi apagada por ficar orfa). O botao perdeu a classe .projeto-icon-btn (30x30 com radius) e ficou com a medida dos vizinhos do header (icone de 16px, sem caixa), com as cores em #btn-project-notes no css/editor.css: fundo transparente, --text-mutado, hover e .ativo em --oliva. O id NAO mudou, por isso o listener (js/chat/renderer.js) e o realce (_sincronizarBotaoNotas) continuam a funcionar sem tocar. CUSTO MEDIDO do icone no cabecalho a 420px: o caminho #explorer-path passa de 288 para 264px.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 622,
+        "linha": 609,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -1792,10 +1792,10 @@
       "descricao": "Campo de escrita da camada de notas: Monaco sem enfeites (markdown, Ctrl+Z/Ctrl+Y, copia com indentacao preservada), flutuante - sem caixa nem contorno, porque o fundo do tema axio-editor (#1e1e1e) e o mesmo do painel. Grava sozinho em .axio/notas.json, por projeto, com varias abas (a versao antiga era uma nota so em .axio/notas.md, migrada na primeira leitura). O recuo de 16px e MARGEM (o Monaco mede clientWidth, que inclui padding). Desde 2026-09-15 vive na camada #panel-col-3-notes, em cima da area do Monaco, e nao dentro do painel de informacoes.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 827,
+        "linha": 814,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -1813,10 +1813,10 @@
       "descricao": "Botao do CABECALHO da camada de notas (#project-notes-header, index.html:555), encostado a direita do titulo 'Notas' - deixou de viver na barra das abas em 2026-09-15 (era o que punha titulo e varinha na mesma linha das abas). Traduz o trecho selecionado (ou a nota toda, sem selecao) para o vocabulario tecnico do projeto: o agente casa o glossario, consulta os identificadores reais no codigo e reescreve o texto, sempre com um aviso no fim de que foi reescrito pelo agente e pode conter erros. Enquanto corre, o PROPRIO botao fica desativado com o spinner (.a-trabalhar troca o SVG da varinha pelo .projeto-icone-spinner) e o chat NAO e bloqueado - a traducao corre em paralelo, numa thread propria, com a barra de status silenciada.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 812,
+        "linha": 799,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -1835,10 +1835,10 @@
       "descricao": "Barra das abas do caderno dentro do #project-notes-bar (index.html:564), LOGO ABAIXO do cabecalho com o titulo 'Notas': desde 2026-09-15 as abas ja nao partilham a linha com o titulo nem com a varinha. Cada aba e uma nota (titulo + texto) e usa as MESMAS classes das abas do editor de codigo (.editor-tab), de proposito. O titulo renomeia-se no clique duplo; o X fecha e a ultima nunca desaparece (fica uma Nota 1 nova). CLIQUE DIREITO numa aba abre o #notes-context-menu com 'Voltar a abrir a nota fechada': as notas fechadas vao para uma pilha (notasFechadas, em js/chat/projeto_notas.js) e reabrem uma a uma na ordem INVERSA a que foram fechadas (LIFO), sem limite de abas. Ao fechar uma nota o texto e lido do modelo ANTES de o descartar (projeto_notas.js:_guardarFechada chamada dentro de _fecharAba) - a leitura depois do dispose traria texto vazio.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 825,
+        "linha": 812,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -1855,10 +1855,10 @@
       "descricao": "Barra das ABAS da camada de notas, com 34px (variavel --projeto-notas-altura, definida em #panel-col-3-notes no css/dock.css): da esquerda para a direita tem o + (#btn-notes-add) e as abas (#project-notes-tabs). Desde 2026-09-15 o titulo 'Notas' e a varinha JA NAO vivem aqui: subiram para o cabecalho de 60px #project-notes-header (index.html:555), que fica LOGO ACIMA desta barra. Geometria medida com o CSS real: cabecalho y 0..60, barra y 60..94, editor a partir de 94, aviso de campo vazio a 110.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 821,
+        "linha": 808,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -1917,10 +1917,10 @@
       "descricao": "Terceira camada que abre POR CIMA da area do Monaco, gemea de #panel-col-3 (doc) e #panel-col-3-history (historico): nasce no #sliding-panel-container e e montada em #editor-host-wrap por editor/workspace.js:mountLogDockIntoWorkspace, que tem as tres no MESMO array. Abre/fecha por opacity (position absolute, inset 0, z-index 7) com a classe .panel-col-closed, e a vista (id 'notas', criada em js/chat/projeto_notas.js) entra no mapa de colunas.js - por isso as tres camadas sao EXCLUSIVAS: abrir qualquer uma fecha as outras por colunas.js:fecharOutrasCamadas, e abrir um FICHEIRO pela arvore tambem as fecha (o listener axio-editor-file-open do renderer.js percorre ['dock','historico','notas']). Por dentro, de cima para baixo: cabecalho de 60px com o titulo 'Notas' e a varinha (#project-notes-header), barra das abas de 34px (#project-notes-bar), o Monaco das notas (#project-notes-editor) e o aviso de campo vazio (#project-notes-placeholder). ABRIR a camada RECOLHE a barra de abas do doc (layout.js:syncDocTopBar, parcela camadaNotasAberta). MUDOU A 2026-10-06: a camada DEIXOU de fechar quando o painel de informacoes do projeto se fecha - a chamada a fecharCamadaNotas saiu de js/chat/projeto.js:fecharProjetoInfo (e a propria funcao foi apagada por ficar orfa), porque o botao que a abre passou para o cabecalho do explorer e as notas ja nao pertencem ao painel. Quem a abre e fecha agora e so o #btn-project-notes (alternarCamadaNotas) e o X de fechar dos ficheiros/colunas.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 808,
+        "linha": 795,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -1937,10 +1937,10 @@
       "descricao": "Balao de contexto que abre no CLIQUE DIREITO de uma aba de nota, com uma unica opcao: 'Voltar a abrir a nota fechada'. Mesmo desenho e mesmo mecanismo do #fs-context-menu (classe .balao + .menu-open, css/workspace.css); a logica vive em js/chat/projeto_notas.js (_abrirMenuNotas/_fecharMenuNotas) e o item desativa-se (disabled) quando a pilha de notas fechadas esta vazia. Fecha com um clique em qualquer lado, com Escape ou quando a camada de notas fecha. O item reabre a ULTIMA nota fechada, com o titulo e o texto originais, e a nova aba fica ativa.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 736,
+        "linha": 723,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -2007,10 +2007,10 @@
       "descricao": "Zona ACIMA do PTY onde cada processo gerido vira um card: o header e o comando (bolinha de ligar/parar, repetir e X), o corpo e a saida. Unico dono: terminal_cards.js. SEM CAIXAS: o card nao tem borda, fundo nem border-radius - e so um `border-bottom: 1px solid var(--border-suave)` que separa de ponta a ponta. `#term-cards` tambem nao tem `background`, `border-bottom` nem `gap`: o fundo que se ve e o do proprio terminal (#121212, o mesmo que o xterm pinta). Padding lateral 20px, o MESMO do `#term-log .xterm`. EM MODO CARDS A ZONA OCUPA A ALTURA TODA da janela (`position: absolute` em workspace.css, top 2.5rem, bottom 0, `max-height: none`, `padding-bottom: 104px` para o ultimo card nao ficar debaixo da caixa do input) e so ganha barra de rolagem quando os cards somam mais que a janela (`scrollbar-gutter: stable`); o `#term-log` fica por baixo dela, invisivel mas com a caixa cheia - nao colapsa de proposito, senao o xterm mudava de tamanho e mandava um setwinsize falso ao ConPTY. O espaco vazio que se via em baixo era o log a reservar 45% da altura a toa (o antigo `max-height: 45%` da zona). NENHUM card tem scroll proprio: a saida de um card aberto cresce com TUDO o que tem dentro (o `max-height: 260px; overflow: auto` de `.term-card-saida` foi removido) e a unica barra e a da zona - por isso o \"seguir o fim\" vive agora na zona (`_rolarAteAoFim`/`_reavaliarSeguir`, que param de arrastar o scroll quando o utilizador rola para cima). Alimentada pelos eventos process_started/process_output/process_finished (workspace.js:handleSSE). Todo comando escrito no #term-input vira card gerido (POST /api/terminal/exec) ENQUANTO O SHELL ESTA INATIVO; com o modo shell ligado a zona esconde os cards por CSS (#terminal-mode.shell-ativo .term-card) e os comandos vao para o PTY - as ferramentas do agente continuam a criar cards, apenas ocultos. 'cd' e 'cls'/'clear' vao sempre ao PTY. Nascem recolhidos, um card SEM CORPO nao abre (nem expande nem seleciona, se for sugestao) e um ERRO nao abre o card sozinho (header a vermelho). Mostra tambem os cards de SUGESTOES e os avisos `.term-aviso` (estes continuam visiveis mesmo em modo shell). Ao arrancar, hidratarCards() reconstroi os cards de GET /api/processos, por isso um Ctrl+R nao os perde. Sem cards a zona recolhe a 0 (.term-cards-vazio).",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 483,
+        "linha": 470,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -2050,10 +2050,10 @@
       "descricao": "Botao do canto direito da barra de cima do terminal. Limpa a serio: manda 'cls' (ou 'clear') ao PTY pelo socket, limpa o buffer do xterm (termClear), apaga os cards de processo JA TERMINADOS, os avisos e a selecao da zona (terminal.js:clearLog -> terminal_cards.js:limparCards). NAO apaga os cards que NAS CEM de sugestao (a marca `card.persistente`, que NAO e limpa quando se da play: o card do modulo - o que o utilizador chama \"fixo\" - sobrevive a borrachinha mesmo depois de correr e terminar) NEM os cards que ainda CORREM. Persistencia por ORIGEM, nao por estado: se fosse por `card.sugerido` (que o play limpa), a borrachinha apagava o card do modulo depois de ele terminar. limparCards apaga o elemento e a entrada do Map SEM matar o processo, logo apagar um card a correr deixava o processo invisivel, sem forma de o ver, de o parar ou de lhe responder (e a saida seguinte perdia-se, nao ha card com aquele pid). Quem quer matar um processo usa o X ou a bolinha. Escrever 'cls' ou 'clear' no #term-input faz exatamente o mesmo (workspace.js, handler de keydown do termInput).",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 479,
+        "linha": 466,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -2223,10 +2223,10 @@
       "descricao": "Primeiro dos dois botoes de modo da barra de cima do terminal, ANTES do Shell: clicar nele desliga o modo shell (terminal.js:desativarShell) e acende-se a si proprio por CSS (.ws-shell-label.aceso, a cor --oliva), deixando o terminal na interface de cards. E a saida do modo shell - o menu dos shells ja nao desliga nada. Partilha a classe .ws-shell-label com o botao Shell (pill de 2px 10px, sem borda nem fundo); o que distingue acendido de apagado e SO a cor (--oliva contra --text-suave), medido a pintar com o CSS real. Elemento irmao do Shell, do menu e do '>' dentro do #ws-shell.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 471,
+        "linha": 458,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -2482,10 +2482,10 @@
       "descricao": "Campo da barra do preview onde se escreve o endereco. preview.js:destinoDaBarra decide entre TRES destinos, nesta ordem: (1) esquema explicito (http://, https://, file://) passa tal e qual; (2) letra de unidade, UNC ou barra inicial -> ficheiro; (3) localhost/127.0.0.1/IP -> web http://; (4) pareceEnderecoWeb (tem ponto e SEM extensao de ficheiro conhecida) -> web https://; (5) tem extensao de ficheiro OU separador de caminho -> ficheiro do projeto; (6) tudo o resto vira BUSCA no Google (https://www.google.com/search?q=...). DESDE 2026-09-25: escrever um endereco NAVEGA A ABA ATIVA (mesmo que ela seja de ficheiro - a aba passa a web), em vez de abrir outra aba ao lado; e se o https falhar por erro de ligacao num host em que o esquema foi escolhido pelo Axio, o preview desce uma vez para http:// (o tibia.com sem www so responde na porta 80). Escrever https:// a mao nunca desce. O 'abrirPreviewDoFicheiro' (pedidos anunciados pela arvore e pelo card) mantem a regra antiga, sem busca. O campo mostra sempre o alvo da aba ativa (preview_abas.js:pintarEndereco, que desiste enquanto o campo esta focado).",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 658,
+        "linha": 645,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -2694,10 +2694,10 @@
       "descricao": "Barra de 40px no topo da vista do preview (classes .preview-bar em css/preview.css) com voltar, avancar, recarregar (#preview-reload, o unico recarregar da pagina), o campo de endereco (#preview-address), o zoom, abrir ficheiro do projeto, abrir no navegador e o icone #btn-preview. Sem X desde 2026-09-21: o #preview-close foi removido e o icone do preview, que ja era MOVIDO para ca quando a vista esta ativa (preview.js:posicionarIconeNaBarra, com a classe .preview-btn e appendChild no fim da barra), ficou no lugar dele - e ele que fecha o preview (workspace.js: state.btnPreview click -> fecharPreview quando currentView === 'preview'). Quando a vista do preview esta ativa, a barra de abas do doc (#ws-top-bar) RECOLHE e a #preview-view sobe a top:0 (css/workspace.css), ficando esta barra no TOPO da janela.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 647,
+        "linha": 634,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -2864,10 +2864,10 @@
       "descricao": "Barra de abas do preview, no DOM DO AXIO desde 2026-09-24 (antes vivia dentro da pagina do viewer, em #vw-abas, que deixou de existir). Fica ACIMA da #preview-bar, dentro da #preview-view: o '+' (#preview-nova) e o primeiro filho e as abas entram a seguir. Quem manda e src/frontend/js/editor/preview_abas.js (state.previewAbas/state.previewAbaAtiva), com o preview.js a carregar a aba ativa por um callback (definirAoTrocarDeAba). Uma aba e {id, tipo:'ficheiro'|'web', alvo, nome}; o campo #preview-address mostra sempre o alvo da aba ativa. Estar no DOM e o que mantem as abas a vista quando a pagina da vista navega para a web. Visual: abas flutuantes sem bordas, separador de 1px so entre abas inativas, sem scrollbar-width (desliga o ::-webkit-scrollbar).",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 540,
+        "linha": 527,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -3134,10 +3134,10 @@
       "descricao": "Botao da barra do editor que alterna a numeracao de linhas E as guias de indentacao (o title e 'Exibir/Ocultar numeracao e linhas de identacao'). Handler em src/frontend/js/editor/workspace.js:~730: chama fadeGutterSwap -> applyLineGutterState + updateLineNumbersButton, e o fadeGutterSwap chama state.editor.layout() no fim (src/frontend/js/editor/scroll.js:~76) - foi esse layout() que 'destravava' o codigo invisivel quando o Monaco ficava com dimensoes obsoletas. Fonte de verdade do estado: state.showLineNumbers.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 614,
+        "linha": 601,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -3215,10 +3215,10 @@
       "descricao": "Ao clicar no botao de parar, o texto volta ao campo (resetTurnUI le window.lastUserMessageText) mas as imagens anexadas perdiam-se. O sendMessage guarda `window.lastUserImages` antes de limpar state.attachedImages, e restaurarImagensDoTurno repoe-as e chama renderImagePreviews. E chamada no clique de stop (messages.js:sendMessage), no tratar_cancel e no ramo de erro do POST. A segunda chamada e inofensiva porque o retrato e consumido (posta a null) na primeira.",
       "localizacao": {
         "arquivo": "src/frontend/js/chat/messages.js",
-        "linha": 1209,
+        "linha": 1203,
         "conferido": [
-          1798346696.931,
-          74142
+          1798347536.632,
+          73775
         ]
       }
     },
@@ -3237,8 +3237,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 30,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -3254,10 +3254,10 @@
       "descricao": "Balão fixo que serve de dropdown dos botões #title-bar-exibir e #title-bar-ferramentas. Abre pela classe .menu-open (opacity/visibility/pointer-events em workspace.css). O conteúdo é construído por titulo.js:construirItem a partir das listas itensExibir/itensFerramentas e cada clique manda menu:acao por IPC ao main (filtrado por sender). O menu nativo do Electron continua a ser construído (montarMenu) mas está escondido: existe pelos aceleradores. ATENÇÃO: é position:fixed, logo conta como camada flutuante que esconde a vista nativa do preview (preview.js:camadaFlutuante).",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 776,
+        "linha": 763,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -3494,10 +3494,10 @@
       "descricao": "Botao da barra do preview que mostra/oculta a TERCEIRA barra - a do leitor (#vw-ferramentas, na pagina do viewer). Fica a DIREITA do campo de endereco e a ESQUERDA da pasta (#preview-file): a ordem na barra e #preview-opcoes, #preview-file, #preview-external. Nasce DESLIGADO (disabled) e so liga quando a aba ativa e um ficheiro que abre no viewer (preview.js:atualizarOpcoesDoFicheiro). O clique chama preview.js:alternarFerramentasDoFicheiro, que acende a classe .preview-btn-ativo (cor --oliva) e manda a acao 'ferramentas' pelo IPC preview:acao; o main injeta um CustomEvent 'axio-ferramentas' na pagina do viewer, que troca a classe vw-com-ferramentas do body. A barra do leitor nasce oculta por CSS.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 660,
+        "linha": 647,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -3869,10 +3869,10 @@
       "descricao": "A janela de Configurações (APIs, Cofre): overlay #settings-modal com o painel #settings-modal-content dentro, aberto pelo #btn-settings. As medidas (90vw ate 1200px, 85vh ate 900px) vivem em src/frontend/css/geral.css.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 846,
+        "linha": 833,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -3888,10 +3888,10 @@
       "descricao": "Balao do botao direito sobre qualquer uma das duas colunas do chat: o item limpa AS DUAS colunas de uma vez e apaga so o que esta pintado - a memoria da rodada no backend fica intacta (quem a zera e o X do anel de tokens).",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 769,
+        "linha": 756,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -4110,10 +4110,10 @@
       "descricao": "CORRIGIDO A 2026-10: o traco VERTICAL esta DE VOLTA a pedido dele (\"coloca de volta um separador vertical entre eles dois\"). E a classe .busca-coluna, posta na coluna da ESQUERDA de #history-search-cols (o div das Perguntas em index.html), com border-right: 1px solid var(--border-suave) em dock.css. Medido na pintura com o CSS do produto: uma linha de 1px de #444 a correr de ponta a ponta da altura das duas colunas. O traco HORIZONTAL por baixo dos rotulos continua FORA (era o border-bottom de .busca-coluna-topo) - nao o repor. A coluna da direita e #history-search-respostas; a da esquerda #history-search-results-inline.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 144,
+        "linha": 145,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -4263,10 +4263,10 @@
       "descricao": "Botao que ABRE o painel de git (estado, esta tarefa, dependencias) na coluna 3. Tem DOIS sitios: #btn-show-git-history no cabecalho da coluna 1 do historico e #btn-git-doc no cabecalho da ARVORE de ficheiros do explorer, logo depois de #btn-line-numbers. Os DOIS abrem a MESMA vista (vistaDe('historico')) e entram no MESMO mapa de renderer.js:ligarBotoesCol3 com o valor do tipo em LISTA - git: [btnShowGitHistory, btnGitDoc] -, logo acendem e apagam juntos. MEDIDO na arvore a 420px: cada icone custa 24px ao caminho (16 do icone + 8 do gap), que passa de 288 para 264.\n\nO POPUP (title) mudou a 2026-10-06, a pedido: era \"Git: estado, commit e restauro\" nos DOIS botoes e passou a \"Salvar localmente | GitHub\" - as duas acoes que o painel serve (guardar o ponto no PC e empurrar para a nuvem), com a mesma barra vertical a separar, no desenho das outras labels do painel. Vive escrito no HTML dos dois botoes (index.html), nao no JS.\n\nO TITULO DA PAGINA do painel mudou na mesma rodada: renderer.js:_textoDoTipo (a linha do titulo.textContent com o teste tipo === 'git') escrevia 'Git' e passou a escrever 'GitHub'. E o rotulo da coluna 3 quando a camada e o git.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 116,
+        "linha": 117,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -4772,10 +4772,10 @@
       "descricao": "Aviao do cabecalho da COLUNA 1 do historico, DEPOIS do botao do git: a ordem e Historico | lupa #btn-history-search | #btn-show-git-history | ESTE | caixa de busca. Empurra para o remoto TUDO o que esta commitado, de qualquer tarefa: nao commita nada e nao e por card. O SVG nao esta no HTML: o botao nasce VAZIO e o icone e injetado no arranque por renderer.js a partir de icones.js:svgDoAviao. Quem o pinta e git_panel.js:pintarBotaoEnvio(remoto, hashes): esconde sem remoto, apaga (disabled) sem nada por subir e escreve o titulo com descricaoDoEnvio.\n\nA FRASE DO POPUP (tooltip e confirmacao, a mesma) mudou a 2026-10-06, a pedido: era \"Enviar 3 commits para o GitHub (Tarefa 17, ...)\" - numerava e NOMEAVA as tarefas - e passou a \"Enviar 3 commits para a nuvem | GitHub | Push\", sem lista de nomes. Com uma tarefa por commitar passa a \"Salvar esta tarefa e enviar N commits para a nuvem | GitHub | Push\"; sem nada conta \"Enviar para a nuvem | GitHub | Push\" (so acontece se for chamada fora do fluxo, porque o botao fica disabled sem nada por subir). A CONFIRMACAO no clique usa a MESMA descricaoDoEnvio com a primeira letra em minuscula (\"Deseja enviar 3 commits para a nuvem | GitHub | Push?\") e o botao 'Enviar' - ui.js:showConfirm.\n\nDuas fontes o alimentam, as duas do MESMO dado (/api/git/por_subir): git_panel.js:sincronizarCabecalhoGit (o estado que o painel leu) e o registo registrarSincronizacaoDoEnvio, ligado em renderer.js e chamado no fim de cards.js:atualizarMarcasDosCards - e por isso que o botao acende sem o painel de git alguma vez ter sido aberto. Durante a busca do historico ele e escondido com .busca-oculta (o 'hidden' de cada botao nao e tocado).",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 117,
+        "linha": 118,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -4927,10 +4927,10 @@
       "descricao": "Popup de sim/nao reutilizavel, ao lado do showAlert do qual herda o desenho (#confirm-popup no index.html, aberto por opacity). ui.js:showConfirm(mensagem, rotulo, aoConfirmar) escreve a pergunta, o texto do botao de confirmar e guarda o callback; ui.js:confirmarEscolha corre o callback DEPOIS de fechar (nunca durante, para o popup nao ficar preso se o callback falhar) e ui.js:fecharConfirmPopup limpa a escolha pendente. Os botoes sao ligados em renderer.js junto dos outros modais e #confirm-popup entrou na lista de hit(clickedOnModal) do clique-fora. Quem o usa hoje: git_panel.js:pintarBotaoEnvio, com a pergunta montada a partir de descricaoDoEnvio (a MESMA do tooltip do aviao) e o botao 'Enviar'. NAO confundir com #fs-confirm-popup (editor.js:openFsConfirm), que e do sistema de ficheiros e tem o botao fixo 'Excluir' - sao dois dialogos de confirmacao no projeto, candidatos a fusao num so.",
       "localizacao": {
         "arquivo": "src/frontend/js/chat/ui.js",
-        "linha": 508,
+        "linha": 520,
         "conferido": [
-          1798346700.598,
-          24434
+          1798347194.023,
+          24815
         ]
       }
     },
@@ -5223,10 +5223,10 @@
       "descricao": "Faixa de 26px presa ao TOPO da arvore de ficheiros que diz em que pasta estao os itens que se estao a ver, e que MUDA conforme se rola (o desenho do sticky scroll do VS Code). O elemento nasce em #explorer-body (index.html) e e desenhado por js/editor/explorer.js:atualizarMigalhaDaArvore; o desenho vive em css/editor.css (.explorer-migalha, .explorer-migalha-nome, .explorer-migalha-sep). SO APARECE NA DOC VERTICAL (com a indentacao inline): em modo colunas esconde-se, porque cada coluna ja tem o seu titulo proprio (.explorer-coluna-titulo, tambem sticky). COMO DECIDE: percorre as linhas de pasta ABERTAS (.explorer-row.explorer-aberto) e escolhe a mais funda cujo topo ja passou acima do topo visivel da arvore; a partir dela sobe pelos ancestrais (closest('.explorer-item')) e mostra a cadeia ate 4 niveis, separada por '&#8250;'. Uma pasta dentro de um .explorer-children.hidden NUNCA conta. O ultimo nome (o nivel onde se esta) fica em --text-branco e os de cima em --text-suave. O FUNDO E SOLIDO ATE 77% E DESVANECE NO FIM (linear-gradient do --bg-panel-2), e a altura de 26px e escolhida a MEDIDA: a linha .explorer-row tem 25.5px, logo a faixa tapa a linha inteira que fica por baixo - com 22px sobrava texto meio visivel por baixo do gradiente. Recalcula-se no scroll da arvore (listener ligado uma vez por ligarMigalhaDaArvore), no resize da janela e no fim de cada render/expansao. Em modo espacial o fundo vem do --bg-panel. left/width sao escritos pelo JS a partir de arvore.offsetLeft/clientWidth, para a faixa nunca passar por cima da lixeira quando ela esta aberta ao lado.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 634,
+        "linha": 621,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -5305,10 +5305,10 @@
       "descricao": "Botao do olho na barra do explorer (index.html:484, ao lado do caminho). Quem o liga e ligarBotaoDeOcultos (src/frontend/js/editor/explorer.js:162), que chama alternarPastasOcultas (explorer.js:172); o estado vem de mostrarOcultos/alternarOcultos (src/frontend/js/pastas_ocultas.js). Desde 2026-09 o alternar e instantaneo: a arvore tem uma lista so (cada linha escondida sai com a classe explorer-oculto) e o clique limita-se a acender/apagar a classe mostra-ocultos no #explorer-tree - ja nao pede lista nova ao servidor nem redesenha a arvore.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 621,
+        "linha": 608,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -5514,10 +5514,10 @@
       "descricao": "A camada da coluna 3 que mostra a pilha de chamadas e as variaveis da sessao de depuracao (vistaDe('depurador') em colunas.js). O painel abre pelo evento SSE debug_estado e desenha-se por painel_depurador.js (ID_DA_CAMADA = 'panel-col-3-debug'); o elemento vive no index.html e as regras em css/dock.css.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 832,
+        "linha": 819,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -5597,10 +5597,10 @@
       "descricao": "Barra de 6px (azul --azul-acao sobre trilho --cinza-escuro, cantos redondos) por cima do input do terminal, com 12px de folga e exatamente a largura do input (medido 703=703). Aparece SO quando ha progresso medido; sem valor recolhe com grid-template-rows 0px -> 6px e fica mesmo a h=0 (o filho nao pode ter altura propria, que vence o colapso da track). NUNCA varre o ecra: a animacao indeterminada foi removida a 2026-10-07, porque um build incremental (ClCompile \"Todas as saidas atualizadas\") nao tem numero nenhum para contar e a barra a varrer lia-se como avaria. O valor e REAL e vem do log, por tres vias: ficheiros .cpp compilados contra os da linha do CL.exe, o [N/M] do ninja/make ou qualquer percentagem escrita; sem numero nenhum cai em FASES (ClCompile 5%, Link 60%, Generating code 90%, Finished 98%; pip: Collecting 15%, Downloading 35%, Installing collected 80%, Successfully 100%). Um programa que nao diga nada NAO faz aparecer barra - prefere-se nada a um numero inventado. Quando o progresso estagna mais de PULSO_MS (4s), a barra PULSA (opacidade 1 -> 0.45 -> 1 em 1.6s, desligado em prefers-reduced-motion) para dizer que esta viva; um valor novo cancela o pulso. Passar o rato por cima mostra a percentagem arredondada num balao (#term-progresso-dica, reusa a classe .balao) - a area de toque e alargada com um ::after de -6px em cima e em baixo, porque 6px de altura e dificil de acertar com o rato.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 514,
+        "linha": 501,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -5938,8 +5938,8 @@
         "arquivo": "src/backend/ai/loop.py",
         "linha": 453,
         "conferido": [
-          1798346683.58,
-          53503
+          1798347543.156,
+          53461
         ]
       }
     },
@@ -5976,10 +5976,10 @@
       "descricao": "Os cards de cada rodada dentro do painel Log da Sessao; o mais recente fica no topo. Reconstruidos por restaurarLogsDaLimite (messages.js) a partir do que o snapshot guarda.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 584,
+        "linha": 571,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -6048,8 +6048,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 35,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -6170,10 +6170,10 @@
       "descricao": "Olho no cabecalho da janela de Skills. Ja NAO desliga todas: agora e um filtro de exibicao - aceso mostra so as skills ligadas, apagado mostra todas. Desligar uma skill passou a ser individual, pelo icone de energia de cada card.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 1035,
+        "linha": 1022,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -6211,10 +6211,10 @@
       "descricao": "Numero no centro do anel do contexto: 1 quando so o agente principal roda, 1+N com subagentes vivos. Escondido quando o Multi Agentes esta desligado.",
       "localizacao": {
         "arquivo": "src/frontend/js/chat/messages.js",
-        "linha": 1319,
+        "linha": 1313,
         "conferido": [
-          1798346696.931,
-          74142
+          1798347536.632,
+          73775
         ]
       }
     },
@@ -6231,10 +6231,10 @@
       "descricao": "Lista vertical de agentes (bolinha, nome, acao, modelo) dentro do popup do contexto, abaixo da Memoria Acumulada; os concluidos ficam ate ao turno seguinte.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 340,
+        "linha": 327,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
@@ -6312,10 +6312,10 @@
       "descricao": "Relogio na barra lateral, logo acima do anel de contexto. Nasce oculto e so aparece quando existe um despertar armado; o anel em volta enche conforme o tempo passa. Clicar abre ou fecha a pill do despertador; cancelar o despertar esconde o icone outra vez.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 275,
+        "linha": 276,
         "conferido": [
-          1798346692.857,
-          117740
+          1798347531.775,
+          116429
         ]
       }
     },
