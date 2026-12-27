@@ -90,6 +90,7 @@ export const contextUsageLabel = document.getElementById('context-usage-label');
 export const contextUsagePopup = document.getElementById('context-usage-popup');
 export const contextSessaoFill = document.getElementById('context-sessao-fill');
 export const contextUsageSessao = document.getElementById('context-usage-sessao');
+export const contextUsageChamada = document.getElementById('context-usage-chamada');
 export const cofreCorpo = document.getElementById('cofre-corpo');
 export const btnCofreRevelar = document.getElementById('btn-cofre-revelar');
 export const contextUsageAcumulada = document.getElementById('context-usage-acumulada');

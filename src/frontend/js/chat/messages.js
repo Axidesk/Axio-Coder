@@ -18,7 +18,7 @@ import { aoRestaurar, esquecerConversa, guardarConversa, reiniciarAInterface, re
 import { atualizarTravaDoEnvio, cancelarDespertador, iniciarDespertador, tratarDespertador } from './despertador.js';
 import { iniciarPersistente, tratarPersistente } from './persistente.js';
 
-const { alertPopup, alertPopupContent, btnSend, chatContainerLeft, chatContainerRight, chatInnerLeft, chatInnerRight, contextSessaoFill, contextUsage, contextUsageAcumulada, contextUsageFill, contextUsageLabel, contextUsageSessao, currentLogsList, currentLogsWrapper, inputText, lblExecuting, lblFolder, lblMetrics, lblStatus, terminalMode } = dom;
+const { alertPopup, alertPopupContent, btnSend, chatContainerLeft, chatContainerRight, chatInnerLeft, chatInnerRight, contextSessaoFill, contextUsage, contextUsageAcumulada, contextUsageChamada, contextUsageFill, contextUsageLabel, contextUsageSessao, currentLogsList, currentLogsWrapper, inputText, lblExecuting, lblFolder, lblMetrics, lblStatus, terminalMode } = dom;
 
 let currentPlanContainer = null;
 
@@ -900,15 +900,20 @@ async function tratar_context_usage(data) {
         contextUsageFill.style.filter = 'drop-shadow(0 0 3px ' + glow + ')';
     }
     const fmtTok = _fmtTokens;
+    const rodada = `${fmtTok(data.usado_rodada || 0)} tokens`;
     const acumulado = `${fmtTok(data.usado_acumulado || 0)} tokens`;
+    const chamada = `${fmtTok(data.usado)} / ${fmtTok(data.limite)} (${pct}%)`;
     if (contextUsageLabel) {
-        const titulo = emExecucao ? 'Memória de contexto atual' : 'Consumo acumulado';
-        let txt = emExecucao ? `${fmtTok(data.usado)} / ${fmtTok(data.limite)} (${pct}%)` : acumulado;
-        if (emExecucao && data.compactacoes > 0) txt += ` · compactou ${data.compactacoes}x`;
-        contextUsageLabel.innerHTML = '<span class="balao-titulo">' + titulo + ':</span> ' + escapeHtml(txt);
+        contextUsageLabel.innerHTML = '<span class="balao-titulo">Memória de contexto atual:</span> ' + escapeHtml(rodada)
+            + '<br><span class="balao-titulo">Consumo acumulado:</span> ' + escapeHtml(acumulado);
     }
     if (contextUsageSessao) {
-        contextUsageSessao.textContent = `${fmtTok(data.usado)} / ${fmtTok(data.limite)} (${pct}%)`;
+        let txt = rodada;
+        if (data.compactacoes > 0) txt += ` · compactou ${data.compactacoes}x`;
+        contextUsageSessao.textContent = txt;
+    }
+    if (contextUsageChamada) {
+        contextUsageChamada.textContent = `Janela do modelo na chamada atual: ${chamada}`;
     }
     if (contextUsageAcumulada) {
         contextUsageAcumulada.textContent = acumulado;
@@ -924,6 +929,7 @@ function _limparUsoDeContexto() {
     if (contextSessaoFill) contextSessaoFill.style.transform = 'scaleX(0)';
     if (contextUsageLabel) contextUsageLabel.innerHTML = '';
     if (contextUsageSessao) contextUsageSessao.textContent = '';
+    if (contextUsageChamada) contextUsageChamada.textContent = '';
     if (contextUsageAcumulada) contextUsageAcumulada.textContent = '';
 }
 

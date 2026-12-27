@@ -69,12 +69,11 @@
     left: 0;
     top: auto;
     margin: 0;
-    max-width: 320px;
+    max-width: 340px;
     border-radius: 10px;
     padding: 6px 12px;
+    line-height: 1.5;
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
     z-index: 9990;
     pointer-events: none;
 }

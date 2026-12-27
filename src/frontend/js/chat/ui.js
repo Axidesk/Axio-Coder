@@ -55,7 +55,7 @@ export const INSTRUCAO_LIMPAR_CONTEXTO = 'Salve na memória de longo prazo o que
         if (!btnClearContext) return;
         btnClearContext.disabled = !!disabled;
         btnClearContext.classList.toggle('context-popup-desativado', !!disabled);
-        btnClearContext.title = disabled ? 'Aguarde a conclusão da resposta atual' : 'Apagar o histórico da conversa';
+        btnClearContext.title = disabled ? 'Aguarde a conclusão da resposta atual' : 'Salvar o importante na memória de longo prazo e apagar a conversa';
     }
     function resizeChatInput() {
         if (!inputText) return;
