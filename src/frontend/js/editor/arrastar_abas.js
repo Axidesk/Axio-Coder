@@ -3,7 +3,7 @@ const ABA_PADRAO = '.editor-tab';
 const EXCLUSAO_PADRAO = '.editor-tab-close, input';
 
 function chaveDaAba(elemento) {
-    return elemento.dataset.path || elemento.dataset.id || elemento.dataset.aba || '';
+    return elemento.dataset.path || elemento.dataset.id || elemento.dataset.chave || elemento.dataset.aba || '';
 }
 
 export function ordenarPorChaves(itens, ordem, chaveDe) {
@@ -26,6 +26,8 @@ export function tornarAbasArrastaveis(container, aoReordenar, opcoes) {
     const ajustes = opcoes || {};
     const seletor = ajustes.seletor || ABA_PADRAO;
     const excluir = ajustes.excluir || EXCLUSAO_PADRAO;
+    const vertical = (ajustes.eixo || 'x') === 'y';
+    const ancora = ajustes.ancora || '';
     container.dataset.abasArrastaveis = 'sim';
 
     let origem = null;
@@ -59,13 +61,20 @@ export function tornarAbasArrastaveis(container, aoReordenar, opcoes) {
             const aba = abas[i];
             if (aba === origem) continue;
             const caixa = aba.getBoundingClientRect();
-            if (e.clientX < caixa.left + caixa.width / 2) {
+            const meioAntes = vertical
+                ? e.clientY < caixa.top + caixa.height / 2
+                : e.clientX < caixa.left + caixa.width / 2;
+            if (meioAntes) {
                 destino = aba;
                 break;
             }
         }
         if (destino) {
             if (origem.nextElementSibling !== destino) container.insertBefore(origem, destino);
+        } else if (ancora) {
+            const fim = container.querySelector(ancora);
+            if (fim && origem.nextElementSibling !== fim) container.insertBefore(origem, fim);
+            else if (!fim && container.lastElementChild !== origem) container.appendChild(origem);
         } else if (container.lastElementChild !== origem) {
             container.appendChild(origem);
         }

@@ -98,10 +98,12 @@ export function guardarAbaNaArea(chave, tipo, alvo) {
     const tudo = lerAbasDeTodas();
     const guardado = tudo[dona] && Array.isArray(tudo[dona].abas) ? tudo[dona] : { abas: [], ativaIndex: 0, fechadas: [], seq: 0 };
     const nome = tipo === 'web' ? nomeDaAbaWeb(texto) : (nomeDe(texto) || 'Ficheiro');
-    const jaAberta = guardado.abas.find((aba) => aba.tipo === tipo && mesmaAbaDe(aba, texto));
+    const casa = (aba) => aba.tipo === tipo
+        && (mesmaAbaDe(aba, texto) || (tipo === 'web' && mesmoSiteWeb(aba.alvo, texto)));
+    const jaAberta = guardado.abas.find(casa);
     if (jaAberta) jaAberta.alvo = alvoLimpo(texto);
     else guardado.abas.push({ tipo: tipo, alvo: alvoLimpo(texto), fixada: false, nome: nome });
-    guardado.ativaIndex = Math.max(0, guardado.abas.findIndex((aba) => aba.tipo === tipo && mesmaAbaDe(aba, texto)));
+    guardado.ativaIndex = Math.max(0, guardado.abas.findIndex(casa));
     tudo[dona] = guardado;
     gravarAbasDeTodas(tudo);
     return guardado;
@@ -357,6 +359,31 @@ function mesmoEnderecoWeb(a, b) {
     }
 }
 
+function siteComparavel(url) {
+    try {
+        const alvo = new URL(url);
+        if (alvo.protocol !== 'http:' && alvo.protocol !== 'https:') return '';
+        const host = (alvo.hostname || '').toLowerCase();
+        if (!host || /^[\d.]+$/.test(host)) return host;
+        const partes = host.replace(/^www\./, '').split('.');
+        if (partes.length <= 2) return partes.join('.');
+        const segundo = partes[partes.length - 2];
+        const tld = partes[partes.length - 1];
+        if (['com', 'net', 'org', 'gov', 'edu', 'co', 'ind', 'ac'].includes(segundo) && tld.length === 2) {
+            return partes.slice(-3).join('.');
+        }
+        return partes.slice(-2).join('.');
+    } catch (erro) {
+        return '';
+    }
+}
+
+function mesmoSiteWeb(a, b) {
+    const x = siteComparavel(a);
+    const y = siteComparavel(b);
+    return !!x && x === y;
+}
+
 function mesmaAbaDe(aba, alvo) {
     return aba.tipo === 'web' ? mesmoEnderecoWeb(aba.alvo, alvo) : mesmaChave(aba.alvo, alvo);
 }
@@ -518,15 +545,27 @@ function ativar(id) {
     return focar(id, true);
 }
 
-export function ativarAlvoJaCarregado(alvo, tipo) {
+export function ativarAlvoJaCarregado(alvo, tipo, aoReaproveitar) {
     const texto = String(alvo || '').trim();
     if (!texto) return null;
     pedirAlvo(texto);
-    const existente = state.previewAbas.find((aba) => aba.tipo === tipo && mesmaAbaDe(aba, texto));
+    let existente = state.previewAbas.find((aba) => aba.tipo === tipo && mesmaAbaDe(aba, texto));
+    let doMesmoSite = false;
+    if (!existente && tipo === 'web') {
+        existente = state.previewAbas.find((aba) => aba.tipo === 'web' && mesmoSiteWeb(aba.alvo, texto));
+        doMesmoSite = !!existente;
+    }
     const aba = existente || criar(tipo, texto);
+    const trocou = !mesmaChave(aba.alvo, texto);
+    if (trocou) {
+        aba.titulo = '';
+        aba.tituloDe = '';
+    }
     aba.alvo = texto;
     aba.nome = tipo === 'web' ? nomeDaAbaWeb(texto) : (nomeDe(texto) || aba.nome);
-    return focar(aba.id, false);
+    const resultado = focar(aba.id, false);
+    if (doMesmoSite && trocou && typeof aoReaproveitar === 'function') aoReaproveitar(aba);
+    return resultado;
 }
 
 function reordenar(ordem) {

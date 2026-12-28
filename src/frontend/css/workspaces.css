@@ -69,6 +69,16 @@
     color: var(--text-branco);
 }
 
+.ws-aba.aba-arrastando {
+    opacity: 0.4;
+    cursor: grabbing;
+}
+
+#ws-abas.abas-arrastando,
+#ws-abas.abas-arrastando .ws-aba {
+    cursor: grabbing;
+}
+
 .ws-aba-nome {
     max-width: 190px;
     overflow: hidden;

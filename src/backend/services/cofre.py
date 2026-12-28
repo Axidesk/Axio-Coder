@@ -127,6 +127,18 @@ _ALIAS_DE_CAMPO = {"email": "usuario"}
 
 _PLACEHOLDER = re.compile(r"\{\{\s*cofre:\s*([^}.]+?)\s*(?:\.\s*([A-Za-z0-9_]+))?\s*\}\}")
 
+_NOME_DE_CAMPO = re.compile(r"^[a-z0-9_]{1,40}$")
+
+
+def _campo_valido(nome):
+    return bool(_NOME_DE_CAMPO.match(nome or ""))
+
+
+def _limpar_campos(campos):
+    if not isinstance(campos, dict):
+        return {}
+    return {nome: valor for nome, valor in campos.items() if _campo_valido(nome)}
+
 
 def _caminho():
     return caminho_data(NOME_ARQUIVO)
@@ -255,7 +267,11 @@ def carregar():
     entradas = dados.get("entradas") if isinstance(dados, dict) else None
     if not isinstance(entradas, list):
         return {"entradas": []}
-    return {"entradas": _fundir_email_no_usuario(_fundir_chaves_nas_contas(entradas))}
+    entradas = _fundir_email_no_usuario(_fundir_chaves_nas_contas(entradas))
+    for entrada in entradas:
+        if isinstance(entrada, dict) and isinstance(entrada.get("campos"), dict):
+            entrada["campos"] = _limpar_campos(entrada["campos"])
+    return {"entradas": entradas}
 
 
 def _gravar(entradas):
@@ -374,6 +390,8 @@ def definir(dados):
         nome = (nome or "").strip().lower()
         if not nome:
             continue
+        if not _campo_valido(nome):
+            raise ValueError(f"nome de campo invalido: '{nome[:40]}' (use letras minusculas, digitos e _)")
         valor = "" if valor is None else str(valor)
         if "•" in valor and antigos.get(nome):
             continue
@@ -387,6 +405,33 @@ def definir(dados):
     })
     _gravar(entradas)
     return entrada
+
+
+def reordenar(categoria, ids):
+    """Poem as entradas de uma categoria na ordem recebida, sem mexer nas outras."""
+    categoria = (categoria or "").strip().lower()
+    if categoria not in CATEGORIAS:
+        raise ValueError(f"categoria desconhecida: {categoria}")
+    ordem = [str(ident).strip().lower() for ident in (ids or []) if str(ident).strip()]
+    if not ordem:
+        raise ValueError("a nova ordem veio vazia")
+    entradas = carregar()["entradas"]
+    da_categoria = [e for e in entradas if (e.get("categoria") or "").lower() == categoria]
+    if len(da_categoria) < 2:
+        return entradas
+    por_id = {e.get("id"): e for e in da_categoria}
+    novas = []
+    for ident in ordem:
+        if ident in por_id:
+            novas.append(por_id.pop(ident))
+    for entrada in da_categoria:
+        ident = entrada.get("id")
+        if ident in por_id:
+            novas.append(por_id.pop(ident))
+    fila = iter(novas)
+    saida = [next(fila) if (e.get("categoria") or "").lower() == categoria else e for e in entradas]
+    _gravar(saida)
+    return saida
 
 
 def remover(chave):

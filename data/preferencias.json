@@ -534,6 +534,11 @@
       "area": "publicacao-de-video",
       "texto": "NUNCA publicar video (TikTok, Instagram, YouTube) sem antes ABRIR o arquivo final e assistir/olhar de ponta a ponta: conferir que e animacao de verdade e nao slideshow de imagens estaticas com narracao. Video montado so com imagens paradas + TTS NAO serve como entrega e nao se publica. A nomenclatura tem de ser honesta: se e rascunho/montagem, dizer 'rascunho', nunca 'episodio final'.",
       "atualizado": "2026-12-27 17:46:00"
+    },
+    {
+      "area": "preview-abas",
+      "texto": "PREVIEW ORGANIZADO: ANTES de usar o preview (tool_operar_preview acao='carregar'), liste as abas abertas (acao='aba_listar') e mantenha a janela organizada: (1) se ja existe uma aba do MESMO SITE/assunto, REUTILIZE-A - mesmo que fixada (o carregar de URL do mesmo site ja reaproveita a aba pelo codigo; nunca abra uma segunda aba do mesmo site, ex.: se o canal do YouTube ja esta aberto, carregue nele); (2) feche as abas soltas (nao fixadas) que nao esta usando (acao='aba_fechar'); (3) as abas FIXADAS nunca se fecham. O preview fica sempre com poucas abas: so as do assunto em uso.",
+      "atualizado": "2026-12-28 22:09:03"
     }
   ]
 }

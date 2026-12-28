@@ -24,6 +24,16 @@ def gravar_cofre():
     return jsonify({"ok": True, "entrada": entrada})
 
 
+@cofre_bp.route('/api/cofre/ordem', methods=['POST'])
+def ordenar_cofre():
+    dados = request.json or {}
+    try:
+        cofre.reordenar(dados.get("categoria", ""), dados.get("ids") or [])
+    except ValueError as e:
+        return jsonify({"ok": False, "error": str(e)}), 400
+    return jsonify({"ok": True})
+
+
 @cofre_bp.route('/api/cofre/<entrada_id>', methods=['DELETE'])
 def apagar_cofre(entrada_id):
     return jsonify({"ok": cofre.remover(entrada_id)})

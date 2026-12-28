@@ -417,7 +417,9 @@ function refletirAlvoDoPreview(url, area) {
     }
     if (!ESQUEMA_URL.test(alvo)) return null;
     if (outra) return guardarAbaNaArea(dona, 'web', alvo);
-    return ativarAlvoJaCarregado(alvo, 'web');
+    return ativarAlvoJaCarregado(alvo, 'web', (aba) => {
+        carregarNaVista(destinoDaAba(aba), aba.id);
+    });
 }
 
 function atualizarOpcoesDoFicheiro(aba) {
