@@ -482,6 +482,7 @@ export function restaurarAbasDoPreview(foto) {
     const indice = Number.isInteger(origem.ativaIndex) ? origem.ativaIndex : 0;
     const escolhida = state.previewAbas[indice] || state.previewAbas[0] || null;
     state.previewAbaAtiva = escolhida ? escolhida.id : '';
+    if (escolhida && escolhida.tipo === 'web') pedirAlvo(escolhida.alvo);
     pintar();
     previewSujo = true;
     return abaAtiva();

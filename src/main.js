@@ -782,6 +782,7 @@ function reaplicarVisibilidadeDoPreview() {
       }
     }
   }
+  devolverFocoParaJanela();
 }
 
 function mostrarSoAVista(tipo, area) {
@@ -812,6 +813,13 @@ function trazerParaFrente() {
   if (!mainWindow.isVisible()) mainWindow.show();
   mainWindow.focus();
   return { ok: true };
+}
+
+function devolverFocoParaJanela() {
+  if (!mainWindow || mainWindow.isDestroyed() || !mainWindow.isFocused()) return;
+  if (vistasVisiveis.size > 0) return;
+  const wc = mainWindow.webContents;
+  if (wc && !wc.isDestroyed() && !wc.isFocused()) wc.focus();
 }
 
 function aplicarLimitesDoPreview(limites) {
