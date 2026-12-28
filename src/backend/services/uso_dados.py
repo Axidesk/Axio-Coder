@@ -212,14 +212,17 @@ def retrato():
     for chave_modelo, info in MODELOS.items():
         teto = cfg.get(info["chave"], info["padrao"])
         no_teto = tokens_hist >= teto
+        tokens_resumo = 0
         if no_teto:
             mensagens_vista = recentes_que_cabem(por_mensagem, espaco_das_recentes(teto))
-            tokens_vista = sum(por_mensagem[-mensagens_vista:]) if mensagens_vista else 0
+            tokens_recentes = sum(por_mensagem[-mensagens_vista:]) if mensagens_vista else 0
             guardado = (estado.get("resumos_do_historico") or {}).get(chave_modelo) or {}
             if guardado.get("ate") == mensagens_hist - mensagens_vista and guardado.get("resumo"):
-                tokens_vista += contar_tokens(guardado["resumo"])
+                tokens_resumo = contar_tokens(guardado["resumo"])
+            tokens_vista = tokens_recentes + tokens_resumo
         else:
             mensagens_vista = mensagens_hist
+            tokens_recentes = tokens_hist
             tokens_vista = tokens_hist
         modelos.append({
             "id": chave_modelo,
@@ -233,6 +236,8 @@ def retrato():
                 "mensagens": mensagens_vista,
                 "mensagens_total": mensagens_hist,
                 "tokens": tokens_vista,
+                "tokens_recentes": tokens_recentes,
+                "tokens_resumo": tokens_resumo,
                 "total": tokens_hist,
                 "no_teto": no_teto,
             },

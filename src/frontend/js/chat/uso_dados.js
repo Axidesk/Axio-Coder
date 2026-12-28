@@ -163,15 +163,15 @@ function textoDoHistoricoDoModelo(alvo, m, hist) {
         if (h.no_teto) alvo.textContent += ' (no teto)';
         return;
     }
-    const tokens = Number(h.tokens) || 0;
+    const tokensRecentes = Number(h.tokens_recentes != null ? h.tokens_recentes : h.tokens) || 0;
+    const tokensResumo = Number(h.tokens_resumo) || 0;
     const teto = Number(m.teto) || 0;
-    const espaco = Math.max(0, teto - tokens);
     const inteiras = document.createElement('span');
     inteiras.textContent = contar(mensagens, 'mensagem', 'mensagens');
-    inteiras.title = formatarTokens(tokens);
+    inteiras.title = formatarTokens(tokensRecentes);
     const antigas = document.createElement('span');
     antigas.textContent = contar(resumidas, 'resumida', 'resumidas');
-    antigas.title = formatarTokens(espaco) + ' até o teto de ' + formatarTokens(teto);
+    antigas.title = formatarTokens(tokensResumo > 0 ? tokensResumo : Math.max(0, teto - tokensRecentes));
     alvo.append(inteiras, document.createTextNode(' - '), antigas);
 }
 
