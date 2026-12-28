@@ -2,8 +2,10 @@ import base64
 import hashlib
 import html
 import json
+import os
 import re
 import secrets
+import socket
 import threading
 import time
 import urllib.error
@@ -13,6 +15,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 TEMPO_LIMITE = 20
 PORTAS = (33418, 33419, 33420, 33421, 33422, 33423)
+CLIENTE_CIMD = (
+    "https://cdn.jsdelivr.net/gh/Axidesk/Axio-Coder@mcp-cliente/docs/mcp-cliente-axio.json"
+)
 
 _fluxos = {}
 
@@ -136,6 +141,8 @@ def _pkce():
 def registrar(meta, redirecionar):
     endereco = meta.get("registration_endpoint")
     if not endereco:
+        if meta.get("client_id_metadata_document_supported"):
+            return {"client_id": CLIENTE_CIMD}
         raise ErroOauth(
             "este servidor nao aceita registo automatico de cliente; "
             "cola a chave em Configurar"
@@ -202,6 +209,13 @@ class _Receptor(BaseHTTPRequestHandler):
 
 class _ServidorLocal(ThreadingHTTPServer):
     daemon_threads = True
+    allow_reuse_address = os.name != "nt"
+
+    def server_bind(self):
+        exclusivo = getattr(socket, "SO_EXCLUSIVEADDRUSE", None)
+        if exclusivo is not None:
+            self.socket.setsockopt(socket.SOL_SOCKET, exclusivo, 1)
+        super().server_bind()
 
     def __init__(self, endereco, fluxo):
         super().__init__(endereco, _Receptor)
@@ -287,7 +301,11 @@ def iniciar(nome, url_servidor):
     fluxo.servidor = servidor
     fluxo.porta = servidor.server_address[1]
     fluxo.redirecionar = f"http://127.0.0.1:{fluxo.porta}/callback"
-    fluxo.registo = registrar(meta, fluxo.redirecionar)
+    try:
+        fluxo.registo = registrar(meta, fluxo.redirecionar)
+    except Exception:
+        fluxo.fechar()
+        raise
     alcances = recurso.get("scopes_supported") or meta.get("scopes_supported") or []
     parametros = {
         "response_type": "code",

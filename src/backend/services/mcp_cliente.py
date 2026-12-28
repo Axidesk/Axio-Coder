@@ -138,8 +138,16 @@ class ServidorStdio:
         raise ErroMcp(f"{metodo} nao respondeu em {self.tempo_limite}s{detalhe}")
 
     def listar_ferramentas(self):
-        resultado = self._pedir("tools/list", {})
-        self.ferramentas = resultado.get("tools") or []
+        ferramentas = []
+        cursor = ""
+        while True:
+            parametros = {"cursor": cursor} if cursor else {}
+            resultado = self._pedir("tools/list", parametros)
+            ferramentas.extend(resultado.get("tools") or [])
+            cursor = resultado.get("nextCursor") or ""
+            if not cursor or len(ferramentas) > 3000:
+                break
+        self.ferramentas = ferramentas
         return self.ferramentas
 
     def chamar(self, nome, argumentos):
@@ -222,8 +230,16 @@ class ServidorHttp:
         return _extrair_resultado(texto, tipo, identificador)
 
     def listar_ferramentas(self):
-        resultado = self._pedir("tools/list", {})
-        self.ferramentas = resultado.get("tools") or []
+        ferramentas = []
+        cursor = ""
+        while True:
+            parametros = {"cursor": cursor} if cursor else {}
+            resultado = self._pedir("tools/list", parametros)
+            ferramentas.extend(resultado.get("tools") or [])
+            cursor = resultado.get("nextCursor") or ""
+            if not cursor or len(ferramentas) > 3000:
+                break
+        self.ferramentas = ferramentas
         return self.ferramentas
 
     def chamar(self, nome, argumentos):
