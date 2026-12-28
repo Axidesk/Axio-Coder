@@ -338,6 +338,7 @@ async function _pedir(rota, area) {
 async function _insistir(rota, estaPronto, aoProgresso, tentativas, espera, area) {
     let dados = null;
     for (let tentativa = 0; tentativa < tentativas; tentativa++) {
+        if (area && _areaAtiva() !== area) return null;
         dados = await _pedir(rota, area);
         if (!dados) return null;
         if (aoProgresso) aoProgresso(dados);
@@ -362,7 +363,8 @@ async function carregarDesatualizados() {
 
 
 let retratoDesenhado = null;
-let areaDoRetrato = null;
+let chaveDaTela = null;
+const retratosPorArea = new Map();
 
 function _chaveDoRetrato(dados) {
     if (!dados || typeof dados !== 'object') return JSON.stringify(dados);
@@ -371,14 +373,29 @@ function _chaveDoRetrato(dados) {
     return JSON.stringify(copia);
 }
 
+function _chaveDaTelaDaArea(area) {
+    return area + (mostrandoOcultos() ? '|ocultos' : '');
+}
+
+function _mostrarRetratoDaArea(corpo, chave) {
+    const guardado = retratosPorArea.get(chave);
+    if (guardado) {
+        _render(corpo, guardado.dados);
+        retratoDesenhado = guardado.retrato;
+        return;
+    }
+    retratoDesenhado = null;
+    corpo.replaceChildren(_esqueleto());
+}
+
 export async function carregarProjetoInfo() {
     const corpo = dom.projectInfoBody;
     if (!corpo) return;
     const area = _areaAtiva();
-    if (area !== areaDoRetrato) {
-        areaDoRetrato = area;
-        retratoDesenhado = null;
-        corpo.replaceChildren(_esqueleto());
+    const chave = _chaveDaTelaDaArea(area);
+    if (chave !== chaveDaTela) {
+        chaveDaTela = chave;
+        _mostrarRetratoDaArea(corpo, chave);
     } else if (!corpo.childElementCount) {
         corpo.replaceChildren(_esqueleto());
     }
@@ -387,7 +404,9 @@ export async function carregarProjetoInfo() {
         return;
     }
     carregando = true;
-    const areaMudou = function () { return !!area && _areaAtiva() !== area; };
+    const mesmaTela = function () {
+        return (!!area ? _areaAtiva() === area : true) && _chaveDaTelaDaArea(area) === chave;
+    };
     try {
         const rota = '/api/projeto/info' + (mostrandoOcultos() ? '?ocultos=1' : '');
         const [dados, etiquetas] = await Promise.all([
@@ -397,7 +416,7 @@ export async function carregarProjetoInfo() {
                 40, 500, area),
             _pedir('/api/projeto/etiquetas', area)
         ]);
-        if (areaMudou()) return;
+        if (!mesmaTela()) return;
         if (!dados) {
             corpo.replaceChildren(_el('div', 'projeto-vazio', 'Nao foi possivel falar com o servidor.'));
             retratoDesenhado = null;
@@ -410,6 +429,7 @@ export async function carregarProjetoInfo() {
         }
         if (dados.estado === 'a_medir' && !_temSecoes(dados)) return;
         const retrato = _chaveDoRetrato(dados);
+        retratosPorArea.set(chave, { dados, retrato });
 
         if (retrato !== retratoDesenhado) {
             _render(corpo, dados);
@@ -431,8 +451,6 @@ aoMudarOcultos(function () {
 });
 
 document.addEventListener('workspace:mudou', function () {
-    areaDoRetrato = null;
-    retratoDesenhado = null;
     if (!projetoInfoAberto()) return;
     carregarProjetoInfo();
 });
