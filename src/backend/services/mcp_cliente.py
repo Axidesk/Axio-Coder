@@ -305,6 +305,26 @@ def _argumentos_do(registro):
     return [parte.replace("{projeto}", raiz) for parte in argumentos]
 
 
+def _token_do_registro(registro):
+    token = (registro.get("token") or "").strip()
+    oauth = registro.get("oauth") or {}
+    expira_em = float(oauth.get("expira_em") or 0)
+    if not oauth.get("refresh") or not oauth.get("token_endpoint"):
+        return token
+    if not expira_em or time.time() < expira_em - 60:
+        return token
+    from src.backend.services import mcp as servico
+    from src.backend.services import mcp_oauth
+    novo = mcp_oauth.renovar(oauth)
+    registro["token"] = novo["token"]
+    registro["oauth"] = novo
+    try:
+        servico.definir_credencial(registro.get("nome") or "", token=novo["token"], oauth=novo)
+    except Exception:
+        pass
+    return novo["token"]
+
+
 def abrir_servidor(registro, tempo_limite=TEMPO_LIMITE):
     if not registro:
         raise ErroMcp("servidor desconhecido")
@@ -313,7 +333,7 @@ def abrir_servidor(registro, tempo_limite=TEMPO_LIMITE):
     ambiente = _ambiente_do(registro)
     if registro.get("url"):
         cabecalhos = dict(ambiente)
-        token = (registro.get("token") or "").strip()
+        token = _token_do_registro(registro)
         if token:
             cabecalhos["Authorization"] = f"Bearer {token}"
         return ServidorHttp(registro["url"], cabecalhos, tempo_limite)
