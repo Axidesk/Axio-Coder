@@ -240,26 +240,19 @@ function _render(corpo, dados) {
     corpo.replaceChildren(frag);
 }
 
-const TITULOS_DAS_SECOES = ['Stack', 'Linguagens', 'Dependencias', 'Estrutura'];
-
 function _temSecoes(dados) {
     return !!(dados && (dados.stack || (dados.linguagens || []).length
         || (dados.manifests || []).length || dados.arvore));
 }
 
-function _secaoCarregando(titulo) {
-    const secao = _el('div');
-    secao.appendChild(_cabecalho(titulo, ''));
-    secao.appendChild(_el('div', 'projeto-a-carregar', 'A carregar...'));
-    return secao;
-}
-
 function _esqueleto() {
-    const frag = document.createDocumentFragment();
-    TITULOS_DAS_SECOES.forEach(function (titulo) {
-        frag.appendChild(_secaoCarregando(titulo));
-    });
-    return frag;
+    const caixa = _el('div', 'projeto-carregando');
+    const pontos = _el('span', 'projeto-pontos');
+    pontos.appendChild(_el('span', 'projeto-ponto'));
+    pontos.appendChild(_el('span', 'projeto-ponto'));
+    pontos.appendChild(_el('span', 'projeto-ponto'));
+    caixa.appendChild(pontos);
+    return caixa;
 }
 
 export function projetoInfoAberto() {
@@ -369,6 +362,7 @@ async function carregarDesatualizados() {
 
 
 let retratoDesenhado = null;
+let areaDoRetrato = null;
 
 function _chaveDoRetrato(dados) {
     if (!dados || typeof dados !== 'object') return JSON.stringify(dados);
@@ -380,28 +374,26 @@ function _chaveDoRetrato(dados) {
 export async function carregarProjetoInfo() {
     const corpo = dom.projectInfoBody;
     if (!corpo) return;
+    const area = _areaAtiva();
+    if (area !== areaDoRetrato) {
+        areaDoRetrato = area;
+        retratoDesenhado = null;
+        corpo.replaceChildren(_esqueleto());
+    } else if (!corpo.childElementCount) {
+        corpo.replaceChildren(_esqueleto());
+    }
     if (carregando) {
         pedidoPendente = true;
         return;
     }
     carregando = true;
-    const area = _areaAtiva();
     const areaMudou = function () { return !!area && _areaAtiva() !== area; };
     try {
-
-        if (!corpo.childElementCount) corpo.replaceChildren(_esqueleto());
-
         const rota = '/api/projeto/info' + (mostrandoOcultos() ? '?ocultos=1' : '');
         const [dados, etiquetas] = await Promise.all([
             _insistir(rota,
                 function (d) { return d.estado !== 'a_medir' || !!d.erro; },
-                function (d) {
-                    if (areaMudou() || !_temSecoes(d) || d.erro) return;
-                    const parcial = _chaveDoRetrato(d);
-                    if (parcial === retratoDesenhado) return;
-                    _render(corpo, d);
-                    retratoDesenhado = parcial;
-                },
+                null,
                 40, 500, area),
             _pedir('/api/projeto/etiquetas', area)
         ]);
@@ -416,6 +408,7 @@ export async function carregarProjetoInfo() {
             retratoDesenhado = null;
             return;
         }
+        if (dados.estado === 'a_medir' && !_temSecoes(dados)) return;
         const retrato = _chaveDoRetrato(dados);
 
         if (retrato !== retratoDesenhado) {
@@ -438,8 +431,8 @@ aoMudarOcultos(function () {
 });
 
 document.addEventListener('workspace:mudou', function () {
-    if (!projetoInfoAberto()) return;
+    areaDoRetrato = null;
     retratoDesenhado = null;
-    if (dom.projectInfoBody) dom.projectInfoBody.replaceChildren(_esqueleto());
+    if (!projetoInfoAberto()) return;
     carregarProjetoInfo();
 });
