@@ -9,6 +9,7 @@ const TETO_REDE = 200;
 const TETO_PEDIDOS = 500;
 const TEMPO_COMANDO_MS = 8000;
 const TEMPO_COMANDO_MAX_MS = 45000;
+const TEMPO_CAPTURA_ESCONDIDA_MS = 3000;
 const LARGURA_MAXIMA_PX = 4000;
 const ALTURA_MAXIMA_PX = 6000;
 const ESPERA_MAXIMA_AVALIAR_MS = 10000;
@@ -2027,15 +2028,18 @@ async function acaoPrint(view, params) {
   const capturaUtil = (tentativa) => !!(tentativa && tentativa.dados)
     && uniformidadeDaCaptura(tentativa.dados) !== true;
   const capturarDaVista = async (pedido) => {
-    const primeira = await capturar(pedido);
-    if (capturaUtil(primeira) || !veioEscondida) return primeira;
-    await revelarAgora();
-    if (!mostreiParaCaptura) return primeira;
-    const segunda = await capturar(pedido, 15000);
-    if (segunda.dados) return segunda;
-    await aguardar(700);
-    const terceira = await capturar(pedido, 15000);
-    return terceira.dados ? terceira : (terceira.erro ? terceira : (segunda.erro ? segunda : primeira));
+    if (veioEscondida) {
+      const escondida = await capturarPeloElectron(view, pedido);
+      if (capturaUtil(escondida)) return escondida;
+      await revelarAgora();
+      if (!mostreiParaCaptura) return escondida || await capturar(pedido);
+      const segunda = await capturar(pedido, 10000);
+      if (segunda.dados) return segunda;
+      await aguardar(500);
+      const terceira = await capturar(pedido, 8000);
+      return terceira.dados ? terceira : (terceira.erro ? terceira : (segunda.erro ? segunda : escondida));
+    }
+    return capturar(pedido);
   };
   const textoSemImagem = (tentativa) => {
     let texto = useiRevelacao
@@ -2102,6 +2106,24 @@ async function acaoPrint(view, params) {
     nota: nota,
     onde: alvo.onde
   };
+}
+
+async function capturarPeloElectron(view, pedido) {
+  try {
+    const wc = view && view.webContents;
+    if (!wc || wc.isDestroyed() || typeof wc.capturePage !== 'function') return null;
+    if (pedido && pedido.captureBeyondViewport) return null;
+    const imagem = await Promise.race([
+      wc.capturePage(undefined, { stayHidden: true, stayAwake: true }),
+      new Promise((_, rejeitar) => setTimeout(() => rejeitar(new Error('tempo esgotado')), TEMPO_CAPTURA_ESCONDIDA_MS))
+    ]);
+    if (!imagem || imagem.isEmpty()) return null;
+    const tamanho = imagem.getSize();
+    if (!tamanho || !tamanho.width || !tamanho.height) return null;
+    return { dados: imagem.toPNG().toString('base64') };
+  } catch (erro) {
+    return null;
+  }
 }
 
 function uniformidadeDaCaptura(base64) {
