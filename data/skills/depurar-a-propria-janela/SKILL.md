@@ -68,3 +68,24 @@ Sintoma exato do utilizador, depois de horas com a maquina ligada: a interface d
 **Como diagnosticar a familia**: se o relato for "sumiu a interface / so vejo a pagina X", olhar primeiro para `tool_observar_preview(tela='janela')`. Se responder, a janela esta viva e o problema e de layout; se disser "A janela do Axio nao esta a responder", foi o renderer. O log do CMD confirma: rajada de `Render frame was disposed` = janela a recarregar ou morta.
 
 **Nao e causa**: o `Filtered search failed ('RustBindingsAPI' object has no attribute 'bindings')` que aparece no mesmo log vem do **mempalace** (nao ha essa string no projeto) e JA tem fallback - a busca devolve resultados sem filtro. E ruido tolerado, nao o que apagou o ecra.
+
+## O #input-text PERDE O FOCO SOZINHO — E UMA WebContentsView COM O TECLADO (medido 2026-12-28)
+
+Sintoma: a pessoa escreve e, sem clicar em nada, as teclas deixam de chegar. Clicar no campo resolve por uns tempos.
+
+**Diagnostico por numeros (o que separa as duas causas):**
+1. `tool_observar_preview(tela='janela', acao='avaliar')` -> `document.activeElement.id` ainda e `input-text` mas `document.hasFocus() === false`. Se `activeElement` tivesse mudado, era um `.focus()` do proprio JS (ex.: `bloquearChat` antigo).
+2. `ctypes.windll.user32.GetForegroundWindow()` no Python -> a janela em primeiro plano E o 'Axio Coder' (`IsWindowVisible` true). Ou seja: o foco do Windows esta na janela certa; quem tem o teclado e uma **WebContentsView filha** (raciocinio, ou vista do preview escondida/destruida).
+3. Prova direta: `window.require('electron').ipcRenderer.send('preview:visivel', false)` a partir da janela -> `definirVisibilidadeDoPreview(false)` -> `reaplicarVisibilidadeDoPreview()` -> `devolverFocoParaJanela()` -> `wc.focus()` -> `document.hasFocus()` volta a **true** no mesmo instante.
+
+**Causas reais (todas no main.js):** (a) `aplicarVisibilidadeDaView(view, false)` escondia a vista sem devolver o foco (inclui a captura de uma vista escondida: `revelarParaCaptura` -> `esconderDepoisDaCaptura`); (b) `descartarPreviewView` fechava a vista focada e o Chromium nao reentrega o foco a pagina; (c) `reaverFocoDaPagina` antigo so actuava quando o wc focado era o do raciocinio — se fosse uma vista de preview escondida, desistia.
+
+**Cura (main.js):** `reaverFocoDaPagina(prazos)` agora refoca a pagina sempre que o wc focado NAO e uma vista visivel (`webContentsDeVistaVisivel`); chamado ao esconder (`aplicarVisibilidadeDaView(..., false)`), ao descartar vistas, no `focus` de uma vista invisivel (`wc.on('focus')`), e no `blur` da propria pagina quando houve tecla nos ultimos 1,5 s (`ultimoTecladoDaPagina` em `before-input-event`). Uma vista VISIVEL focada (clique real na pagina) e sempre respeitada.
+
+## O ESTADO DO PREVIEW SO VEM DA VISTA ATIVA (a aba que "volta" para o URL anterior)
+
+Sintoma: abre-se uma aba com `tiktok.com`, ela carrega e passado uns segundos o URL salta de volta para a pagina que estava noutra aba (`wangp_progresso.html`, que tem `<meta http-equiv="refresh" content="5">`).
+
+**Causa:** cada area tem DUAS vistas (`node` para loopback/ficheiro, `web` para a internet). A vista inactiva continua a viver e a recarregar, e `enviarEstadoDoPreview` mandava `preview:estado` das DUAS; o renderer aplicava o URL ao `abaAtiva()`. Com o `meta refresh` de 5 s, a vista node reescrevia o URL da aba web a cada 5 s.
+
+**Cura:** `vistaAtivaDaArea(view)` -> `viewDoTipo(ativaDaArea(area), area) === view`; `enviarEstadoDoPreview`, o `did-start-loading` e o `did-fail-load` ganharam esse filtro. `estadoDoPreview` passou a levar `vista: view.__axioAlvo` (diagnostico). Prova em Node com as funcoes lidas do disco (6 casos de filtro + 5 de foco).
