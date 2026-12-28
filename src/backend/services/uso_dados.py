@@ -155,12 +155,12 @@ _cache_hist = {}
 
 
 def _medir_historico(chave):
-    from src.backend.ai.context import contar_tokens, texto_de_content
+    from src.backend.ai.context import contar_tokens, texto_completo_de_content
     from src.backend.services.historico_chat import caminho_do_historico
 
     hist = estado.get("historico_chat", []) or []
     if hist:
-        textos = [texto_de_content(c) for c in hist]
+        textos = [texto_completo_de_content(c) for c in hist]
         assinatura = (chave, "mem", len(textos), sum(len(t) for t in textos), textos[-1][-64:] if textos else "")
     else:
         try:
@@ -197,7 +197,7 @@ def _historico_do_contexto(area_chave):
             for m in msgs]
 
 
-def _vista_do_modelo(chave_modelo, area_chave, mensagens_hist, por_mensagem, mensagens_estimadas):
+def _vista_do_modelo(chave_modelo, area_chave, mensagens_hist, por_mensagem, mensagens_estimadas, alvo):
     from src.backend.ai.context import _carregar_resumos_do_disco, contar_tokens
     cache = estado.get("resumos_do_historico")
     if not isinstance(cache, dict) or not cache:
@@ -212,16 +212,16 @@ def _vista_do_modelo(chave_modelo, area_chave, mensagens_hist, por_mensagem, men
     if resumo and 0 < ate < mensagens_hist:
         mensagens_vista = mensagens_hist - ate
         tokens_resumo = contar_tokens(resumo)
-    else:
-        mensagens_vista = mensagens_estimadas
-        tokens_resumo = 0
-    tokens_recentes = sum(por_mensagem[-mensagens_vista:]) if mensagens_vista else 0
-    return mensagens_vista, tokens_recentes, tokens_resumo
+        tokens_recentes = sum(por_mensagem[-mensagens_vista:]) if mensagens_vista else 0
+        if tokens_recentes + tokens_resumo <= alvo:
+            return mensagens_vista, tokens_recentes, tokens_resumo
+    tokens_recentes = sum(por_mensagem[-mensagens_estimadas:]) if mensagens_estimadas else 0
+    return mensagens_estimadas, tokens_recentes, 0
 
 
 def retrato():
     from src.backend.ai import instructions as _ins
-    from src.backend.ai.context import contar_tokens, espaco_das_recentes, recentes_que_cabem
+    from src.backend.ai.context import alvo_do_historico, contar_tokens, espaco_das_recentes, recentes_que_cabem
     from src.backend.memory.glossary import caminho_do_glossario, load_glossary
     from src.backend.services.historico_chat import caminho_do_historico
     from src.backend.state import chave_do_workspace, workspace_atual
@@ -249,12 +249,12 @@ def retrato():
     modelos = []
     for chave_modelo, info in MODELOS.items():
         teto = cfg.get(info["chave"], info["padrao"])
-        no_teto = tokens_hist >= teto
+        no_teto = tokens_hist > teto
         tokens_resumo = 0
         if no_teto:
             mensagens_vista, tokens_recentes, tokens_resumo = _vista_do_modelo(
                 chave_modelo, area_chave, mensagens_hist, por_mensagem,
-                recentes_que_cabem(por_mensagem, espaco_das_recentes(teto)))
+                recentes_que_cabem(por_mensagem, espaco_das_recentes(teto)), alvo_do_historico(teto))
             tokens_vista = tokens_recentes + tokens_resumo
         else:
             mensagens_vista = mensagens_hist

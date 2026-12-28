@@ -1195,14 +1195,6 @@ body.inspect-mode * {
     background: rgba(255, 255, 255, 0.075);
 }
 
-.dados-check {
-    width: 16px;
-    height: 16px;
-    flex-shrink: 0;
-    accent-color: var(--oliva);
-    cursor: pointer;
-}
-
 .dados-area {
     margin-top: 10px;
     font-size: 0.72rem;

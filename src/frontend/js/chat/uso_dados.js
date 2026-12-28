@@ -68,20 +68,28 @@ function formatarTokens(n) {
 }
 
 function linhaDeOpcao(dados, chave, nome) {
-    const linha = linhaBase();
-    const check = document.createElement('input');
-    check.type = 'checkbox';
-    check.className = 'dados-check';
-    check.checked = !!dados.ligado;
-    check.title = 'Incluir no prompt';
-    linha.appendChild(check);
+    const linha = linhaBase('dados-opcao');
     const detalhe = chave === 'usar_preferencias'
         ? `${contar(dados.areas, 'área', 'áreas')} · ${formatarTokens(dados.tokens)}`
         : `${contar(dados.termos, 'termo', 'termos')} · ${formatarTokens(dados.tokens)}`;
     const detalheEl = textoSemCaixa(linha, nome, detalhe);
     clicavel(detalheEl, dados.caminho, dados.selecionar, dados.descricao);
-    check.addEventListener('change', async () => {
-        const valor = check.checked;
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.className = 'settings-toggle';
+    botao.setAttribute('role', 'switch');
+    const pino = document.createElement('span');
+    pino.className = 'settings-toggle-knob';
+    botao.appendChild(pino);
+    const pintarBotao = (ligado) => {
+        botao.classList.toggle('on', !!ligado);
+        botao.setAttribute('aria-checked', ligado ? 'true' : 'false');
+        botao.title = ligado ? 'Desativar' : 'Ativar';
+    };
+    pintarBotao(dados.ligado);
+    botao.addEventListener('click', async () => {
+        const valor = !botao.classList.contains('on');
+        pintarBotao(valor);
         try {
             const resp = await fetch('/api/uso_dados/preferencia', {
                 method: 'POST',
@@ -92,10 +100,11 @@ function linhaDeOpcao(dados, chave, nome) {
             if (!resp.ok || !r.ok) throw new Error((r && r.erro) || 'falha ao gravar');
             pintar(r);
         } catch (e) {
-            check.checked = !valor;
+            pintarBotao(!valor);
             showAlert('Não consegui gravar: ' + e.message);
         }
     });
+    linha.appendChild(botao);
     return linha;
 }
 
