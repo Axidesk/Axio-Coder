@@ -3,7 +3,7 @@ import * as dom from './dom.js';
 import { showAlert, showConfirm } from './ui.js';
 import { surgirTexto, trocarVista } from './troca_suave.js';
 import { contar } from './texto.js';
-import { carregarCofre, ligarEventosCofre } from './cofre.js';
+import { carregarCofre, ligarEventosCofre, precarregarCofre } from './cofre.js';
 import { carregarMcp, precarregarMcp } from './mcp.js';
 import { carregarUsoDados, precarregarUsoDados } from './uso_dados.js';
 import { carregarCatalogoSkills, precarregarCatalogoSkills } from './skills_catalogo.js';
@@ -51,13 +51,51 @@ const inputVideoKey = document.getElementById('input-video-key');
         }
     }
     let _aCarregarSettings = null;
+    let _cacheSettings = null;
+    let _cacheCreditos = null;
 
     export function loadSettingsData() {
         _aCarregarSettings = _lerSettingsDoServidor();
         return _aCarregarSettings;
     }
 
+    function _preencherCampo(campo, valor) {
+        if (!campo || campo === document.activeElement) return;
+        campo.value = valor;
+    }
+
+    function _aplicarSettings(dados) {
+        const ds = dados.deepseek || {};
+        const gem = dados.gemini || {};
+        const tv = dados.tavily || {};
+        const busca = dados.busca || {};
+        const vd = dados.videos || {};
+        _preencherCampo(dom.inputDeepseekKey, ds.api_key || '');
+        state.settingsDeepseekEnabled = !!ds.enabled;
+        state.settingsVertexMode = gem.mode === 'vertex';
+        state.settingsStudioApiKey = gem.studio_api_key || '';
+        state.settingsVertexJsonName = gem.vertex_json_name || '';
+        state.settingsVertexJsonData = gem.vertex_json || null;
+        state.settingsGeminiEnabled = !!gem.enabled || !!(gem.studio_api_key || '').trim() || !!gem.vertex_json;
+        _preencherCampo(dom.inputGeminiKey, state.settingsStudioApiKey || '');
+        _preencherCampo(dom.inputVertexKey, state.settingsVertexJsonName || '');
+        _preencherCampo(dom.inputTavilyKey, tv.api_key || '');
+        _preencherCampo(inputNanoKey, state.settingsStudioApiKey || '');
+        _preencherCampo(inputVideoKey, vd.api_key || '');
+        atualizarCardGemini();
+        aplicarEstadoToggleVertex(state.settingsVertexMode);
+        aplicarEstadoToggleDeepseek(state.settingsDeepseekEnabled);
+        aplicarEstadoToggleGemini(state.settingsGeminiEnabled);
+        aplicarProvedorDeBusca(busca.provedor || 'auto');
+        aplicarImagensPremium(!!(dados.imagens || {}).premium);
+        aplicarVideosAtivo(!!vd.ativo);
+        aplicarGpuLocal(((dados.gpu || {}).local) !== false);
+        atualizarBotaoLimparVertex();
+        state.settingsCarregado = true;
+    }
+
     async function _lerSettingsDoServidor() {
+        if (_cacheSettings) _aplicarSettings(_cacheSettings.dados);
         try {
             const resp = await fetch('/api/settings');
             if (!resp.ok) {
@@ -65,32 +103,11 @@ const inputVideoKey = document.getElementById('input-video-key');
                 return false;
             }
             const dados = await resp.json();
-            const ds = dados.deepseek || {};
-            const gem = dados.gemini || {};
-            const tv = dados.tavily || {};
-            const busca = dados.busca || {};
-            const vd = dados.videos || {};
-            if (dom.inputDeepseekKey) dom.inputDeepseekKey.value = ds.api_key || '';
-            state.settingsDeepseekEnabled = !!ds.enabled;
-            state.settingsVertexMode = gem.mode === 'vertex';
-            state.settingsStudioApiKey = gem.studio_api_key || '';
-            state.settingsVertexJsonName = gem.vertex_json_name || '';
-            state.settingsVertexJsonData = gem.vertex_json || null;
-            state.settingsGeminiEnabled = !!gem.enabled || !!(gem.studio_api_key || '').trim() || !!gem.vertex_json;
-            if (dom.inputGeminiKey) dom.inputGeminiKey.value = state.settingsStudioApiKey || '';
-            if (dom.inputVertexKey) dom.inputVertexKey.value = state.settingsVertexJsonName || '';
-            if (dom.inputTavilyKey) dom.inputTavilyKey.value = tv.api_key || '';
-            if (inputNanoKey) inputNanoKey.value = state.settingsStudioApiKey || '';
-            if (inputVideoKey) inputVideoKey.value = vd.api_key || '';
-            atualizarCardGemini();
-            aplicarEstadoToggleVertex(state.settingsVertexMode);
-            aplicarEstadoToggleDeepseek(state.settingsDeepseekEnabled);
-            aplicarEstadoToggleGemini(state.settingsGeminiEnabled);
-            aplicarProvedorDeBusca(busca.provedor || 'auto');
-            aplicarImagensPremium(!!(dados.imagens || {}).premium);
-            aplicarVideosAtivo(!!vd.ativo);
-            aplicarGpuLocal(((dados.gpu || {}).local) !== false);
-            atualizarBotaoLimparVertex();
+            const assinatura = JSON.stringify(dados);
+            if (!_cacheSettings || assinatura !== _cacheSettings.assinatura) {
+                _cacheSettings = { dados, assinatura };
+                _aplicarSettings(dados);
+            }
             state.settingsCarregado = true;
             _pintarCreditos();
             return true;
@@ -104,15 +121,35 @@ const inputVideoKey = document.getElementById('input-video-key');
     async function _pintarCreditos() {
         const lista = document.getElementById('creditos-lista');
         if (!lista) return;
+        if (_cacheCreditos) _pintarDadosDeCredito(_cacheCreditos.dados, lista);
         try {
             const resp = await fetch('/api/creditos');
             const dados = await resp.json();
             if (!dados || !dados.ok) return;
-            _pintarSaldoDeCreditos(dados.saldo);
-            _montarListaDeGastos(dados.lista || [], lista);
+            const assinatura = JSON.stringify(dados);
+            if (_cacheCreditos && assinatura === _cacheCreditos.assinatura) return;
+            _cacheCreditos = { dados, assinatura };
+            _pintarDadosDeCredito(dados, lista);
         } catch (e) {
             console.log('settings: creditos indisponiveis', e);
         }
+    }
+
+    function _pintarDadosDeCredito(dados, lista) {
+        if (!dados || !dados.ok) return;
+        _pintarSaldoDeCreditos(dados.saldo);
+        _montarListaDeGastos(dados.lista || [], lista);
+    }
+
+    export function precarregarSettings() {
+        return Promise.all([
+            fetch('/api/settings').then((resp) => resp.json()).then((dados) => {
+                _cacheSettings = { dados, assinatura: JSON.stringify(dados) };
+            }),
+            fetch('/api/creditos').then((resp) => resp.json()).then((dados) => {
+                if (dados && dados.ok) _cacheCreditos = { dados, assinatura: JSON.stringify(dados) };
+            }),
+        ]).catch(() => {});
     }
 
     function _pintarSaldoDeCreditos(saldo) {
@@ -269,6 +306,7 @@ const inputVideoKey = document.getElementById('input-video-key');
             }
             const lista = document.getElementById('creditos-lista');
             if (lista) _montarListaDeGastos(dados.lista || [], lista);
+            _cacheCreditos = null;
         } catch (e) {
             showAlert('A ligação ao servidor falhou.');
         }
@@ -1099,4 +1137,4 @@ espelharChave(inputNanoKey, dom.inputGeminiKey);
 
 ligarEventosCofre();
 
-precarregar([precarregarSkills, precarregarCatalogoSkills, precarregarMcp, precarregarUsoDados]);
+precarregar([precarregarSettings, precarregarCofre, precarregarSkills, precarregarCatalogoSkills, precarregarMcp, precarregarUsoDados]);

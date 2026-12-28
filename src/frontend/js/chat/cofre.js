@@ -19,13 +19,55 @@ function _fechado() {
     return { aberto: false, editando: false, valores: {}, titulo: '' };
 }
 
+let _cache = null;
+let _desenhado = '';
+
+function _assinaturaAtual() {
+    return JSON.stringify([revelar, categorias, entradas, documentos]);
+}
+
+function _sincronizarCache() {
+    const assinatura = _assinaturaAtual();
+    _cache = { assinatura, revelar, categorias, entradas, documentos };
+    _desenhado = assinatura;
+}
+
 export async function carregarCofre(opcoes = {}) {
     if (!dom.cofreCorpo) return;
     const anterior = opcoes.preservar ? _estadoDoDom() : new Map();
     if (opcoes.recolher) anterior.set(opcoes.recolher, _fechado());
+    if (!opcoes.forcar && _cache && _cache.revelar === revelar) {
+        const temCartaoAberto = [..._estadoDoDom().values()].some((estado) => estado.aberto || estado.editando);
+        if (_cache.assinatura !== _desenhado || (!opcoes.preservar && temCartaoAberto)) {
+            categorias = _cache.categorias;
+            entradas = _cache.entradas;
+            documentos = _cache.documentos;
+            _renderizar(anterior);
+            _desenhado = _cache.assinatura;
+        }
+    }
     if (!(await _buscarDoServidor())) return;
     await _buscarDocumentos();
+    const assinatura = _assinaturaAtual();
+    const mudou = assinatura !== _desenhado;
+    _cache = { assinatura, revelar, categorias, entradas, documentos };
+    if (!mudou) return;
     _renderizar(anterior);
+    _desenhado = assinatura;
+}
+
+export function precarregarCofre() {
+    return Promise.all([
+        fetch('/api/cofre' + (revelar ? '?revelar=1' : '')).then((resp) => resp.json()),
+        fetch('/api/cofre/documentos').then((resp) => resp.json()),
+    ]).then(([dados, docs]) => {
+        if (!dados || !dados.ok) return;
+        const cats = dados.categorias || {};
+        const ents = dados.entradas || [];
+        const dcs = docs && docs.ok ? (docs.documentos || []) : [];
+        const assinatura = JSON.stringify([revelar, cats, ents, dcs]);
+        _cache = { assinatura, revelar, categorias: cats, entradas: ents, documentos: dcs };
+    }).catch(() => {});
 }
 
 async function _buscarDoServidor() {
@@ -48,11 +90,13 @@ async function _buscarDoServidor() {
 function _renderizar(anterior) {
     const corpo = dom.cofreCorpo;
     if (!corpo) return;
-    corpo.textContent = '';
+    const fragmento = document.createDocumentFragment();
     for (const chave of ORDEM) {
         const meta = categorias[chave];
-        if (meta) corpo.appendChild(_secao(chave, meta, anterior));
+        if (meta) fragmento.appendChild(_secao(chave, meta, anterior));
     }
+    corpo.textContent = '';
+    corpo.appendChild(fragmento);
     _ajustarAlturas(corpo);
 }
 
@@ -107,6 +151,7 @@ function reordenarEntradas(categoria, ordem) {
     if (novas.length < 2) return;
     let i = 0;
     entradas = entradas.map((entrada) => (entrada.categoria === categoria ? novas[i++] : entrada));
+    _sincronizarCache();
     const lista = novas.map((entrada) => entrada.id).filter(Boolean);
     fetch('/api/cofre/ordem', {
         method: 'POST',
@@ -169,7 +214,11 @@ function _ajustarAltura(campo) {
 
 function _ajustarAlturas(raiz) {
     if (!raiz) return;
-    raiz.querySelectorAll('textarea[data-campo]').forEach(_ajustarAltura);
+    const campos = [...raiz.querySelectorAll('textarea[data-campo]')];
+    if (!campos.length) return;
+    campos.forEach((campo) => { campo.style.height = 'auto'; });
+    const alturas = campos.map((campo) => Math.max(22, campo.scrollHeight));
+    campos.forEach((campo, indice) => { campo.style.height = alturas[indice] + 'px'; });
 }
 
 async function _buscarDocumentos() {
@@ -223,6 +272,7 @@ async function _enviarDocumentos(arquivos) {
     }
     await _buscarDocumentos();
     _pintarDocumentos();
+    _sincronizarCache();
 }
 
 function _apagarDocumento(nome) {
@@ -240,6 +290,7 @@ function _apagarDocumento(nome) {
         }
         await _buscarDocumentos();
         _pintarDocumentos();
+        _sincronizarCache();
         if (documentos.some((item) => item.nome === nome)) {
             showAlert('O documento ' + nome + ' continua na pasta do cofre.');
         }
@@ -538,6 +589,7 @@ async function _alternarValores() {
         campo.type = revelar ? 'text' : 'password';
     });
     _ajustarAlturas(corpo);
+    _sincronizarCache();
 }
 
 function _pintarValores() {
@@ -735,6 +787,7 @@ async function guardarEntrada(cartao) {
         } else {
             _recolherCartao(cartao);
         }
+        _sincronizarCache();
     } catch (erro) {
         showAlert('Erro ao guardar no cofre: ' + erro.message);
     }

@@ -442,7 +442,13 @@ def definir_credencial(nome, token=None, oauth=None):
 def bloco():
     servidores = listar_instalados()
     cadeado = "FECHADO - a biblioteca e decisao do utilizador" if esta_travada() else "ABERTO - posso instalar e remover sozinho"
-    linhas = [f"MCPs INSTALADOS: {len(servidores)}. Cadeado {cadeado}."]
+    linhas = [
+        f"MCPs INSTALADOS: {len(servidores)}. Cadeado {cadeado}.",
+        "USO: quando o pedido envolver um servico ou programa desta lista (ex.: ElevenLabs, Blender, Unreal, "
+        "Upload-Post), use-o ANTES de escrever automacao propria: tool_mcp(servidor=...) sem 'ferramenta' "
+        "lista as ferramentas dele; com 'ferramenta' chama. Se faltar o MCP do programa, procurar e "
+        "instalar (tool_buscar_mcp / tool_instalar_mcp) antes de automatizar por conta propria.",
+    ]
     for servidor in servidores[:12]:
         estado = "ligado" if servidor.get("ligado") else "desligado"
         marca = ""

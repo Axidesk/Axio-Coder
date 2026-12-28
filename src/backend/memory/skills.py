@@ -8,7 +8,7 @@ from src.backend.config import caminho_data
 from src.backend.state import nome_do_projeto_atual
 
 LIMITE_DESCRICAO = 1024
-LIMITE_DESCRICAO_NO_PROMPT = 130
+LIMITE_DESCRICAO_NO_PROMPT = 230
 FICHEIRO_DA_SKILL = "SKILL.md"
 AUTOR_AXIO = "Axio Coder"
 TETO_DE_LINHAS_DA_SKILL = 500
@@ -368,6 +368,41 @@ def remover_skill(nome):
     return True
 
 
+_RX_GATILHO = re.compile(r"^(usar|use|quando|sempre|aplicar|serve|para usar|indicad)", re.I)
+
+
+def _descricao_para_prompt(descricao):
+    """O QUE a skill faz + QUANDO a usar, sem cortar o gatilho.
+
+    Medido a 2026-12-28: 42 das 46 skills passavam dos 130 chars antigos e o corte
+    caia no meio da frase "Usar quando..." - que e o texto que faz o modelo
+    escolher a skill (o mecanismo de descoberta e a descricao). Quando nao cabe
+    no limite, guarda a primeira frase e a frase do gatilho.
+    """
+    texto = " ".join(str(descricao or "").split())
+    if len(texto) <= LIMITE_DESCRICAO_NO_PROMPT:
+        return texto
+    frases = [p for p in re.split(r"(?<=[.!?])\s+", texto) if p.strip()]
+    if len(frases) > 1:
+        gatilho = next((f for f in frases[1:] if _RX_GATILHO.match(f)), frases[-1])
+        sobra = LIMITE_DESCRICAO_NO_PROMPT - len(gatilho) - 1
+        if sobra >= 40:
+            cabeca = frases[0]
+            if len(cabeca) > sobra:
+                cabeca = cabeca[:sobra - 1].rstrip() + "…"
+            return cabeca + " " + gatilho
+    return texto[:LIMITE_DESCRICAO_NO_PROMPT - 1].rstrip() + "…"
+
+
+def _do_projeto(skill, projeto):
+    if not projeto:
+        return False
+    alvo = projeto.strip().lower()
+    if (skill.get("projeto") or "").strip().lower() == alvo:
+        return True
+    return alvo in (skill.get("nome") or "").lower()
+
+
 def bloco_para_prompt():
     """Texto injetado por rodada: SO as skills ligadas, nome e descricao.
 
@@ -379,13 +414,24 @@ def bloco_para_prompt():
     if not skills:
         return ""
     pasta = pasta_skills(criar=False)
+    projeto = nome_do_projeto_atual()
     linhas = [
         "=== SKILLS LIGADAS (biblioteca do utilizador, vale em qualquer projeto) ===",
         f"Pasta: {pasta}",
+        "COMO USAR: antes de comecar a tarefa, compare o pedido com a lista; se uma skill cobrir o assunto "
+        "(pelo nome ou pelo 'Usar quando...' da descricao), ABRA O CORPO DELA PRIMEIRO com "
+        "tool_ler_arquivo('data/skills/<nome>/SKILL.md') e siga a receita dela em vez de inventar o passo. "
+        "Ler so a que o pedido pedir - o indice dela diz quando abrir references/<NN>.md.",
     ]
-    for s in skills:
-        descricao = s["descricao"][:LIMITE_DESCRICAO_NO_PROMPT]
-        linhas.append(f"- {s['nome']}: {descricao}")
+    do_projeto = [s for s in skills if _do_projeto(s, projeto)]
+    outras = [s for s in skills if s not in do_projeto]
+    if do_projeto:
+        linhas.append(f"DO PROJETO ABERTO ({projeto}) - usar SEMPRE que o pedido tocar estes assuntos:")
+        for s in do_projeto:
+            linhas.append(f"- {s['nome']}: {_descricao_para_prompt(s['descricao'])}")
+        linhas.append("OUTRAS SKILLS LIGADAS:")
+    for s in outras:
+        linhas.append(f"- {s['nome']}: {_descricao_para_prompt(s['descricao'])}")
     if esta_travada():
         linhas.append(
             "CADEADO FECHADO: a biblioteca e decisao do utilizador - nao criar, nao remover e nao alterar "
@@ -397,10 +443,6 @@ def bloco_para_prompt():
             "remover skills sozinho - sem pedir autorizacao - quando a tarefa mostrar que falta uma receita "
             "ou que uma existente ja nao serve. O cadeado em Configuracoes -> Skills e que decide."
         )
-    linhas.append(
-        "Para o corpo de uma: tool_ler_arquivo('data/skills/<nome>/SKILL.md'). "
-        "Ler so a que o pedido atual pedir - nao despejar todas."
-    )
     linhas.append(
         "FORMATO AO CRIAR/ATUALIZAR (spec agentskills.io, divulgacao progressiva): SKILL.md e so o INDICE "
         "(name + description, ordem de ataque, regras de ouro, tabela 'quando ler qual ficheiro') e curto "
