@@ -5,14 +5,14 @@ import { ordenarPorChaves, tornarAbasArrastaveis } from './arrastar_abas.js';
 const PAGINA_INICIAL = 'https://www.google.com/';
 const MAX_FECHADAS = 8;
 const LIMITE_ABAS_SOLTAS = 3;
-const ABAS_POR_PROJETO = 'axio-abas-do-preview';
+const ABAS_POR_AREA = 'axio-preview-por-area';
+const ABAS_ANTIGAS_POR_PASTA = 'axio-abas-do-preview';
 const LARGURA_DO_MENU = 250;
 const ALTURA_DO_MENU = 130;
 const SVG_PINO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>';
 
 let aoTrocarDeAba = null;
 let abaDoMenu = null;
-let gravacaoAgendada = null;
 let alvoPedido = '';
 let quandoPedido = 0;
 const ESPERA_DO_PEDIDO = 2500;
@@ -35,37 +35,75 @@ function pastaDoProjetoAtual() {
     return alvo ? String(alvo.dataset.pastaAplicada || '') : '';
 }
 
-function lerAbasDeTodos() {
+function chaveDaArea() {
     try {
-        return JSON.parse(localStorage.getItem(ABAS_POR_PROJETO) || '{}') || {};
+        const viva = window.__axioAreaAtiva;
+        if (typeof viva === 'function') return String(viva() || '') || 'principal';
+    } catch (erro) {
+        return '';
+    }
+    return '';
+}
+
+function lerAbasDeTodas() {
+    try {
+        return JSON.parse(localStorage.getItem(ABAS_POR_AREA) || '{}') || {};
     } catch (erro) {
         return {};
     }
 }
 
-export function abasGuardadasDoProjeto() {
-    const pasta = pastaDoProjetoAtual();
-    if (!pasta) return null;
-    const tudo = lerAbasDeTodos();
-    const guardado = tudo[pasta.toLowerCase()];
+function gravarAbasDeTodas(tudo) {
+    try {
+        localStorage.setItem(ABAS_POR_AREA, JSON.stringify(tudo));
+    } catch (erro) {
+        return;
+    }
+}
+
+export function abasGuardadasDaArea(chave) {
+    const dona = chave || chaveDaArea();
+    if (!dona) return null;
+    const guardado = lerAbasDeTodas()[dona];
     return guardado && Array.isArray(guardado.abas) ? guardado : null;
 }
 
-function gravarAbasDoProjeto() {
-    const pasta = pastaDoProjetoAtual();
-    if (!pasta) return;
-    const tudo = lerAbasDeTodos();
-    tudo[pasta.toLowerCase()] = {
+export function limparAbasDaArea(chave) {
+    const dona = chave || chaveDaArea();
+    if (!dona) return;
+    const tudo = lerAbasDeTodas();
+    if (!(dona in tudo)) return;
+    delete tudo[dona];
+    gravarAbasDeTodas(tudo);
+}
+
+export function guardarAbaNaArea(chave, tipo, alvo) {
+    const dona = String(chave || '').trim();
+    const texto = String(alvo || '').trim();
+    if (!dona || !texto) return null;
+    const tudo = lerAbasDeTodas();
+    const guardado = tudo[dona] && Array.isArray(tudo[dona].abas) ? tudo[dona] : { abas: [], ativaIndex: 0, fechadas: [], seq: 0 };
+    const nome = tipo === 'web' ? nomeDaAbaWeb(texto) : (nomeDe(texto) || 'Ficheiro');
+    const jaAberta = guardado.abas.find((aba) => aba.tipo === tipo && mesmaAbaDe(aba, texto));
+    if (jaAberta) jaAberta.alvo = alvoLimpo(texto);
+    else guardado.abas.push({ tipo: tipo, alvo: alvoLimpo(texto), fixada: false, nome: nome });
+    guardado.ativaIndex = Math.max(0, guardado.abas.findIndex((aba) => aba.tipo === tipo && mesmaAbaDe(aba, texto)));
+    tudo[dona] = guardado;
+    gravarAbasDeTodas(tudo);
+    return guardado;
+}
+
+function gravarAbasDaArea() {
+    const dona = chaveDaArea();
+    if (!dona) return;
+    const tudo = lerAbasDeTodas();
+    tudo[dona] = {
         abas: state.previewAbas.map((aba) => ({ tipo: aba.tipo, alvo: alvoLimpo(aba.alvo), fixada: !!aba.fixada, nome: aba.nome })),
         ativaIndex: Math.max(0, state.previewAbas.findIndex((aba) => aba.id === state.previewAbaAtiva)),
         fechadas: state.previewAbasFechadas.map((item) => ({ tipo: item.tipo, alvo: item.alvo, fixada: !!item.fixada, nome: item.nome })),
         seq: state.previewAbaSeq || 0,
     };
-    try {
-        localStorage.setItem(ABAS_POR_PROJETO, JSON.stringify(tudo));
-    } catch (erro) {
-        return;
-    }
+    gravarAbasDeTodas(tudo);
 }
 
 const HISTORICO_POR_PROJETO = 'axio-historico-preview';
@@ -280,54 +318,13 @@ export function alternarHistorico() {
     if (state.previewHistoricoBusca) state.previewHistoricoBusca.focus();
 }
 
-function abasFixadas() {
-    return state.previewAbas.filter((aba) => aba.fixada);
-}
-
 function ordenarAbas() {
     state.previewAbas.sort((a, b) => (b.fixada ? 1 : 0) - (a.fixada ? 1 : 0));
-}
-
-function gravarFixadas() {
-    const lista = abasFixadas().map((aba) => ({ tipo: aba.tipo, alvo: aba.alvo }));
-    fetch('/api/settings/parcial', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ preview: { abas_fixadas: lista } })
-    }).catch(() => {});
-}
-
-function agendarGravacao() {
-    if (gravacaoAgendada) clearTimeout(gravacaoAgendada);
-    gravacaoAgendada = setTimeout(() => {
-        gravacaoAgendada = null;
-        gravarFixadas();
-    }, 400);
 }
 
 function guardarFechada(aba) {
     state.previewAbasFechadas.push({ tipo: aba.tipo, alvo: aba.alvo, fixada: !!aba.fixada });
     if (state.previewAbasFechadas.length > MAX_FECHADAS) state.previewAbasFechadas.shift();
-}
-
-export async function restaurarAbasFixadas() {
-    let lista = [];
-    try {
-        const resposta = await fetch('/api/settings');
-        const dados = await resposta.json();
-        lista = (((dados || {}).preview || {}).abas_fixadas) || [];
-    } catch (erro) {
-        return [];
-    }
-    const criadas = [];
-    for (const item of lista) {
-        if (!item || !item.alvo) continue;
-        const existente = state.previewAbas.find((aba) => aba.tipo === item.tipo && mesmaAbaDe(aba, item.alvo));
-        if (existente) continue;
-        criadas.push(criar(item.tipo === 'web' ? 'web' : 'ficheiro', item.alvo, true));
-    }
-    if (criadas.length) pintar();
-    return criadas;
 }
 
 function mesmaChave(a, b) {
@@ -436,65 +433,27 @@ function pintar() {
         state.previewTabs.appendChild(botao);
     }
     pintarEndereco();
-    gravarAbasDoProjeto();
+    gravarAbasDaArea();
     registarNoHistorico(abaAtiva());
 }
 
-export function observarPastaDoProjeto() {
-    let vigiado = null;
-    let ultima = '';
-    const ligar = (alvo) => {
-        if (!alvo || vigiado === alvo) return;
-        vigiado = alvo;
-        ultima = String(alvo.dataset.pastaAplicada || '');
-        new MutationObserver(() => {
-            const agora = String(alvo.dataset.pastaAplicada || '');
-            if (agora === ultima) return;
-            ultima = agora;
-            restaurarAbasGuardadasDoProjeto();
-        }).observe(alvo, { attributes: true, attributeFilter: ['data-pasta-aplicada'] });
-    };
+let arranqueFeito = false;
+
+export function observarAreaDoPreview() {
     let tentativas = 0;
     const passo = setInterval(() => {
         tentativas += 1;
-        const alvo = document.querySelector('[data-pasta-aplicada]');
-        if (alvo) {
-            ligar(alvo);
-            const agora = String(alvo.dataset.pastaAplicada || '');
-            if (agora && restaurarAbasGuardadasDoProjeto()) {
-                clearInterval(passo);
-                return;
+        const dona = chaveDaArea();
+        if (dona) {
+            clearInterval(passo);
+            if (!arranqueFeito) {
+                arranqueFeito = true;
+                restaurarAbasDoPreview(null);
             }
+            return;
         }
-        if (tentativas > 60) clearInterval(passo);
-    }, 250);
-}
-
-
-let jaRestaureiDoDisco = false;
-
-export function restaurarAbasGuardadasDoProjeto() {
-    if (jaRestaureiDoDisco) return false;
-    const guardado = abasGuardadasDoProjeto();
-    if (!guardado || !guardado.abas.length) return false;
-    jaRestaureiDoDisco = true;
-    state.previewAbas = guardado.abas.map((item) => ({
-        id: 'paba-' + (++state.previewAbaSeq),
-        tipo: item.tipo,
-        alvo: item.alvo,
-        fixada: !!item.fixada,
-        nome: item.nome || (item.tipo === 'web' ? nomeDaAbaWeb(item.alvo) : (nomeDe(item.alvo) || 'Ficheiro')),
-    }));
-    state.previewAbasFechadas = Array.isArray(guardado.fechadas)
-        ? guardado.fechadas.map((item) => ({ tipo: item.tipo, alvo: item.alvo, fixada: !!item.fixada, nome: item.nome }))
-        : [];
-    const indice = Number.isInteger(guardado.ativaIndex) ? guardado.ativaIndex : 0;
-    const escolhida = state.previewAbas[indice] || state.previewAbas[0];
-    state.previewAbaAtiva = escolhida.id;
-    pintar();
-    limparAbasRepetidas();
-    previewSujo = true;
-    return true;
+        if (tentativas > 200) clearInterval(passo);
+    }, 100);
 }
 
 let previewSujo = false;
@@ -507,29 +466,22 @@ export function previewPrecisaRecarregar() {
     return previewSujo;
 }
 
-export function fotoDasAbasDoPreview() {
-    return {
-        abas: state.previewAbas.map((aba) => Object.assign({}, aba)),
-        ativa: state.previewAbaAtiva || '',
-        fechadas: state.previewAbasFechadas.map((item) => Object.assign({}, item)),
-        seq: state.previewAbaSeq || 0,
-    };
-}
-
 export function restaurarAbasDoPreview(foto) {
-    if (!foto) {
-        const fixadas = abasFixadas().map((aba) => Object.assign({}, aba));
-        state.previewAbas = fixadas;
-        state.previewAbasFechadas = [];
-        state.previewAbaAtiva = state.previewAbas[0] ? state.previewAbas[0].id : '';
-        pintar();
-        return abaAtiva();
-    }
-    state.previewAbas = Array.isArray(foto.abas) ? foto.abas.map((aba) => Object.assign({}, aba)) : [];
-    state.previewAbasFechadas = foto && Array.isArray(foto.fechadas) ? foto.fechadas.map((item) => Object.assign({}, item)) : [];
-    if (foto && typeof foto.seq === 'number' && foto.seq > state.previewAbaSeq) state.previewAbaSeq = foto.seq;
-    const desejada = (foto && foto.ativa) || (state.previewAbas[0] ? state.previewAbas[0].id : '');
-    state.previewAbaAtiva = state.previewAbas.some((aba) => aba.id === desejada) ? desejada : '';
+    const origem = foto && Array.isArray(foto.abas) ? foto : (abasGuardadasDaArea() || { abas: [] });
+    state.previewAbas = origem.abas.map((item) => ({
+        id: 'paba-' + (++state.previewAbaSeq),
+        tipo: item.tipo === 'web' ? 'web' : 'ficheiro',
+        alvo: item.alvo,
+        fixada: !!item.fixada,
+        nome: item.nome || (item.tipo === 'web' ? nomeDaAbaWeb(item.alvo) : (nomeDe(item.alvo) || 'Ficheiro')),
+    }));
+    state.previewAbasFechadas = Array.isArray(origem.fechadas)
+        ? origem.fechadas.map((item) => ({ tipo: item.tipo, alvo: item.alvo, fixada: !!item.fixada, nome: item.nome }))
+        : [];
+    if (origem.seq > state.previewAbaSeq) state.previewAbaSeq = origem.seq;
+    const indice = Number.isInteger(origem.ativaIndex) ? origem.ativaIndex : 0;
+    const escolhida = state.previewAbas[indice] || state.previewAbas[0] || null;
+    state.previewAbaAtiva = escolhida ? escolhida.id : '';
     pintar();
     previewSujo = true;
     return abaAtiva();
@@ -557,7 +509,6 @@ export function ativarAlvoJaCarregado(alvo, tipo) {
     const aba = existente || criar(tipo, texto);
     aba.alvo = texto;
     aba.nome = tipo === 'web' ? nomeDaAbaWeb(texto) : (nomeDe(texto) || aba.nome);
-    if (existente && aba.fixada) agendarGravacao();
     return focar(aba.id, false);
 }
 
@@ -586,7 +537,6 @@ export function abrirAbaWeb(url, mesmaAba) {
     pedirAlvo(alvo);
     const jaAberta = state.previewAbas.find((aba) => mesmaAbaDe(aba, alvo));
     if (jaAberta) {
-        if (jaAberta.fixada) agendarGravacao();
         return ativar(jaAberta.id);
     }
     if (ativa && !ativa.fixada && (mesmaAba || ativa.tipo === 'web')) {
@@ -597,7 +547,6 @@ export function abrirAbaWeb(url, mesmaAba) {
         }
         ativa.alvo = alvo;
         ativa.nome = nomeDaAbaWeb(alvo);
-        if (ativa.fixada) agendarGravacao();
         pintar();
         if (aoTrocarDeAba) aoTrocarDeAba(ativa);
         limparAbasRepetidas();
@@ -666,7 +615,6 @@ export function limparAbasRepetidas() {
         state.previewAbaAtiva = ultima ? ultima.id : null;
     }
     pintar();
-    agendarGravacao();
     if (aoTrocarDeAba) aoTrocarDeAba(abaAtiva());
     return remover.length;
 }
@@ -678,7 +626,6 @@ export function fecharAba(id) {
     const fora = state.previewAbas[indice];
     state.previewAbas.splice(indice, 1);
     guardarFechada(fora);
-    if (fora.fixada) gravarFixadas();
     if (eraAtiva) {
         const vizinha = state.previewAbas[indice - 1] || state.previewAbas[0] || null;
         state.previewAbaAtiva = vizinha ? vizinha.id : null;
@@ -740,14 +687,12 @@ function reabrirFechada() {
         aba.fixada = true;
         ordenarAbas();
     }
-    gravarFixadas();
     return ativar(aba.id);
 }
 
 function alternarFixada(aba) {
     aba.fixada = !aba.fixada;
     ordenarAbas();
-    gravarFixadas();
     pintar();
 }
 
@@ -762,7 +707,6 @@ export function sincronizarEndereco(url, titulo) {
         aba.nome = nomeDaAbaWeb(alvo);
         aba.titulo = '';
         aba.tituloDe = '';
-        if (aba.fixada) agendarGravacao();
         pintar();
     }
     const novo = String(titulo || '').trim();
@@ -838,4 +782,6 @@ document.addEventListener('keydown', (evento) => {
     if (evento.key === 'Escape') fecharMenuDaAba();
 });
 
-restaurarAbasFixadas();
+try {
+    localStorage.removeItem(ABAS_ANTIGAS_POR_PASTA);
+} catch (erro) {}

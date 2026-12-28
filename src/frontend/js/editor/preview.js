@@ -1,7 +1,7 @@
 import { state } from './state.js';
 import { setView } from './explorer.js';
 import { abreNoViewer, enderecoDoViewer } from './familia_ficheiro.js';
-import { abaAtiva, abrirAbaDeFicheiro, abrirAbaWeb, alternarHistorico, ativarAlvoJaCarregado, definirAoTrocarDeAba, escolherAba, esconderHistorico, fecharAbaPorTermo, limparAbasRepetidas, listarAbasDoPreview, marcarPreviewSujo, observarPastaDoProjeto, previewPrecisaRecarregar, sincronizarEndereco } from './preview_abas.js';
+import { abaAtiva, abrirAbaDeFicheiro, abrirAbaWeb, alternarHistorico, ativarAlvoJaCarregado, definirAoTrocarDeAba, escolherAba, esconderHistorico, fecharAbaPorTermo, guardarAbaNaArea, limparAbasRepetidas, listarAbasDoPreview, marcarPreviewSujo, observarAreaDoPreview, previewPrecisaRecarregar, sincronizarEndereco } from './preview_abas.js';
 import { caminhoRelativoAoProjeto } from './editor.js';
 import { areaAtiva } from '../js/area.js';
 
@@ -402,14 +402,19 @@ export function abrirPreviewDoFicheiro(caminho) {
     return abrirAbaDeFicheiro(caminhoRelativoAoProjeto(texto, '\\'));
 }
 
-function refletirAlvoDoPreview(url) {
+function refletirAlvoDoPreview(url, area) {
     const alvo = String(url || '').trim();
     if (!alvo) return null;
+    const dona = String(area || '').trim();
+    const outra = !!dona && dona !== areaAtiva();
     if (/^file:/i.test(alvo)) {
         const caminho = caminhoDoUrlDeFicheiro(alvo);
-        return caminho ? ativarAlvoJaCarregado(caminhoRelativoAoProjeto(caminho, '\\'), 'ficheiro') : null;
+        if (!caminho) return null;
+        if (outra) return guardarAbaNaArea(dona, 'ficheiro', caminho);
+        return ativarAlvoJaCarregado(caminhoRelativoAoProjeto(caminho, '\\'), 'ficheiro');
     }
     if (!ESQUEMA_URL.test(alvo)) return null;
+    if (outra) return guardarAbaNaArea(dona, 'web', alvo);
     return ativarAlvoJaCarregado(alvo, 'web');
 }
 
@@ -562,7 +567,7 @@ function ligarEventos() {
             agendar(SEGUIR_LAYOUT_MS);
         });
         ipcRenderer.on('preview:uso', (e, uso) => marcarUsoDoPreview(uso));
-        ipcRenderer.on('preview:alvo', (e, dados) => refletirAlvoDoPreview(dados && dados.alvo));
+        ipcRenderer.on('preview:alvo', (e, dados) => refletirAlvoDoPreview(dados && dados.alvo, dados && dados.area));
         ipcRenderer.on('menu:set-zoom', () => agendar(SEGUIR_LAYOUT_MS));
         ipcRenderer.on('preview:erro', (e, falha) => {
             const descricao = (falha && falha.descricao) || '';
@@ -656,6 +661,6 @@ ligarBarra();
 ligarEventos();
 vigiarLayout();
 atualizarOpcoesDoFicheiro(null);
-observarPastaDoProjeto();
+observarAreaDoPreview();
 limparAbasRepetidas();
 agendar();

@@ -1849,7 +1849,7 @@ app.on('ready', () => {
         if (daArea) mostrarRaciocinioView();
         const resultado = carregarNoPreview(params.alvo, daArea, area);
         if (resultado && resultado.ok && resultado.alvo) {
-          if (daArea) avisarPreview('preview:alvo', { alvo: resultado.alvo });
+          avisarPreview('preview:alvo', { alvo: resultado.alvo, area: areaDaPreview(area) });
           if (!daArea) resultado.aviso = 'A pagina ficou carregada na area dela e abre quando essa area estiver a frente.';
         }
         return resultado;

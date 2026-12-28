@@ -1,7 +1,7 @@
 import { state } from './state.js';
 import { state as chatState } from '../chat/state.js';
 import { definirPastaDaArea } from '../chat/files.js';
-import { fotoDasAbasDoPreview, restaurarAbasDoPreview } from './preview_abas.js';
+import { restaurarAbasDoPreview } from './preview_abas.js';
 import { renderImagePreviews } from '../chat/attach.js';
 import { setView } from './explorer.js';
 
@@ -439,7 +439,6 @@ function guardarCena(chave) {
         abaAtiva: state.abaAtiva || '',
         atual: state.currentFile || '',
         preview: state.previewTabPath || '',
-        previewAbas: fotoDasAbasDoPreview(),
         colunas2: fotoDasColunas2(),
         arvore: { cwd: state.currentCwdRel || '', render: state.explorerRenderPath },
         vista: state.currentView,
@@ -546,7 +545,7 @@ function restaurarCena(chave) {
     state.abaAtiva = cena ? cena.abaAtiva : '';
     state.currentFile = cena ? cena.atual : '';
     state.previewTabPath = cena ? (cena.preview || null) : null;
-    restaurarAbasDoPreview(cena ? cena.previewAbas : null);
+    restaurarAbasDoPreview(null);
     aplicarColunas2(cena ? cena.colunas2 : null);
     state.currentCwdRel = cena && cena.arvore ? (cena.arvore.cwd || '') : '';
     state.explorerRenderPath = cena && cena.arvore ? cena.arvore.render : null;

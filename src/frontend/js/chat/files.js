@@ -9,6 +9,7 @@ import { esquecerConversa } from './conversa_viva.js';
 import { createCopyButton } from './clipboard.js';
 
 import { ALTURA_LINHA, PADDING_TOPO } from '../editor/metricas.js';
+import { limparAbasDaArea } from '../editor/preview_abas.js';
 
 const { btnEyeDiff, btnRedo, btnSelectFolder, btnUndo, codeViewContainer, codeViewContainerHistory, col3Title, col3TitleHistory, filesListContainer, filesListContainerHistory, lblFolder, lblRedoCount, lblStatus, lblUndoCount, panelCol2, panelCol2History, panelCol3, panelCol3History } = dom;
 const NL = String.fromCharCode(10);
@@ -736,20 +737,13 @@ const NL = String.fromCharCode(10);
     async function reiniciarInterfaceDaPasta() {
         lblStatus.textContent = 'Diretorio trocado: a reiniciar a interface...';
         esquecerConversa();
+        const area = typeof window.__axioAreaAtiva === 'function' ? window.__axioAreaAtiva() : '';
         try {
-            await ipcRenderer.invoke('preview:descartar');
+            await ipcRenderer.invoke('preview:descartar', area);
         } catch (e) {
             console.log('Preview nao descartado antes de reiniciar:', e);
         }
-        try {
-            await fetch('/api/settings/parcial', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ preview: { abas_fixadas: [] } })
-            });
-        } catch (e) {
-            console.log('Abas fixadas do preview nao limpas:', e);
-        }
+        limparAbasDaArea(area);
         window.location.reload();
     }
 
