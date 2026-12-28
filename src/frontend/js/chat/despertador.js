@@ -140,7 +140,8 @@ function _pintarAnel(fracao) {
 function _pintarProjeto() {
     const { projetos } = _elementos();
     if (!projetos.length) return;
-    const nome = _nomeDoProjeto();
+    const lista = Array.isArray(_alarmes) ? _alarmes : [];
+    const nome = lista.length > 1 ? '' : _nomeDoProjeto();
     for (const projeto of projetos) {
         projeto.textContent = nome;
         projeto.hidden = !nome;

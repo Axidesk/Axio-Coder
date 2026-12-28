@@ -456,6 +456,10 @@
     pointer-events: none;
     transition: opacity var(--dur-3) ease, transform var(--dur-3) ease, visibility var(--dur-3) ease;
 }
+#plus-menu {
+    left: 4px;
+    margin-bottom: 8px;
+}
 #plus-menu.menu-open, #mode-submenu.menu-open, #ai-submenu.menu-open, #fs-context-menu.menu-open, #notes-context-menu.menu-open, #chat-context-menu.menu-open, #preview-tab-menu.menu-open, #folder-context-menu.menu-open, #titulo-menu.menu-open {
     opacity: 1;
     visibility: visible;
