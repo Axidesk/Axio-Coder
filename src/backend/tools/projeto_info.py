@@ -22,11 +22,12 @@ from src.backend.tools.dependencias import (
 from src.backend.tools.projeto_comum import (
     PASTAS_IGNORADAS,
     arquivos_de_codigo,
-    contar_linhas,
     eh_arquivo_de_codigo,
     eh_arquivo_texto,
     gravar_cache_projeto,
+    gravar_indice_de_ficheiros,
     ler_cache_projeto,
+    linhas_do_ficheiro,
 )
 from src.backend.services.file_watcher import e_pasta_de_outro_projeto
 from src.backend.services.formato import tamanho_do_ficheiro
@@ -199,11 +200,25 @@ def _stats_codigo(arquivos):
         resumo += f" | {topo}"
     return resumo
 
+_contagem_de_ficheiros = {}
+_VALIDADE_CONTAGEM = 600.0
+
+
 def _contar_ficheiros(pasta):
-    """Quantos ficheiros existem dentro desta pasta, em qualquer nivel."""
+    """Quantos ficheiros existem dentro desta pasta, em qualquer nivel.
+
+    O numero e so para mostrar quanto ha numa pasta oculta que ficou fechada
+    (.venv com 49 mil ficheiros custava 1,2 s a cada medicao com o olho); fica
+    em memoria por 10 min porque uma instalacao de dependencias e evento raro.
+    """
+    agora = time.time()
+    guardado = _contagem_de_ficheiros.get(pasta)
+    if guardado and (agora - guardado[1]) < _VALIDADE_CONTAGEM:
+        return guardado[0]
     total = 0
     for _, _, ficheiros in os.walk(pasta):
         total += len(ficheiros)
+    _contagem_de_ficheiros[pasta] = (total, agora)
     return total
 
 def _no_oculto(nome, caminho):
@@ -218,7 +233,7 @@ def _no_oculto(nome, caminho):
           "linhas": 0}
     tamanho = tamanho_do_ficheiro(caminho)
     if eh_arquivo_texto(nome) and tamanho <= LIMITE_LINHAS_OCULTOS:
-        no["linhas"] = contar_linhas(caminho)
+        no["linhas"] = linhas_do_ficheiro(caminho)
     else:
         no["tamanho"] = tamanho
     return no
@@ -243,20 +258,21 @@ def _arvore_estruturada(raiz, com_ocultos=False, max_prof=MAX_PROF_ARVORE, max_n
 
     def _no_pasta(caminho, prof):
         try:
-            nomes = sorted(os.listdir(caminho), key=str.lower)
+            with os.scandir(caminho) as varredura:
+                entradas = sorted(varredura, key=lambda e: e.name.lower())
         except OSError:
             return None
         pastas, ficheiros = [], []
-        for nome in nomes:
-            lista = pastas if os.path.isdir(os.path.join(caminho, nome)) else ficheiros
-            lista.append(nome)
+        for entrada in entradas:
+            (pastas if entrada.is_dir() else ficheiros).append(entrada)
         filhos = []
-        for nome in ficheiros + pastas:
+        for entrada in ficheiros + pastas:
             if contador["nos"] >= max_nos:
                 break
-            completo = os.path.join(caminho, nome)
+            nome = entrada.name
+            completo = entrada.path
             escondido = nome in PASTAS_IGNORADAS or nome.startswith(".")
-            if os.path.isdir(completo):
+            if entrada.is_dir():
                 if prof >= max_prof or (escondido and not com_ocultos):
                     continue
                 if escondido:
@@ -275,7 +291,7 @@ def _arvore_estruturada(raiz, com_ocultos=False, max_prof=MAX_PROF_ARVORE, max_n
                 contador["nos"] += 1
                 filhos.append({"nome": nome, "tipo": "ficheiro",
                                "ext": os.path.splitext(nome)[1].lower(),
-                               "linhas": contar_linhas(completo)})
+                               "linhas": linhas_do_ficheiro(completo, entrada)})
             elif com_ocultos:
                 contador["nos"] += 1
                 filhos.append(_no_oculto(nome, completo))
@@ -312,19 +328,28 @@ def _assinatura_projeto(raiz):
     """
     partes = []
     raiz_abs = os.path.abspath(raiz)
-    for base, pastas, arquivos in os.walk(raiz):
-        pastas[:] = [p for p in pastas if p not in PASTAS_IGNORADAS and not p.startswith(".")]
-        if os.path.abspath(base) != raiz_abs:
-            pastas[:] = [p for p in pastas if not e_pasta_de_outro_projeto(os.path.join(base, p))]
-        for nome in arquivos:
-            if not eh_arquivo_de_codigo(nome):
-                continue
-            caminho = os.path.join(base, nome)
-            try:
-                st = os.stat(caminho)
-            except OSError:
-                continue
-            partes.append(f"{os.path.relpath(caminho, raiz)}|{st.st_mtime_ns}|{st.st_size}")
+    pilha = [raiz]
+    while pilha:
+        base = pilha.pop()
+        base_e_raiz = os.path.abspath(base) == raiz_abs
+        try:
+            with os.scandir(base) as varredura:
+                entradas = list(varredura)
+        except OSError:
+            continue
+        for entrada in entradas:
+            if entrada.is_dir():
+                if entrada.name in PASTAS_IGNORADAS or entrada.name.startswith("."):
+                    continue
+                if not base_e_raiz and e_pasta_de_outro_projeto(entrada.path):
+                    continue
+                pilha.append(entrada.path)
+            elif eh_arquivo_de_codigo(entrada.name):
+                try:
+                    st = entrada.stat()
+                except OSError:
+                    continue
+                partes.append(f"{os.path.relpath(entrada.path, raiz)}|{st.st_mtime_ns}|{st.st_size}")
     partes.sort()
     return hashlib.sha1("\n".join(partes).encode("utf-8")).hexdigest()
 
@@ -365,6 +390,7 @@ def _medir_info_projeto(raiz, assinatura, com_ocultos=False):
         gravar_cache_projeto("projeto_info.json",
                               {"versao": _VERSAO_INFO_PROJETO, "assinatura": assinatura,
                                "dados": dados})
+    gravar_indice_de_ficheiros()
 
 def _medir_info_em_fundo(raiz, assinatura, com_ocultos=False):
     try:

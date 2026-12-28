@@ -18,6 +18,7 @@ from src.backend.tools.projeto_comum import (
     EXTENSOES_PY,
     PASTAS_IGNORADAS,
     arquivos_de_codigo,
+    valor_do_ficheiro,
 )
 
 BUILTINS_NODE = {
@@ -265,6 +266,13 @@ def _esta_declarado(nome, normalizados):
         return False
     return any(alvo == d or alvo in d or d in alvo for d in normalizados)
 
+def _imports_do_ficheiro(caminho):
+    ext = os.path.splitext(caminho)[1].lower()
+    if ext in EXTENSOES_PY:
+        return valor_do_ficheiro(caminho, "imports_py", lambda c: sorted(_imports_python(c)))
+    return valor_do_ficheiro(caminho, "imports_js", lambda c: sorted(_imports_js(c)))
+
+
 def dependencias_do_codigo(raiz):
     """Dependencias externas USADAS no codigo, mesmo sem manifesto gerado.
 
@@ -273,6 +281,9 @@ def dependencias_do_codigo(raiz):
     .py por AST, .js por import/require. A stdlib e os modulos do proprio projeto
     ficam de fora. O casamento com o manifesto e por nome normalizado (ver
     `_esta_declarado`), porque o nome importado quase nunca e o nome publicado.
+
+    Os imports de cada ficheiro ficam no indice por (mtime, tamanho): o parse da
+    AST de ~400 .py custava 3,7 s de cada medicao e agora so repete o que mudou.
     """
     arquivos = [c for c in arquivos_de_codigo(MAX_ARQUIVOS_DEPENDENCIAS)
                 if os.path.splitext(c)[1].lower() in EXTENSOES_PY + EXTENSOES_JS]
@@ -280,8 +291,7 @@ def dependencias_do_codigo(raiz):
     stdlib = set(getattr(sys, "stdlib_module_names", ()))
     usados = set()
     for caminho in arquivos:
-        ext = os.path.splitext(caminho)[1].lower()
-        nomes = _imports_python(caminho) if ext in EXTENSOES_PY else _imports_js(caminho)
+        nomes = _imports_do_ficheiro(caminho)
         for nome in nomes:
             if nome not in locais and nome not in stdlib:
                 usados.add(nome)

@@ -147,6 +147,70 @@ def contar_linhas(caminho):
     except OSError:
         return 0
 
+
+_INDICE_ARQUIVOS = {"raiz": "", "itens": {}, "carregado": False, "alterado": False}
+_VERSAO_INDICE_ARQUIVOS = 1
+
+
+def _estado_do_indice():
+    """Indice por ficheiro em memoria, carregado do disco uma vez por projeto."""
+    raiz = estado.get("pasta_raiz", "")
+    indice = _INDICE_ARQUIVOS
+    if indice["carregado"] and indice["raiz"] == raiz:
+        return indice
+    itens = {}
+    lido = ler_cache_projeto("indice_arquivos.json", ("itens",),
+                             versao=_VERSAO_INDICE_ARQUIVOS)
+    if lido and isinstance(lido.get("itens"), dict):
+        itens = lido["itens"]
+    indice.update({"raiz": raiz, "itens": itens, "carregado": True, "alterado": False})
+    return indice
+
+
+def _chave_do_indice(caminho, raiz):
+    try:
+        return os.path.relpath(caminho, raiz).replace("\\", "/").lower()
+    except ValueError:
+        return ""
+
+
+def valor_do_ficheiro(caminho, tipo, calcular, entrada=None):
+    """Guarda por ficheiro o que e caro calcular (linhas, imports), provado por mtime e tamanho.
+
+    E a indexacao incremental das IDEs e do DDC do Unreal: o caro e ABRIR o
+    ficheiro (parse da AST, contar linhas); so os que mudaram desde a ultima
+    medicao sao relidos e o resto sai do indice. `entrada` poupa um stat quando
+    quem chama ja tem o DirEntry de um scandir. O valor tem de ser JSON (lista,
+    numero), porque o indice vive em disco entre reinicios.
+    """
+    raiz = estado.get("pasta_raiz", "")
+    chave = _chave_do_indice(caminho, raiz) if raiz else ""
+    if not chave:
+        return calcular(caminho)
+    try:
+        st = entrada.stat() if entrada is not None else os.stat(caminho)
+    except OSError:
+        return calcular(caminho)
+    indice = _estado_do_indice()
+    item = indice["itens"].get(chave)
+    if (isinstance(item, dict) and item.get("mtime") == st.st_mtime_ns
+            and item.get("size") == st.st_size and tipo in item):
+        return item[tipo]
+    valor = calcular(caminho)
+    if not (isinstance(item, dict) and item.get("mtime") == st.st_mtime_ns
+            and item.get("size") == st.st_size):
+        item = {"mtime": st.st_mtime_ns, "size": st.st_size}
+        indice["itens"][chave] = item
+    item[tipo] = valor
+    indice["alterado"] = True
+    return valor
+
+
+def linhas_do_ficheiro(caminho, entrada=None):
+    """Linhas de um ficheiro de texto, do indice quando ele nao mudou."""
+    return valor_do_ficheiro(caminho, "linhas", contar_linhas, entrada)
+
+
 def ler_cache_projeto(nome, chaves, versao=None):
     """Le um cache JSON do projeto; None se faltar o ficheiro ou vier incompleto.
 
@@ -190,4 +254,14 @@ def gravar_cache_projeto(nome, conteudo):
             json.dump({"ts": time.time(), **conteudo}, f)
     except OSError:
         pass
+
+
+def gravar_indice_de_ficheiros():
+    """Grava o indice por ficheiro em disco quando algo foi recalculado."""
+    indice = _INDICE_ARQUIVOS
+    if not indice["carregado"] or not indice["alterado"]:
+        return
+    gravar_cache_projeto("indice_arquivos.json",
+                         {"versao": _VERSAO_INDICE_ARQUIVOS, "itens": indice["itens"]})
+    indice["alterado"] = False
 
