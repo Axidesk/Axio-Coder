@@ -127,26 +127,24 @@ function linhaDoModelo(m, hist) {
     slide.max = String(m.max);
     slide.step = '1000';
     slide.value = String(m.teto);
-    slide.title = `Teto do histórico no ${m.nome}: ${formatarTokens(m.min)} a ${formatarTokens(m.max)}`;
+    const tituloDoSlide = `Teto do histórico no ${m.nome}: ${formatarTokens(m.min)} a ${formatarTokens(m.max)}`;
+    slide.title = tituloDoSlide;
     const valor = document.createElement('span');
     valor.className = 'dados-valor';
     const tetoEl = document.createElement('span');
     tetoEl.className = 'dados-valor-teto';
     valor.appendChild(tetoEl);
-    const reservaEl = document.createElement('span');
-    reservaEl.className = 'dados-valor-reserva';
-    valor.appendChild(reservaEl);
     const pintarValor = (teto, partes) => {
         tetoEl.textContent = formatarTokens(teto);
-        reservaEl.textContent = '';
-        reservaEl.removeAttribute('title');
+        tetoEl.removeAttribute('title');
+        slide.title = tituloDoSlide;
         if (!partes || teto <= 0) return;
         const reservado = Number(m.reservado) || 0;
         if (reservado <= 0) return;
-        reservaEl.textContent = Math.round((reservado / teto) * 100) + '% reservado';
-        reservaEl.title = formatarTokens(reservado) + ' reservados (' + emMil(partes.rodada)
-            + ' da rodada, ' + emMil(partes.folga) + ' de folga, ' + emMil(partes.resumo)
-            + ' do resumo)';
+        const reserva = Math.round((reservado / teto) * 100) + '% reservado pelo sistema ('
+            + formatarTokens(reservado) + ')';
+        tetoEl.title = reserva;
+        slide.title = tituloDoSlide + ' - ' + reserva;
     };
     pintarValor(m.teto, m.reservado_partes);
     slide.addEventListener('input', () => {
@@ -191,9 +189,9 @@ function textoDoHistoricoDoModelo(alvo, m, hist) {
     inteiras.textContent = contar(mensagens, 'mensagem', 'mensagens');
     inteiras.title = formatarTokens(tokensRecentes);
     const antigas = document.createElement('span');
-    antigas.textContent = 'resumo de ' + contar(resumidas, 'mensagem', 'mensagens');
+    antigas.textContent = resumidas + ' (resumo)';
     antigas.title = tokensResumo > 0 ? formatarTokens(tokensResumo) : 'sem resumo ainda';
-    alvo.append(inteiras, document.createTextNode(' - '), antigas);
+    alvo.append(inteiras, document.createTextNode(' + '), antigas);
 }
 
 function linhaDoHistorico(hist) {

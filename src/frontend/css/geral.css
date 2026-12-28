@@ -1280,11 +1280,6 @@ body.inspect-mode * {
     line-height: 1.25;
 }
 
-.dados-valor-reserva {
-    font-size: 0.66rem;
-    color: var(--text-mutado);
-}
-
 .dados-secao {
     margin-top: 22px;
     font-size: 0.67rem;
