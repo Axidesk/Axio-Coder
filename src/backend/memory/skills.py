@@ -11,6 +11,7 @@ LIMITE_DESCRICAO = 1024
 LIMITE_DESCRICAO_NO_PROMPT = 130
 FICHEIRO_DA_SKILL = "SKILL.md"
 AUTOR_AXIO = "Axio Coder"
+TETO_DE_LINHAS_DA_SKILL = 500
 
 _RE_NOME = re.compile(r"^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$")
 _RE_CABECALHO = re.compile(r"\A---\s*\n(.*?)\n---\s*\n?", re.S)
@@ -235,6 +236,14 @@ def escrever_skill(nome, descricao, corpo, ligada=True):
     slug = nome_de_skill(nome)
     if not _RE_NOME.match(slug):
         raise ValueError(f"nome de skill invalido: {slug}")
+    corpo_texto = str(corpo or "").strip()
+    linhas = len(corpo_texto.splitlines())
+    if linhas > TETO_DE_LINHAS_DA_SKILL:
+        raise ValueError(
+            f"SKILL.md com {linhas} linhas passa o teto de {TETO_DE_LINHAS_DA_SKILL}: "
+            "o SKILL.md e o indice (regras de ouro + tabela de quando ler qual ficheiro); "
+            "o detalhe vai para references/NN-assunto.md"
+        )
     pasta = pasta_skills()
     destino = os.path.join(pasta, slug)
     os.makedirs(destino, exist_ok=True)
@@ -250,7 +259,7 @@ def escrever_skill(nome, descricao, corpo, ligada=True):
             cabeca.append(f"project: {_valor_yaml(projeto)}")
     for bloco in extras:
         cabeca.extend(bloco)
-    texto = "---\n" + "\n".join(cabeca) + "\n---\n\n" + str(corpo or "").strip() + "\n"
+    texto = "---\n" + "\n".join(cabeca) + "\n---\n\n" + corpo_texto + "\n"
     with open(caminho, "w", encoding="utf-8") as fh:
         fh.write(texto)
     if not ligada:
