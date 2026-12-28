@@ -1264,8 +1264,32 @@ body.inspect-mode * {
 .dados-slide {
     flex: 1;
     min-width: 0;
-    accent-color: var(--oliva);
+    height: 16px;
+    margin: 0;
+    appearance: none;
+    -webkit-appearance: none;
+    background: transparent;
+    border: 0;
+    outline: 0;
     cursor: pointer;
+}
+
+.dados-slide::-webkit-slider-runnable-track {
+    height: 4px;
+    border: 0;
+    border-radius: 2px;
+    background: linear-gradient(to right, var(--oliva) 0 var(--pct, 0%), rgba(255, 255, 255, 0.14) var(--pct, 0%) 100%);
+}
+
+.dados-slide::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    margin-top: -5px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--oliva);
 }
 
 .dados-valor {

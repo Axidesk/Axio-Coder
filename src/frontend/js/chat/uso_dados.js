@@ -129,6 +129,13 @@ function linhaDoModelo(m, hist) {
     slide.value = String(m.teto);
     const tituloDoSlide = `Teto do histórico no ${m.nome}: ${formatarTokens(m.min)} a ${formatarTokens(m.max)}`;
     slide.title = tituloDoSlide;
+    const pintarPreenchimento = () => {
+        const min = Number(slide.min);
+        const max = Number(slide.max);
+        const pct = max > min ? ((Number(slide.value) - min) / (max - min)) * 100 : 0;
+        slide.style.setProperty('--pct', pct.toFixed(2) + '%');
+    };
+    pintarPreenchimento();
     const valor = document.createElement('span');
     valor.className = 'dados-valor';
     const tetoEl = document.createElement('span');
@@ -148,6 +155,7 @@ function linhaDoModelo(m, hist) {
     };
     pintarValor(m.teto, m.reservado_partes);
     slide.addEventListener('input', () => {
+        pintarPreenchimento();
         pintarValor(Number(slide.value), null);
     });
     slide.addEventListener('change', async () => {
@@ -163,6 +171,7 @@ function linhaDoModelo(m, hist) {
             pintar(r);
         } catch (e) {
             slide.value = String(m.teto);
+            pintarPreenchimento();
             pintarValor(m.teto, m.reservado_partes);
             showAlert('Não consegui gravar: ' + e.message);
         }
@@ -189,7 +198,7 @@ function textoDoHistoricoDoModelo(alvo, m, hist) {
     inteiras.textContent = contar(mensagens, 'mensagem', 'mensagens');
     inteiras.title = formatarTokens(tokensRecentes);
     const antigas = document.createElement('span');
-    antigas.textContent = resumidas + ' (resumo)';
+    antigas.textContent = tokensResumo > 0 ? resumidas + ' (resumo)' : '0 (resumo)';
     antigas.title = tokensResumo > 0 ? formatarTokens(tokensResumo) : 'sem resumo ainda';
     alvo.append(inteiras, document.createTextNode(' + '), antigas);
 }
