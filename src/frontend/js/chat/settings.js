@@ -91,6 +91,8 @@ const inputVideoKey = document.getElementById('input-video-key');
         aplicarVideosAtivo(!!vd.ativo);
         aplicarGpuLocal(((dados.gpu || {}).local) !== false);
         atualizarBotaoLimparVertex();
+        _pintarOlhinhoDasChaves();
+        atualizarTipoInputs();
         state.settingsCarregado = true;
     }
 
@@ -484,14 +486,17 @@ const inputVideoKey = document.getElementById('input-video-key');
             if (campo) campo.type = revelar ? 'text' : 'password';
         });
     }
+    function _pintarOlhinhoDasChaves() {
+        if (!btnRevealKeys) return;
+        btnRevealKeys.classList.toggle('on', state.settingsRevealKeys);
+        btnRevealKeys.setAttribute('aria-pressed', state.settingsRevealKeys ? 'true' : 'false');
+        btnRevealKeys.title = state.settingsRevealKeys ? 'Ocultar chaves' : 'Mostrar chaves';
+        btnRevealKeys.innerHTML = state.settingsRevealKeys ? SVG_OLHO_RISCADO : SVG_OLHO;
+    }
     export function aplicarEstadoReveal(ativo) {
         state.settingsRevealKeys = !!ativo;
-        if (btnRevealKeys) {
-            btnRevealKeys.classList.toggle('on', state.settingsRevealKeys);
-            btnRevealKeys.setAttribute('aria-pressed', state.settingsRevealKeys ? 'true' : 'false');
-            btnRevealKeys.title = state.settingsRevealKeys ? 'Ocultar chaves' : 'Mostrar chaves';
-            btnRevealKeys.innerHTML = state.settingsRevealKeys ? SVG_OLHO_RISCADO : SVG_OLHO;
-        }
+        localStorage.setItem('axio-reveal-keys', state.settingsRevealKeys ? '1' : '0');
+        _pintarOlhinhoDasChaves();
         const inputs = [inputDeepseekKey, inputTavilyKey, inputGeminiKey, inputNanoKey, inputVideoKey];
         const elegiveis = inputs.filter(Boolean);
         const ghosts = [];
@@ -1136,5 +1141,7 @@ espelharChave(inputNanoKey, dom.inputGeminiKey);
 });
 
 ligarEventosCofre();
+_pintarOlhinhoDasChaves();
+atualizarTipoInputs();
 
 precarregar([precarregarSettings, precarregarCofre, precarregarSkills, precarregarCatalogoSkills, precarregarMcp, precarregarUsoDados]);

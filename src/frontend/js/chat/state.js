@@ -68,7 +68,7 @@ export const state = {
     iconTooltipTimer: null,
     settingsVertexMode: false,
     settingsCarregado: false,
-    settingsRevealKeys: false,
+    settingsRevealKeys: localStorage.getItem('axio-reveal-keys') === '1',
     settingsStudioApiKey: '',
     settingsVertexJsonName: '',
     settingsVertexJsonData: null,

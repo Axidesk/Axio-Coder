@@ -10,7 +10,7 @@ const ID_DA_DICA = 'cofre-info-';
 let categorias = {};
 let entradas = [];
 let documentos = [];
-let revelar = false;
+let revelar = localStorage.getItem('axio-cofre-revelar') === '1';
 let novaSeq = 0;
 
 const EXTENSOES_DE_DOCUMENTO = '.pdf,.png,.jpg,.jpeg,.webp,.gif,.bmp,.tif,.tiff';
@@ -561,6 +561,7 @@ function _pintarOlhinho() {
 
 async function _alternarValores() {
     revelar = !revelar;
+    localStorage.setItem('axio-cofre-revelar', revelar ? '1' : '0');
     _pintarOlhinho();
     const corpo = dom.cofreCorpo;
     const anterior = _estadoDoDom();

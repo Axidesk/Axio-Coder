@@ -602,7 +602,9 @@
     border: none;
     background: transparent;
     color: var(--text-suave, #a0a0b0);
-    font-size: 0.72rem;
+    font-size: 13px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    font-weight: 500;
     line-height: 1;
     padding: 0 10px 0 8px;
     min-height: 24px;
