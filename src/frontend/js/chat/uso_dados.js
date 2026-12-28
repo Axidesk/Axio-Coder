@@ -169,7 +169,7 @@ function textoDoHistoricoDoModelo(alvo, m, hist) {
     inteiras.textContent = contar(mensagens, 'mensagem', 'mensagens');
     inteiras.title = formatarTokens(tokensRecentes);
     const antigas = document.createElement('span');
-    antigas.textContent = contar(resumidas, 'resumida', 'resumidas');
+    antigas.textContent = 'resumo de ' + contar(resumidas, 'mensagem', 'mensagens');
     antigas.title = tokensResumo > 0 ? formatarTokens(tokensResumo) : 'sem resumo ainda';
     alvo.append(inteiras, document.createTextNode(' - '), antigas);
 }
