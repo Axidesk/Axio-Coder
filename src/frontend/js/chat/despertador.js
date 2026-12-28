@@ -192,18 +192,20 @@ function _aplicarTravaDoEnvio() {
     if (!btnSend || !inputText) return;
     const travar = _travaDoEnvioDeveEstar();
     if (travar) {
-        _travaAplicada = true;
-        btnSend.innerHTML = SVG_CADEADO_DO_ENVIO;
-        btnSend.title = 'O agente esta hibernando. Clique para destravar e escrever.';
+        if (!_travaAplicada) {
+            _travaAplicada = true;
+            btnSend.innerHTML = SVG_CADEADO_DO_ENVIO;
+            btnSend.title = 'O agente esta hibernando. Clique para destravar e escrever.';
+            btnSend.classList.remove('opacity-50', 'cursor-default');
+        }
         btnSend.disabled = false;
-        btnSend.classList.remove('opacity-50', 'cursor-default');
         inputText.placeholder = TEXTO_DO_CADEADO;
-        inputText.readOnly = true;
+        inputText.disabled = true;
         return;
     }
     if (!_travaAplicada) return;
     _travaAplicada = false;
-    inputText.readOnly = false;
+    inputText.disabled = false;
     inputText.placeholder = 'Digite seu comando aqui';
     if (!state.isGenerating) resetSendButton();
 }

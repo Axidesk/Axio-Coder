@@ -370,6 +370,13 @@ async function carregarDesatualizados() {
 
 let retratoDesenhado = null;
 
+function _chaveDoRetrato(dados) {
+    if (!dados || typeof dados !== 'object') return JSON.stringify(dados);
+    const copia = Object.assign({}, dados);
+    delete copia.estado;
+    return JSON.stringify(copia);
+}
+
 export async function carregarProjetoInfo() {
     const corpo = dom.projectInfoBody;
     if (!corpo) return;
@@ -390,7 +397,7 @@ export async function carregarProjetoInfo() {
                 function (d) { return d.estado !== 'a_medir' || !!d.erro; },
                 function (d) {
                     if (areaMudou() || !_temSecoes(d) || d.erro) return;
-                    const parcial = JSON.stringify(d);
+                    const parcial = _chaveDoRetrato(d);
                     if (parcial === retratoDesenhado) return;
                     _render(corpo, d);
                     retratoDesenhado = parcial;
@@ -409,7 +416,7 @@ export async function carregarProjetoInfo() {
             retratoDesenhado = null;
             return;
         }
-        const retrato = JSON.stringify(dados);
+        const retrato = _chaveDoRetrato(dados);
 
         if (retrato !== retratoDesenhado) {
             _render(corpo, dados);
