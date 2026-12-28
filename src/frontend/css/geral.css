@@ -229,6 +229,19 @@ body.inspect-mode * {
     gap: 2px;
     margin-left: auto;
     flex-shrink: 0;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s var(--ease-fluid), visibility 0.2s var(--ease-fluid);
+}
+.cofre-entrada[data-aberto="1"] .cofre-acoes {
+    opacity: 1;
+    visibility: visible;
+}
+.cofre-entrada.aba-arrastando {
+    opacity: 0.4;
+}
+.cofre-secao.abas-arrastando .cofre-entrada {
+    cursor: grabbing;
 }
 .cofre-acao {
     display: inline-flex;
@@ -268,7 +281,7 @@ body.inspect-mode * {
     min-width: 0;
     transition: color 0.2s var(--ease-fluid), background 0.2s var(--ease-fluid), border-color 0.2s var(--ease-fluid);
 }
-.cofre-campo .settings-input.cofre-travado { cursor: text; }
+.cofre-campo .settings-input.cofre-travado { cursor: pointer; }
 .cofre-campo .cofre-texto {
     align-self: start;
     resize: none;

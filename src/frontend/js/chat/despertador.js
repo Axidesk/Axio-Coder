@@ -198,10 +198,12 @@ function _aplicarTravaDoEnvio() {
         btnSend.disabled = false;
         btnSend.classList.remove('opacity-50', 'cursor-default');
         inputText.placeholder = TEXTO_DO_CADEADO;
+        inputText.readOnly = true;
         return;
     }
     if (!_travaAplicada) return;
     _travaAplicada = false;
+    inputText.readOnly = false;
     inputText.placeholder = 'Digite seu comando aqui';
     if (!state.isGenerating) resetSendButton();
 }

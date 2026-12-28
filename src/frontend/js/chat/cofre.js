@@ -1,5 +1,6 @@
 import * as dom from './dom.js';
-import { showAlert, showConfirm } from './ui.js';
+import { esconderIconTooltip, iconTooltip, mostrarIconTooltip, showAlert, showConfirm } from './ui.js';
+import { copiarTexto } from './clipboard.js';
 import { SVG_OLHO, SVG_OLHO_RISCADO, svgDoLapis, svgDaLixeira, svgDoSalvar, svgDoMais } from './icones.js';
 import { tornarAbasArrastaveis } from '../editor/arrastar_abas.js';
 
@@ -493,6 +494,7 @@ function _estadoDoDom() {
 export function ligarEventosCofre() {
     const corpo = dom.cofreCorpo;
     if (corpo) corpo.addEventListener('click', _aoClicar);
+    if (corpo) corpo.addEventListener('mousedown', _aoPressionar);
     if (dom.btnCofreRevelar) dom.btnCofreRevelar.addEventListener('click', _alternarValores);
     _pintarOlhinho();
 }
@@ -571,9 +573,35 @@ function _refletirEntrada(cartao, entrada) {
         falta.textContent = faltando.length ? 'falta: ' + faltando.join(', ') : '';
         falta.classList.toggle('hidden', !faltando.length);
     }
+    _recolherCartao(cartao);
+}
+
+function _recolherCartao(cartao) {
     cartao.dataset.editando = '0';
     cartao.dataset.aberto = '0';
     _aplicarEstado(cartao);
+}
+
+let _timerDoCopiado = null;
+
+function _copiarCampo(campo) {
+    const valor = campo.value == null ? '' : String(campo.value);
+    if (!valor) return;
+    copiarTexto(valor);
+    clearTimeout(_timerDoCopiado);
+    _timerDoCopiado = setTimeout(() => {
+        mostrarIconTooltip(campo, 'Copiado!', true);
+        _timerDoCopiado = setTimeout(() => {
+            if (iconTooltip.textContent === 'Copiado!') esconderIconTooltip();
+        }, 900);
+    }, 0);
+}
+
+function _aoPressionar(evento) {
+    const linhaDoCampo = evento.target.closest('.cofre-campo');
+    if (!linhaDoCampo) return;
+    const cartao = linhaDoCampo.closest('.cofre-entrada');
+    if (cartao && cartao.dataset.editando !== '1') evento.preventDefault();
 }
 
 function _aoClicar(evento) {
@@ -581,13 +609,8 @@ function _aoClicar(evento) {
     if (linhaDoCampo) {
         const cartao = linhaDoCampo.closest('.cofre-entrada');
         if (cartao && cartao.dataset.editando !== '1') {
-            _recolherOutros(cartao);
-            cartao.dataset.editando = '1';
-            cartao.dataset.aberto = '1';
-            _aplicarEstado(cartao);
-            _ajustarAlturas(cartao);
-            const primeiro = linhaDoCampo.querySelector('[data-campo]');
-            if (primeiro) primeiro.focus();
+            const campo = evento.target.closest('[data-campo]') || linhaDoCampo.querySelector('[data-campo]');
+            if (campo) _copiarCampo(campo);
             return;
         }
     }
@@ -708,6 +731,9 @@ async function guardarEntrada(cartao) {
         if (await _buscarDoServidor()) {
             const entrada = entradas.find((item) => item.id === ((dados.entrada || {}).id || ''));
             if (entrada) _refletirEntrada(cartao, entrada);
+            else _recolherCartao(cartao);
+        } else {
+            _recolherCartao(cartao);
         }
     } catch (erro) {
         showAlert('Erro ao guardar no cofre: ' + erro.message);
