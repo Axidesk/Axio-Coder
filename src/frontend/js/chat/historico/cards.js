@@ -537,15 +537,17 @@ let cacheDoUltimoEnviadoValida = false;
         }
     }
     async function carregarIndiceDeSessoes() {
+        const area = window.__axioAreaAtiva ? window.__axioAreaAtiva() : '';
         try {
             const cabecalhos = {};
             if (state.sessionIndiceEtag) cabecalhos['If-None-Match'] = state.sessionIndiceEtag;
-            const resp = await fetch('/api/sessions_index', { __area: window.__axioAreaAtiva ? window.__axioAreaAtiva() : '', headers: cabecalhos });
+            const resp = await fetch('/api/sessions_index', { __area: area, headers: cabecalhos });
             if (resp.status === 304) return;
             const data = await resp.json();
+            if (area && window.__axioAreaAtiva && window.__axioAreaAtiva() !== area) return;
             state.sessionIndiceEtag = resp.headers.get('ETag') || '';
             (data.sessions || []).forEach(s => {
-                state.sessionDetailCache[s.filename] = (s.rounds || []).map(r => ({ ...r, __session: s.filename, __leve: true }));
+                state.sessionDetailCache[s.filename] = (s.rounds || []).map(r => ({ ...r, __session: s.filename, __leve: true, __area: area }));
             });
         } catch (e) {
             console.error('Erro ao carregar o índice de sessões:', e);
@@ -676,8 +678,9 @@ let cacheDoUltimoEnviadoValida = false;
             semSessao.forEach(g => {
                 const arquivo = mapa.get(String(g.id));
                 if (arquivo) {
+                    const areaDoMapa = window.__axioAreaAtiva ? window.__axioAreaAtiva() : '';
                     g.__session = arquivo;
-                    g.__saved = { id: g.id, __leve: true, __session: arquivo };
+                    g.__saved = { id: g.id, __leve: true, __session: arquivo, __area: areaDoMapa };
                 }
             });
         }

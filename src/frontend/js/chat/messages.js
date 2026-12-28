@@ -696,7 +696,7 @@ function restaurarLogsDaLimite(guardados) {
         });
         if (salvo.sessao) {
             grupo.__session = salvo.sessao;
-            grupo.__saved = { id: salvo.id, __leve: true, __session: salvo.sessao };
+            grupo.__saved = { id: salvo.id, __leve: true, __session: salvo.sessao, __area: window.__axioAreaAtiva ? window.__axioAreaAtiva() : '' };
         }
         const card = createLogGroupCard(grupo);
         grupo.timeSpan.textContent = grupo.timestamp || '';
