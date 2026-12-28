@@ -1165,6 +1165,10 @@ function criarRaciocinioView() {
     avisarEscalaDoRaciocinio();
     if (raciocinioQuerido && previewVisivel) mostrarRaciocinioView();
   });
+  raciocinioView.webContents.on('focus', () => {
+    if (!mainWindow || mainWindow.isDestroyed() || !mainWindow.isFocused()) return;
+    mainWindow.webContents.focus();
+  });
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.contentView.addChildView(raciocinioView);
   raciocinioView.webContents.loadURL('http://127.0.0.1:5000/raciocinio');
   return raciocinioView;
@@ -1205,6 +1209,7 @@ function mostrarRaciocinioView() {
   }
   raciocinioSaindo = false;
   esperarOciosidadeDoRaciocinio();
+  const paginaTinhaFoco = mainWindow.webContents.isFocused();
   const view = criarRaciocinioView();
   garantirRaciocinioNoTopo();
   if (!raciocinioPronto) {
@@ -1215,6 +1220,7 @@ function mostrarRaciocinioView() {
   if (apareceu) definirCaixaDoRaciocinio(caixaDeToqueDoRaciocinio(), 0);
   else aplicarLimitesDoRaciocinio();
   view.setVisible(true);
+  if (paginaTinhaFoco && !mainWindow.webContents.isFocused()) mainWindow.webContents.focus();
   if (!apareceu && raciocinioRevelado) return;
   if (apareceu) avisarEscalaDoRaciocinio();
   if (view.webContents.isLoading()) return;

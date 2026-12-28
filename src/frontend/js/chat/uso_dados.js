@@ -101,10 +101,17 @@ function linhaDoModelo(m, hist) {
 
     const topo = document.createElement('div');
     topo.className = 'dados-modelo-topo';
-    const detalhe = textoSemCaixa(topo, m.nome, textoDoHistoricoDoModelo(m, hist));
-    if (detalhe) {
-        detalhe.title = 'Acima disto o antigo vira resumo.';
-    }
+    const caixa = document.createElement('div');
+    caixa.className = 'skills-texto';
+    const nome = document.createElement('div');
+    nome.className = 'skills-nome';
+    nome.textContent = m.nome;
+    caixa.appendChild(nome);
+    const detalhe = document.createElement('div');
+    detalhe.className = 'skills-descricao';
+    textoDoHistoricoDoModelo(detalhe, m, hist);
+    caixa.appendChild(detalhe);
+    topo.appendChild(caixa);
     bloco.appendChild(topo);
 
     const controle = document.createElement('div');
@@ -146,13 +153,26 @@ function linhaDoModelo(m, hist) {
     return bloco;
 }
 
-function textoDoHistoricoDoModelo(m, hist) {
+function textoDoHistoricoDoModelo(alvo, m, hist) {
     const h = m.historico || {};
     const mensagens = h.mensagens != null ? h.mensagens : (hist ? hist.mensagens : 0);
-    let texto = contar(mensagens, 'mensagem', 'mensagens')
-        + ' · ' + formatarTokens(h.tokens);
-    if (h.no_teto) texto += ' (no teto)';
-    return texto;
+    const total = h.mensagens_total != null ? h.mensagens_total : mensagens;
+    const resumidas = Math.max(0, total - mensagens);
+    if (!h.no_teto || resumidas <= 0) {
+        alvo.textContent = contar(mensagens, 'mensagem', 'mensagens') + ' · ' + formatarTokens(h.tokens);
+        if (h.no_teto) alvo.textContent += ' (no teto)';
+        return;
+    }
+    const tokens = Number(h.tokens) || 0;
+    const teto = Number(m.teto) || 0;
+    const espaco = Math.max(0, teto - tokens);
+    const inteiras = document.createElement('span');
+    inteiras.textContent = contar(mensagens, 'mensagem', 'mensagens');
+    inteiras.title = formatarTokens(tokens);
+    const antigas = document.createElement('span');
+    antigas.textContent = contar(resumidas, 'resumida', 'resumidas');
+    antigas.title = formatarTokens(espaco) + ' até o teto de ' + formatarTokens(teto);
+    alvo.append(inteiras, document.createTextNode(' - '), antigas);
 }
 
 function linhaDoHistorico(hist) {

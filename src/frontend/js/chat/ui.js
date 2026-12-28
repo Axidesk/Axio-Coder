@@ -318,9 +318,7 @@ export const INSTRUCAO_LIMPAR_CONTEXTO = 'Salve na memória de longo prazo o que
     function bloquearChat(ativo, opcoes) {
         const cfg = opcoes || {};
         if (inputText) {
-            inputText.disabled = !!ativo;
             inputText.placeholder = ativo ? (cfg.placeholder || 'Aguarde...') : 'Digite seu comando aqui';
-            if (ativo) inputText.blur();
         }
         if (btnSend) btnSend.disabled = !!ativo;
         if (cfg.classe) document.body.classList.toggle(cfg.classe, !!ativo);

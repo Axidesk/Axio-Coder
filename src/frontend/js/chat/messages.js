@@ -128,6 +128,7 @@ async function sendMessage() {
         }
 
         if (inputText && inputText.disabled) return;
+        if (document.body.classList.contains('etiquetando')) return;
         if (envioTravado()) {
             destravarEnvio();
             return;
