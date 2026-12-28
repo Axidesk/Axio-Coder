@@ -20,7 +20,7 @@ from src.backend.services.historico_chat import (carregar as carregar_conversa_d
                                                  apagar as apagar_conversa_da_area,
                                                  conversa_foi_limpa)
 from src.backend.services.session_index import preaquecer_indices_de_sessao
-from src.backend.ai.context import medir_contexto, truncar_mensagem_historico
+from src.backend.ai.context import apagar_resumos_do_disco, medir_contexto, truncar_mensagem_historico
 from src.backend.services.envio_automatico import agendar_envio
 from src.backend.services.file_watcher import iniciar_watcher, parar_watcher
 from src.backend.services.settings import atualizar_settings, load_settings
@@ -447,6 +447,7 @@ def clear_context():
     estado["consumo_da_rodada"] = 0
     estado["chamadas_da_rodada"] = 0
     estado["resumos_do_historico"] = {}
+    apagar_resumos_do_disco()
     medir_contexto()
     return jsonify({"status": "ok"})
 

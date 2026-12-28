@@ -165,13 +165,12 @@ function textoDoHistoricoDoModelo(alvo, m, hist) {
     }
     const tokensRecentes = Number(h.tokens_recentes != null ? h.tokens_recentes : h.tokens) || 0;
     const tokensResumo = Number(h.tokens_resumo) || 0;
-    const teto = Number(m.teto) || 0;
     const inteiras = document.createElement('span');
     inteiras.textContent = contar(mensagens, 'mensagem', 'mensagens');
     inteiras.title = formatarTokens(tokensRecentes);
     const antigas = document.createElement('span');
     antigas.textContent = contar(resumidas, 'resumida', 'resumidas');
-    antigas.title = formatarTokens(tokensResumo > 0 ? tokensResumo : Math.max(0, teto - tokensRecentes));
+    if (tokensResumo > 0) antigas.title = formatarTokens(tokensResumo);
     alvo.append(inteiras, document.createTextNode(' - '), antigas);
 }
 

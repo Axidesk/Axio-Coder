@@ -1,4 +1,6 @@
+import hashlib
 import json
+import os
 
 from src.backend.state import estado, emit_event
 from src.backend.ai.gemini import get_gemini_client
@@ -266,13 +268,79 @@ def resumir_com_llm(texto, use_deepseek=False):
     except Exception:
         return None
 
+def _caminho_dos_resumos():
+    from src.backend.config import DATA_DIR
+    from src.backend.state import chave_do_workspace
+    chave = "".join(c for c in (chave_do_workspace() or "principal") if c.isalnum() or c in "-_") or "principal"
+    return os.path.join(DATA_DIR, "resumos_do_historico", f"{chave}.json")
+
+
+def _assinatura_do_prefixo(hist, ate):
+    h = hashlib.sha1()
+    for c in hist[:ate]:
+        h.update(texto_completo_de_content(c).encode("utf-8", "replace"))
+        h.update(b"\x1e")
+    return h.hexdigest()
+
+
+def _guardar_resumos_no_disco():
+    try:
+        caminho = _caminho_dos_resumos()
+        os.makedirs(os.path.dirname(caminho), exist_ok=True)
+        with open(caminho, "w", encoding="utf-8") as f:
+            json.dump(estado.get("resumos_do_historico") or {}, f, ensure_ascii=False)
+    except Exception:
+        pass
+
+
+def _carregar_resumos_do_disco(hist):
+    cache = {}
+    try:
+        with open(_caminho_dos_resumos(), "r", encoding="utf-8") as f:
+            dados = json.load(f)
+    except Exception:
+        return cache
+    if not isinstance(dados, dict):
+        return cache
+    for modelo, guardado in dados.items():
+        if not isinstance(guardado, dict):
+            continue
+        ate = int(guardado.get("ate") or 0)
+        resumo = guardado.get("resumo")
+        assinatura = guardado.get("assinatura")
+        if not resumo or not (0 < ate <= len(hist)):
+            continue
+        if not assinatura or assinatura != _assinatura_do_prefixo(hist, ate):
+            continue
+        cache[modelo] = {"ate": ate, "resumo": resumo, "assinatura": assinatura}
+    return cache
+
+
+def apagar_resumos_do_disco():
+    try:
+        os.remove(_caminho_dos_resumos())
+    except OSError:
+        pass
+
+
 def _vista_do_cache(modelo, hist):
-    cache = estado.get("resumos_do_historico")
-    if not hist or not isinstance(cache, dict):
+    if not hist:
         return None
+    cache = estado.get("resumos_do_historico")
+    if not isinstance(cache, dict):
+        cache = {}
+        estado["resumos_do_historico"] = cache
+    if not cache:
+        carregado = _carregar_resumos_do_disco(hist)
+        if carregado:
+            estado["resumos_do_historico"] = carregado
+            cache = carregado
     guardado = cache.get(modelo) or {}
     ate = int(guardado.get("ate") or 0)
     if not guardado.get("resumo") or not (0 < ate <= len(hist)):
+        return None
+    assinatura = guardado.get("assinatura")
+    if assinatura and assinatura != _assinatura_do_prefixo(hist, ate):
         return None
     from google.genai import types
     cabeca = [types.Content(role="model", parts=[types.Part.from_text(text=guardado["resumo"])])]
@@ -339,7 +407,9 @@ def historico_para_o_modelo(use_deepseek=False):
         if not isinstance(cache, dict):
             cache = {}
             estado["resumos_do_historico"] = cache
-        cache[modelo] = {"ate": len(antigas), "resumo": bloco_resumo}
+        cache[modelo] = {"ate": len(antigas), "resumo": bloco_resumo,
+                         "assinatura": _assinatura_do_prefixo(hist, len(antigas))}
+        _guardar_resumos_no_disco()
     while len(recentes) > 1 and tokens_historico(cabeca + recentes) > alvo:
         recentes = recentes[1:]
     if tokens_historico(cabeca + recentes) > alvo:
