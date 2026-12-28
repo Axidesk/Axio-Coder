@@ -1270,10 +1270,19 @@ body.inspect-mode * {
 
 .dados-valor {
     flex: 0 0 128px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
     font-size: 0.76rem;
     color: var(--text-suave);
     text-align: right;
     font-variant-numeric: tabular-nums;
+    line-height: 1.25;
+}
+
+.dados-valor-reserva {
+    font-size: 0.66rem;
+    color: var(--text-mutado);
 }
 
 .dados-secao {

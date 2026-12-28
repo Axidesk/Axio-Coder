@@ -57,10 +57,14 @@ function botaoLixeira(titulo) {
     return b;
 }
 
-function formatarTokens(n) {
+function emMil(n) {
     const v = Number(n) || 0;
-    if (v >= 1000) return (v / 1000).toFixed(1).replace('.', ',') + ' mil tokens';
-    return v + ' tokens';
+    if (v >= 1000) return (v / 1000).toFixed(1).replace('.', ',') + ' mil';
+    return String(v);
+}
+
+function formatarTokens(n) {
+    return emMil(n) + ' tokens';
 }
 
 function linhaDeOpcao(dados, chave, nome) {
@@ -126,9 +130,27 @@ function linhaDoModelo(m, hist) {
     slide.title = `Teto do histórico no ${m.nome}: ${formatarTokens(m.min)} a ${formatarTokens(m.max)}`;
     const valor = document.createElement('span');
     valor.className = 'dados-valor';
-    valor.textContent = formatarTokens(m.teto);
+    const tetoEl = document.createElement('span');
+    tetoEl.className = 'dados-valor-teto';
+    valor.appendChild(tetoEl);
+    const reservaEl = document.createElement('span');
+    reservaEl.className = 'dados-valor-reserva';
+    valor.appendChild(reservaEl);
+    const pintarValor = (teto, partes) => {
+        tetoEl.textContent = formatarTokens(teto);
+        reservaEl.textContent = '';
+        reservaEl.removeAttribute('title');
+        if (!partes || teto <= 0) return;
+        const reservado = Number(m.reservado) || 0;
+        if (reservado <= 0) return;
+        reservaEl.textContent = Math.round((reservado / teto) * 100) + '% reservado';
+        reservaEl.title = formatarTokens(reservado) + ' reservados (' + emMil(partes.rodada)
+            + ' da rodada, ' + emMil(partes.folga) + ' de folga, ' + emMil(partes.resumo)
+            + ' do resumo)';
+    };
+    pintarValor(m.teto, m.reservado_partes);
     slide.addEventListener('input', () => {
-        valor.textContent = formatarTokens(Number(slide.value));
+        pintarValor(Number(slide.value), null);
     });
     slide.addEventListener('change', async () => {
         const alvo = Number(slide.value);
@@ -143,7 +165,7 @@ function linhaDoModelo(m, hist) {
             pintar(r);
         } catch (e) {
             slide.value = String(m.teto);
-            valor.textContent = formatarTokens(m.teto);
+            pintarValor(m.teto, m.reservado_partes);
             showAlert('Não consegui gravar: ' + e.message);
         }
     });

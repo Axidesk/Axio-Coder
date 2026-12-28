@@ -347,9 +347,23 @@ def _vista_do_cache(modelo, hist):
     return cabeca + hist[ate:]
 
 
+def alvo_do_historico(teto):
+    return max(1000, int(teto * 0.7))
+
+
 def espaco_das_recentes(teto):
-    alvo = max(1000, int(teto * 0.7))
+    alvo = alvo_do_historico(teto)
     return max(500, int((alvo - RESERVA_DO_RESUMO) * OCUPACAO_DAS_RECENTES))
+
+
+def reserva_do_teto(teto):
+    alvo = alvo_do_historico(teto)
+    recentes = espaco_das_recentes(teto)
+    total = max(0, teto - recentes)
+    rodada = max(0, teto - alvo)
+    folga = max(0, alvo - recentes - RESERVA_DO_RESUMO)
+    resumo = max(0, total - rodada - folga)
+    return {"total": total, "rodada": rodada, "folga": folga, "resumo": resumo}
 
 
 def recentes_que_cabem(tokens_por_mensagem, espaco):
@@ -379,7 +393,7 @@ def historico_para_o_modelo(use_deepseek=False):
     teto = limite_tokens(use_deepseek=use_deepseek)
     if tokens_historico(hist) <= teto:
         return hist
-    alvo = max(1000, int(teto * 0.7))
+    alvo = alvo_do_historico(teto)
     modelo = modelo_do_contexto(use_deepseek)
     vista = _vista_do_cache(modelo, hist)
     if vista is not None and tokens_historico(vista) <= alvo:
