@@ -141,11 +141,11 @@ function linhaDoModelo(m, hist) {
     const tetoEl = document.createElement('span');
     tetoEl.className = 'dados-valor-teto';
     valor.appendChild(tetoEl);
-    const pintarValor = (teto, partes) => {
+    const pintarValor = (teto, comReserva) => {
         tetoEl.textContent = formatarTokens(teto);
         tetoEl.removeAttribute('title');
         slide.title = tituloDoSlide;
-        if (!partes || teto <= 0) return;
+        if (!comReserva || teto <= 0) return;
         const reservado = Number(m.reservado) || 0;
         if (reservado <= 0) return;
         const reserva = Math.round((reservado / teto) * 100) + '% reservado pelo sistema ('
@@ -153,10 +153,10 @@ function linhaDoModelo(m, hist) {
         tetoEl.title = reserva;
         slide.title = tituloDoSlide + ' - ' + reserva;
     };
-    pintarValor(m.teto, m.reservado_partes);
+    pintarValor(m.teto, true);
     slide.addEventListener('input', () => {
         pintarPreenchimento();
-        pintarValor(Number(slide.value), null);
+        pintarValor(Number(slide.value), false);
     });
     slide.addEventListener('change', async () => {
         const alvo = Number(slide.value);
@@ -172,7 +172,7 @@ function linhaDoModelo(m, hist) {
         } catch (e) {
             slide.value = String(m.teto);
             pintarPreenchimento();
-            pintarValor(m.teto, m.reservado_partes);
+            pintarValor(m.teto, true);
             showAlert('Não consegui gravar: ' + e.message);
         }
     });

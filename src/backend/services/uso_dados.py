@@ -221,7 +221,7 @@ def _vista_do_modelo(chave_modelo, area_chave, mensagens_hist, por_mensagem, men
 
 def retrato():
     from src.backend.ai import instructions as _ins
-    from src.backend.ai.context import contar_tokens, espaco_das_recentes, recentes_que_cabem, reserva_do_teto
+    from src.backend.ai.context import contar_tokens, espaco_das_recentes, recentes_que_cabem
     from src.backend.memory.glossary import caminho_do_glossario, load_glossary
     from src.backend.services.historico_chat import caminho_do_historico
     from src.backend.state import chave_do_workspace, workspace_atual
@@ -249,7 +249,6 @@ def retrato():
     modelos = []
     for chave_modelo, info in MODELOS.items():
         teto = cfg.get(info["chave"], info["padrao"])
-        reserva = reserva_do_teto(teto)
         no_teto = tokens_hist >= teto
         tokens_resumo = 0
         if no_teto:
@@ -261,6 +260,7 @@ def retrato():
             mensagens_vista = mensagens_hist
             tokens_recentes = tokens_hist
             tokens_vista = tokens_hist
+        reservado = max(0, teto - tokens_vista)
         modelos.append({
             "id": chave_modelo,
             "nome": info["nome"],
@@ -269,9 +269,7 @@ def retrato():
             "min": info["min"],
             "max": info["max"],
             "padrao": info["padrao"],
-            "reservado": reserva["total"],
-            "reservado_partes": {"rodada": reserva["rodada"], "folga": reserva["folga"],
-                                 "resumo": reserva["resumo"]},
+            "reservado": reservado,
             "historico": {
                 "mensagens": mensagens_vista,
                 "mensagens_total": mensagens_hist,

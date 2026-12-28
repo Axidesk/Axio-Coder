@@ -356,16 +356,6 @@ def espaco_das_recentes(teto):
     return max(500, int((alvo - RESERVA_DO_RESUMO) * OCUPACAO_DAS_RECENTES))
 
 
-def reserva_do_teto(teto):
-    alvo = alvo_do_historico(teto)
-    recentes = espaco_das_recentes(teto)
-    total = max(0, teto - recentes)
-    rodada = max(0, teto - alvo)
-    folga = max(0, alvo - recentes - RESERVA_DO_RESUMO)
-    resumo = max(0, total - rodada - folga)
-    return {"total": total, "rodada": rodada, "folga": folga, "resumo": resumo}
-
-
 def recentes_que_cabem(tokens_por_mensagem, espaco):
     soma = 0
     contadas = 0
