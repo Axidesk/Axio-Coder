@@ -181,6 +181,44 @@ def _medir_historico(chave):
     return len(textos), tokens, por_mensagem
 
 
+def _historico_do_contexto(area_chave):
+    hist = estado.get("historico_chat") or []
+    if hist:
+        return hist
+    try:
+        from google.genai import types
+        from src.backend.services.historico_chat import caminho_do_historico
+        with open(caminho_do_historico(area_chave), "r", encoding="utf-8") as f:
+            msgs = (json.load(f) or {}).get("mensagens") or []
+    except Exception:
+        return []
+    return [types.Content(role=(m or {}).get("role") or "user",
+                          parts=[types.Part.from_text(text=(m or {}).get("text") or "")])
+            for m in msgs]
+
+
+def _vista_do_modelo(chave_modelo, area_chave, mensagens_hist, por_mensagem, mensagens_estimadas):
+    from src.backend.ai.context import _carregar_resumos_do_disco, contar_tokens
+    cache = estado.get("resumos_do_historico")
+    if not isinstance(cache, dict) or not cache:
+        hist_ctx = _historico_do_contexto(area_chave)
+        carregado = _carregar_resumos_do_disco(hist_ctx) if hist_ctx else {}
+        if carregado:
+            estado["resumos_do_historico"] = carregado
+            cache = carregado
+    guardado = (cache or {}).get(chave_modelo) or {}
+    resumo = guardado.get("resumo") or ""
+    ate = int(guardado.get("ate") or 0)
+    if resumo and 0 < ate < mensagens_hist:
+        mensagens_vista = mensagens_hist - ate
+        tokens_resumo = contar_tokens(resumo)
+    else:
+        mensagens_vista = mensagens_estimadas
+        tokens_resumo = 0
+    tokens_recentes = sum(por_mensagem[-mensagens_vista:]) if mensagens_vista else 0
+    return mensagens_vista, tokens_recentes, tokens_resumo
+
+
 def retrato():
     from src.backend.ai import instructions as _ins
     from src.backend.ai.context import contar_tokens, espaco_das_recentes, recentes_que_cabem
@@ -214,11 +252,9 @@ def retrato():
         no_teto = tokens_hist >= teto
         tokens_resumo = 0
         if no_teto:
-            mensagens_vista = recentes_que_cabem(por_mensagem, espaco_das_recentes(teto))
-            tokens_recentes = sum(por_mensagem[-mensagens_vista:]) if mensagens_vista else 0
-            guardado = (estado.get("resumos_do_historico") or {}).get(chave_modelo) or {}
-            if guardado.get("ate") == mensagens_hist - mensagens_vista and guardado.get("resumo"):
-                tokens_resumo = contar_tokens(guardado["resumo"])
+            mensagens_vista, tokens_recentes, tokens_resumo = _vista_do_modelo(
+                chave_modelo, area_chave, mensagens_hist, por_mensagem,
+                recentes_que_cabem(por_mensagem, espaco_das_recentes(teto)))
             tokens_vista = tokens_recentes + tokens_resumo
         else:
             mensagens_vista = mensagens_hist
