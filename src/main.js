@@ -54,6 +54,7 @@ let previewVisivel = false;
 let previewFerramentas = false;
 let previewLimites = null;
 let previewAncora = null;
+let ultimoTecladoDaPagina = 0;
 let pontePorta = 0;
 let ponteToken = '';
 let zoomDaInterface = 1;
@@ -175,6 +176,7 @@ function createWindow() {
   const isMac = process.platform === 'darwin';
   mainWindow.webContents.on('before-input-event', (event, input) => {
     if (input.type !== 'keyDown') return;
+    ultimoTecladoDaPagina = Date.now();
     const cmdOrCtrl = isMac ? input.meta : input.control;
     if (!cmdOrCtrl) return;
     if (input.shift || input.alt) return;
@@ -184,6 +186,11 @@ function createWindow() {
       }
       event.preventDefault();
     }
+  });
+
+  mainWindow.webContents.on('blur', () => {
+    if (Date.now() - ultimoTecladoDaPagina > 1500) return;
+    reaverFocoDaPagina([80, 250]);
   });
 
   mainWindow.on('resize', () => acompanharGeometriaDaJanela());
@@ -564,6 +571,7 @@ function estadoDoPreview(view) {
   return {
     url: wc.getURL(),
     titulo: wc.getTitle(),
+    vista: view.__axioAlvo || '',
     carregando: wc.isLoading(),
     podeVoltar: !!historico && historico.canGoBack(),
     podeAvancar: !!historico && historico.canGoForward()
@@ -574,6 +582,7 @@ function enviarEstadoDoPreview(view) {
   const alvo = view || previewVivo();
   if (!alvo) return;
   if (areaDaPreview(alvo.__axioArea) !== areaDaPreview(raciocinioArea)) return;
+  if (!vistaAtivaDaArea(alvo)) return;
   avisarPreview('preview:estado', estadoDoPreview(alvo));
 }
 
@@ -594,7 +603,11 @@ function ligarEventosDoPreview(view, precisaNode, area) {
     shell.openExternal(url);
     return { action: 'deny' };
   });
+  wc.on('focus', () => {
+    if (!vistasVisiveis.has(view)) reaverFocoDaPagina([0, 60]);
+  });
   wc.on('did-start-loading', () => {
+    if (!vistaAtivaDaArea(view)) return;
     avisarDaArea('preview:estado', Object.assign(estadoDoPreview(view), { carregando: true }));
   });
   wc.on('did-stop-loading', () => enviarEstadoDoPreview(view));
@@ -603,6 +616,7 @@ function ligarEventosDoPreview(view, precisaNode, area) {
   wc.on('page-title-updated', () => enviarEstadoDoPreview(view));
   wc.on('did-fail-load', (evento, codigo, descricao, url, principal) => {
     if (!principal || codigo === -3) return;
+    if (!vistaAtivaDaArea(view)) return;
     avisarDaArea('preview:erro', { codigo: codigo, descricao: descricao, url: url });
   });
 }
@@ -648,6 +662,13 @@ function viewDoTipo(tipo, area) {
 
 function ativaDaArea(area) {
   return previewAtiva.get(areaDaPreview(area)) || null;
+}
+
+function vistaAtivaDaArea(view) {
+  const dona = areaDaPreview(view && view.__axioArea);
+  const ativa = ativaDaArea(dona);
+  if (!ativa) return true;
+  return viewDoTipo(ativa, dona) === view;
 }
 
 function todasAsViews() {
@@ -715,6 +736,7 @@ function descartarPreviewView(tipo, area) {
     }
     if (!lista.node && !lista.web) previewViews.delete(chaveArea);
   }
+  reaverFocoDaPagina([0, 60, 250]);
 }
 
 function criarViewDoTipo(tipo, area) {
@@ -764,7 +786,10 @@ function aplicarVisibilidadeDaView(view, visivel) {
   view.webContents.setBackgroundThrottling(!visivel);
   view.__axioVisivel = !!visivel;
   if (visivel) vistasVisiveis.add(view);
-  else vistasVisiveis.delete(view);
+  else {
+    vistasVisiveis.delete(view);
+    reaverFocoDaPagina([0, 60]);
+  }
 }
 
 function reaplicarVisibilidadeDoPreview() {
@@ -823,6 +848,14 @@ function devolverFocoParaJanela() {
   if (wc && !wc.isDestroyed() && !wc.isFocused()) wc.focus();
 }
 
+function webContentsDeVistaVisivel(wc) {
+  if (!wc) return false;
+  for (const vista of vistasVisiveis) {
+    if (webContentsVivo(vista) && vista.webContents === wc) return true;
+  }
+  return false;
+}
+
 function reaverFocoDaPagina(prazos) {
   for (const ms of prazos) {
     setTimeout(() => {
@@ -830,7 +863,7 @@ function reaverFocoDaPagina(prazos) {
       const pagina = mainWindow.webContents;
       if (!pagina || pagina.isDestroyed() || pagina.isFocused()) return;
       const focado = apiWebContents.getFocusedWebContents();
-      if (focado && (!webContentsVivo(raciocinioView) || focado !== raciocinioView.webContents)) return;
+      if (focado && focado !== pagina && webContentsDeVistaVisivel(focado)) return;
       pagina.focus();
     }, ms);
   }
