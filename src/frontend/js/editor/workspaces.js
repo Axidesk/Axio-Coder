@@ -1,7 +1,7 @@
 import { state } from './state.js';
 import { state as chatState } from '../chat/state.js';
 import { definirPastaDaArea } from '../chat/files.js';
-import { restaurarAbasDoPreview } from './preview_abas.js';
+import { limparAbasDaArea, restaurarAbasDoPreview } from './preview_abas.js';
 import { renderImagePreviews } from '../chat/attach.js';
 import { setView } from './explorer.js';
 
@@ -865,6 +865,7 @@ async function fecharAreaDeVez(chave, indice) {
     areas.splice(indice, 1);
     delete cenas[chave];
     delete pendentes[chave];
+    limparAbasDaArea(chave);
     document.dispatchEvent(new CustomEvent('workspace:fechada', { detail: { chave } }));
     if (!eraAtiva) {
         guardar();
