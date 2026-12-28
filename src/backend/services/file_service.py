@@ -96,6 +96,14 @@ def caminho_contido(alvo, base):
     except ValueError:
         return False
 
+def _pastas_do_axio_editaveis():
+    return (os.path.join(APP_ROOT, "data", "skills"),)
+
+
+def _ficheiros_do_axio_editaveis():
+    return (os.path.join(APP_ROOT, "data", "mcp.json"),)
+
+
 def _validar_contencao(alvo, raiz_abs, permitir_extra, permitir_escrita):
     """Politica de contencao: dentro da raiz passa; fora depende do modo.
 
@@ -108,12 +116,20 @@ def _validar_contencao(alvo, raiz_abs, permitir_extra, permitir_escrita):
     if permitir_escrita:
         if caminho_contido(alvo, os.path.join(APP_ROOT, "gerados")):
             return None
+        if any(caminho_contido(alvo, pasta) for pasta in _pastas_do_axio_editaveis()):
+            return None
+        normalizado = os.path.normcase(os.path.abspath(alvo))
+        if any(normalizado == os.path.normcase(os.path.abspath(ficheiro))
+               for ficheiro in _ficheiros_do_axio_editaveis()):
+            return None
         from src.backend.services.pastas_de_programa import pastas_permitidas
         if any(caminho_contido(alvo, pasta) for pasta in pastas_permitidas()):
             return None
         return (f"ERRO: escrita fora da pasta do projeto e bloqueada "
                 f"(projeto aberto: {raiz_abs}). Escreva dentro dele, em "
-                f"{os.path.join(APP_ROOT, 'gerados')} ou numa pasta de programa permitida - "
+                f"{os.path.join(APP_ROOT, 'gerados')}, na biblioteca do Axio "
+                f"({os.path.join(APP_ROOT, 'data', 'skills')} ou "
+                f"{os.path.join(APP_ROOT, 'data', 'mcp.json')}) ou numa pasta de programa permitida - "
                 f"fora de tudo isso, so por tool_executar_python.")
     if not permitir_extra:
         return "ERRO: o caminho esta fora da pasta do projeto."

@@ -100,6 +100,7 @@ import { atenderPedido, pedidoPendente } from './pills.js';
 import { restaurarConversa } from './conversa_viva.js';
 import { aplicarEstadoReveal, aplicarEstadoToggleDeepseek, aplicarEstadoToggleGemini, aplicarEstadoToggleVertex, atualizarBotaoLimparVertex, closeSettingsModal, limparErroDeepseek, limparErroGemini, mostrarErroDeepseek, mostrarErroGemini, openSettingsModal, salvarConfiguracoes, validarChaveDeepseek, validarChaveStudio } from './settings.js';
 import { apagarContextoSemSalvar, applyGlossaryChip, clearContextMemory, closeClearContextPopup, confirmarEscolha, contextPopupVisivel, esconderChip, esconderIconTooltip, fecharConfirmPopup, loadGlossary, mostrarIconTooltip, posicionarContextUsageUI, posicionarIconTooltip, recolherContextPopup, renderCurrentSessionLogs, resizeChatInput, showAlert, showGlossaryChip, syncMenuIcons, syncWorkspaceTopBar, toggleWorkspaceView } from './ui.js';
+import { abrirCamada, camadaSuspensa, fecharCamada, houveRestauracaoRecente, registrarCamada } from './camadas.js';
 import { copiarTexto } from './clipboard.js';
 import { abrirProjetoInfo, fecharProjetoInfo, projetoInfoAberto } from './projeto.js';
 import { alternarCamadaNotas, criarNota, traduzirNota } from './projeto_notas.js';
@@ -121,24 +122,46 @@ import './busca_chat.js';
     const modeOptions = document.querySelectorAll('.mode-option');
     const aiOptions = document.querySelectorAll('.ai-option');
 
+    const cliqueEmOutraCamada = (alvo) => {
+        if (!alvo || typeof alvo.closest !== 'function') return false;
+        if (btnPlus && (btnPlus.contains(alvo) || (plusMenu && plusMenu.contains(alvo)))) return true;
+        return !!alvo.closest('#btn-despertador-icone, .despertador-linha, .despertador-barra');
+    };
+
     if (btnPlus && plusMenu) {
+        let plusQuerAberto = false;
+        const esconderPlus = () => {
+            plusMenu.classList.remove('menu-open');
+            if (modeSubmenu) modeSubmenu.classList.remove('menu-open');
+            if (aiSubmenu) aiSubmenu.classList.remove('menu-open');
+        };
+        registrarCamada('plus', {
+            aberta: () => plusQuerAberto,
+            mostrar: () => plusMenu.classList.add('menu-open'),
+            esconder: esconderPlus
+        });
         btnPlus.addEventListener('click', (e) => {
             e.stopPropagation();
-            plusMenu.classList.toggle('menu-open');
-            if (plusMenu.classList.contains('menu-open')) {
-                if (modeSubmenu) modeSubmenu.classList.remove('menu-open');
-                if (aiSubmenu) aiSubmenu.classList.remove('menu-open');
-                if (glossaryChip) glossaryChip.classList.remove('balao-visible');
-                if (contextUsageLabel) contextUsageLabel.classList.remove('balao-visible');
+            if (plusQuerAberto && camadaSuspensa('plus')) {
+                abrirCamada('plus');
+                return;
             }
+            if (plusQuerAberto) {
+                plusQuerAberto = false;
+                fecharCamada('plus');
+                return;
+            }
+            plusQuerAberto = true;
+            if (glossaryChip) glossaryChip.classList.remove('balao-visible');
+            if (contextUsageLabel) contextUsageLabel.classList.remove('balao-visible');
+            abrirCamada('plus');
         });
 
         document.addEventListener('click', (e) => {
-            if (!plusMenu.contains(e.target) && !btnPlus.contains(e.target)) {
-                plusMenu.classList.remove('menu-open');
-                if (modeSubmenu) modeSubmenu.classList.remove('menu-open');
-                if (aiSubmenu) aiSubmenu.classList.remove('menu-open');
-            }
+            if (!plusQuerAberto) return;
+            if (plusMenu.contains(e.target) || btnPlus.contains(e.target)) return;
+            plusQuerAberto = false;
+            fecharCamada('plus');
         });
     }
     const areaDasOpcoes = () => {
@@ -666,6 +689,17 @@ import './busca_chat.js';
         document.body.appendChild(contextUsageLabel);
         document.body.appendChild(contextUsagePopup);
 
+        registrarCamada('contexto', {
+            aberta: () => !!state.contextPopupExpanded,
+            mostrar: () => {
+                posicionarContextUsageUI();
+                contextUsagePopup.classList.add('balao-visible');
+            },
+            esconder: () => {
+                contextUsagePopup.classList.remove('balao-visible');
+            }
+        });
+
         window.addEventListener('resize', () => {
             if (contextPopupVisivel()) posicionarContextUsageUI();
         });
@@ -681,20 +715,22 @@ import './busca_chat.js';
             contextUsageLabel.classList.remove('balao-visible');
         });
         contextUsage.addEventListener('click', () => {
-            state.contextPopupExpanded = !state.contextPopupExpanded;
             contextUsageLabel.classList.remove('balao-visible');
             if (glossaryChip) glossaryChip.classList.remove('balao-visible');
-            if (state.contextPopupExpanded) {
-                posicionarContextUsageUI();
-                contextUsagePopup.classList.add('balao-visible');
-            } else {
-                contextUsagePopup.classList.remove('balao-visible');
+            if (state.contextPopupExpanded && camadaSuspensa('contexto')) {
+                abrirCamada('contexto');
+                return;
             }
+            state.contextPopupExpanded = !state.contextPopupExpanded;
+            if (state.contextPopupExpanded) abrirCamada('contexto');
+            else fecharCamada('contexto');
         });
 
         document.addEventListener('click', (e) => {
             if (!state.contextPopupExpanded) return;
             if (contextUsage.contains(e.target) || contextUsagePopup.contains(e.target)) return;
+            if (cliqueEmOutraCamada(e.target)) return;
+            if (houveRestauracaoRecente()) return;
             recolherContextPopup();
         });
     }

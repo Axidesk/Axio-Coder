@@ -1,6 +1,7 @@
 import { resetSendButton, showAlert } from './ui.js';
 import { state } from './state.js';
 import { btnSend, inputText } from './dom.js';
+import { abrirCamada, fecharCamada, registrarCamada } from './camadas.js';
 
 const INTERVALO_DE_SINCRONIA = 30000;
 const TOLERANCIA = 60;
@@ -21,6 +22,7 @@ let _alarmes = [];
 let _assinatura = '';
 let _visivel = false;
 let _pillAberta = false;
+let _suspenso = false;
 let _fechandoTimer = null;
 let _sincroniaAtrasada = null;
 let _travaAplicada = false;
@@ -241,7 +243,7 @@ async function _selecionarArea(area) {
 
 function _aplicarPill() {
     const { linhas, barras, icone } = _elementos();
-    const aberta = _visivel && _pillAberta;
+    const aberta = _visivel && _pillAberta && !_suspenso;
     const fecharAgora = () => {
         for (const barra of barras) {
             barra.hidden = true;
@@ -305,8 +307,20 @@ function _alternarDetalhe() {
 
 function _alternarPill() {
     if (!_visivel) return;
-    _pillAberta = !_pillAberta;
-    _aplicarPill();
+    if (_suspenso) {
+        _suspenso = false;
+        _pillAberta = true;
+        abrirCamada('despertador');
+        return;
+    }
+    if (_pillAberta) {
+        _pillAberta = false;
+        fecharCamada('despertador');
+        _aplicarPill();
+        return;
+    }
+    _pillAberta = true;
+    abrirCamada('despertador');
 }
 
 function _pararRelogio() {
@@ -343,6 +357,15 @@ async function _sincronizar() {
     } catch (erro) {
         return;
     }
+}
+
+function _sincronizarCamadaDespertador() {
+    if (!_visivel || !_pillAberta) {
+        fecharCamada('despertador');
+        return;
+    }
+    if (_suspenso) return;
+    abrirCamada('despertador');
 }
 
 function _vigiarSincronia() {
@@ -399,6 +422,7 @@ function _mostrar(dados) {
         _total = totalDoServidor > 0 ? totalDoServidor : falta;
         _pintarContagem();
         _aplicarPill();
+        _sincronizarCamadaDespertador();
         _rotularIcone();
         _aplicarTravaDoEnvio();
         _relogio = setInterval(_pintarContagem, 1000);
@@ -410,6 +434,7 @@ function _mostrar(dados) {
         _pintarAnel(1);
         _pintarContagem();
         _aplicarPill();
+        _sincronizarCamadaDespertador();
         _rotularIcone();
         _aplicarTravaDoEnvio();
         _relogio = setInterval(_pintarContagem, 1000);
@@ -421,6 +446,7 @@ function _mostrar(dados) {
     for (const texto of _elementos().textos) texto.textContent = _rotulo;
     for (const quando of _elementos().quandos) quando.textContent = _rotulo;
     _aplicarPill();
+    _sincronizarCamadaDespertador();
     _rotularIcone();
     _aplicarTravaDoEnvio();
     _relogio = setInterval(_pintarRelogio, 1000);
@@ -430,6 +456,7 @@ function _esconder() {
     const { linhas, barras, detalhes } = _elementos();
     _visivel = false;
     _pillAberta = false;
+    _suspenso = false;
     _pararRelogio();
     if (_sincroniaAtrasada) {
         clearTimeout(_sincroniaAtrasada);
@@ -439,6 +466,7 @@ function _esconder() {
     for (const barra of barras) barra.hidden = true;
     for (const linha of linhas) linha.hidden = true;
     _aplicarPill();
+    fecharCamada('despertador');
     _aplicarTravaDoEnvio();
 }
 
@@ -561,6 +589,18 @@ async function _cancelar() {
         showAlert('Servidor indisponivel para cancelar o despertar: ' + erro.message);
     }
 }
+
+registrarCamada('despertador', {
+    aberta: () => _visivel && _pillAberta,
+    mostrar: () => {
+        _suspenso = false;
+        _aplicarPill();
+    },
+    esconder: () => {
+        _suspenso = true;
+        _aplicarPill();
+    }
+});
 
 export function iniciarDespertador() {
     const { cancelares, titulos, icone } = _elementos();

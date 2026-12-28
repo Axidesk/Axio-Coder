@@ -1998,15 +1998,20 @@ async function acaoPrint(view, params) {
 
   const vista = await medidaDisposta(depurador).catch(() => null);
 
-  let escondida = false;
-  if (view && view.__axioVisivel === false && typeof revelarParaCaptura === 'function') {
-    try { escondida = !!(await revelarParaCaptura(view)); } catch (e) { escondida = false; }
-    if (escondida) await aguardar(350);
-  }
-  const veioEscondida = escondida;
+  const veioEscondida = !!(view && view.__axioVisivel === false);
+  let mostreiParaCaptura = false;
+  let useiRevelacao = false;
+  const revelarAgora = async () => {
+    if (mostreiParaCaptura || !veioEscondida || typeof revelarParaCaptura !== 'function') return;
+    try { mostreiParaCaptura = !!(await revelarParaCaptura(view)); } catch (e) { mostreiParaCaptura = false; }
+    if (mostreiParaCaptura) {
+      useiRevelacao = true;
+      await aguardar(350);
+    }
+  };
   const terminarCaptura = () => {
-    if (!escondida) return;
-    escondida = false;
+    if (!mostreiParaCaptura) return;
+    mostreiParaCaptura = false;
     try { if (typeof esconderDepoisDaCaptura === 'function') esconderDepoisDaCaptura(view); } catch (e) {}
   };
   const capturar = async (pedido, tempoMs) => {
@@ -2019,15 +2024,21 @@ async function acaoPrint(view, params) {
       return { erro: (erro && erro.message) ? erro.message : String(erro || 'sem resposta') };
     }
   };
+  const capturaUtil = (tentativa) => !!(tentativa && tentativa.dados)
+    && uniformidadeDaCaptura(tentativa.dados) !== true;
   const capturarDaVista = async (pedido) => {
     const primeira = await capturar(pedido);
-    if (primeira.dados || !escondida) return primeira;
-    await aguardar(700);
+    if (capturaUtil(primeira) || !veioEscondida) return primeira;
+    await revelarAgora();
+    if (!mostreiParaCaptura) return primeira;
     const segunda = await capturar(pedido, 15000);
-    return segunda.dados ? segunda : (segunda.erro ? segunda : primeira);
+    if (segunda.dados) return segunda;
+    await aguardar(700);
+    const terceira = await capturar(pedido, 15000);
+    return terceira.dados ? terceira : (terceira.erro ? terceira : (segunda.erro ? segunda : primeira));
   };
   const textoSemImagem = (tentativa) => {
-    let texto = veioEscondida
+    let texto = useiRevelacao
       ? 'A pagina nao devolveu imagem: a vista estava escondida, foi mostrada so para a captura e o Chromium nao desenhou um quadro a tempo'
       : 'A pagina nao devolveu imagem';
     if (tentativa && tentativa.erro) texto += ' (' + tentativa.erro + ')';
@@ -2071,9 +2082,10 @@ async function acaoPrint(view, params) {
   }
 
   terminarCaptura();
-  if (veioEscondida) {
-    nota = (nota ? nota + ' ' : '') + 'A vista estava escondida e o canvas nao pinta nesse estado:'
-      + ' mostrei-a so durante a captura e voltei a esconde-la.';
+  if (useiRevelacao) {
+    nota = (nota ? nota + ' ' : '') + 'A vista estava escondida: mostrei-a so durante a captura e voltei a esconde-la.';
+  } else if (veioEscondida) {
+    nota = (nota ? nota + ' ' : '') + 'A vista estava escondida e foi capturada sem ser mostrada.';
   }
   if (dados && uniformidadeDaCaptura(dados) === true) {
     nota = (nota ? nota + ' ' : '') + 'A imagem saiu praticamente de uma cor so:'

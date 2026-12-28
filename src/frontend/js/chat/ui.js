@@ -1,5 +1,6 @@
 import { state } from './state.js';
 import * as dom from './dom.js';
+import { fecharCamada } from './camadas.js';
 import { setHistoryActionButtonsVisible, updateActionButtons } from './historico/acoes.js';
 import { closeCol3, closePanelCol, isHistoryOpen, isLogDockOpen, openLogDock } from './layout.js';
 import { limparConversa, sendMessage, startSSE } from './messages.js';
@@ -12,6 +13,7 @@ export const INSTRUCAO_LIMPAR_CONTEXTO = 'Salve na memória de longo prazo o que
         if (contextUsageLabel) contextUsageLabel.classList.remove('balao-visible');
         if (contextUsagePopup) contextUsagePopup.classList.remove('balao-visible');
         state.contextPopupExpanded = false;
+        fecharCamada('contexto');
     }
     function openClearContextPopup() {
         if (!confirmClearContextPopup) return;

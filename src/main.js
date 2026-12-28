@@ -956,6 +956,7 @@ function limitesDoPreview() {
 function posicionarPreview(caixa) {
   if (!caixa) return;
   for (const view of todasAsViews()) {
+    if (view.__axioLimitesDaCaptura) continue;
     if (mesmoRect(view.getBounds(), caixa)) continue;
     view.setBounds(caixa);
   }
@@ -1963,11 +1964,26 @@ app.on('ready', () => {
     },
     revelarParaCaptura: async (view) => {
       if (!webContentsVivo(view) || vistasVisiveis.has(view)) return false;
+      try {
+        if (typeof view.getBounds === 'function' && typeof view.setBounds === 'function') {
+          const limites = view.getBounds();
+          if (limites && limites.width > 0 && limites.height > 0) {
+            view.__axioLimitesDaCaptura = limites;
+            view.setBounds({ x: limites.x - 6000, y: limites.y - 6000, width: limites.width, height: limites.height });
+          }
+        }
+      } catch (erro) {}
       aplicarVisibilidadeDaView(view, true);
       return true;
     },
     esconderDepoisDaCaptura: (view) => {
-      if (webContentsVivo(view)) aplicarVisibilidadeDaView(view, false);
+      if (!view) return;
+      const limites = view.__axioLimitesDaCaptura;
+      delete view.__axioLimitesDaCaptura;
+      if (limites && typeof view.setBounds === 'function') {
+        try { view.setBounds(limites); } catch (erro) {}
+      }
+      reaplicarVisibilidadeDoPreview();
     },
     acoesDeFora: {
       carregar: (view, params) => {
