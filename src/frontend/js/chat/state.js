@@ -32,6 +32,8 @@ export const state = {
     sessionLogArquivo: '',
     sessionDetailCache: {},
     sessionIndiceEmCurso: null,
+    sessionIndiceEtag: '',
+    mapaRodadasPorSessao: null,
     versoesGit: null,
     versoesEmCurso: null,
     sessionHistoryLoaded: false,

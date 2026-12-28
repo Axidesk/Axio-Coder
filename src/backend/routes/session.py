@@ -2,6 +2,7 @@ import os
 import re
 import time
 import json
+import hashlib
 import threading
 
 from flask import Blueprint, request, jsonify
@@ -37,6 +38,7 @@ from src.backend.services.file_service import (
 )
 from src.backend.memory.vector import limpar_drawers_de_sources
 from src.backend.services.session_index import (
+    VERSAO_INDICE,
     atualizar_indice_de_payload,
     indice_de_log,
     rodada_completa_de_log,
@@ -256,6 +258,25 @@ def session_log_save():
         "bytes": bytes_gravados,
     })
 
+def _etag_dos_logs(pasta_logs, arquivos, extra=""):
+    resumo = hashlib.md5()
+    for nome in sorted(arquivos):
+        try:
+            info = os.stat(os.path.join(pasta_logs, nome))
+        except OSError:
+            continue
+        resumo.update(f"{nome}|{info.st_size}|{info.st_mtime_ns}\n".encode("utf-8", "ignore"))
+    if extra:
+        resumo.update(str(extra).encode("utf-8", "ignore"))
+    return '"' + resumo.hexdigest() + '"'
+
+
+def _resposta_com_etag(payload, etag):
+    resposta = jsonify(payload)
+    resposta.headers["ETag"] = etag
+    return resposta
+
+
 @session_bp.route('/api/session_history', methods=['GET'])
 def session_history():
     pasta_logs = pasta_session_logs()
@@ -273,6 +294,9 @@ def session_history():
 
     session_id_atual = estado.get("session_id_atual") or ""
     arquivo_atual = f"sessionlog_{session_id_atual}.json" if session_id_atual else ""
+    etag = _etag_dos_logs(pasta_logs, arquivos, arquivo_atual)
+    if request.headers.get("If-None-Match") == etag:
+        return "", 304, {"ETag": etag}
 
     sessoes = []
     for arq in recentes:
@@ -292,7 +316,7 @@ def session_history():
             "current": arq == arquivo_atual
         })
 
-    return jsonify({"sessions": sessoes})
+    return _resposta_com_etag({"sessions": sessoes}, etag)
 
 def _rodadas_do_projeto(rounds):
     """Caminhos das rodadas vistos a partir da pasta aberta, sem o prefixo da hospedeira."""
@@ -315,11 +339,14 @@ def sessions_index():
         return jsonify({"sessions": []})
 
     arquivos.sort(key=ts_de_arquivo_log, reverse=True)
+    etag = _etag_dos_logs(pasta_logs, arquivos, (estado.get("pasta_raiz") or "") + "|" + str(VERSAO_INDICE))
+    if request.headers.get("If-None-Match") == etag:
+        return "", 304, {"ETag": etag}
     sessoes = []
     for arq in arquivos:
         indice = indice_de_log(os.path.join(pasta_logs, arq))
         sessoes.append({"filename": arq, "rounds": _rodadas_do_projeto((indice or {}).get("rounds", []))})
-    return jsonify({"sessions": sessoes})
+    return _resposta_com_etag({"sessions": sessoes}, etag)
 
 @session_bp.route('/api/session_round', methods=['GET'])
 def session_round():

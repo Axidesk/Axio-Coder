@@ -2,6 +2,7 @@ import { state } from './state.js';
 import { state as chatState } from '../chat/state.js';
 import { definirPastaDaArea } from '../chat/files.js';
 import { limparAbasDaArea, restaurarAbasDoPreview } from './preview_abas.js';
+import { ordenarPorChaves, tornarAbasArrastaveis } from './arrastar_abas.js';
 import { renderImagePreviews } from '../chat/attach.js';
 import { setView } from './explorer.js';
 
@@ -24,6 +25,7 @@ const BASE = {
     isGenerating: false, currentTurnId: null, currentTurnLogs: [], currentTurnSummary: '',
     isShowingSessionHistory: false, sessionHistoryList: [], sessionHistoryLoaded: false,
     sessionDetailCache: {}, sessionLogArquivo: '', sessionIndiceEmCurso: null,
+    sessionIndiceEtag: '', mapaRodadasPorSessao: null,
     commitsDosTurnos: {}, commitsPorSubir: [], porSubirTruncado: false, porSubirLido: false,
     porSubirEmCurso: null, temRemotoGit: false, gitRemoto: '', versoesGit: null, versoesEmCurso: null,
     currentCheckpointId: null, checkpointRestoredAt: 0, restoreEvents: [],
@@ -288,6 +290,7 @@ function desenhar() {
     areas.forEach(area => {
         const aba = document.createElement('div');
         aba.className = 'ws-aba' + (area.chave === ativa ? ' ativa' : '');
+        aba.dataset.id = area.chave;
         const rotulo = nomeDaArea(area);
         aba.title = area.pasta || rotulo;
         const nome = document.createElement('span');
@@ -310,6 +313,12 @@ function desenhar() {
         lista.appendChild(aba);
     });
     atualizarSetasDosWorkspaces();
+}
+
+function reordenarAreas(ordem) {
+    ordenarPorChaves(areas, ordem, area => area.chave);
+    guardar();
+    desenhar();
 }
 
 function atualizarSetasDosWorkspaces() {
@@ -1082,6 +1091,7 @@ function iniciar() {
     if (antes) antes.addEventListener('click', () => rolarLista(listaAreas, -1));
     if (depois) depois.addEventListener('click', () => rolarLista(listaAreas, 1));
     if (listaAreas) listaAreas.addEventListener('scroll', atualizarSetasDosWorkspaces, { passive: true });
+    if (listaAreas) tornarAbasArrastaveis(listaAreas, reordenarAreas, { seletor: '.ws-aba', excluir: '.ws-aba-fechar' });
     window.addEventListener('resize', () => {
         atualizarSetasDosWorkspaces();
         atualizarSetasDasAbas();

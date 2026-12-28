@@ -1,12 +1,32 @@
 import { state } from '../state.js';
 
+const etagsDoHistorico = new Map();
+
+function _etagDoHistorico(area) {
+    return etagsDoHistorico.get(area || '') || '';
+}
+
+function guardarEtagDoHistorico(area, etag) {
+    if (etag) etagsDoHistorico.set(area || '', etag);
+}
+
     async function fetchSessionHistoryData() {
         const area = window.__axioAreaAtiva ? window.__axioAreaAtiva() : '';
-        const resp = await fetch('/api/session_history', { __area: area });
-        const data = await resp.json();
+        const cabecalhos = {};
+        const etag = state.sessionHistoryList && state.sessionHistoryList.length ? _etagDoHistorico(area) : '';
+        if (etag) cabecalhos['If-None-Match'] = etag;
+        const resp = await fetch('/api/session_history', { __area: area, headers: cabecalhos });
         if (area && window.__axioAreaAtiva && window.__axioAreaAtiva() !== area) return;
+        if (resp.status === 304) {
+            state.sessionHistoryLoaded = true;
+            await fetchCheckpointState(area);
+            return;
+        }
+        const data = await resp.json();
+        guardarEtagDoHistorico(area, resp.headers.get('ETag'));
         state.sessionHistoryList = (data.sessions || []).map(s => Object.assign({ __area: area }, s));
         state.sessionDetailCache = {};
+        state.sessionIndiceEtag = '';
         state.porSubirLido = false;
         state.sessionHistoryLoaded = true;
         await fetchCheckpointState(area);

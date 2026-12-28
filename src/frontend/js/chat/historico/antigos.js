@@ -4,81 +4,100 @@ import { svgDoRestauro } from '../icones.js';
 import { requestGitRestore } from './restauro.js';
 import { diaDoCommit } from './marcas_envio.js';
 import { tituloDaTarefaDoCommit, partesDoTituloDoCommit, turnosComCommit } from './cards.js';
+import { areaAtiva } from '../../js/area.js';
 
 const LIMITE = 20;
 const TETO_PAGINAS = 6;
 const TITULO = 'Mais antigo';
 
-let commitsAMostrar = LIMITE;
-let diasVisiveis = [];
-let repositorio = null;
-let leituraValida = false;
-let pedidoEmCurso = null;
 let alvoComBalao = null;
-let commitsCarregados = [];
-let totalNoRepo = 0;
-let paginaEmCurso = null;
-let paginasPedidas = 0;
+const estadosPorArea = new Map();
 
-    async function carregarRepositorio(forcar) {
-        if (!forcar && leituraValida) return repositorio;
-        if (pedidoEmCurso) return pedidoEmCurso;
-        pedidoEmCurso = fetch('/api/git/estado')
+function _estadoDaArea(area) {
+    const chave = area || areaAtiva();
+    let estado = estadosPorArea.get(chave);
+    if (!estado) {
+        estado = {
+            chave,
+            commitsAMostrar: LIMITE,
+            diasVisiveis: [],
+            repositorio: null,
+            leituraValida: false,
+            pedidoEmCurso: null,
+            commitsCarregados: [],
+            totalNoRepo: 0,
+            paginaEmCurso: null,
+            paginasPedidas: 0,
+        };
+        estadosPorArea.set(chave, estado);
+    }
+    return estado;
+}
+
+    async function carregarRepositorio(forcar, area) {
+        const chave = area || areaAtiva();
+        const st = _estadoDaArea(chave);
+        if (!forcar && st.leituraValida) return st.repositorio;
+        if (st.pedidoEmCurso) return st.pedidoEmCurso;
+        st.pedidoEmCurso = fetch('/api/git/estado', { __area: chave })
             .then(r => r.json())
             .then(d => {
                 const estado = (d && d.estado) || {};
-                repositorio = estado.repo
+                st.repositorio = estado.repo
                     ? { commits: estado.commits || [], tags: estado.tags || [] }
                     : { commits: [], tags: [] };
-                leituraValida = !!estado.repo;
-                commitsCarregados = repositorio.commits.slice();
-                totalNoRepo = Number(estado.total_commits) > 0 ? Number(estado.total_commits) : commitsCarregados.length;
-                return repositorio;
+                st.leituraValida = !!estado.repo;
+                st.commitsCarregados = st.repositorio.commits.slice();
+                st.totalNoRepo = Number(estado.total_commits) > 0 ? Number(estado.total_commits) : st.commitsCarregados.length;
+                return st.repositorio;
             })
             .catch(() => {
-                repositorio = { commits: [], tags: [] };
-                leituraValida = false;
-                commitsCarregados = [];
-                totalNoRepo = 0;
-                return repositorio;
+                st.repositorio = { commits: [], tags: [] };
+                st.leituraValida = false;
+                st.commitsCarregados = [];
+                st.totalNoRepo = 0;
+                return st.repositorio;
             })
-            .finally(() => { pedidoEmCurso = null; });
-        return pedidoEmCurso;
+            .finally(() => { st.pedidoEmCurso = null; });
+        return st.pedidoEmCurso;
     }
-    async function carregarMais() {
-        if (paginaEmCurso) return paginaEmCurso;
-        if (commitsCarregados.length >= totalNoRepo) return false;
-        const vistos = new Set(commitsCarregados.map(c => c.hash));
-        paginaEmCurso = fetch('/api/git/commits?skip=' + commitsCarregados.length)
+    async function carregarMais(area) {
+        const st = _estadoDaArea(area);
+        if (st.paginaEmCurso) return st.paginaEmCurso;
+        if (st.commitsCarregados.length >= st.totalNoRepo) return false;
+        const vistos = new Set(st.commitsCarregados.map(c => c.hash));
+        st.paginaEmCurso = fetch('/api/git/commits?skip=' + st.commitsCarregados.length, { __area: st.chave })
             .then(r => r.json())
             .then(d => {
                 const novos = (d && d.commits) || [];
                 novos.forEach(c => {
                     if (c && c.hash && !vistos.has(c.hash)) {
                         vistos.add(c.hash);
-                        commitsCarregados.push(c);
+                        st.commitsCarregados.push(c);
                     }
                 });
-                if (d && Number(d.total) > 0) totalNoRepo = Number(d.total);
+                if (d && Number(d.total) > 0) st.totalNoRepo = Number(d.total);
                 return novos.length > 0;
             })
             .catch(() => false)
-            .finally(() => { paginaEmCurso = null; });
-        return paginaEmCurso;
+            .finally(() => { st.paginaEmCurso = null; });
+        return st.paginaEmCurso;
     }
-    function _completarEmFundo() {
-        if (paginasPedidas >= TETO_PAGINAS || commitsCarregados.length >= totalNoRepo) return;
-        carregarMais().then(cresceu => {
+    function _completarEmFundo(area) {
+        const st = _estadoDaArea(area);
+        if (st.paginasPedidas >= TETO_PAGINAS || st.commitsCarregados.length >= st.totalNoRepo) return;
+        carregarMais(st.chave).then(cresceu => {
             if (!cresceu) return;
-            paginasPedidas += 1;
+            st.paginasPedidas += 1;
+            if (areaAtiva() !== st.chave) return;
             const atual = document.querySelector('.history-antigos');
             if (atual) _preencher(atual);
         });
     }
-    function _hashesComCard() {
+    function _hashesComCard(st) {
         const comCard = new Set();
         turnosComCommit().forEach(t => {
-            if (diasVisiveis.indexOf(t.__date) !== -1) comCard.add(t.commit);
+            if (st.diasVisiveis.indexOf(t.__date) !== -1) comCard.add(t.commit);
         });
         Object.keys(state.commitsDosTurnos || {}).forEach(id => comCard.add(state.commitsDosTurnos[id]));
         (state.currentTurnLogs || []).forEach(l => {
@@ -86,11 +105,11 @@ let paginasPedidas = 0;
         });
         return comCard;
     }
-    function commitsAntigos() {
-        const comCard = _hashesComCard();
-        return commitsCarregados.filter(c => {
+    function commitsAntigos(st) {
+        const comCard = _hashesComCard(st);
+        return st.commitsCarregados.filter(c => {
             const dia = diaDoCommit(c.data);
-            const diaNosCards = !!dia && diasVisiveis.indexOf(dia) !== -1;
+            const diaNosCards = !!dia && st.diasVisiveis.indexOf(dia) !== -1;
             return !comCard.has(c.hash) && !diaNosCards;
         });
     }
@@ -102,13 +121,13 @@ let paginasPedidas = 0;
         if (!partes.base && !partes.resumo) return { base: '', resumo: commit.mensagem || '' };
         return partes;
     }
-    function _tagsDoCommit(hash) {
-        return ((repositorio && repositorio.tags) || [])
+    function _tagsDoCommit(st, hash) {
+        return ((st.repositorio && st.repositorio.tags) || [])
             .filter(t => t && typeof t === 'object' && t.ponto === hash)
             .map(t => t.nome)
             .filter(Boolean);
     }
-    function _linha(commit) {
+    function _linha(commit, st) {
         const linha = document.createElement('div');
         linha.className = 'history-antigo-linha';
         const topo = document.createElement('div');
@@ -135,7 +154,7 @@ let paginasPedidas = 0;
         });
         topo.appendChild(hash);
         if (partes.base) topo.appendChild(tarefa);
-        _tagsDoCommit(commit.hash).forEach(nome => {
+        _tagsDoCommit(st, commit.hash).forEach(nome => {
             const chip = document.createElement('span');
             chip.className = 'history-antigo-tag';
             chip.textContent = nome;
@@ -165,10 +184,10 @@ let paginasPedidas = 0;
             esconderIconTooltip();
         });
     }
-    function _pintar(clip) {
+    function _pintar(clip, st) {
         clip.innerHTML = '';
-        const lista = commitsAntigos();
-        const visiveis = lista.slice(0, commitsAMostrar);
+        const lista = commitsAntigos(st);
+        const visiveis = lista.slice(0, st.commitsAMostrar);
         let diaAtual = '';
         visiveis.forEach(commit => {
             const dia = diaDoCommit(commit.data);
@@ -179,10 +198,10 @@ let paginasPedidas = 0;
                 marca.textContent = dia;
                 clip.appendChild(marca);
             }
-            clip.appendChild(_linha(commit));
+            clip.appendChild(_linha(commit, st));
         });
         const restantes = lista.length - visiveis.length;
-        const porLer = commitsCarregados.length < totalNoRepo;
+        const porLer = st.commitsCarregados.length < st.totalNoRepo;
         if (restantes > 0 || porLer) {
             const acoes = document.createElement('div');
             acoes.className = 'git-acoes';
@@ -193,22 +212,23 @@ let paginasPedidas = 0;
                 ? 'Ver mais ' + Math.min(restantes, LIMITE) + ' de ' + restantes + (porLer ? '+' : '')
                 : 'Ver mais';
             botao.addEventListener('click', async () => {
-                commitsAMostrar += LIMITE;
-                if (commitsAMostrar > lista.length && commitsCarregados.length < totalNoRepo) {
+                st.commitsAMostrar += LIMITE;
+                if (st.commitsAMostrar > lista.length && st.commitsCarregados.length < st.totalNoRepo) {
                     botao.disabled = true;
                     botao.textContent = 'A carregar…';
-                    await carregarMais();
+                    await carregarMais(st.chave);
                 }
-                _pintar(clip);
+                _pintar(clip, st);
             });
             acoes.appendChild(botao);
             clip.appendChild(acoes);
         }
         _ligarBaloes(clip);
     }
-    function _bloco() {
+    function _bloco(area) {
         const bloco = document.createElement('div');
         bloco.className = 'projeto-grupo history-antigos';
+        bloco.dataset.area = area;
         const cabecalho = document.createElement('div');
         cabecalho.className = 'projeto-cabecalho history-antigos-cabecalho';
         cabecalho.innerHTML = '<span class="projeto-secao-titulo">' + TITULO + '</span>'
@@ -227,7 +247,7 @@ let paginasPedidas = 0;
             sinal.textContent = aberto ? '−' : '+';
             if (!aberto || pintado) return;
             pintado = true;
-            _pintar(clip);
+            _pintar(clip, _estadoDaArea(area));
         });
         filhos.appendChild(clip);
         bloco.appendChild(cabecalho);
@@ -239,41 +259,47 @@ let paginasPedidas = 0;
     }
     function montarHistoricoAntigo(container, dias) {
         if (!container) return;
-        diasVisiveis = dias || [];
-        commitsAMostrar = LIMITE;
-        paginasPedidas = 0;
+        const area = areaAtiva();
+        const st = _estadoDaArea(area);
+        st.diasVisiveis = dias || [];
+        st.commitsAMostrar = LIMITE;
+        st.paginasPedidas = 0;
         const anterior = container.querySelector('.history-antigos');
         if (anterior) anterior.remove();
-        const bloco = _bloco();
+        const bloco = _bloco(area);
         container.appendChild(bloco);
-        if (leituraValida) {
+        if (st.leituraValida) {
             _preencher(bloco);
             return;
         }
-        carregarRepositorio().then(() => { _preencher(bloco); });
+        carregarRepositorio(false, area).then(() => { _preencher(bloco); });
     }
     function atualizarHistoricoAntigo() {
         const bloco = document.querySelector('.history-antigos');
         if (!bloco) return;
-        if (leituraValida) {
+        const area = bloco.dataset.area || areaAtiva();
+        const st = _estadoDaArea(area);
+        if (st.leituraValida) {
             _preencher(bloco);
             return;
         }
-        carregarRepositorio().then(() => { _preencher(bloco); });
+        carregarRepositorio(false, area).then(() => { _preencher(bloco); });
     }
     function _preencher(bloco) {
         if (!bloco.isConnected) return;
-        const total = commitsAntigos().length;
-        const porLer = commitsCarregados.length < totalNoRepo;
-        if (leituraValida && !total && !porLer) {
+        const area = bloco.dataset.area || areaAtiva();
+        const st = _estadoDaArea(area);
+        const total = commitsAntigos(st).length;
+        const porLer = st.commitsCarregados.length < st.totalNoRepo;
+        if (st.leituraValida && !total && !porLer) {
             bloco.remove();
             return;
         }
-        bloco.style.display = leituraValida ? '' : 'none';
+        bloco.style.display = st.leituraValida ? '' : 'none';
         bloco._resumo.textContent = porLer ? total + '+' : String(total);
-        bloco.dataset.resumo = leituraValida ? 'pronto' : 'pendente';
-        if (leituraValida && bloco.classList.contains('projeto-aberto')) _pintar(bloco._clip);
-        if (leituraValida && porLer) _completarEmFundo();
+        bloco.dataset.resumo = st.leituraValida ? 'pronto' : 'pendente';
+        if (st.leituraValida && bloco.classList.contains('projeto-aberto')) _pintar(bloco._clip, st);
+        if (st.leituraValida && porLer) _completarEmFundo(area);
     }
 
 export {
