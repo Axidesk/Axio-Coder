@@ -44,6 +44,24 @@ com `tool_executar_processo(modo='segundo_plano')`. Gravar o JSON fora do projet
 3. A pasta de `--output-dir`: cada mp4 aparece so no FIM de cada clipe. Nada novo durante 1-2 h
    e normal. Tempo medido: 121 quadros ~3h10 (2h55 denoise + 14 min VAE); 81 quadros ~2 h.
 
+## LOTE QUE SOBREVIVE AO AXIO (medido 2026-12-28)
+- `tool_executar_processo(modo='segundo_plano')` poe o processo numa junta (Job Object) do Axio: fechar ou
+  reiniciar o Axio mata-o. Para um lote longo (horas), lancar FORA da junta pelo servico WMI:
+  `powershell Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{CommandLine='cmd.exe /c "D:\\...\\lote_baleia.bat"'; CurrentDirectory='D:\\Programas\\Wan2GP'}`
+  (o pai fica o WmiPrvSE.exe; o Axio nao o conhece nem o mata). O .bat faz o cd, corre o python com
+  `> lote_baleia.log 2>&1` e no fim `echo FIM %ERRORLEVEL% >> lote_baleia.log`.
+- A janela preta (Windows Terminal) desse cmd NAO pode ser fechada - fechar mata o lote. Minimize.
+  `ShowWindow(hwnd, SW_HIDE)` nao esconde a janela no Windows Terminal (o hwnd e do cmd, a janela e do
+  WindowsTerminal.exe). Para um monitor sem janela usar `pythonw.exe` via WMI (GUI subsystem).
+- PROGRESSO: o log `D:\Programas\Wan2GP\lote_baleia.log` tem `[Task i/7]`, `[k/n] Loading - ...` e
+  `[k/10] Prompt i/7 - Denoising`. Script `gerados/vendas/scripts/wangp_monitor.py` le-o, calcula a
+  percentagem global ((task-1)+k/n)/7 e reescreve `gerados/vendas/relatorios/wangp_progresso.html`
+  (meta refresh 5 s) -> abrir em `http://127.0.0.1:5000/preview/gerados/vendas/relatorios/wangp_progresso.html`
+  no preview do Axio. Lancar sem janela via WMI com pythonw.exe (PID fica fora da junta).
+- O `nvidia-smi -l 5` so mostra utilizacao da GPU (100%), nao e progresso do lote.
+- Fato medido: lote morto no meio do loading as 02:45:46 (log sem erro, sem crash dump) - causa provavel
+  fecho da janela do console. Relancado as 02:47:03 (carga ~5 min ate comecar Prompt 1/7).
+
 ## ARMADILHAS MEDIDAS
 - **Processo em segundo plano morre quando o backend do Axio reinicia** (Ctrl+Shift+B, fechar a
   janela). Um lote lancado numa area fica invisivel aos `tool_listar_processos` de outra:
