@@ -10,6 +10,7 @@ fim, plano, volta atual) tem de continuar de onde estava.
 import glob
 import json
 import os
+import re
 import threading
 import time
 
@@ -17,7 +18,7 @@ from src.backend.config import APP_ROOT, caminho_data
 from src.backend.services import despertador
 from src.backend.services.orcamento import saldo_api
 from src.backend.services.persistencia import gravar_json_atomico
-from src.backend.state import chave_do_workspace, emit_event
+from src.backend.state import chave_do_workspace, emit_event, estado
 
 NOME_ARQUIVO = "persistente.json"
 AVISO_SALDO_PADRAO = 0.30
@@ -80,6 +81,47 @@ def estado_atual(workspace=None):
     return dict(_ler()["workspaces"].get(_chave(workspace)) or {})
 
 
+def _epoca_do_grupo(id_grupo):
+    encontro = re.search(r"(\d+)$", str(id_grupo or ""))
+    return int(encontro.group(1)) if encontro else 0
+
+
+def numero_da_tarefa(pasta_raiz="", workspace=None):
+    """Numero da tarefa de hoje no workspace, na mesma contagem dos cartoes do historico."""
+    from src.backend.services.session import pasta_session_logs_em
+    from src.backend.services.session_index import indice_de_log
+    raiz = str(pasta_raiz or "").strip() or str(estado.get("pasta_raiz") or "")
+    pasta = pasta_session_logs_em(raiz)
+    if not pasta or not os.path.isdir(pasta):
+        return 0
+    hoje = time.strftime("%d/%m/%Y")
+    try:
+        nomes = os.listdir(pasta)
+    except OSError:
+        return 0
+    epocas = []
+    for nome in nomes:
+        if not (nome.startswith("sessionlog_") and nome.endswith(".json")):
+            continue
+        indice = indice_de_log(os.path.join(pasta, nome))
+        if not indice:
+            continue
+        dia = str(indice.get("datetime") or "").split(" ")[0]
+        if dia != hoje:
+            continue
+        for rodada in indice.get("rounds") or []:
+            if rodada.get("id"):
+                epocas.append(_epoca_do_grupo(rodada.get("id")))
+    if not epocas:
+        return 1
+    total = len(epocas)
+    ocupado = bool(estado.get("turno_ocupado"))
+    inicio_ms = int(float(estado.get("turno_inicio") or 0) * 1000)
+    if ocupado and inicio_ms and max(epocas) < inicio_ms - 2000:
+        return total + 1
+    return total
+
+
 def publicar_estado(workspace=None):
     """Manda o retrato da missao para o chat (pill e card do contexto)."""
     chave = _chave(workspace)
@@ -95,6 +137,7 @@ def publicar_estado(workspace=None):
         ativo=(situacao == "ativa"),
         situacao=situacao,
         volta=int(dados.get("voltas") or 0) + 1,
+        tarefa=numero_da_tarefa(dados.get("pasta") or "", chave),
         inicio=dados.get("inicio") or 0,
         fim=dados.get("fim") or 0,
         desde=(_hora_curta(dados.get("inicio")) if dados.get("inicio") else ""),

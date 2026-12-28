@@ -112,6 +112,24 @@
     opacity: 1;
 }
 
+.ws-aba-bolinha {
+    width: 7px;
+    height: 7px;
+    border-radius: 9999px;
+    background: #3fb950;
+    flex-shrink: 0;
+    animation: ws-bolinha-pulsar 1.4s ease-in-out infinite;
+}
+
+.ws-aba-bolinha[hidden] {
+    display: none;
+}
+
+@keyframes ws-bolinha-pulsar {
+    0%, 100% { opacity: 0.35; transform: scale(0.8); }
+    50% { opacity: 1; transform: scale(1); }
+}
+
 .ws-seta {
     display: flex;
     align-items: center;

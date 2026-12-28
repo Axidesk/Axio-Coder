@@ -1,5 +1,6 @@
 let _ultimo = null;
 let _relogio = null;
+let _usadoNaRodada = false;
 
 function _duracao(segundos) {
     const s = Math.max(0, Math.floor(Number(segundos) || 0));
@@ -20,7 +21,7 @@ function _tempo(dados) {
 }
 
 function _texto(dados) {
-    return `Tarefa ${dados.volta || 1}: ${_tempo(dados)}`;
+    return `Tarefa ${dados.tarefa || dados.volta || 1}: ${_tempo(dados)}`;
 }
 
 function _pararRelogio() {
@@ -36,6 +37,7 @@ async function _carregar() {
         const dados = await resposta.json();
         if (dados && dados.ok) {
             _ultimo = dados;
+            _usadoNaRodada = !!dados.ativo;
             _pintar(dados);
         }
     } catch (erro) {
@@ -47,7 +49,8 @@ function _pintar(dados) {
     const secao = document.getElementById('context-popup-persistente');
     const texto = document.getElementById('persistente-texto');
     const item = document.getElementById('persistente-item');
-    const visivel = !!(dados && dados.situacao && dados.situacao !== 'vazia');
+    const temMissao = !!(dados && dados.situacao && dados.situacao !== 'vazia');
+    const visivel = _usadoNaRodada && temMissao;
     if (secao) secao.hidden = !visivel;
     if (texto && visivel) texto.textContent = _texto(dados);
     const ativa = visivel && dados.situacao === 'ativa';
@@ -65,7 +68,15 @@ function _pintar(dados) {
 export function tratarPersistente(data) {
     if (!data) return;
     _ultimo = data;
+    if (data.situacao && data.situacao !== 'vazia') _usadoNaRodada = true;
     _pintar(data);
+}
+
+export function limparPersistenteDaRodada() {
+    _usadoNaRodada = false;
+    _pararRelogio();
+    const secao = document.getElementById('context-popup-persistente');
+    if (secao) secao.hidden = true;
 }
 
 export function iniciarPersistente() {

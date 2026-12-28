@@ -173,7 +173,6 @@
 }
 
 .preview-tab-fixada .preview-tab-pino { display: flex; }
-.preview-tab-fixada .preview-tab-x { display: none; }
 .preview-tab-fixada + .preview-tab:not(.preview-tab-fixada) { margin-left: 0.5rem; }
 
 .abas-arrastando .preview-tab { cursor: grabbing; }

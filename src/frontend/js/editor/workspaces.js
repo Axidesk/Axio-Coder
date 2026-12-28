@@ -47,6 +47,7 @@ const pendentes = {};
 let fetchOriginal = null;
 let emTroca = false;
 let aplicandoCena = false;
+let areasComAgente = new Set();
 
 function basename(caminho) {
     const partes = String(caminho || '').replace(/\\/g, '/').split('/').filter(Boolean);
@@ -309,10 +310,47 @@ function desenhar() {
             aba.appendChild(fechar);
         }
         aba.appendChild(nome);
+        desenharBolinhaDeAgente(aba, area.chave);
         aba.addEventListener('click', () => trocarPara(area.chave));
         lista.appendChild(aba);
     });
     atualizarSetasDosWorkspaces();
+}
+
+function desenharBolinhaDeAgente(aba, chave) {
+    if (!aba) return;
+    let bolinha = aba.querySelector('.ws-aba-bolinha');
+    if (!bolinha) {
+        bolinha = document.createElement('span');
+        bolinha.className = 'ws-aba-bolinha';
+        bolinha.title = 'Agente trabalhando nesta área';
+        aba.appendChild(bolinha);
+    }
+    bolinha.hidden = !(areasComAgente.has(chave) && chave !== ativa);
+}
+
+function pintarBolinhasDeAgentes() {
+    const lista = document.getElementById('ws-abas');
+    if (!lista) return;
+    lista.querySelectorAll('.ws-aba').forEach((aba) => {
+        desenharBolinhaDeAgente(aba, aba.dataset.id || '');
+    });
+}
+
+async function atualizarAgentesDasAreas() {
+    try {
+        const resposta = await fetch('/api/workspaces');
+        if (!resposta.ok) return;
+        const dados = await resposta.json();
+        const ocupadas = new Set((dados.workspaces || [])
+            .filter((ws) => ws && ws.ocupado)
+            .map((ws) => ws.chave));
+        if (ocupadas.size === areasComAgente.size && [...ocupadas].every((chave) => areasComAgente.has(chave))) return;
+        areasComAgente = ocupadas;
+        pintarBolinhasDeAgentes();
+    } catch (erro) {
+        return;
+    }
 }
 
 function reordenarAreas(ordem) {
@@ -1108,6 +1146,8 @@ function iniciar() {
     interceptarPastaForaDoPrincipal();
     ligarRascunho();
     window.__axioFiltrarSSE = filtrarSSE;
+    atualizarAgentesDasAreas();
+    setInterval(atualizarAgentesDasAreas, 2000);
     window.__axioAreaAtiva = () => ativa;
     window.__axioTipoGlobal = (tipo) => TIPOS_GLOBAIS.has(tipo);
     window.__axioMarcarTurnoDaArea = marcarTurnoDaArea;

@@ -22,6 +22,7 @@ def estado_persistente():
         "ativo": situacao == "ativa",
         "situacao": situacao,
         "volta": int(dados.get("voltas") or 0) + 1,
+        "tarefa": persistente.numero_da_tarefa(dados.get("pasta") or "", chave),
         "inicio": dados.get("inicio") or 0,
         "fim": dados.get("fim") or 0,
         "desde": persistente._hora_curta(dados.get("inicio")) if dados.get("inicio") else "",
