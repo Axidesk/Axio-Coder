@@ -1,0 +1,21 @@
+{
+  "client_id": "https://cdn.jsdelivr.net/gh/Axidesk/Axio-Coder@mcp-cliente/docs/mcp-cliente-axio.json",
+  "client_name": "Axio Coder",
+  "client_uri": "https://github.com/Axidesk/Axio-Coder",
+  "redirect_uris": [
+    "http://127.0.0.1:33418/callback",
+    "http://127.0.0.1:33419/callback",
+    "http://127.0.0.1:33420/callback",
+    "http://127.0.0.1:33421/callback",
+    "http://127.0.0.1:33422/callback",
+    "http://127.0.0.1:33423/callback"
+  ],
+  "grant_types": [
+    "authorization_code",
+    "refresh_token"
+  ],
+  "response_types": [
+    "code"
+  ],
+  "token_endpoint_auth_method": "none"
+}
