@@ -1,7 +1,7 @@
 import { state } from './state.js';
 import { setView } from './explorer.js';
 import { abreNoViewer, enderecoDoViewer } from './familia_ficheiro.js';
-import { abaAtiva, abrirAbaDeFicheiro, abrirAbaWeb, alternarHistorico, ativarAlvoJaCarregado, definirAoTrocarDeAba, escolherAba, esconderHistorico, fecharAbaPorTermo, guardarAbaNaArea, limparAbasRepetidas, listarAbasDoPreview, marcarPreviewSujo, observarAreaDoPreview, previewPrecisaRecarregar, sincronizarEndereco } from './preview_abas.js';
+import { abaAtiva, abrirAbaDeFicheiro, abrirAbaWeb, alternarHistorico, ativarAlvoJaCarregado, definirAoMudarAbas, definirAoTrocarDeAba, escolherAba, esconderHistorico, fecharAbaPorTermo, guardarAbaNaArea, limparAbasRepetidas, listarAbasDoPreview, marcarPreviewSujo, observarAreaDoPreview, previewPrecisaRecarregar, sincronizarEndereco } from './preview_abas.js';
 import { caminhoRelativoAoProjeto } from './editor.js';
 import { areaAtiva } from '../js/area.js';
 
@@ -440,7 +440,7 @@ async function abrirAba(aba) {
         agendar();
         return false;
     }
-    return carregarNaVista(destinoDaAba(aba));
+    return carregarNaVista(destinoDaAba(aba), aba.id);
 }
 
 async function executarAcao(acao, valor) {
@@ -476,7 +476,7 @@ async function alternarFerramentasDoFicheiro() {
     agendar(SEGUIR_LAYOUT_MS);
 }
 
-async function carregarNaVista(destino) {
+async function carregarNaVista(destino, abaId) {
     if (!destino) {
         pintarVazio();
         agendar();
@@ -484,7 +484,7 @@ async function carregarNaVista(destino) {
     }
     state.previewErroAtivo = false;
     pintarVazio();
-    const resposta = await invocar('preview:carregar', destino, areaAtiva());
+    const resposta = await invocar('preview:carregar', destino, areaAtiva(), abaId || '');
     if (!resposta || !resposta.ok) {
         state.previewTemPagina = false;
         state.previewErroAtivo = true;
@@ -657,6 +657,12 @@ function vigiarLayout() {
 definirAoTrocarDeAba((aba) => {
     if (aba && state.currentView !== 'preview') setView('preview');
     return abrirAba(aba);
+});
+
+definirAoMudarAbas((snap) => {
+    if (!ipcRenderer || !snap || !snap.area) return;
+    const abas = (snap.abas || []).map((aba) => ({ id: aba.id, tipo: aba.tipo, alvo: destinoDaAba(aba) }));
+    ipcRenderer.send('preview:abas', snap.area, abas, snap.ativa);
 });
 
 ligarBarra();
