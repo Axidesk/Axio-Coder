@@ -1511,18 +1511,22 @@ function urlDoAlvo(texto) {
   return null;
 }
 
+function urlComparavel(url) {
+  const texto = String(url || '').trim();
+  try {
+    const alvo = new URL(texto);
+    if (/^file:/i.test(alvo.protocol)) return 'file://' + decodeURIComponent(alvo.pathname).toLowerCase();
+    return alvo.href;
+  } catch (e) {
+    return texto;
+  }
+}
+
 function mesmoAlvoCarregado(wc, url) {
   const atual = wc.getURL();
   if (!atual) return false;
   if (atual === url) return true;
-  if (!/^file:/i.test(atual) || !/^file:/i.test(url)) return false;
-  try {
-    const a = decodeURIComponent(new URL(atual).pathname);
-    const b = decodeURIComponent(new URL(url).pathname);
-    return a.toLowerCase() === b.toLowerCase();
-  } catch (e) {
-    return false;
-  }
+  return urlComparavel(atual) === urlComparavel(url);
 }
 
 function carregarNoPreview(alvo, mostrarVista, area, abaId) {
