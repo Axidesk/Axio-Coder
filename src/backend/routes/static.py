@@ -120,7 +120,9 @@ def serve_icone(p):
 
 _MIME_EXTRA = {
     '.mjs': 'application/javascript',
-    '.jsx': 'application/javascript'
+    '.jsx': 'application/javascript',
+    '.php': 'text/html',
+    '.phtml': 'text/html'
 }
 
 

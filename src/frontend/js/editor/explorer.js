@@ -817,7 +817,7 @@ function vigiarLarguraDasColunas() {
 export function openFile(path, row) {
     if (!row) row = findExplorerRow(path);
     selectEntry(path, 'file');
-    if (abreNoViewer(path) || /\.html?$/i.test(path)) {
+    if (abreNoViewer(path) || /\.(html?|php5?|phtml)$/i.test(path)) {
         pinPreview(path);
         window.dispatchEvent(new CustomEvent('axio-preview-open', { detail: { path: path } }));
         abrirCodigoDoPreview(path);

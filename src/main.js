@@ -7,7 +7,7 @@ process.emitWarning = function (aviso, ...resto) {
   return _avisoDoElectron(aviso, ...resto);
 };
 
-const { app, BrowserWindow, WebContentsView, ipcMain, dialog, shell, Menu } = require('electron');
+const { app, BrowserWindow, WebContentsView, ipcMain, dialog, shell, Menu, webContents: apiWebContents } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { spawn, execFile, execFileSync } = require('child_process');
@@ -783,6 +783,7 @@ function reaplicarVisibilidadeDoPreview() {
     }
   }
   devolverFocoParaJanela();
+  reaverFocoDaPagina([0, 60]);
 }
 
 function mostrarSoAVista(tipo, area) {
@@ -820,6 +821,19 @@ function devolverFocoParaJanela() {
   if (vistasVisiveis.size > 0) return;
   const wc = mainWindow.webContents;
   if (wc && !wc.isDestroyed() && !wc.isFocused()) wc.focus();
+}
+
+function reaverFocoDaPagina(prazos) {
+  for (const ms of prazos) {
+    setTimeout(() => {
+      if (!mainWindow || mainWindow.isDestroyed() || !mainWindow.isFocused()) return;
+      const pagina = mainWindow.webContents;
+      if (!pagina || pagina.isDestroyed() || pagina.isFocused()) return;
+      const focado = apiWebContents.getFocusedWebContents();
+      if (focado && (!webContentsVivo(raciocinioView) || focado !== raciocinioView.webContents)) return;
+      pagina.focus();
+    }, ms);
+  }
 }
 
 function aplicarLimitesDoPreview(limites) {
@@ -963,6 +977,7 @@ function garantirRaciocinioNoTopo() {
   const filhos = mainWindow.contentView.children;
   if (filhos[filhos.length - 1] === raciocinioView) return;
   mainWindow.contentView.addChildView(raciocinioView);
+  reaverFocoDaPagina([0, 60]);
 }
 
 function aplicarLimitesDoRaciocinio() {
@@ -1175,7 +1190,7 @@ function criarRaciocinioView() {
   });
   raciocinioView.webContents.on('focus', () => {
     if (!mainWindow || mainWindow.isDestroyed() || !mainWindow.isFocused()) return;
-    mainWindow.webContents.focus();
+    reaverFocoDaPagina([0, 60]);
   });
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.contentView.addChildView(raciocinioView);
   raciocinioView.webContents.loadURL('http://127.0.0.1:5000/raciocinio');
@@ -1203,6 +1218,7 @@ function esconderRaciocinioView(manterPedido) {
     raciocinioSaindo = false;
     if (!webContentsVivo(raciocinioView)) return;
     raciocinioView.setVisible(false);
+    reaverFocoDaPagina([0, 60]);
   }, RACIOCINIO_SAIDA_MS);
 }
 
@@ -1217,18 +1233,18 @@ function mostrarRaciocinioView() {
   }
   raciocinioSaindo = false;
   esperarOciosidadeDoRaciocinio();
-  const paginaTinhaFoco = mainWindow.webContents.isFocused();
   const view = criarRaciocinioView();
   garantirRaciocinioNoTopo();
   if (!raciocinioPronto) {
     if (!view.webContents.isLoading()) view.webContents.reload();
+    reaverFocoDaPagina([0, 60]);
     return;
   }
   const apareceu = !view.getVisible() || voltouDaSaida;
   if (apareceu) definirCaixaDoRaciocinio(caixaDeToqueDoRaciocinio(), 0);
   else aplicarLimitesDoRaciocinio();
   view.setVisible(true);
-  if (paginaTinhaFoco && !mainWindow.webContents.isFocused()) mainWindow.webContents.focus();
+  reaverFocoDaPagina([0, 60, 250]);
   if (!apareceu && raciocinioRevelado) return;
   if (apareceu) avisarEscalaDoRaciocinio();
   if (view.webContents.isLoading()) return;
@@ -1346,6 +1362,7 @@ function definirCaixaDoRaciocinio(destino, duracao) {
   const inicio = raciocinioView.getBounds();
   if (mesmoRect(inicio, destino) || !(duracao > 0)) {
     if (!mesmoRect(inicio, destino)) raciocinioView.setBounds(destino);
+    reaverFocoDaPagina([0]);
     if (animava) avisarAnimacaoDoRaciocinio(false);
     avisarRecolhaDoRaciocinio(raciocinioRecolhido);
     return;
@@ -1363,6 +1380,7 @@ function definirCaixaDoRaciocinio(destino, duracao) {
       clearInterval(raciocinioAnimando);
       raciocinioAnimando = null;
       if (!mesmoRect(raciocinioView.getBounds(), destino)) raciocinioView.setBounds(destino);
+      reaverFocoDaPagina([0]);
       avisarAnimacaoDoRaciocinio(false);
       avisarRecolhaDoRaciocinio(raciocinioRecolhido);
       return;
