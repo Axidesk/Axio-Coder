@@ -192,20 +192,16 @@ function _aplicarTravaDoEnvio() {
     if (!btnSend || !inputText) return;
     const travar = _travaDoEnvioDeveEstar();
     if (travar) {
-        const era = _travaAplicada;
         _travaAplicada = true;
         btnSend.innerHTML = SVG_CADEADO_DO_ENVIO;
         btnSend.title = 'O agente esta hibernando. Clique para destravar e escrever.';
         btnSend.disabled = false;
         btnSend.classList.remove('opacity-50', 'cursor-default');
-        inputText.disabled = true;
         inputText.placeholder = TEXTO_DO_CADEADO;
-        if (!era) inputText.blur();
         return;
     }
     if (!_travaAplicada) return;
     _travaAplicada = false;
-    inputText.disabled = false;
     inputText.placeholder = 'Digite seu comando aqui';
     if (!state.isGenerating) resetSendButton();
 }
@@ -218,6 +214,14 @@ function _destravarEnvio() {
 
 export function atualizarTravaDoEnvio() {
     _aplicarTravaDoEnvio();
+}
+
+export function envioTravado() {
+    return _travaAplicada;
+}
+
+export function destravarEnvio() {
+    _destravarEnvio();
 }
 
 async function _selecionarArea(area) {
@@ -572,8 +576,10 @@ export function iniciarDespertador() {
     }
     if (btnSend && btnSend.dataset.travaDoEnvio !== '1') {
         btnSend.dataset.travaDoEnvio = '1';
-        btnSend.addEventListener('click', () => {
-            if (_travaAplicada) _destravarEnvio();
+        btnSend.addEventListener('click', (ev) => {
+            if (!_travaAplicada) return;
+            ev.stopImmediatePropagation();
+            _destravarEnvio();
         });
     }
     if (!window.__axioDespertadorAMudarDeArea) {

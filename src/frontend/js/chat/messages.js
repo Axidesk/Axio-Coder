@@ -15,7 +15,7 @@ import { reavaliarBuscaChat } from './busca_chat.js';
 import { alimentarRaciocinio } from '../editor/preview_raciocinio.js';
 import { alimentarRaciocinioDoChat, esconderRaciocinioDoChat } from './raciocinio_chat.js';
 import { aoRestaurar, esquecerConversa, guardarConversa, reiniciarAInterface, registrarBloco } from './conversa_viva.js';
-import { atualizarTravaDoEnvio, cancelarDespertador, iniciarDespertador, tratarDespertador } from './despertador.js';
+import { atualizarTravaDoEnvio, cancelarDespertador, destravarEnvio, envioTravado, iniciarDespertador, tratarDespertador } from './despertador.js';
 import { iniciarPersistente, tratarPersistente } from './persistente.js';
 
 const { alertPopup, alertPopupContent, btnSend, chatContainerLeft, chatContainerRight, chatInnerLeft, chatInnerRight, contextSessaoFill, contextUsage, contextUsageAtual, contextUsageFill, contextUsageLabel, contextUsageTotal, currentLogsList, currentLogsWrapper, inputText, lblExecuting, lblFolder, lblMetrics, lblStatus, terminalMode } = dom;
@@ -128,6 +128,10 @@ async function sendMessage() {
         }
 
         if (inputText && inputText.disabled) return;
+        if (envioTravado()) {
+            destravarEnvio();
+            return;
+        }
 
         let text = inputText.value.trim();
 

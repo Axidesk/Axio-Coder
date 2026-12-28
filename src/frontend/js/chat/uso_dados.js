@@ -63,11 +63,6 @@ function formatarTokens(n) {
     return v + ' tokens';
 }
 
-function formatarEmMil(n) {
-    const v = Number(n) || 0;
-    return v >= 1000 ? (v / 1000).toFixed(1).replace('.', ',') + ' mil' : String(v);
-}
-
 function linhaDeOpcao(dados, chave, nome) {
     const linha = linhaBase();
     const check = document.createElement('input');
@@ -108,9 +103,7 @@ function linhaDoModelo(m, hist) {
     topo.className = 'dados-modelo-topo';
     const detalhe = textoSemCaixa(topo, m.nome, textoDoHistoricoDoModelo(m, hist));
     if (detalhe) {
-        detalhe.title = (m.historico && m.historico.no_teto)
-            ? 'Passou do teto: as antigas viraram resumo e só as recentes vão na chamada.'
-            : 'Acima disto o antigo vira resumo.';
+        detalhe.title = 'Acima disto o antigo vira resumo.';
     }
     bloco.appendChild(topo);
 
@@ -156,14 +149,10 @@ function linhaDoModelo(m, hist) {
 function textoDoHistoricoDoModelo(m, hist) {
     const h = m.historico || {};
     const mensagens = h.mensagens != null ? h.mensagens : (hist ? hist.mensagens : 0);
-    if (h.no_teto) {
-        const total = h.mensagens_total != null ? h.mensagens_total : mensagens;
-        const totalTokens = h.total != null ? h.total : h.tokens;
-        return mensagens + ' de ' + contar(total, 'mensagem', 'mensagens')
-            + ' · ' + formatarTokens(h.tokens) + ' na chamada (total ' + formatarEmMil(totalTokens)
-            + ', teto ' + formatarEmMil(m.teto) + ')';
-    }
-    return contar(mensagens, 'mensagem', 'mensagens') + ' · ' + formatarTokens(h.tokens);
+    let texto = contar(mensagens, 'mensagem', 'mensagens')
+        + ' · ' + formatarTokens(h.tokens);
+    if (h.no_teto) texto += ' (no teto)';
+    return texto;
 }
 
 function linhaDoHistorico(hist) {
