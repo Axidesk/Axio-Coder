@@ -1,6 +1,7 @@
 import * as dom from './dom.js';
 import { showAlert, showConfirm } from './ui.js';
 import { SVG_OLHO, SVG_OLHO_RISCADO, svgDoLapis, svgDaLixeira, svgDoSalvar, svgDoMais } from './icones.js';
+import { tornarAbasArrastaveis } from '../editor/arrastar_abas.js';
 
 const ORDEM = ['identidade', 'bancaria', 'pagamento', 'email', 'senha', 'api', 'site', 'servidor'];
 const ID_DA_DICA = 'cofre-info-';
@@ -9,6 +10,7 @@ let categorias = {};
 let entradas = [];
 let documentos = [];
 let revelar = false;
+let novaSeq = 0;
 
 const EXTENSOES_DE_DOCUMENTO = '.pdf,.png,.jpg,.jpeg,.webp,.gif,.bmp,.tif,.tiff';
 
@@ -84,7 +86,36 @@ function _secao(chave, meta, anterior) {
         secao.appendChild(_cartao(entrada, chave, anterior.get(entrada.id) || _fechado()));
     }
     secao.appendChild(_botaoCriar(chave));
+    tornarAbasArrastaveis(secao, (ordem) => reordenarEntradas(chave, ordem), {
+        seletor: '.cofre-entrada',
+        excluir: 'input, textarea, .cofre-campo, .cofre-acoes',
+        eixo: 'y',
+        ancora: '.cofre-nova-linha'
+    });
     return secao;
+}
+
+function reordenarEntradas(categoria, ordem) {
+    const ids = ordem.filter((chave) => !String(chave).startsWith('nova-'));
+    const daCategoria = entradas.filter((entrada) => entrada.categoria === categoria);
+    const porId = new Map(daCategoria.map((entrada) => [entrada.id, entrada]));
+    const novas = ids.map((id) => porId.get(id)).filter(Boolean);
+    daCategoria.forEach((entrada) => {
+        if (!novas.includes(entrada)) novas.push(entrada);
+    });
+    if (novas.length < 2) return;
+    let i = 0;
+    entradas = entradas.map((entrada) => (entrada.categoria === categoria ? novas[i++] : entrada));
+    const lista = novas.map((entrada) => entrada.id).filter(Boolean);
+    fetch('/api/cofre/ordem', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ categoria, ids: lista }),
+    }).then((resp) => resp.json()).then((dados) => {
+        if (!dados || !dados.ok) {
+            showAlert('Nao guardei a nova ordem: ' + ((dados && dados.error) || 'o servidor nao confirmou'));
+        }
+    }).catch((erro) => showAlert('Erro ao guardar a ordem do cofre: ' + erro.message));
 }
 
 function _botaoDaDica(chave) {
@@ -320,11 +351,16 @@ function _blocoDeDocumentos() {
 function _cartao(entrada, categoria, estado) {
     const meta = categorias[categoria] || {};
     const campos = entrada.campos || {};
-    const nomes = [...new Set([...(meta.campos || []), ...Object.keys(campos)])];
+    const extras = Object.keys(campos).filter((nome) => /^[a-z0-9_]{1,40}$/.test(nome));
+    const todos = [...new Set([...(meta.campos || []), ...extras])];
+    const nomes = todos.includes('notas')
+        ? [...todos.filter((nome) => nome !== 'notas'), 'notas']
+        : todos;
 
     const cartao = document.createElement('div');
     cartao.className = 'cofre-entrada';
     cartao.dataset.id = entrada.id || '';
+    cartao.dataset.chave = entrada.id || 'nova-' + (++novaSeq);
     cartao.dataset.categoria = categoria;
     cartao.dataset.aberto = estado.aberto ? '1' : '0';
     cartao.dataset.editando = estado.editando ? '1' : '0';
@@ -473,15 +509,33 @@ function _pintarOlhinho() {
 async function _alternarValores() {
     revelar = !revelar;
     _pintarOlhinho();
+    const corpo = dom.cofreCorpo;
+    const anterior = _estadoDoDom();
+    const antes = new Map(entradas.map((entrada) => [entrada.id, {
+        campos: entrada.campos || {},
+        titulo: entrada.titulo || '',
+    }]));
     if (!(await _buscarDoServidor())) return;
     _pintarValores();
-    const corpo = dom.cofreCorpo;
-    if (corpo) {
-        corpo.querySelectorAll('input[data-sensivel="1"]').forEach((campo) => {
-            campo.type = revelar ? 'text' : 'password';
+    if (!corpo) return;
+    corpo.querySelectorAll('.cofre-entrada').forEach((cartao) => {
+        const estava = anterior.get(cartao.dataset.id);
+        if (!estava || !estava.editando) return;
+        const antesDaEntrada = antes.get(cartao.dataset.id) || { campos: {}, titulo: '' };
+        cartao.querySelectorAll('[data-campo]').forEach((campo) => {
+            const nome = campo.dataset.campo;
+            if (!(nome in estava.valores)) return;
+            const antigo = antesDaEntrada.campos[nome] == null ? '' : String(antesDaEntrada.campos[nome]);
+            if (estava.valores[nome] !== antigo) campo.value = estava.valores[nome];
         });
-        _ajustarAlturas(corpo);
-    }
+        const titulo = cartao.querySelector('.cofre-titulo');
+        if (titulo && estava.titulo !== antesDaEntrada.titulo) titulo.value = estava.titulo;
+        _ajustarAlturas(cartao);
+    });
+    corpo.querySelectorAll('input[data-sensivel="1"]').forEach((campo) => {
+        campo.type = revelar ? 'text' : 'password';
+    });
+    _ajustarAlturas(corpo);
 }
 
 function _pintarValores() {
@@ -505,6 +559,7 @@ function _pintarValoresDoCartao(cartao, campos) {
 
 function _refletirEntrada(cartao, entrada) {
     cartao.dataset.id = entrada.id || '';
+    if (entrada.id) cartao.dataset.chave = entrada.id;
     _pintarValoresDoCartao(cartao, entrada.campos || {});
     const texto = cartao.querySelector('.cofre-titulo-texto');
     if (texto) texto.textContent = (entrada.titulo || '').trim() || 'nova entrada';
