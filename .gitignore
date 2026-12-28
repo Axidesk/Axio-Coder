@@ -102,6 +102,10 @@ data/raciocinio/
 # combinou): texto do utilizador, estado local desta maquina
 data/historico_chat/
 
+# Resumos em cache do historico (por area e modelo): estado local, atrelado
+# ao historico_chat que tambem nao vai para o git
+data/resumos_do_historico/
+
 # Cache dos modelos convertidos do visualizador (IFC -> Fragments)
 data/cache_modelos/
 
