@@ -2009,19 +2009,39 @@ async function acaoPrint(view, params) {
     escondida = false;
     try { if (typeof esconderDepoisDaCaptura === 'function') esconderDepoisDaCaptura(view); } catch (e) {}
   };
-  const capturar = async (pedido) => {
-    const resposta = await enviarComando(depurador, 'Page.captureScreenshot', pedido)
-      .catch(() => null);
-    return resposta && resposta.data ? resposta.data : null;
+  const capturar = async (pedido, tempoMs) => {
+    try {
+      const resposta = await enviarComando(depurador, 'Page.captureScreenshot', pedido, tempoMs);
+      return resposta && resposta.data
+        ? { dados: resposta.data }
+        : { erro: 'o Chromium respondeu ao pedido sem imagem' };
+    } catch (erro) {
+      return { erro: (erro && erro.message) ? erro.message : String(erro || 'sem resposta') };
+    }
+  };
+  const capturarDaVista = async (pedido) => {
+    const primeira = await capturar(pedido);
+    if (primeira.dados || !escondida) return primeira;
+    await aguardar(700);
+    const segunda = await capturar(pedido, 15000);
+    return segunda.dados ? segunda : (segunda.erro ? segunda : primeira);
+  };
+  const textoSemImagem = (tentativa) => {
+    let texto = veioEscondida
+      ? 'A pagina nao devolveu imagem: a vista estava escondida, foi mostrada so para a captura e o Chromium nao desenhou um quadro a tempo'
+      : 'A pagina nao devolveu imagem';
+    if (tentativa && tentativa.erro) texto += ' (' + tentativa.erro + ')';
+    return texto + '.';
   };
 
   let dados = null;
+  let erroDaCaptura = '';
   let regiao = null;
 
   if (caixa) {
-    const tela = await capturar({ format: 'png', fromSurface: true, captureBeyondViewport: false });
-    if (!tela) { terminarCaptura(); return { ok: false, erro: 'A pagina nao devolveu imagem.' }; }
-    const corte = recortarCaptura(tela, caixa, vista);
+    const tela = await capturarDaVista({ format: 'png', fromSurface: true, captureBeyondViewport: false });
+    if (!tela.dados) { terminarCaptura(); return { ok: false, erro: textoSemImagem(tela) }; }
+    const corte = recortarCaptura(tela.dados, caixa, vista);
     if (corte.erro) {
       terminarCaptura();
       return { ok: false, erro: 'A captura saiu, mas nao consegui recortar a area pedida: ' + corte.erro };
@@ -2040,7 +2060,9 @@ async function acaoPrint(view, params) {
     }
   } else {
     const paginaInteira = String(params.regiao || '').trim().toLowerCase() === 'pagina';
-    dados = await capturar({ format: 'png', fromSurface: true, captureBeyondViewport: paginaInteira });
+    const captura = await capturarDaVista({ format: 'png', fromSurface: true, captureBeyondViewport: paginaInteira });
+    dados = captura.dados || null;
+    erroDaCaptura = captura.erro || '';
     referencia = paginaInteira ? 'pagina' : 'janela';
     nota = paginaInteira
       ? 'Sem alvo indicado: a captura e da PAGINA INTEIRA (a altura toda, e nao so o que esta no ecra).'
@@ -2058,7 +2080,7 @@ async function acaoPrint(view, params) {
       + ' confirme com acao=estado e traga a vista a frente com acao=mostrar.';
   }
 
-  if (!dados) return { ok: false, erro: 'A pagina nao devolveu imagem.' };
+  if (!dados) return { ok: false, erro: textoSemImagem({ erro: erroDaCaptura }) };
   return {
     ok: true,
     base64: dados,
