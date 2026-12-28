@@ -1,10 +1,12 @@
 import os
 import re
 
-from flask import Blueprint, jsonify, request, send_file, send_from_directory
+from flask import Blueprint, Response, jsonify, redirect, request, send_file, send_from_directory
 from src.backend.config import APP_ROOT
 from src.backend.memory.glossary import load_glossary, save_glossary
-from src.backend.services.file_service import resolver_caminho
+from src.backend.services import php_preview
+from src.backend.services.file_service import caminho_contido, resolver_caminho
+from src.backend.state import chave_do_workspace, estado, ler_workspaces_guardados, listar_workspaces
 from src.backend.tools.js_contrato import defeitos_contrato_imports
 
 static_bp = Blueprint("static", __name__)
@@ -126,6 +128,80 @@ _MIME_EXTRA = {
 }
 
 
+def _chaves_de_area():
+    chaves = set()
+    try:
+        for ws in listar_workspaces():
+            if ws.get("chave"):
+                chaves.add(ws["chave"])
+    except Exception:
+        pass
+    try:
+        for area in ler_workspaces_guardados().get("areas") or []:
+            if area.get("chave"):
+                chaves.add(area["chave"])
+    except Exception:
+        pass
+    return chaves
+
+
+def _pasta_da_area(chave):
+    try:
+        for ws in listar_workspaces():
+            if ws.get("chave") == chave and ws.get("pasta"):
+                return ws["pasta"]
+    except Exception:
+        pass
+    try:
+        for area in ler_workspaces_guardados().get("areas") or []:
+            if area.get("chave") == chave and area.get("pasta"):
+                return area["pasta"]
+    except Exception:
+        pass
+    return ""
+
+
+def _alvo_do_preview(p):
+    primeiro, separador, resto = p.partition("/")
+    if separador and resto and primeiro in _chaves_de_area():
+        raiz = _pasta_da_area(primeiro)
+        if not raiz:
+            return None, "area sem pasta: " + primeiro, 404
+        alvo = os.path.abspath(os.path.join(raiz, resto.replace("/", os.sep)))
+        if not caminho_contido(alvo, raiz) or ".trash" in os.path.normpath(alvo).replace("\\", "/").split("/"):
+            return None, "o caminho esta fora da pasta da area.", 403
+        return {"caminho": alvo, "raiz": raiz, "chave": primeiro}, None, 0
+    caminho, erro = resolver_caminho(p, permitir_extra=False)
+    if erro or not caminho:
+        return None, erro or "caminho invalido", 403
+    return {"caminho": caminho, "raiz": estado.get("pasta_raiz") or "", "chave": chave_do_workspace()}, None, 0
+
+
+def _servir_php(caminho, chave, raiz):
+    if not raiz:
+        return None
+    docroot = php_preview.raiz_do_site(caminho, raiz)
+    rel_da_area = os.path.relpath(caminho, raiz).replace(os.sep, "/")
+    rel_do_site = os.path.relpath(docroot, raiz).replace(os.sep, "/")
+    prefixo = "/preview/" + chave + ("" if rel_do_site in (".", "") else "/" + rel_do_site)
+    resposta = php_preview.renderizar(caminho, docroot, request.query_string.decode("utf-8", "replace"))
+    if resposta is None:
+        return None
+    destino = php_preview.destino_do_redirecionamento(resposta, prefixo, "/preview/" + chave + "/" + rel_da_area)
+    if destino:
+        codigo = resposta["estado"] if resposta["estado"] in (301, 302, 303, 307, 308) else 302
+        return redirect(destino, code=codigo)
+    corpo = php_preview.apontar_para_o_preview(resposta["corpo"], prefixo)
+    final = Response(corpo, status=resposta["estado"], mimetype="text/html")
+    tipo = (resposta["cabecalhos"] or {}).get("content-type")
+    if tipo:
+        final.headers["Content-Type"] = tipo
+    cookie = (resposta["cabecalhos"] or {}).get("set-cookie")
+    if cookie:
+        final.headers["Set-Cookie"] = cookie
+    return final
+
+
 @static_bp.route('/preview/<path:p>')
 def serve_ficheiro_do_projeto(p):
     """Serve um ficheiro da pasta do projeto para a janela de preview.
@@ -134,12 +210,22 @@ def serve_ficheiro_do_projeto(p):
     absolutos do documento (/css/x.css, /editor/y.js) resolvem contra a raiz do
     disco. Servido daqui, o mesmo documento resolve-os contra o servidor e as
     paginas do proprio Axio funcionam inteiras dentro do preview.
+
+    O primeiro segmento pode ser a chave da area de trabalho (/preview/<chave>/...):
+    e o que deixa cada area abrir os ficheiros da sua pasta. Um .php e executado
+    pelo php-cgi e devolve a pagina ja montada.
     """
-    caminho, erro = resolver_caminho(p, permitir_extra=False)
-    if erro or not caminho:
-        return jsonify({"error": erro or "caminho invalido"}), 403
+    alvo, erro, codigo = _alvo_do_preview(p)
+    if erro or not alvo:
+        return jsonify({"error": erro or "caminho invalido"}), codigo or 403
+    caminho = alvo["caminho"]
     if not os.path.isfile(caminho):
         return jsonify({"error": "ficheiro nao encontrado: " + p}), 404
+    if php_preview.e_php(caminho):
+        montada = _servir_php(caminho, alvo["chave"], alvo["raiz"])
+        if montada is not None:
+            montada.headers['Cache-Control'] = 'no-store'
+            return montada
     extra = _MIME_EXTRA.get(os.path.splitext(caminho)[1].lower())
     resposta = send_file(caminho, mimetype=extra) if extra else send_file(caminho)
     resposta.headers['Cache-Control'] = 'no-store'

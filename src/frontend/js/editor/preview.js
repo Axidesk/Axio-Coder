@@ -126,7 +126,9 @@ function urlDeFicheiroLocal(caminho) {
     if (chave(alvo) !== chave(base) && !chave(alvo).startsWith(chave(base) + '/')) return '';
     const relativo = alvo.slice(base.length).replace(/^\//, '');
     if (!relativo) return '';
-    return location.origin + '/preview/' + relativo.split('/').map(encodeURIComponent).join('/');
+    const area = areaAtiva();
+    const prefixoDeArea = area ? encodeURIComponent(area) + '/' : '';
+    return location.origin + '/preview/' + prefixoDeArea + relativo.split('/').map(encodeURIComponent).join('/');
 }
 
 function caminhoDoUrlDeFicheiro(url) {
