@@ -3,6 +3,7 @@ import { contar } from './texto.js';
 import { svgDaLixeira } from './icones.js';
 
 let _assinatura = '';
+let _ultimo = null;
 let _vigia = null;
 
 function linhaBase(classe) {
@@ -273,6 +274,7 @@ function linhaDaPasta(p) {
 
 function pintar(dados) {
     _assinatura = JSON.stringify(dados);
+    _ultimo = dados;
     const contexto = document.getElementById('dados-contexto');
     const caches = document.getElementById('dados-caches');
     const area = document.getElementById('dados-area');
@@ -338,13 +340,23 @@ document.addEventListener('visibilitychange', () => {
 
 export async function carregarUsoDados(forcar = false) {
     vigiarUsoDados();
+    if (!forcar && _ultimo && JSON.stringify(_ultimo) !== _assinatura) pintar(_ultimo);
     try {
         const resp = await fetch('/api/uso_dados');
         const dados = await resp.json();
+        _ultimo = dados;
         const assinatura = JSON.stringify(dados);
         if (!forcar && assinatura === _assinatura) return;
         pintar(dados);
     } catch (e) {
-        if (!_assinatura) pintar(null);
+        if (!_assinatura && !_ultimo) pintar(null);
     }
+}
+
+export function precarregarUsoDados() {
+    return fetch('/api/uso_dados')
+        .then((resp) => resp.json())
+        .then((dados) => {
+            _ultimo = dados;
+        });
 }

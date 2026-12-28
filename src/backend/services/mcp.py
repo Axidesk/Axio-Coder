@@ -22,6 +22,7 @@ _EXECUTAVEIS = (
 )
 
 _cache = {}
+_runtimes = (0.0, {})
 
 
 def _ficheiro():
@@ -67,7 +68,11 @@ def definir_travada(travada):
 
 
 def runtimes_disponiveis():
-    return {nome: bool(achar_executavel(nome)) for nome in ("npx", "uvx", "docker")}
+    global _runtimes
+    agora = time.time()
+    if not _runtimes[1] or agora - _runtimes[0] > 60:
+        _runtimes = (agora, {nome: bool(achar_executavel(nome)) for nome in ("npx", "uvx", "docker")})
+    return dict(_runtimes[1])
 
 
 def _pedir(parametros):

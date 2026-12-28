@@ -5,6 +5,7 @@ import { seloDeItem } from './selo.js';
 import { contar } from './texto.js';
 import { trocarVista } from './troca_suave.js';
 import { showAlert, showConfirm } from './ui.js';
+import { pedirEmCache } from './precarga.js';
 
 const LIMITE = 30;
 
@@ -18,6 +19,9 @@ const estado = {
     pedindo: false,
     ocupados: new Set(),
 };
+
+let _assinaturaInstalados = '';
+let _instaladosCarregados = false;
 
 function el(tag, classe, texto) {
     const no = document.createElement(tag);
@@ -309,23 +313,53 @@ async function buscar(termo, acrescentar) {
 }
 
 export async function carregarMcp() {
+    if (_instaladosCarregados) {
+        const lista = document.getElementById('mcp-instalados-lista');
+        if (lista && !lista.childElementCount) pintarInstalados();
+    }
+    if (estado.catalogo.length) {
+        const resultados = document.getElementById('mcp-resultados');
+        if (resultados && !resultados.childElementCount) pintarCatalogo();
+    }
     try {
         const dados = await pedirJson('/api/mcp/instalados');
-        estado.instalados = dados.servidores || [];
-        estado.travada = !!dados.travada;
-        estado.runtimes = dados.runtimes || {};
-        pintarCadeado();
-        filtroDeMcps.pintar();
-        pintarInstalados();
-        const botaoFiltro = document.getElementById('btn-mcp-todas');
-        if (botaoFiltro) botaoFiltro.classList.toggle('hidden', !estado.instalados.length);
+        _aplicarInstalados(dados);
     } catch (e) {
         const contagem = document.getElementById('mcp-contagem');
         if (contagem) contagem.textContent = 'erro ao ler';
         return;
     }
     if (!estado.catalogo.length) await buscar(estado.termo, false);
-    else pintarCatalogo();
+}
+
+function _aplicarInstalados(dados) {
+    const assinatura = JSON.stringify(dados);
+    estado.instalados = dados.servidores || [];
+    estado.travada = !!dados.travada;
+    estado.runtimes = dados.runtimes || {};
+    _instaladosCarregados = true;
+    pintarCadeado();
+    const botaoFiltro = document.getElementById('btn-mcp-todas');
+    if (botaoFiltro) botaoFiltro.classList.toggle('hidden', !estado.instalados.length);
+    const lista = document.getElementById('mcp-instalados-lista');
+    if (assinatura === _assinaturaInstalados && lista && lista.childElementCount) return;
+    _assinaturaInstalados = assinatura;
+    filtroDeMcps.pintar();
+    pintarInstalados();
+}
+
+export function precarregarMcp() {
+    const catalogo = '/api/mcp/buscar?' + new URLSearchParams({ q: '', limite: String(LIMITE) }).toString();
+    return Promise.all([pedirEmCache('/api/mcp/instalados'), pedirEmCache(catalogo)])
+        .then(([instalados, resposta]) => {
+            _aplicarInstalados(instalados);
+            if (estado.catalogo.length) return;
+            estado.catalogo = resposta.servidores || [];
+            estado.cursor = resposta.proximo || '';
+            estado.runtimes = resposta.runtimes || estado.runtimes;
+            estado.termo = '';
+            pintarCatalogo();
+        });
 }
 
 async function instalar(servidor) {

@@ -3,6 +3,7 @@ import { seloDeItem } from './selo.js';
 import { trocarVista } from './troca_suave.js';
 import { abaAtiva } from './filtro_lista.js';
 import { showAlert } from './ui.js';
+import { pedirEmCache } from './precarga.js';
 
 const PAGINA = 30;
 
@@ -201,7 +202,8 @@ async function instalar(skill) {
 
 async function recarregarInstaladas() {
     try {
-        const dados = await pedirJson('/api/skills');
+        const dados = await pedirEmCache('/api/skills');
+        if (!dados || !dados.ok) return;
         estado.instaladas = new Set((dados.skills || []).map((s) => s.nome));
     } catch (e) {
         return;
@@ -212,9 +214,23 @@ async function recarregarInstaladas() {
 }
 
 export async function carregarCatalogoSkills() {
+    if (estado.itens.length) pintar();
+    const antes = [...estado.instaladas].sort().join('|');
     await recarregarInstaladas();
+    const depois = [...estado.instaladas].sort().join('|');
     if (!estado.itens.length) await buscar(estado.termo, false);
-    else pintar();
+    else if (antes !== depois) pintar();
+}
+
+export function precarregarCatalogoSkills() {
+    const parametros = new URLSearchParams({ q: '', limite: String(PAGINA) });
+    return pedirEmCache('/api/skills/buscar?' + parametros.toString()).then((dados) => {
+        if (estado.itens.length || !dados || !dados.ok) return;
+        estado.itens = dados.skills || [];
+        estado.total = dados.total || 0;
+        estado.proximo = dados.proximo || 0;
+        estado.termo = '';
+    });
 }
 
 document.addEventListener('axio-skills-mudaram', async () => {

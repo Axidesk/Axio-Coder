@@ -4,9 +4,10 @@ import { showAlert, showConfirm } from './ui.js';
 import { surgirTexto, trocarVista } from './troca_suave.js';
 import { contar } from './texto.js';
 import { carregarCofre, ligarEventosCofre } from './cofre.js';
-import { carregarMcp } from './mcp.js';
-import { carregarUsoDados } from './uso_dados.js';
-import { carregarCatalogoSkills } from './skills_catalogo.js';
+import { carregarMcp, precarregarMcp } from './mcp.js';
+import { carregarUsoDados, precarregarUsoDados } from './uso_dados.js';
+import { carregarCatalogoSkills, precarregarCatalogoSkills } from './skills_catalogo.js';
+import { lerDoCache, pedirEmCache, precarregar } from './precarga.js';
 import { AUTOR_DA_CASA, LOGO_DA_CASA, seloDeItem } from './selo.js';
 import {
     SVG_CADEADO,
@@ -758,40 +759,20 @@ function aplicarFiltro() {
 
 export async function carregarSkills() {
     const corpo = document.getElementById('skills-corpo');
-    const contagem = document.getElementById('skills-contagem');
     if (!corpo) return;
     if (abaAtiva('data-skills-aba', 'buscar') === 'buscar') carregarCatalogoSkills().catch(() => {});
+    const guardado = lerDoCache('/api/skills');
+    if (guardado) {
+        const escolhida = _mostrarSkills(guardado);
+        if (escolhida) selecionarSkill(escolhida).catch(() => {});
+    }
     try {
-        const resp = await fetch('/api/skills');
-        const dados = await resp.json();
+        const dados = await pedirEmCache('/api/skills');
         if (!dados.ok) throw new Error(dados.error || 'falha ao ler as skills');
-        const skills = dados.skills || [];
-        const ligadas = skills.filter((s) => s.ligada).length;
-        const naBusca = abaAtiva('data-skills-aba', 'buscar') === 'buscar';
-        if (contagem && !naBusca) contagem.textContent = skills.length ? `${ligadas} de ${contar(skills.length, 'ligada', 'ligadas')}` : '';
-        const botaoFiltro = document.getElementById('btn-skills-todas');
-        if (botaoFiltro) botaoFiltro.classList.toggle('hidden', !skills.length);
-        filtroDeSkills.pintar();
-        pintarCadeado(!!dados.travada);
-        corpo.innerHTML = '';
-        if (!skills.length) {
-            const vazio = document.createElement('div');
-            vazio.className = 'skills-vazio';
-            vazio.textContent = 'Nenhuma skill ainda. A pasta é data/skills (global, serve em qualquer projeto) - cada skill é uma pasta com um SKILL.md.';
-            corpo.appendChild(vazio);
-            mensagemNaPrevia('');
-            return;
-        }
-        const candidatas = filtroDeSkills.estaLigado() && skills.some((s) => s.ligada)
-            ? skills.filter((s) => s.ligada)
-            : skills;
-        const escolhida = candidatas.some((s) => s.nome === corpo.dataset.selecionada)
-            ? corpo.dataset.selecionada
-            : candidatas[0].nome;
-        skills.forEach((skill) => corpo.appendChild(linhaDeSkill(skill, skill.nome === escolhida)));
-        aplicarFiltro();
-        await selecionarSkill(escolhida);
+        const escolhida = _mostrarSkills(dados);
+        if (escolhida) await selecionarSkill(escolhida);
     } catch (e) {
+        if (corpo.childElementCount) return;
         corpo.innerHTML = '';
         const erro = document.createElement('div');
         erro.className = 'skills-vazio';
@@ -799,6 +780,66 @@ export async function carregarSkills() {
         corpo.appendChild(erro);
     }
 }
+
+function _mostrarSkills(dados) {
+    const corpo = document.getElementById('skills-corpo');
+    if (!corpo) return '';
+    _cabecalhoDasSkills(dados);
+    const assinatura = JSON.stringify(dados);
+    if (assinatura === _desenhoDasSkills && corpo.childElementCount) {
+        aplicarFiltro();
+        return corpo.dataset.selecionada || _escolhidaDasSkills(dados.skills || []);
+    }
+    _desenhoDasSkills = assinatura;
+    return _pintarSkills(dados);
+}
+
+function _pintarSkills(dados) {
+    const corpo = document.getElementById('skills-corpo');
+    if (!corpo) return '';
+    const skills = dados.skills || [];
+    filtroDeSkills.pintar();
+    corpo.innerHTML = '';
+    if (!skills.length) {
+        const vazio = document.createElement('div');
+        vazio.className = 'skills-vazio';
+        vazio.textContent = 'Nenhuma skill ainda. A pasta é data/skills (global, serve em qualquer projeto) - cada skill é uma pasta com um SKILL.md.';
+        corpo.appendChild(vazio);
+        mensagemNaPrevia('');
+        return '';
+    }
+    const escolhida = _escolhidaDasSkills(skills);
+    skills.forEach((skill) => corpo.appendChild(linhaDeSkill(skill, skill.nome === escolhida)));
+    aplicarFiltro();
+    return escolhida;
+}
+
+function _escolhidaDasSkills(skills) {
+    const corpo = document.getElementById('skills-corpo');
+    const candidatas = filtroDeSkills.estaLigado() && skills.some((s) => s.ligada)
+        ? skills.filter((s) => s.ligada)
+        : skills;
+    const atual = corpo ? corpo.dataset.selecionada : '';
+    if (candidatas.some((s) => s.nome === atual)) return atual;
+    return candidatas[0] ? candidatas[0].nome : '';
+}
+
+function _cabecalhoDasSkills(dados) {
+    const contagem = document.getElementById('skills-contagem');
+    const skills = dados.skills || [];
+    const ligadas = skills.filter((s) => s.ligada).length;
+    const naBusca = abaAtiva('data-skills-aba', 'buscar') === 'buscar';
+    if (contagem && !naBusca) contagem.textContent = skills.length ? `${ligadas} de ${contar(skills.length, 'ligada', 'ligadas')}` : '';
+    const botaoFiltro = document.getElementById('btn-skills-todas');
+    if (botaoFiltro) botaoFiltro.classList.toggle('hidden', !skills.length);
+    pintarCadeado(!!dados.travada);
+}
+
+export function precarregarSkills() {
+    return pedirEmCache('/api/skills');
+}
+
+let _desenhoDasSkills = '';
 
 async function alternarSkill(nome, ligada) {
     const resp = await fetch('/api/skills/alternar', {
@@ -1057,3 +1098,5 @@ espelharChave(inputNanoKey, dom.inputGeminiKey);
 });
 
 ligarEventosCofre();
+
+precarregar([precarregarSkills, precarregarCatalogoSkills, precarregarMcp, precarregarUsoDados]);
