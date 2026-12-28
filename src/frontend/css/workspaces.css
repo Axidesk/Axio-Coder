@@ -113,16 +113,21 @@
 }
 
 .ws-aba-bolinha {
+    display: block;
+    position: relative;
+    top: 1px;
     width: 7px;
     height: 7px;
     border-radius: 9999px;
-    background: #3fb950;
+    background: var(--oliva);
     flex-shrink: 0;
     animation: ws-bolinha-pulsar 1.4s ease-in-out infinite;
 }
 
-.ws-aba-bolinha[hidden] {
-    display: none;
+.ws-aba .ws-aba-bolinha[hidden] {
+    display: block;
+    visibility: hidden;
+    animation: none;
 }
 
 @keyframes ws-bolinha-pulsar {

@@ -576,6 +576,7 @@
     width: 100%;
     padding: 7px 12px 9px;
     border-radius: 12px;
+    overflow: hidden;
     background: var(--bg-panel, #1e1e1e);
     color: var(--text, #ececf3);
     font-size: 0.78rem;
@@ -589,6 +590,10 @@
     flex-wrap: wrap;
     align-items: stretch;
     gap: 0;
+    margin: -7px -12px 0;
+}
+.despertador-card:first-child {
+    padding-left: 12px;
 }
 .despertador-cards[hidden] {
     display: none;
@@ -626,8 +631,8 @@
     font-variant-numeric: tabular-nums;
     color: var(--text-mutado, #8a8a99);
 }
-.despertador-card-lixeira {
-    display: inline-flex;
+.despertador-card-fechar {
+    display: none;
     align-items: center;
     justify-content: center;
     width: 16px;
@@ -639,11 +644,15 @@
     transition: color var(--dur-7, 150ms) var(--ease-fluid, ease),
                 background var(--dur-7, 150ms) var(--ease-fluid, ease);
 }
-.despertador-card-lixeira svg {
-    width: 11px;
-    height: 11px;
+.despertador-card.escolhido .despertador-card-fechar {
+    display: inline-flex;
 }
-.despertador-card-lixeira:hover {
+.despertador-card-fechar svg {
+    display: block;
+    width: 10px;
+    height: 10px;
+}
+.despertador-card-fechar:hover {
     color: var(--perigo);
     background: var(--perigo-suave);
 }

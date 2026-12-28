@@ -6,7 +6,7 @@ import { abrirCamada, fecharCamada, registrarCamada } from './camadas.js';
 const INTERVALO_DE_SINCRONIA = 30000;
 const TOLERANCIA = 60;
 const TEXTO_DO_CADEADO = 'Agente hibernando';
-const SVG_LIXEIRA = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
+const SVG_FECHAR = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
 const SVG_CADEADO_DO_ENVIO = '<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
 
 let _alvo = 0;
@@ -178,17 +178,17 @@ function _pintarCards() {
             hora.textContent = item.estado === 'disparado'
                 ? 'acordou'
                 : _humano(Math.max(0, Number(item.falta) || 0));
-            const lixeira = document.createElement('span');
-            lixeira.className = 'despertador-card-lixeira';
-            lixeira.setAttribute('role', 'button');
-            lixeira.setAttribute('aria-label', 'Cancelar o despertar de ' + nome.textContent);
-            lixeira.innerHTML = SVG_LIXEIRA;
-            lixeira.addEventListener('click', (evento) => {
+            const fechar = document.createElement('span');
+            fechar.className = 'despertador-card-fechar';
+            fechar.setAttribute('role', 'button');
+            fechar.setAttribute('aria-label', 'Cancelar o despertar de ' + nome.textContent);
+            fechar.innerHTML = SVG_FECHAR;
+            fechar.addEventListener('click', (evento) => {
                 evento.stopPropagation();
                 esconderIconTooltip();
                 _cancelarArea(item.area);
             });
-            botao.append(nome, hora, lixeira);
+            botao.append(nome, hora, fechar);
             const ponto = { x: 0, y: 0 };
             const anotarPonto = (evento) => {
                 ponto.x = evento.clientX;
