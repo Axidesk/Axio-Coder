@@ -636,13 +636,13 @@ function _recolherCartao(cartao) {
 
 let _timerDoCopiado = null;
 
-function _copiarCampo(campo) {
+function _copiarCampo(campo, ponto) {
     const valor = campo.value == null ? '' : String(campo.value);
     if (!valor) return;
     copiarTexto(valor);
     clearTimeout(_timerDoCopiado);
     _timerDoCopiado = setTimeout(() => {
-        mostrarIconTooltip(campo, 'Copiado!', true);
+        mostrarIconTooltip(campo, 'Copiado!', true, ponto);
         _timerDoCopiado = setTimeout(() => {
             if (iconTooltip.textContent === 'Copiado!') esconderIconTooltip();
         }, 900);
@@ -662,7 +662,7 @@ function _aoClicar(evento) {
         const cartao = linhaDoCampo.closest('.cofre-entrada');
         if (cartao && cartao.dataset.editando !== '1') {
             const campo = evento.target.closest('[data-campo]') || linhaDoCampo.querySelector('[data-campo]');
-            if (campo) _copiarCampo(campo);
+            if (campo) _copiarCampo(campo, { x: evento.clientX, y: evento.clientY });
             return;
         }
     }

@@ -214,9 +214,17 @@ export const INSTRUCAO_LIMPAR_CONTEXTO = 'Salve na memória de longo prazo o que
         iconTooltip.style.overflow = 'hidden';
     }
 
-    function posicionarIconTooltip(target) {
+    let _pontoDoRato = null;
+    document.addEventListener('mousemove', (e) => {
+        _pontoDoRato = { x: e.clientX, y: e.clientY };
+    }, { passive: true });
+
+    function posicionarIconTooltip(target, ponto) {
         const margem = 8;
-        const r = target.getBoundingClientRect();
+        const cursor = ponto || _pontoDoRato;
+        const r = cursor && (cursor.x > 0 || cursor.y > 0)
+            ? { left: cursor.x, right: cursor.x, top: cursor.y, bottom: cursor.y, width: 0, height: 0 }
+            : target.getBoundingClientRect();
         const vw = window.innerWidth;
         const vh = window.innerHeight;
         iconTooltip.style.width = '';
@@ -257,11 +265,11 @@ export const INSTRUCAO_LIMPAR_CONTEXTO = 'Salve na memória de longo prazo o que
         iconTooltip.style.top = top + 'px';
     }
     const ICON_TOOLTIP_DELAY = 500;
-    function mostrarIconTooltip(target, texto, imediato) {
+    function mostrarIconTooltip(target, texto, imediato, ponto) {
         clearTimeout(state.iconTooltipTimer);
         const mostrar = () => {
             iconTooltip.textContent = texto;
-            posicionarIconTooltip(target);
+            posicionarIconTooltip(target, ponto);
             iconTooltip.classList.add('balao-visible');
         };
 

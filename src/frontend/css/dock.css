@@ -576,7 +576,7 @@
     width: 100%;
     padding: 7px 12px 9px;
     border-radius: 12px;
-    background: var(--bg-selecao, rgba(255, 255, 255, 0.08));
+    background: var(--bg-panel, #1e1e1e);
     color: var(--text, #ececf3);
     font-size: 0.78rem;
     font-style: normal;
@@ -587,7 +587,8 @@
 .despertador-cards {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    align-items: stretch;
+    gap: 0;
 }
 .despertador-cards[hidden] {
     display: none;
@@ -597,9 +598,11 @@
     background: transparent;
     color: var(--text-suave, #a0a0b0);
     font-size: 0.72rem;
-    line-height: 1.2;
-    padding: 3px 10px;
-    border-radius: 9999px;
+    line-height: 1;
+    padding: 0 10px 0 8px;
+    min-height: 24px;
+    border-radius: 0;
+    align-self: stretch;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
@@ -623,12 +626,36 @@
     font-variant-numeric: tabular-nums;
     color: var(--text-mutado, #8a8a99);
 }
+.despertador-card-lixeira {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    border-radius: 3px;
+    color: var(--text-mutado, #8a8a99);
+    cursor: pointer;
+    transition: color var(--dur-7, 150ms) var(--ease-fluid, ease),
+                background var(--dur-7, 150ms) var(--ease-fluid, ease);
+}
+.despertador-card-lixeira svg {
+    width: 11px;
+    height: 11px;
+}
+.despertador-card-lixeira:hover {
+    color: var(--perigo);
+    background: var(--perigo-suave);
+}
 .despertador-topo {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
     min-height: 18px;
+}
+.despertador-topo[hidden] {
+    display: none;
 }
 .despertador-projeto {
     flex: 1 1 auto;

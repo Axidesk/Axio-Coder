@@ -1,4 +1,4 @@
-import { resetSendButton, showAlert } from './ui.js';
+import { esconderIconTooltip, mostrarIconTooltip, resetSendButton, showAlert } from './ui.js';
 import { state } from './state.js';
 import { btnSend, inputText } from './dom.js';
 import { abrirCamada, fecharCamada, registrarCamada } from './camadas.js';
@@ -6,6 +6,7 @@ import { abrirCamada, fecharCamada, registrarCamada } from './camadas.js';
 const INTERVALO_DE_SINCRONIA = 30000;
 const TOLERANCIA = 60;
 const TEXTO_DO_CADEADO = 'Agente hibernando';
+const SVG_LIXEIRA = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
 const SVG_CADEADO_DO_ENVIO = '<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
 
 let _alvo = 0;
@@ -62,6 +63,7 @@ function _elementos() {
         titulos: _todos('titulo-linha'),
         relogios: _todos('relogio'),
         cards: _todos('cards'),
+        topos: _todos('topo'),
         icone: document.getElementById('btn-despertador-icone'),
         anel: document.getElementById('despertador-icone-anel'),
     };
@@ -148,11 +150,19 @@ function _pintarProjeto() {
     }
 }
 
+function _textoDoAlarme(item) {
+    const alvo = Number(item && item.gatilho && item.gatilho.alvo_ts) || 0;
+    const hora = alvo > 0 ? _horaDoRelogio(alvo) : '';
+    if (item && item.estado === 'disparado') return hora ? `Acordou às ${hora}` : 'Acordou';
+    return hora ? `Volto às ${hora}` : 'Volto em breve';
+}
+
 function _pintarCards() {
-    const { cards } = _elementos();
+    const { cards, topos } = _elementos();
     if (!cards.length) return;
     const lista = Array.isArray(_alarmes) ? _alarmes : [];
     const mostrar = lista.length > 1;
+    for (const topo of topos) topo.hidden = mostrar;
     for (const caixa of cards) {
         caixa.innerHTML = '';
         caixa.hidden = !mostrar;
@@ -161,7 +171,6 @@ function _pintarCards() {
             const botao = document.createElement('button');
             botao.type = 'button';
             botao.className = 'despertador-card' + (item.area === _areaDoAlarme ? ' escolhido' : '');
-            botao.title = String(item.nota || item.descricao || '');
             const nome = document.createElement('span');
             nome.textContent = String(item.nome || item.area || '?');
             const hora = document.createElement('span');
@@ -169,9 +178,31 @@ function _pintarCards() {
             hora.textContent = item.estado === 'disparado'
                 ? 'acordou'
                 : _humano(Math.max(0, Number(item.falta) || 0));
-            botao.append(nome, hora);
+            const lixeira = document.createElement('span');
+            lixeira.className = 'despertador-card-lixeira';
+            lixeira.setAttribute('role', 'button');
+            lixeira.setAttribute('aria-label', 'Cancelar o despertar de ' + nome.textContent);
+            lixeira.innerHTML = SVG_LIXEIRA;
+            lixeira.addEventListener('click', (evento) => {
+                evento.stopPropagation();
+                esconderIconTooltip();
+                _cancelarArea(item.area);
+            });
+            botao.append(nome, hora, lixeira);
+            const ponto = { x: 0, y: 0 };
+            const anotarPonto = (evento) => {
+                ponto.x = evento.clientX;
+                ponto.y = evento.clientY;
+            };
+            botao.addEventListener('mouseenter', (evento) => {
+                anotarPonto(evento);
+                mostrarIconTooltip(botao, _textoDoAlarme(item), false, ponto);
+            });
+            botao.addEventListener('mousemove', anotarPonto);
+            botao.addEventListener('mouseleave', esconderIconTooltip);
             botao.addEventListener('click', (evento) => {
                 evento.stopPropagation();
+                esconderIconTooltip();
                 _selecionarArea(item.area);
             });
             caixa.appendChild(botao);
@@ -394,7 +425,6 @@ function _mostrar(dados) {
     const { barras, textos, cancelares } = _elementos();
     if (!barras.length || !textos.length) return;
     _visivel = true;
-    for (const barra of barras) barra.title = 'Despertador';
     _nota = String((dados && dados.nota) || '');
     _pintarNota();
     _areaDoAlarme = String((dados && dados.area) || '');
@@ -573,8 +603,11 @@ async function _carregar() {
 }
 
 async function _cancelar() {
+    return _cancelarArea(_areaDoAlarme || _areaAtiva());
+}
+
+async function _cancelarArea(area) {
     try {
-        const area = _areaDoAlarme || _areaAtiva();
         const resposta = await fetch('/api/despertador?area=' + encodeURIComponent(area), { method: 'DELETE' });
         const dados = await resposta.json();
         if (!dados.ok) {
@@ -582,6 +615,7 @@ async function _cancelar() {
             return;
         }
         _destravadas.delete(area);
+        if (_areaDoAlarme === area) _areaDoAlarme = '';
         const restante = await fetch('/api/despertador' + (area ? '?area=' + encodeURIComponent(area) : ''));
         const outros = await restante.json();
         if (outros && outros.ok && (outros.armado || outros.estado === 'disparado')) _mostrar(outros);
