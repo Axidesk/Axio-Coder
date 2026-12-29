@@ -35,7 +35,8 @@ TERMOS_DE_CRASH = ("crash reporter", "crashreportclient", "unreal crash")
 WM_CLOSE = 0x0010
 IGNORAR = ("program manager", "default ime", "msctfime", "experiencia de entrada",
            "barra de tarefas", "nvidia", "axio coder", "axio - agentes", "raciocinio",
-           "popuphost", "logioptionsplus", "alternancia de tarefas", "alternância de tarefas")
+           "popuphost", "logioptionsplus", "alternancia de tarefas", "alternância de tarefas",
+           "filmes e tv", "media player", "reprodutor multimídia", "reprodutor multimidia")
 CLASSES_SEM_UIA = ("TibiaClient",)
 CLASSES_FORA = ("tooltips_class32", "#32768", "#32771", "DummyDWMListenerWindow",
                 "ThumbnailDeviceHelperWnd", "EdgeUiInputTopWndClass", "Progman",
