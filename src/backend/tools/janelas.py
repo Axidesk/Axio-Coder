@@ -761,7 +761,16 @@ def _resolver(janela, alvo, elementos):
         procurado = pedido[1:].strip().lower()
         candidatos = [e for e in elementos if _auto_id(e).lower() == procurado]
         if candidatos:
-            return candidatos[0], "", "por AutomationId"
+            visiveis = [e for e in candidatos if _visivel(e)] or candidatos
+            if len(visiveis) > 1:
+                citados = _alvos(elementos)
+                indices = [str(citados.index(e)) for e in visiveis if e in citados]
+                return None, (
+                    f"AutomationId '{pedido[1:]}' e de {len(visiveis)} elementos diferentes: "
+                    + "; ".join(f"n:{i}" for i in indices[:8])
+                    + ". Use um destes indices ou um trecho do nome"
+                ), ""
+            return visiveis[0], "", "por AutomationId"
         return None, f"nenhum elemento com AutomationId '{pedido[1:]}'", ""
     if pedido.lower().startswith("tipo:"):
         procurado = pedido[5:].strip().lower()
@@ -771,7 +780,10 @@ def _resolver(janela, alvo, elementos):
             return elemento, "", f"primeiro elemento do tipo {procurado}"
         return None, f"nenhum elemento do tipo '{procurado}' nesta janela", ""
     procurado = pedido.lower()
-    candidatos = [e for e in elementos if procurado in _texto(e).lower()]
+    sem_atalho = procurado.replace("&", "")
+    candidatos = [e for e in elementos
+                  if procurado in _texto(e).lower()
+                  or (sem_atalho and sem_atalho in _texto(e).replace("&", "").lower())]
     if not candidatos:
         candidatos = [e for e in elementos if _auto_id(e).lower() == procurado]
         if candidatos:

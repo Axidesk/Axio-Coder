@@ -285,7 +285,7 @@ def _linha_do_aviso(a):
         if a.get("texto"):
             partes.append(f'- diz: "{a["texto"]}"')
         if a.get("botoes"):
-            partes.append("- botoes: " + ", ".join(f"'{b}'" for b in a["botoes"]))
+            partes.append("- botoes: " + ", ".join(f"'{str(b).replace('&', '')}'" for b in a["botoes"]))
         if a.get("ainda_aberta"):
             partes.append("(continua aberta desde o aviso anterior)")
         partes.append(

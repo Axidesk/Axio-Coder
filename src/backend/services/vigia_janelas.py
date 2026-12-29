@@ -109,7 +109,15 @@ def _varrer():
 
 
 def _e_dialogo(info):
-    return info.get("classe") == "#32770" or bool(info.get("dono"))
+    if info.get("classe") == "#32770":
+        return True
+    dono = info.get("dono")
+    if not dono:
+        return False
+    try:
+        return not win32gui.IsWindowEnabled(dono)
+    except Exception:
+        return False
 
 
 def _ignorado(titulo):
@@ -130,29 +138,37 @@ def _fechar_ecra_de_crash(hwnd):
         return False
 
 
+CLASSES_SEM_TEXTO = ("SysTreeView32", "SysListView32", "SysHeader32", "SysTabControl32",
+                     "Edit", "ComboBox", "ComboBoxEx32", "msctls_progress32",
+                     "ScrollBar", "SysAnimate32")
+
+
 def _ler_conteudo(hwnd):
-    textos, botoes = [], []
+    estaticos, outros, botoes = [], [], []
 
     def filho(f, _):
         try:
-            nome = (win32gui.GetWindowText(f) or "").strip()
-            if not nome:
-                return
             classe = _classe(f)
+            nome = (win32gui.GetWindowText(f) or "").strip()
         except Exception:
             return
+        if not nome:
+            return
         if classe == "Button":
-            if nome not in botoes:
-                botoes.append(nome)
-        elif len(nome) <= 240:
-            textos.append(nome)
+            limpo = nome.replace("&", "").strip()
+            if limpo and limpo not in botoes:
+                botoes.append(limpo)
+        elif classe in ("Static", "SysLink"):
+            estaticos.append(nome[:240])
+        elif classe not in CLASSES_SEM_TEXTO and len(nome) <= 240:
+            outros.append(nome)
 
     try:
         win32gui.EnumChildWindows(hwnd, filho, None)
     except Exception:
         pass
     texto = ""
-    for t in textos:
+    for t in (estaticos or outros):
         if len(t) > len(texto):
             texto = t
     return texto, botoes[:8]
@@ -302,6 +318,8 @@ def _vigiar():
             dialogos_agora = {}
 
             for hwnd, info in atuais.items():
+                if _ignorado(info.get("titulo")):
+                    continue
                 if _e_dialogo(info):
                     texto, botoes = _ler_conteudo(hwnd) if _responde(hwnd) else ("", [])
                     dialogos_agora[hwnd] = {
