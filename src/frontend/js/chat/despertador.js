@@ -161,7 +161,7 @@ function _pintarCards() {
     const { cards, topos } = _elementos();
     if (!cards.length) return;
     const lista = Array.isArray(_alarmes) ? _alarmes : [];
-    const mostrar = lista.length > 1;
+    const mostrar = lista.length > 0;
     for (const topo of topos) topo.hidden = mostrar;
     for (const caixa of cards) {
         caixa.innerHTML = '';
