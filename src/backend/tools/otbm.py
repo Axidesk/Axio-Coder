@@ -40,7 +40,7 @@ _CACHE_DE_AREAS = {}
 
 @register(
     "tool_medir_mapa_otbm",
-    "Le um mapa .otbm e responde por MEDICAO, sem o abrir no editor: 'ponto' (o que existe numa coordenada, com action id e teleporte), 'vazios' (tiles sem chao), 'resumo', 'portas' e 'spawns'. Aceita varios pontos numa chamada e desenha a regiao em GRADE. Num mapa grande o 'ponto' responde na hora. A armadilha do tile com chao e a dos spawns repetidos: tool_manual('tool_medir_mapa_otbm'). Ex.: {caminho_relativo:'mapa.otbm', acao:'ponto', x:100, y:200, z:7}; {caminho_relativo:'mapa.otbm', acao:'portas', regiao:'100,200,120,220,7'}.",
+    "Le um mapa .otbm e responde por MEDICAO, sem o abrir no editor: 'ponto' (o que existe numa coordenada, com action id e teleporte), 'vazios' (tiles sem chao), 'resumo', 'portas', 'spawns' e 'busca' (acha item por action id ou unique id). Aceita varios pontos numa chamada e desenha a regiao em GRADE. Num mapa grande o 'ponto' responde na hora. A armadilha do tile com chao e a dos spawns repetidos: tool_manual('tool_medir_mapa_otbm'). Ex.: {caminho_relativo:'mapa.otbm', acao:'ponto', x:100, y:200, z:7}; {caminho_relativo:'mapa.otbm', acao:'busca', uniqueid:10133}.",
     {
         "caminho_relativo": {
             "tipo": "STRING",
@@ -50,7 +50,7 @@ _CACHE_DE_AREAS = {}
         },
         "acao": {
             "tipo": "STRING",
-            "desc": "'ponto' (o tile de x,y,z; com 'regiao' desenha a regiao em grade), 'vazios' (tiles sem chao nem item), 'resumo' (contagens do mapa inteiro), 'portas' (itens de porta numa regiao, com o action id de cada um) ou 'spawns' (o ficheiro de spawn: blocos, criaturas e posicoes repetidas; com 'criatura' procura uma criatura pelo nome).",
+            "desc": "'ponto' (o tile de x,y,z; com 'regiao' desenha a regiao em grade), 'vazios' (tiles sem chao nem item), 'resumo' (contagens do mapa inteiro), 'portas' (itens de porta numa regiao, com o action id de cada um), 'busca' (tiles/itens com o 'actionid' ou o 'uniqueid' pedidos) ou 'spawns' (o ficheiro de spawn: blocos, criaturas e posicoes repetidas; com 'criatura' procura uma criatura pelo nome).",
             "padrao": "ponto",
         },
         "x": {
@@ -103,6 +103,16 @@ _CACHE_DE_AREAS = {}
             "desc": "Para 'spawns': um nome de criatura (ou parte dele, sem ligar a maiusculas) e a ferramenta lista cada sitio onde ela nasce - tile, bloco, raio e deslocamento. Acha o MONSTRO e o NPC de nome igual: 'demon skeleton' devolve os dois.",
             "padrao": "",
         },
+        "actionid": {
+            "tipo": "INTEGER",
+            "desc": "Para 'busca': o action id a encontrar no mapa todo (ou em 'regiao').",
+            "padrao": 0,
+        },
+        "uniqueid": {
+            "tipo": "INTEGER",
+            "desc": "Para 'busca': o unique id a encontrar no mapa todo (ou em 'regiao').",
+            "padrao": 0,
+        },
     },
     familia="tibia",
 )
@@ -119,6 +129,8 @@ def tool_medir_mapa_otbm(
     spawn="",
     detalhar_vazios=False,
     criatura="",
+    actionid=0,
+    uniqueid=0,
 ):
     emit_event("executing", function=f"Medindo mapa OTBM: {caminho_relativo}")
     alvo, erro = resolver_caminho(caminho_relativo, permitir_extra=True)
@@ -159,9 +171,14 @@ def tool_medir_mapa_otbm(
             return _relato_spawns(
                 caminho_relativo, alvo, spawn, _teto(limite), detalhar_vazios, dados, criatura
             )
+        if escolha in ("busca", "por_id"):
+            return _relato_busca(
+                dados, caminho_relativo, actionid, uniqueid, regiao,
+                _teto(limite, 5000, LIMITE_PORTAS),
+            )
     except ValueError as falha:
         return f"ERRO: o mapa '{caminho_relativo}' tem um no sem fecho ({falha})."
-    return f"ERRO: acao desconhecida '{acao}' (usa 'ponto' ou 'pontos', 'vazios', 'resumo', 'portas' ou 'spawns')."
+    return f"ERRO: acao desconhecida '{acao}' (usa 'ponto' ou 'pontos', 'vazios', 'resumo', 'portas', 'spawns' ou 'busca')."
 
 
 @register(
@@ -1015,6 +1032,44 @@ def _relato_portas(dados, rotulo, ids, regiao, limite):
     return "\n".join(_linhas_das_portas(rotulo, alvos, caixa, achados, limite))
 
 
+def _relato_busca(dados, rotulo, actionid, uniqueid, regiao, limite):
+    try:
+        acao = int(actionid or 0)
+    except (TypeError, ValueError):
+        acao = 0
+    try:
+        unico = int(uniqueid or 0)
+    except (TypeError, ValueError):
+        unico = 0
+    if acao <= 0 and unico <= 0:
+        return "ERRO: para 'busca' escreve 'actionid' ou 'uniqueid' (o numero que queres achar)."
+    caixa = _caixa_pedida(regiao)
+    sinais = []
+    if acao > 0:
+        sinais.append(_sinal_do_atributo(ATTR_ACAO, acao))
+    if unico > 0:
+        sinais.append(_sinal_do_atributo(ATTR_UNICO, unico))
+    achados = []
+    for base, inicio, _, ultimo in _areas_com_sinal(dados, sinais, caixa):
+        indice = inicio
+        while dados[indice] == NODE_START and indice <= ultimo and len(achados) < limite:
+            x, y, z, _, tem_filho, seguinte = _tile_curto(dados, indice, base)
+            if (
+                tem_filho
+                and _dentro_da_caixa(caixa, x, y, z)
+                and _tem_sinal(dados, indice, seguinte, sinais)
+            ):
+                tile = _tile(dados, indice, base)
+                proprio = tile["atributos"]
+                if _casa_busca(proprio, acao, unico):
+                    achados.append((x, y, z, dict(proprio, id=proprio.get("chao"))))
+                for item in tile["itens"]:
+                    if _casa_busca(item, acao, unico):
+                        achados.append((x, y, z, item))
+            indice = seguinte
+    return "\n".join(_linhas_da_busca(rotulo, acao, unico, caixa, achados, limite))
+
+
 def _posicoes_pedidas(posicoes):
     achadas = set()
     for linha in str(posicoes or "").replace(";", "\n").splitlines():
@@ -1204,6 +1259,23 @@ def _tem_atributo(limpos, i, alvo):
 
 def _tem_sinal(dados, indice, seguinte, sinais):
     return any(dados.find(sinal, indice, seguinte) >= 0 for sinal in sinais)
+
+
+def _sinal_do_atributo(chave, valor):
+    saida = bytearray()
+    for byte in bytes((chave,)) + struct.pack("<H", valor):
+        if byte in (NODE_START, NODE_END, ESCAPE):
+            saida.append(ESCAPE)
+        saida.append(byte)
+    return bytes(saida)
+
+
+def _casa_busca(info, acao, unico):
+    if acao > 0 and int(info.get("acao") or 0) != acao:
+        return False
+    if unico > 0 and int(info.get("unico") or 0) != unico:
+        return False
+    return True
 
 
 def _atributos(limpos, i):
@@ -1434,6 +1506,42 @@ def _linhas_das_portas(rotulo, alvos, caixa, achados, limite):
     if achados:
         linhas.append("POSICOES:")
         linhas += [f"  [{x}, {y}, {z}] {_linha_do_item(item)}" for x, y, z, item in achados]
+    return linhas
+
+
+def _linhas_da_busca(rotulo, acao, unico, caixa, achados, limite):
+    pedido = []
+    if acao > 0:
+        pedido.append(f"action id {acao}")
+    if unico > 0:
+        pedido.append(f"unique id {unico}")
+    onde = (
+        "o mapa todo"
+        if caixa is None
+        else f"a caixa {caixa[0]}..{caixa[2]} x {caixa[1]}..{caixa[3]}"
+    )
+    linhas = [
+        f"MAPA '{rotulo}': {len(achados)} achado(s) para {' e '.join(pedido)} em {onde}."
+    ]
+    if not achados:
+        linhas.append("  Nenhum tile nem item tem esse numero nessa area.")
+        return linhas
+    if len(achados) >= limite:
+        linhas.append(f"  (lista cortada em {limite} - passe 'regiao' ou suba 'limite')")
+    contagem = {}
+    for _, _, _, item in achados:
+        contagem[item.get("id")] = contagem.get(item.get("id"), 0) + 1
+    linhas.append("POR ID:")
+    linhas += [
+        f"  {identificador}: {quantos}"
+        for identificador, quantos in sorted(
+            contagem.items(), key=lambda par: (par[0] is None, par[0] or 0)
+        )
+    ]
+    linhas.append("POSICOES:")
+    linhas += [
+        f"  [{x}, {y}, {z}] {_linha_do_item(item)}" for x, y, z, item in achados
+    ]
     return linhas
 
 

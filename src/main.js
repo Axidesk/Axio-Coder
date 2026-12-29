@@ -799,12 +799,14 @@ function criarViewDaAba(abaId, tipo, area) {
           nodeIntegration: true,
           contextIsolation: false,
           sandbox: false,
-          spellcheck: false
+          spellcheck: false,
+          backgroundThrottling: false
         }
       : {
           nodeIntegration: false,
           contextIsolation: true,
-          sandbox: true
+          sandbox: true,
+          backgroundThrottling: false
         }
   });
   vistasDaArea(dona).set(id, view);
@@ -835,7 +837,7 @@ function aplicarVisibilidadeDaView(view, visivel) {
   const quero = !!visivel;
   if (view.__axioVisivel === quero && vistasVisiveis.has(view) === quero) return;
   view.setVisible(quero);
-  view.webContents.setBackgroundThrottling(!quero);
+  view.webContents.setBackgroundThrottling(false);
   view.__axioVisivel = quero;
   if (visivel) vistasVisiveis.add(view);
   else {
