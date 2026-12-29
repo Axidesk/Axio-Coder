@@ -188,6 +188,10 @@ function createWindow() {
     }
   });
 
+  mainWindow.webContents.on('focus', () => {
+    focoLegitimo = mainWindow.webContents;
+  });
+
   mainWindow.webContents.on('blur', () => {
     if (Date.now() - ultimoTecladoDaPagina > 1500) return;
     reaverFocoDaPagina([80, 250]);
@@ -604,7 +608,8 @@ function ligarEventosDoPreview(view, precisaNode, area) {
     return { action: 'deny' };
   });
   wc.on('focus', () => {
-    if (!vistasVisiveis.has(view)) reaverFocoDaPagina([0, 60]);
+    if (vistasVisiveis.has(view)) focoLegitimo = wc;
+    else reaverFocoDaPagina([0, 60]);
   });
   wc.on('did-start-loading', () => {
     if (!vistaAtivaDaArea(view)) return;
@@ -732,6 +737,7 @@ function sincronizarAbasDaArea(area, abas, ativa) {
 }
 
 const vistasVisiveis = new Set();
+let focoLegitimo = null;
 let previewOcultoPor = '';
 
 function previewVivo(area) {
@@ -919,10 +925,20 @@ function reaverFocoDaPagina(prazos) {
       const pagina = mainWindow.webContents;
       if (!pagina || pagina.isDestroyed() || pagina.isFocused()) return;
       const focado = apiWebContents.getFocusedWebContents();
-      if (focado && focado !== pagina && webContentsDeVistaVisivel(focado)) return;
-      pagina.focus();
+      if (focado && focado !== pagina && webContentsDeVistaVisivel(focado)) {
+        focoLegitimo = focado;
+        return;
+      }
+      const alvo = (focoLegitimo && focoLegitimo !== pagina && focoAlvoVivo(focoLegitimo)) ? focoLegitimo : pagina;
+      if (alvo !== focado) alvo.focus();
     }, ms);
   }
+}
+
+function focoAlvoVivo(wc) {
+  if (!wc || wc.isDestroyed()) return false;
+  if (mainWindow && !mainWindow.isDestroyed() && wc === mainWindow.webContents) return true;
+  return webContentsDeVistaVisivel(wc);
 }
 
 function aplicarLimitesDoPreview(limites) {

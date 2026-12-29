@@ -60,3 +60,32 @@ right horn 2337 · left horn 2338 · helmet ornament 2335 · gem holder 2336 · 
 ## Portas de quest
 
 O action id no mapa é a chave (storage) da porta: ela abre para quem tem a storage ≥ 1 e fecha pelo `closingdoor.lua`; a chave manuseada usa `doSetItemActionId` com o mesmo número. Não se escreve tabela de posições no script genérico da porta.
+
+## Catálogo de storages — `server_storage_keys` (o phpMyAdmin mostra a descrição)
+
+Toda storage nova ou estudada entra na tabela `server_storage_keys` do banco `database`
+(`storage_key` int PK, `description` varchar(255), `script_file` varchar(100)) com descrição
+curta e objetiva — o que a chave faz e, quando tem estados, o que cada valor significa.
+O `database.sql` (dump do projeto) leva a mesma linha: quem importa o dump numa hospedagem
+recebe o catálogo junto.
+
+No phpMyAdmin a coluna `player_storage.key` vira link e, ao passar o rato, mostra a descrição.
+Isso vem de uma **relação phpMyAdmin-only** (pma), não de FK do InnoDB — FK real exigiria que
+toda storage gravada pelo servidor estivesse catalogada e quebraria o INSERT de uma chave nova:
+- `phpmyadmin.pma__relation`: master_db=database, master_table=player_storage,
+  master_field=key, foreign_db=database, foreign_table=server_storage_keys,
+  foreign_field=storage_key. **O master é a tabela que TEM a coluna** (confirmado em
+  `libraries/classes/Table.php:updateInternalRelations` do PMA — a direção ao contrário não
+  gera o link).
+- `phpmyadmin.pma__table_info`: db_name=database, table_name=server_storage_keys,
+  display_field=description.
+- O índice em `player_storage.key` (`fk_storage_key_description`) já existe desde outubro/2026.
+- O PMA corta o tooltip a ~50 caracteres: o essencial vai no começo da descrição.
+- O config storage do XAMPP já aponta pmadb `phpmyadmin` (config.inc.php, controluser `pma`):
+  basta inserir as duas linhas e recarregar a página do PMA.
+- Prova (2026-12-29): GET na página de browse de player_storage devolve
+  `class="... relation ..."><a ... title="Djinn War: facção escolhida - 1 sabe o código, 2 M...">278</a>`.
+
+Catalogado a 2026-12-29: 26 chaves — Djinn War 278 (facção), 280-283 (Marid), 285-288 (Efreet),
+30278/30279 (aliado), 3058 e 284 (Orc King), 279 (Maryza), 95000 (modo quest), 95001-95013
+(bênçãos), 30010 (premium).

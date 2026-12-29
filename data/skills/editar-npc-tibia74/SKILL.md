@@ -33,6 +33,10 @@ Fontes originais baixadas em `gerados/tibia74/baixados/npcs/` (`cipsoft` = 334 `
 13. Normalizar nomes na comparacao: sem espacos, hifens, apostrofos nem underscores (`The_Gate_Keeper` = `The Gatekeeper`) — normalizacao fraca acha que o nome nao existe.
 14. Converter `.npc` da CipSoft: Outfit `(N,h-b-l-f)` -> `<look type=N head=h body=b legs=l feet=f>`; ids de item pelo NOME do nosso `items.xml`; `*` = herda a resposta da regra anterior; `"a","b"` = frase "a b"; escapar `< >`.
 15. Antes de mexer no Lua: ele e Lua 5.1 do servidor (32 bits) — provar o parser sem abrir o servidor e possivel (ver ref. 02, lupa).
+16. Os `.npc` baixados sao 7.5: filtrar o que nao existia em 7.4 (rod/wand de ataque, worms). Quando a fala 7.4 e duvida, a prova sao as gravacoes `.rec` de 7.4 lidas pelo `miner.exe` (ref. 05).
+17. ACENTO EM FALA: o `.npc` e o cliente 7.4 sao CP1252 e o texto vai cru para o cliente (sem conversao). Escrever o acento em UTF-8 no Lua manda 2 bytes e o jogo mostra `Ã©`. Usar o escape decimal do Lua (`Scarab\233e`, 233 = 0xE9) — ficheiro em ASCII, byte igual ao original (ref. 02).
+18. PAUSA DE FALA: so existe quando o `.npc` tem uma LISTA de literais ("bloco1 ...", "bloco2 ..."). Um literal unico com ` ...` no meio (as piadas do Bozo, os "Well ... All right" do Baa'leal) e UMA mensagem só no 7.4 — o `.rec` mostra a frase inteira num evento. Não partir esses. Ver o padrão de blocos na ref. 02 e a prova nos recs na ref. 05.
+19. `npcHandler:onGreet(cid)` chamado DIRETO do `onCreatureSay` (Baa'leal, The Orc King) nao passa por `onCreatureSay` do handler e por isso nao renovava `talkStart` (ficava 0 -> despedida no onThink seguinte). Corrigido no `npchandler.lua:greet`; se um NPC disso voltar a "responder e despedir-se", olhar `talkStart` (ref. 02).
 
 ## Quando ler qual ficheiro
 
@@ -42,5 +46,6 @@ Fontes originais baixadas em `gerados/tibia74/baixados/npcs/` (`cipsoft` = 334 `
 | converter `.npc` da CipSoft para XML (outfit, lojas, `*`, falas, provar Lua com lupa) | `references/02-converter-npc-cipsoft.md` |
 | paleta do map editor: como se le, como se poe, limpar, outfit do editor x do jogo | `references/03-paleta-e-map-editor.md` |
 | corte de versao, indice de versoes, censo cruzado (24 a criar, 22 pos-7.4, 21 a remover) e protocolo | `references/04-corte-de-versao-e-censo.md` |
+| medir dialogos reais pelos `.rec` 7.4 com o miner.exe (armadilhas: Tibia.pic, caminho sem acento, 7.40) | `references/05-medir-pelos-recs-7-4.md` |
 
 Os ficheiros sao a memoria medida completa. Ler so o que a tarefa pede.

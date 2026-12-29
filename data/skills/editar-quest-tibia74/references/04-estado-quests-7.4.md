@@ -39,3 +39,24 @@ Movements órfãos:
 ## Censo das quests antigas (pré-7.4)
 
 Não há lista oficial no projeto; a referência prática é a lista do `miracle74.com?subtopic=quests` (site comunitário de um servidor 7.4) — marcar como comunitária. Censo pendente quando o dono pedir: cruzar a lista com as pastas de `actions/scripts` (é o que o censo de órfãos acima já alimenta).
+
+## MODO QUEST (o painel, chave 95000) — medido 2026-12-29
+
+O painel de controlo (Base de dados → escolher o personagem → ficha, logo depois de "Bless") tem a caixa **Modo quest**. Ligada, grava `player_storage` com `key=95000, value=1` para o personagem. O `Server/data/functions.lua` (carregado por `global.lua` em TODO estado Lua do servidor) troca o `getPlayerStorageValue`: com a chave 95000 ligada, a leitura de QUALQUER outra chave devolve **-1** (como se nada estivesse gravado). Os NPCs de quest voltam a falar como se o personagem nunca tivesse feito nada; da para repetir a missao e as falas quantas vezes quiser, sem apagar storage.
+
+- Exceção: a propria chave 95000 lê sempre o valor real (senao o modo nao se desligava).
+- Vale depois de o personagem ENTRAR (o servidor carrega os storages do banco no login) e sai quando se desmarca a caixa (apaga a linha).
+- Escritas (`setPlayerStorageValue`) continuam a gravar: quem manda na leitura e o 95000.
+- Para provocar o estado "missao feita" e testar o fim da quest, e so desmarcar a caixa e pôr o storage no banco.
+
+### Armadilha medida 2026-12-29: NPC que so fala a quem ja conhece (guard no onCreatureSay)
+
+Com o modo quest ligado o storage `CONHECE` (278) le -1 -> 0, e alguns NPCs cortam o `onCreatureSay` ANTES de passar ao `npcHandler` com `if (npcHandler.focus ~= cid and st(cid, CONHECE) ~= 2) then return true end`. O "hi" nunca chega ao FocusModule e o NPC fica mudo (foi o Malor que o dono viu). A condicao tem de ter `and not emModoQuest(cid)` (funcao global nova em functions.lua, ao lado do override). Corrigido em Malor (== 3), Djema, Haroun e Nah'Bob (== 2). O MESMO vale para quem usa CALLBACK_GREET (`aoCumprimentar`) ou seta `MESSAGE_GREET` condicionado a storage no `onCreatureSay`: Alesar (278=3), Yaman (278=3) e Rata'Mari (281>0) ficavam mudos no modo quest - corrigidos com `or emModoQuest(cid)` no portao e na condicao do setMessage. Bo'Ques, Fa'Hradin e Gabel (`== 2` so trocam a saudacao) cai no texto padrao em modo quest, o que corresponde ao estado inicial.
+Baa'leal (VISTO) e The Orc King (3058) atacam o player que fala sem o codigo/conhecer: e o estado inicial de proposito, nao defeito (no Baaleal tem de dizer `djanni'hah`).
+Antes de culpar o codigo, confirmar que a chave ficou no banco: `SELECT * FROM player_storage WHERE key=95000;` - tabela vazia = o painel nao gravou.
+
+## Alesar: ele responde DURANTE a quest (medido 2026-12-29)
+
+O `.npc` (7.5) só aceita ADDRESS (`hello$`/`hi$`/`greetings$`/`djanni'hah$`) com `QuestValue(278)=3` (lado Efreet escolhido com o Ubaid); abaixo disso `ADDRESS,! -> Idle`, ou seja ignora por completo. Mas isso é o único portão: depois que o Ubaid grava 278=3, o Alesar atende o jogador o tempo todo (saudação `What do you want from me, %N?` e todas as palavras do `.npc`), e a missão segue 3 ramos por 286/287: `286=3,287=0` -> convite (Topic=2); `287 1..2` -> `Did you find the tear of Daraman?` (Topic=3); `287=3` -> `Don't forget to talk to Malor concerning your next mission.`. Com 286<3 o "mission" não dá resposta (é silêncio, não erro). `baa'leal` só vira convite quando `286=3,287=0`; nos outros estados responde a descrição; `work` só responde com `287=3`. A loja (Topic 10/11) é o único bloqueio de verdade: `QuestValue(288)<3` -> `No chance, human. Malor doesn't want me to trade with strangers.`
+Prova no `.rec` 7.4 (`Green_Djin_Quest.rec`): vários jogadores dizem `DJANNI'HAH` -> `What do you want from me, %N?`, `mission` -> `So Baa'leal thinks you are up to do a mission for us? ...`, `yes` -> `All right then, human...` e `bye` -> `Finally.`; e a fila do NPC aparece: `I am already talking to one of you creeps. So shut up until it is your turn, %N.` (BUSY do `.npc`, que o Alesar.lua não tinha em MESSAGE_PLACEDINQUEUE).
+

@@ -31,6 +31,7 @@ Fonte de versão das quests: `tibia.fandom.com/wiki/Updates/7.4` → **New Quest
 10. MAPA: medir com `tool_medir_mapa_otbm` — `acao='ponto'` (mostra chão, itens, unique id e teleporte do tile; ex.: medido 32172,31602,10 → item 1740 · unique id 10133), `acao='portas'` (action id das portas), `acao='regiao'` (grade). O `world.otbm` é 7.4, salvo pelo OTAcademy Map Editor 4.1.2.
 11. O que não se prova por script (id no mapa, item no editor, NPC colocado) fica dito como PENDENTE PARA O DONO CONFERIR no editor de mapa.
 12. Quest que usa as duas pastas leva o NOME DA QUEST nas duas. Recompensa: olhar os exemplos que já existem (Folda é exemplo, não molde).
+13. STORAGE KEY NOVA ou estudada → catalogar em `server_storage_keys` (descrição curta com os estados + `script_file`) e repetir a linha no `database.sql`. É a descrição que o phpMyAdmin mostra em tooltip na coluna `key` de `player_storage` (relação pma; receita e armadilhas no ref. 03, seção "Catálogo de storages").
 
 ## Quando ler qual ficheiro
 
