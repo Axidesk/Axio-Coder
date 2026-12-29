@@ -12,6 +12,7 @@ Tres caminhos, porque nem toda a janela nova e um HWND novo:
 O aviso vai para TODOS os workspaces: a janela e da maquina, nao de uma area.
 """
 import ctypes
+import ctypes.wintypes
 import logging
 import threading
 import time
@@ -20,7 +21,7 @@ import win32con
 import win32gui
 import win32process
 
-from src.backend.state import estado, emit_event, dados_de_todos_os_workspaces
+from src.backend.state import emit_event, dados_de_todos_os_workspaces
 
 INTERVALO = 2.5
 INTERVALO_DE_VARREDURA_TOTAL = 12.0
@@ -34,7 +35,7 @@ TERMOS_DE_CRASH = ("crash reporter", "crashreportclient", "unreal crash")
 WM_CLOSE = 0x0010
 IGNORAR = ("program manager", "default ime", "msctfime", "experiencia de entrada",
            "barra de tarefas", "nvidia", "axio coder", "axio - agentes", "raciocinio",
-           "popuphost")
+           "popuphost", "logioptionsplus")
 CLASSES_SEM_UIA = ("TibiaClient",)
 CLASSES_FORA = ("tooltips_class32", "#32768", "DummyDWMListenerWindow",
                 "ThumbnailDeviceHelperWnd", "EdgeUiInputTopWndClass", "Progman",
@@ -45,6 +46,52 @@ _iniciado = False
 _lock = threading.Lock()
 _retrato_lock = threading.Lock()
 _retrato = {"quando": 0.0, "janelas": {}, "dialogos": {}}
+
+EVENTO_OBJETO_CRIADO = 0x8000
+EVENTO_OBJETO_MOSTRADO = 0x8002
+HOOK_FORA_DE_CONTEXTO = 0x0000
+ESPIA_EM_SEGUNDOS = 0.004
+
+_acordar = threading.Event()
+_gancho = {}
+
+
+def _acordou_janela(hook, evento, hwnd, id_objeto, id_filho, thread_id, quando_ms):
+    """Evento do Windows (SetWinEventHook): so acorda o vigia - ler a janela aqui atrasaria o sistema."""
+    if hwnd and id_filho == 0:
+        _acordar.set()
+
+
+def _ouvir_janelas():
+    """Escuta as janelas criadas/mostradas pelo hook de eventos do Win32, numa thread so para isso.
+
+    O hook entrega o evento em milissegundos; a varredura (EnumWindows) continua a ser a rede de
+    seguranca, so que deixa de ser ela a decidir quando olhar.
+    """
+    try:
+        user32 = ctypes.windll.user32
+        tipo = ctypes.WINFUNCTYPE(
+            None, ctypes.c_void_p, ctypes.c_uint, ctypes.c_void_p, ctypes.c_long,
+            ctypes.c_long, ctypes.c_uint, ctypes.c_uint)
+        user32.SetWinEventHook.restype = ctypes.c_void_p
+        user32.SetWinEventHook.argtypes = [
+            ctypes.c_uint, ctypes.c_uint, ctypes.c_void_p, tipo,
+            ctypes.c_uint, ctypes.c_uint, ctypes.c_uint]
+        _gancho["retorno"] = tipo(_acordou_janela)
+        _gancho["handle"] = user32.SetWinEventHook(
+            EVENTO_OBJETO_CRIADO, EVENTO_OBJETO_MOSTRADO, None, _gancho["retorno"],
+            0, 0, HOOK_FORA_DE_CONTEXTO)
+    except Exception:
+        return
+    if not _gancho.get("handle"):
+        return
+    msg = ctypes.wintypes.MSG()
+    while True:
+        if user32.PeekMessageW(ctypes.byref(msg), None, 0, 0, 1):
+            user32.TranslateMessage(ctypes.byref(msg))
+            user32.DispatchMessageW(ctypes.byref(msg))
+        else:
+            time.sleep(ESPIA_EM_SEGUNDOS)
 
 
 def _classe(hwnd):
@@ -231,12 +278,28 @@ def _conteudo_do_dialogo(elemento):
     return {"titulo": (elemento.window_text() or "").strip(), "texto": texto, "botoes": botoes[:8]}
 
 
+_desktop_uia = None
+
+
+def _janela_uia(hwnd):
+    """A janela pelo UIA num Desktop reutilizado: o connect de cada vez custava ~0,9 s; depois e ~10 ms."""
+    global _desktop_uia
+    try:
+        if _desktop_uia is None:
+            from pywinauto import Desktop
+            _desktop_uia = Desktop(backend="uia")
+        return _desktop_uia.window(handle=hwnd)
+    except Exception:
+        _desktop_uia = None
+        from pywinauto import Application
+        return Application(backend="uia").connect(handle=hwnd).window(handle=hwnd)
+
+
 def _dialogo_interno(hwnd):
     """UIA: ha um dialogo desenhado DENTRO desta janela? {titulo, texto, botoes}, {'quebrada': True} ou None."""
     if not _responde(hwnd):
         return None
     try:
-        from pywinauto import Application
         from pywinauto.actionlogger import ActionLogger
     except Exception:
         return None
@@ -246,8 +309,7 @@ def _dialogo_interno(hwnd):
     registador.addHandler(ouvinte)
     registador.setLevel(logging.INFO)
     try:
-        app = Application(backend="uia").connect(handle=hwnd)
-        raiz = app.window(handle=hwnd)
+        raiz = _janela_uia(hwnd)
         pilha = [(raiz, 0)]
         nos = 0
         while pilha and nos < MAX_NOS_UIA:
@@ -313,12 +375,24 @@ def _registar(novas):
             emit_event("status", message=f"Janela nova pede atencao: {janela['titulo']}")
 
 
+def _juntar_avisos(novas, dialogos, avisados, ja_aberta=False):
+    for chave, info in dialogos.items():
+        if chave in avisados:
+            continue
+        avisados.add(chave)
+        aviso = _aviso(info["hwnd"], info, True, info.get("texto") or "",
+                       info.get("botoes") or [], ja_aberta=ja_aberta)
+        aviso["chave"] = chave
+        novas.append(aviso)
+    return novas
+
+
 def _vigiar():
     conhecidas = None
     dialogos_avisados = set()
-    cache_uia = {}
-    proxima_varredura_total = 0.0
     while True:
+        _acordar.wait(INTERVALO)
+        _acordar.clear()
         try:
             atuais = _varrer()
             agora = time.time()
@@ -340,6 +414,50 @@ def _vigiar():
                         "interno": False,
                     }
 
+            primeira_volta = conhecidas is None
+            if primeira_volta:
+                conhecidas = set(atuais)
+            else:
+                for hwnd, info in atuais.items():
+                    if hwnd in conhecidas or _ignorado(info.get("titulo")) or hwnd in dialogos_agora:
+                        continue
+                    titulo = info.get("titulo") or ""
+                    if _e_ecra_de_crash(titulo) and _fechar_ecra_de_crash(hwnd):
+                        novas.append({"titulo": titulo, "urgente": True, "fechada_sozinha": True,
+                                      "hora": time.strftime("%H:%M:%S"), "hwnd": int(hwnd)})
+                        continue
+                    novas.append(_aviso(hwnd, info, False))
+                conhecidas = set(atuais)
+
+            _juntar_avisos(novas, dialogos_agora, dialogos_avisados, primeira_volta)
+            for chave in list(dialogos_avisados):
+                if chave not in dialogos_agora:
+                    dialogos_avisados.discard(chave)
+            if novas:
+                _registar(novas)
+
+            with _retrato_lock:
+                _retrato["quando"] = agora
+                _retrato["janelas"] = {h: dict(i) for h, i in atuais.items()}
+                _retrato["dialogos"] = dict(dialogos_agora)
+        except Exception:
+            pass
+
+
+def _vigiar_uia():
+    """A parte lenta: dialogos desenhados DENTRO da janela (WinUI/UWP), que so a arvore do UIA ve.
+
+    Corre em thread propria porque cada volta custa ~1,5 s de chamadas COM - no loop principal
+    atrasaria a leitura das janelas classicas, que e a que tem de ser imediata.
+    """
+    cache_uia = {}
+    dialogos_avisados = set()
+    proxima_varredura_total = 0.0
+    while True:
+        time.sleep(INTERVALO)
+        try:
+            atuais = _varrer()
+            agora = time.time()
             for hwnd in list(cache_uia):
                 if hwnd not in atuais:
                     cache_uia.pop(hwnd, None)
@@ -361,9 +479,10 @@ def _vigiar():
                     continue
                 cache_uia[hwnd] = _dialogo_interno(hwnd)
 
+            dialogos_uia = {}
             for hwnd, interno in cache_uia.items():
                 if interno and not interno.get("quebrada") and hwnd in atuais:
-                    dialogos_agora[("uia", hwnd, interno.get("texto") or "")] = {
+                    dialogos_uia[("uia", hwnd, interno.get("texto") or "")] = {
                         "titulo": atuais[hwnd].get("titulo") or interno.get("titulo") or "",
                         "hwnd": int(hwnd),
                         "classe": atuais[hwnd].get("classe") or "",
@@ -373,49 +492,25 @@ def _vigiar():
                         "interno": True,
                     }
 
-            primeira_volta = conhecidas is None
-            if primeira_volta:
-                conhecidas = set(atuais)
-            else:
-                for hwnd, info in atuais.items():
-                    if hwnd in conhecidas or _ignorado(info.get("titulo")) or hwnd in dialogos_agora:
-                        continue
-                    titulo = info.get("titulo") or ""
-                    if _e_ecra_de_crash(titulo) and _fechar_ecra_de_crash(hwnd):
-                        novas.append({"titulo": titulo, "urgente": True, "fechada_sozinha": True,
-                                      "hora": time.strftime("%H:%M:%S"), "hwnd": int(hwnd)})
-                        continue
-                    novas.append(_aviso(hwnd, info, False))
-                conhecidas = set(atuais)
-
+            novas = []
+            _juntar_avisos(novas, dialogos_uia, dialogos_avisados, False)
             for chave in list(dialogos_avisados):
-                if chave not in dialogos_agora:
+                if chave not in dialogos_uia:
                     dialogos_avisados.discard(chave)
-            for chave, info in dialogos_agora.items():
-                if chave in dialogos_avisados:
-                    continue
-                dialogos_avisados.add(chave)
-                aviso = _aviso(info["hwnd"], info, True, info.get("texto") or "",
-                               info.get("botoes") or [], ja_aberta=primeira_volta)
-                aviso["chave"] = chave
-                novas.append(aviso)
-
             if novas:
                 _registar(novas)
-
             with _retrato_lock:
-                _retrato["quando"] = agora
-                _retrato["janelas"] = {h: dict(i) for h, i in atuais.items()}
-                _retrato["dialogos"] = dict(dialogos_agora)
+                _retrato["dialogos_uia"] = dict(dialogos_uia)
         except Exception:
             pass
-        time.sleep(INTERVALO)
 
 
 def dialogos_abertos():
     """Os dialogos que estao abertos segundo o ultimo retrato: {chave: info}."""
     with _retrato_lock:
-        return dict(_retrato.get("dialogos") or {})
+        todos = dict(_retrato.get("dialogos") or {})
+        todos.update(_retrato.get("dialogos_uia") or {})
+        return todos
 
 
 def iniciar_vigia():
@@ -424,4 +519,6 @@ def iniciar_vigia():
         if _iniciado:
             return
         _iniciado = True
+    threading.Thread(target=_ouvir_janelas, daemon=True).start()
     threading.Thread(target=_vigiar, daemon=True).start()
+    threading.Thread(target=_vigiar_uia, daemon=True).start()

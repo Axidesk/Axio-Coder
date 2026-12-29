@@ -260,10 +260,10 @@
       "descricao": "Item do menu nativo \"Ferramentas\" (barra superior do Electron) que liga/desliga o modo inspecionar. O botao da sidebar (#btn-inspect) foi REMOVIDO: o unico acesso e este menu. NAO e um item type:'checkbox': o estado aparece no proprio rotulo ('Modo Inspecionar' / 'Modo Inspecionar  ✓', montado em montarMenu, src/main.js:254). MOTIVO (nao reverter para checkbox): no Windows o popup que contem QUALQUER item marcavel reserva uma coluna a esquerda para o visto, e isso empurra os rotulos de TODOS os itens desse menu para a direita - era o que desalinhava 'Dev Tools' e 'Modo Inspecionar' em relacao ao menu 'Exibir' (que nao tem itens marcaveis no seu nivel). Manter o menu Ferramentas sem items checkbox/radio e o que garante o alinhamento. Estado sincronizado: pedirInspect guarda em main.js e avisa o renderer por 'menu:set-inspect'; o renderer (src/frontend/js/chat/inspect.js:definirInspect) e a unica autoridade e devolve por 'inspect:set' (o Esc tambem desmarca). Em modo inspecionar o clique colhe o elemento (conta-gotas); com SHIFT pressionado o clique INTERAGE normalmente (abre paineis, escolhe tarefas) e o painel do inspetor esconde-se - regra no handler de click/mousemove de src/frontend/js/chat/renderer.js.",
       "localizacao": {
         "arquivo": "src/main.js",
-        "linha": 1846,
+        "linha": 1862,
         "conferido": [
-          1798503217.469,
-          74443
+          1798567013.984,
+          74999
         ]
       }
     },
@@ -444,10 +444,10 @@
       "descricao": "Funcao que mata e resobe o processo Python/Flask sem fechar o Electron (atalho Ctrl+Shift+B no menu Exibir). Necessaria porque o Flask roda com debug=False. No FIM do reinicio, quando o waitForFlask confirma que o servidor respondeu, faz mainWindow.webContents.reloadIgnoringCache() - ou seja, um Ctrl+Shift+B tambem recarrega a JANELA (JS/CSS novos entram). Para recarregar SO a janela (sem tocar no Python) o menu Exibir tem 'Recarregar' (Ctrl+R) e 'Recarregar ignorando cache' (Ctrl+Shift+R).",
       "localizacao": {
         "arquivo": "src/main.js",
-        "linha": 491,
+        "linha": 495,
         "conferido": [
-          1798503217.469,
-          74443
+          1798567013.984,
+          74999
         ]
       }
     },
@@ -942,10 +942,10 @@
       "descricao": "Gate que diz se a pasta de projeto aberta E a raiz do proprio Axio (compara pasta_raiz com APP_ROOT em normcase). O bloco injetado e _bloco_modo_projeto (ai/instructions.py). Em MODO OUTRO PROJETO as ferramentas do agente (src/backend, src/frontend, data) ficam fora do alcance de escrita e a regra 26 suspende-se: nao se edita codigo do Axio nem se promete melhoria. O atrito NAO se perde: o radar continua a medir e o que ele apanha, mais as linhas 'AUTO-MELHORIA (adiada): ...' que eu escrevo na resposta, vai para o caderno LEGIVEL APP_ROOT/gerados/coder/documentos/auto-melhoria/pendentes.md (ai/atrito.py:_registar_no_caderno, gravado no fim da rodada por fechar_rodada(texto_final) via _anotar_melhorias). O caderno e injetado ao abrir a pasta do Axio e depois fica uma linha por rodada ate ficar vazio (_bloco_pendentes); ao_abrir_projeto reabre a janela quando a pasta muda sem reiniciar o backend. O projeto do utilizador nao recebe ficheiro nenhum.",
       "localizacao": {
         "arquivo": "src/backend/state.py",
-        "linha": 612,
+        "linha": 618,
         "conferido": [
-          1798347788.917,
-          20956
+          1798568451.598,
+          21183
         ]
       }
     },
@@ -1542,10 +1542,10 @@
       "descricao": "Menu nativo da janela do Electron, montado por montarMenu em src/main.js - reconstruido sempre que o tema, o modo inspecionar ou o ASan mudam. Tem dois menus: \"Exibir\" (Tema do Dock, Recarregar, Recarregar ignorando cache, Reiniciar Backend) e \"Ferramentas\" (Dev Tools, Modo Inspecionar e o submenu \"C++\" com Compilar Debug/Release/ASan). A barra visual foi escondida - o menu nativo existe pelos aceleradores; o que se VE e o dropdown HTML #titulo-menu, montado por titulo.js:itensExibir/itensFerramentas.",
       "localizacao": {
         "arquivo": "src/main.js",
-        "linha": 1814,
+        "linha": 1830,
         "conferido": [
-          1798503217.469,
-          74443
+          1798567013.984,
+          74999
         ]
       }
     },
@@ -2463,8 +2463,8 @@
         "arquivo": "src/main.js",
         "linha": 742,
         "conferido": [
-          1798503217.469,
-          74443
+          1798567013.984,
+          74999
         ],
         "ausente": true
       }
@@ -2505,8 +2505,8 @@
         "arquivo": "src/main.js",
         "linha": 742,
         "conferido": [
-          1798503217.469,
-          74443
+          1798567013.984,
+          74999
         ],
         "ausente": true
       }
@@ -3299,8 +3299,8 @@
         "arquivo": "src/main.js",
         "linha": 60,
         "conferido": [
-          1798503217.469,
-          74443
+          1798567013.984,
+          74999
         ]
       }
     },
@@ -3378,10 +3378,10 @@
       "descricao": "Antes de uma navegacao que so muda o fragmento (mesma pagina), o main sonda a pagina com executeJavaScript('1') e um prazo de 1500ms. Sem resposta, a linha principal esta bloqueada: a vista e DESCARTADA e recriada, porque uma navegacao same-document ficaria em fila atras do bloqueio. Foi o que se MEDIU: a conversao de arvore_v4.ifc bloqueia a linha principal ~23s.",
       "localizacao": {
         "arquivo": "src/main.js",
-        "linha": 1578,
+        "linha": 1594,
         "conferido": [
-          1798503217.469,
-          74443
+          1798567013.984,
+          74999
         ]
       }
     },
@@ -3538,10 +3538,10 @@
       "descricao": "Guarda que compara o endereco pedido com o que a view ja tem carregado: se for o mesmo, nao ha loadURL nenhum (devolve reutilizado:true) e a pagina - e o seu worker de conversao - fica como esta. E isto que faz voltar a aba do IFC nao reconverter. Ficheiros vivem no hash do endereco do viewer (enderecoDoViewer), por isso trocar de ficheiro mantem o documento e so muda o fragmento (o viewer escuta hashchange e reaproveita o leitor ja aberto).",
       "localizacao": {
         "arquivo": "src/main.js",
-        "linha": 1531,
+        "linha": 1547,
         "conferido": [
-          1798503217.469,
-          74443
+          1798567013.984,
+          74999
         ]
       }
     },
@@ -4090,10 +4090,10 @@
       "descricao": "View filha do contentView da janela principal (nao uma janela separada)",
       "localizacao": {
         "arquivo": "src/main.js",
-        "linha": 1248,
+        "linha": 1264,
         "conferido": [
-          1798503217.469,
-          74443
+          1798567013.984,
+          74999
         ]
       }
     },
@@ -5051,10 +5051,10 @@
       "descricao": "A linha \"Stack:\" do bloco ESTRUTURA DO PROJETO e do painel de informacoes. Passou a ler o que o PROJETO aberto declara (CMakeLists/package.json/Cargo.toml/go.mod/.sln) com detalhe nativo (Qt, C++ standard, Node); o interpretador do Axio so entra se o projeto for mesmo Python. Sem marcador, decide a extensao dominante dos ficheiros.",
       "localizacao": {
         "arquivo": "src/backend/tools/projeto_info.py",
-        "linha": 131,
+        "linha": 132,
         "conferido": [
-          1798479514.547,
-          20858
+          1798567897.624,
+          23490
         ]
       }
     },
@@ -5716,10 +5716,10 @@
       "descricao": "Pagina HTML de data: URL que a janela mostra enquanto o Flask arranca. Vista a 2026-10-02: esfera ESFUMACADA de 58px (verde, do oliva na borda ao neon no centro) com uma aura de 126px desfocada que respira, e o texto 'A preparar o Axio...' em 18px a negrito, 58px abaixo da esfera. Sem contador de segundos. A esfera tem duas camadas: ::after (nucleo, blur 6px, escala .97->1.03) e ::before (aura, blur 16px, opacidade .60->1 e escala .90->1.10), ambas em 3.4s ease-in-out - as CORES nunca sao animadas, so o tamanho e o brilho, e e isso que impede a transicao de cor ser perceptivel. A saida e um fade-out: esperarServidorECarregar poe a classe 'saindo' no documento e so depois carrega o app, com o tempo em FADE_DA_TELA_DE_ESPERA (320ms).",
       "localizacao": {
         "arquivo": "src/main.js",
-        "linha": 273,
+        "linha": 277,
         "conferido": [
-          1798503217.469,
-          74443
+          1798567013.984,
+          74999
         ]
       }
     },
@@ -5938,10 +5938,10 @@
       "descricao": "Tira a linha do resumo do que fica a vista no chat e guarda-a para o contexto da rodada seguinte.",
       "localizacao": {
         "arquivo": "src/backend/ai/loop.py",
-        "linha": 454,
+        "linha": 510,
         "conferido": [
-          1798357012.148,
-          53509
+          1798568656.315,
+          55722
         ]
       }
     },
@@ -6071,10 +6071,10 @@
       "descricao": "SÓ o CLIQUE NORMAL (esquerdo) no #btn-select-folder abre o #folder-context-menu junto ao botao, com 'Escolher pasta do projeto' e 'Desanexar pasta do projeto'. O clique direito NÃO abre mais nada (o handler de contextmenu foi removido a 2026-12-03, a pedido). Escolher chama escolherPastaDaArea (ponte select-folder do Electron + /api/set_folder); desanexar chama POST /api/desanexar_pasta e limpa abas do editor e do preview. Vive em abrirMenuDaPastaNoBotao / ligarMenuDaPasta (src/frontend/js/editor/workspaces.js).",
       "localizacao": {
         "arquivo": "src/frontend/js/editor/workspaces.js",
-        "linha": 1068,
+        "linha": 1064,
         "conferido": [
-          1798498828.152,
-          43142
+          1798568855.328,
+          42996
         ]
       }
     },

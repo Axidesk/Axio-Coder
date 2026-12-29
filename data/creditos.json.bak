@@ -2,19 +2,19 @@
   "projetos": {
     "coder": {
       "nome": "coder",
-      "valor": 50.748549,
-      "entrada": 6558803465,
-      "saida": 19454081,
-      "atualizado": "2026-12-29 18:00",
+      "valor": 51.33586,
+      "entrada": 6641013227,
+      "saida": 19749697,
+      "atualizado": "2026-12-29 18:58",
       "caminho": "D:\\Dropbox\\2 - Startup\\CODER\\coder"
     },
     "vendas": {
       "nome": "VENDAS",
-      "valor": 4.854821,
-      "entrada": 568880751,
-      "saida": 1424227,
+      "valor": 4.877294,
+      "entrada": 569700145,
+      "saida": 1428372,
       "caminho": "D:\\Dropbox\\2 - Startup\\VENDAS",
-      "atualizado": "2026-12-29 17:39"
+      "atualizado": "2026-12-29 18:20"
     },
     "tibia74": {
       "nome": "Tibia74",
@@ -26,11 +26,11 @@
     },
     "trader": {
       "nome": "TRADER",
-      "valor": 3.355513,
-      "entrada": 185871904,
-      "saida": 796476,
+      "valor": 3.408386,
+      "entrada": 188428478,
+      "saida": 814009,
       "caminho": "D:\\Dropbox\\2 - Startup\\TRADER",
-      "atualizado": "2026-12-29 17:41"
+      "atualizado": "2026-12-29 18:26"
     }
   }
 }

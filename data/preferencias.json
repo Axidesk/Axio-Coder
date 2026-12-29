@@ -452,8 +452,8 @@
     },
     {
       "area": "revisao-fim-de-rodada",
-      "texto": "REVISAO AUTOMATICA NO FIM DE CADA RODADA (pedido a 2026-12-08): antes de escrever a resposta final, revisitar o que aconteceu na rodada e transformar em melhorias permanentes. Tres perguntas, sempre: (1) que DESCOBERTA tecnica ficou so na conversa? -> vai para a skill do assunto (a que ja existe; criar skill nova so quando o assunto for familia nova). (2) que ATRITO de ferramenta apareceu (a mesma chamada repetida, um argumento que faltava, um passo manual improvisado)? -> corrigir a ferramenta na mesma rodada, nao anotar. (3) que COMPORTAMENTO meu gastou chamadas a divagar ou repetir tentativa? -> escrever como regra aqui ou na skill. O objetivo e o mesmo trabalho custar menos chamadas na proxima vez. Nao e para criar um relatorio: sao edicoes reais na skill/ferramenta, ditas em duas linhas no fim. Se nao houver nada real, nao se escreve bloco nenhum.",
-      "atualizado": "2026-12-08 16:51:26"
+      "texto": "REVISAO AUTOMATICA NO FIM DE CADA RODADA (pedido a 2026-12-08; REFORCADA a 2026-12-29 — OBRIGATORIA em TODA rodada enquanto o Axio esta em desenvolvimento, ate o utilizador dizer para remover): ANTES de escrever a resposta final, (1) SALVAR numa pasta temporaria da raiz (`_analise_da_rodada.md`) o raciocinio resumido e a lista das FERRAMENTAS usadas nesta rodada; (2) RE-LER e procurar onde FALHOU, DEMOROU ou GASTOU CHAMADAS A MAIS (ex.: tentativa repetida, argumento que faltava, ferramenta lenta, passo manual improvisado) e quantas chamadas foram gastas para algo simples; (3) CONSERTAR NA MESMA RODADA — editar a ferramenta no codigo, escrever a regra aqui ou na skill (nao anotar 'para depois'); (4) APAGAR o ficheiro temporario (`_analise_da_rodada.md` e o `raciocinio e ferramentas da rodada anterior.txt`) — nada de lixo na raiz. O objetivo e o mesmo trabalho custar menos chamadas e menos espera na proxima vez. Tambem continua a regra antiga: descoberta tecnica -> skill; atrito -> corrigir a ferramenta; comportamento que gastou chamadas -> regra.",
+      "atualizado": "2026-12-29 18:58:50"
     },
     {
       "area": "multiagentes-obrigatorio",
