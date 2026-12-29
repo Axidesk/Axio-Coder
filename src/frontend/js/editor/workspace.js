@@ -1,12 +1,12 @@
 import { applyLineGutterState, defineDiffTheme, defineEditorTheme, defineLogTheme, enterLogMode, enterLogModeWithLines, enterReadonlyLogMode, exitLogMode, updateLineNumbersButton, updateSeguirArvoreButton } from './themes.js';
-import { VISTAS_DE_TRABALHO, fecharPreview, garantirVistaVisivel, getLanguage, loadExplorerOnce, selectEntry, setView } from './explorer.js';
+import { VISTAS_DE_TRABALHO, esquecerListasDaArvore, fecharPreview, garantirVistaVisivel, getLanguage, loadExplorer, loadExplorerOnce, selectEntry, setView } from './explorer.js';
 import { agendarRecargaDaAbaAberta, agendarReconciliacaoDeAbas, caminhoRelativoAoProjeto, closeActiveTab, closeTrash, createFs, doDeleteTrashPermanent, doPurgeTrash, doRestoreTrash, doTrashSelected, findExplorerRow, focarAba, loadTrash, openFileInEditor, openFsConfirm, openTrash, renderTabs, seguirNaArvore, setLimpezaLixeira, startRename, trashPath } from './editor.js';
 import { ALTURA_LINHA } from './metricas.js';
 import { iniciarBarrasDoEditor, reavaliarBarrasDoEditor } from './barras.js';
 import { caminhoDoDepurador, marcarLinhaDoDepurador, mesmoFicheiro } from './linha_depurador.js';
 import { ensureEditor, initMonaco, updateEditorWatermark } from './monaco.js';
 import { mostrarEstadoDoDepurador } from './painel_depurador.js';
-import { aplicarShellAtual, basename, clearLog, connectTermSocket, runCommand } from './terminal.js';
+import { aplicarShellAtual, basename, clearLog, connectTermSocket, enterDir, runCommand } from './terminal.js';
 import { cardFinalizar, cardIniciar, cardSaida, escreverNoCardSelecionado, lancarComando, marcarDepuracaoTerminada, progressoDoProcesso, temCardSelecionado } from './terminal_cards.js';
 import { ensureTerminal, termFit } from './xterm.js';
 import { captureDiffExitScroll, computeLineDiff, enterDiffMode, exitDiffMode, revealDiffExitScroll } from './diff.js';
@@ -892,6 +892,8 @@ if (state.fsContextMenu) {
             else if (action === 'dir') createFs('dir');
             else if (action === 'rename' && target) startRename(target, findExplorerRow(target));
             else if (action === 'abrir' && target) abrirNoWindows(target);
+            else if (action === 'anexar') anexarDiretorio();
+            else if (action === 'desanexar' && target) desanexarDiretorio(target);
             else if (action === 'delete' && target) openFsConfirm('Excluir "' + basename(target) + '"? Ele será movido para a lixeira.', () => trashPath(target));
             else if (action === 'restore' && trashId) {
                 state.trashSelectedId = trashId;
@@ -928,18 +930,78 @@ export function openFsContextMenu(x, y, path, trashId) {
     const abrirBtn = state.fsContextMenu.querySelector('#fs-ctx-abrir');
     const restoreBtn = state.fsContextMenu.querySelector('#fs-ctx-restore');
     const purgeBtn = state.fsContextMenu.querySelector('#fs-ctx-purge');
+    const desanexarBtn = state.fsContextMenu.querySelector('#fs-ctx-desanexar');
     const submenuCriar = state.fsContextMenu.querySelector('#fs-submenu-criar');
     if (submenuCriar) submenuCriar.classList.remove('aberto');
     if (renameBtn) renameBtn.classList.toggle('hidden', !hasTarget);
     if (deleteBtn) deleteBtn.classList.toggle('hidden', !hasTarget);
     if (abrirBtn) abrirBtn.classList.toggle('hidden', !hasTarget);
+    const linhaAlvo = hasTarget ? findExplorerRow(state.fsContextTarget) : null;
+    const alvoAnexado = !!(linhaAlvo && linhaAlvo.dataset && linhaAlvo.dataset.anexada === '1');
+    if (desanexarBtn) desanexarBtn.classList.toggle('hidden', !alvoAnexado);
     if (restoreBtn) restoreBtn.classList.toggle('hidden', !isTrash);
     if (purgeBtn) purgeBtn.classList.toggle('hidden', !isTrash);
     state.fsContextMenu.style.left = Math.max(8, Math.min(x, window.innerWidth - 210)) + 'px';
     state.fsContextMenu.style.top = Math.max(8, Math.min(y, window.innerHeight - 220)) + 'px';
     state.fsContextMenu.classList.add('menu-open');
 }
+function ponteDaJanela() {
+    try {
+        return window.require('electron').ipcRenderer;
+    } catch (e) {
+        return null;
+    }
+}
+
+async function anexarDiretorio() {
+    const ponte = ponteDaJanela();
+    if (!ponte) return;
+    let pasta = null;
+    try {
+        pasta = await ponte.invoke('select-folder', state.rootPath || state.currentCwd || '');
+    } catch (e) {
+        return;
+    }
+    if (!pasta) return;
+    try {
+        const resp = await fetch(state.API + '/api/explorer/anexar', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ caminho: pasta })
+        });
+        const data = await resp.json();
+        if (data && data.error) {
+            state.wsStatus.textContent = 'explorer: ' + data.error;
+            return;
+        }
+    } catch (e) {
+        return;
+    }
+    esquecerListasDaArvore();
+    loadExplorer('');
+}
+
+async function desanexarDiretorio(alvo) {
+    try {
+        await fetch(state.API + '/api/explorer/desanexar', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ caminho: alvo })
+        });
+    } catch (e) {
+        return;
+    }
+    esquecerListasDaArvore();
+    const atual = String(state.currentCwdRel || '').toLowerCase();
+    if (alvo && atual.startsWith(String(alvo).toLowerCase())) {
+        enterDir(state.rootPath || '');
+        return;
+    }
+    loadExplorer();
+}
+
 function caminhoAbsolutoDaArvore(rel) {
+    if (/^[a-zA-Z]:[\\/]/.test(String(rel || ''))) return rel;
     const rotulo = document.getElementById('lbl-folder');
     const raiz = ((rotulo && rotulo.textContent) || '').trim();
     if (!raiz) return '';

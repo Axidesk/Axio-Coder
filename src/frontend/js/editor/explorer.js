@@ -206,6 +206,10 @@ function aplicarOlhoNaArvore() {
     state.explorerTree.classList.toggle('mostra-ocultos', mostrandoOcultos());
 }
 
+export function esquecerListasDaArvore() {
+    listasDePastas.clear();
+}
+
 export function prefetchPasta(caminho) {
     if (caminho === undefined || caminho === null) return;
     const chave = chaveDaLista(caminho);
@@ -347,6 +351,10 @@ export function renderEntry(entry, raiz) {
     row.dataset.tipo = entry.tipo;
     if (raiz) row.dataset.raiz = '1';
     if (entry.oculto) row.classList.add('explorer-oculto');
+    if (entry.anexada) {
+        row.classList.add('explorer-anexada');
+        row.dataset.anexada = '1';
+    }
     if (entry.tipo === 'grupo') {
         return renderGrupo(entry, li, row);
     }

@@ -17,6 +17,7 @@ from src.backend.services.file_service import (
     registrar_edicao_para_contexto,
 )
 from src.backend.services.busca_texto import buscar_no_projeto
+from src.backend.services import anexos
 from src.backend.builds import arvore
 
 editor_bp = Blueprint("editor", __name__)
@@ -201,6 +202,13 @@ def explorer():
             agrupados = _do_cache_da_arvore(
                 ("agrupados", raiz), lambda: arvore.ficheiros_agrupados(raiz))
             items = nos + [i for i in items if i["path"] not in agrupados]
+        anexadas = [
+            {"nome": os.path.basename(os.path.normpath(p)) or p, "tipo": "dir",
+             "path": p, "anexada": True}
+            for p in anexos.listar()
+        ]
+        if anexadas:
+            items = anexadas + items
     cwd = caminho_alvo
     relativo, dentro = calcular_posicao_relativa(cwd, raiz_abs())
     return jsonify(_resposta_explorer(raiz, caminho_rel, cwd, relativo, dentro, items, agrupada))
@@ -219,6 +227,22 @@ def _resposta_explorer(raiz, caminho_rel, cwd, relativo, dentro, items, agrupada
     if agrupada is not None:
         resposta["agrupada"] = agrupada
     return resposta
+
+
+@editor_bp.route('/api/explorer/anexar', methods=['POST'])
+def explorer_anexar():
+    dados = request.json or {}
+    pasta, erro = anexos.anexar(dados.get("caminho") or "")
+    if erro:
+        return jsonify({"error": erro}), 400
+    return jsonify({"ok": True, "caminho": pasta, "pastas": anexos.listar()})
+
+
+@editor_bp.route('/api/explorer/desanexar', methods=['POST'])
+def explorer_desanexar():
+    dados = request.json or {}
+    anexos.desanexar(dados.get("caminho") or "")
+    return jsonify({"ok": True, "pastas": anexos.listar()})
 
 TETO_TEXTO_BYTES = 4 * 1024 * 1024
 AMOSTRA_TEXTO_BYTES = 65536

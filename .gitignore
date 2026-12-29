@@ -74,6 +74,10 @@ data/cofre_documentos/
 # escreveu para si proprio), nao faz parte do codigo
 data/despertador.json
 
+# Pastas externas anexadas a arvore do explorer neste PC: caminhos locais desta
+# maquina, nao fazem parte do codigo
+data/pastas_anexadas.json
+
 # Teto e extrato do trabalho autonomo: estado local desta maquina, muda a cada
 # gasto e nao faz parte do codigo
 data/orcamento.json

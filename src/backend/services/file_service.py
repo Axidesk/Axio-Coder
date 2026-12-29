@@ -109,9 +109,13 @@ def _validar_contencao(alvo, raiz_abs, permitir_extra, permitir_escrita):
 
     Escrita fora da pasta do projeto e sempre recusada. Leitura fora so passa
     com permitir_extra, que e o que sustenta a navegacao do explorer (breadcrumb
-    absoluto quando 'dentro_da_raiz' e falso).
+    absoluto quando 'dentro_da_raiz' e falso). Pasta anexada pelo utilizador na
+    arvore (services/anexos.py) conta como dentro do projeto para ler e escrever.
     """
     if caminho_contido(alvo, raiz_abs):
+        return None
+    from src.backend.services.anexos import contida_em_anexada
+    if contida_em_anexada(alvo):
         return None
     if permitir_escrita:
         if caminho_contido(alvo, os.path.join(APP_ROOT, "gerados")):

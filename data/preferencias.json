@@ -452,8 +452,8 @@
     },
     {
       "area": "revisao-fim-de-rodada",
-      "texto": "REVISAO AUTOMATICA NO FIM DE CADA RODADA (pedido a 2026-12-08; REFORCADA a 2026-12-29 — OBRIGATORIA em TODA rodada enquanto o Axio esta em desenvolvimento, ate o utilizador dizer para remover): ANTES de escrever a resposta final, (1) SALVAR numa pasta temporaria da raiz (`_analise_da_rodada.md`) o raciocinio resumido e a lista das FERRAMENTAS usadas nesta rodada; (2) RE-LER e procurar onde FALHOU, DEMOROU ou GASTOU CHAMADAS A MAIS (ex.: tentativa repetida, argumento que faltava, ferramenta lenta, passo manual improvisado) e quantas chamadas foram gastas para algo simples; (3) CONSERTAR NA MESMA RODADA — editar a ferramenta no codigo, escrever a regra aqui ou na skill (nao anotar 'para depois'); (4) APAGAR o ficheiro temporario (`_analise_da_rodada.md` e o `raciocinio e ferramentas da rodada anterior.txt`) — nada de lixo na raiz. O objetivo e o mesmo trabalho custar menos chamadas e menos espera na proxima vez. Tambem continua a regra antiga: descoberta tecnica -> skill; atrito -> corrigir a ferramenta; comportamento que gastou chamadas -> regra.",
-      "atualizado": "2026-12-29 18:58:50"
+      "texto": "REVISAO AUTOMATICA NO FIM DE CADA RODADA (pedido a 2026-12-08; REFORCADA a 2026-12-29 — OBRIGATORIA em TODA rodada enquanto o Axio esta em desenvolvimento, ate o utilizador dizer para remover): ANTES de escrever a resposta final, (1) SALVAR numa pasta temporaria da raiz (`_analise_da_rodada.md`) o raciocinio resumido e a lista das FERRAMENTAS usadas nesta rodada; (2) RE-LER e procurar onde FALHOU, DEMOROU ou GASTOU CHAMADAS A MAIS (ex.: tentativa repetida, argumento que faltava, ferramenta lenta, passo manual improvisado) e quantas chamadas foram gastas para algo simples; (3) CONSERTAR NA MESMA RODADA — editar a ferramenta no codigo, escrever a regra aqui ou na skill (nao anotar 'para depois'); (4) APAGAR o ficheiro temporario (`_analise_da_rodada.md` e o `raciocinio e ferramentas da rodada anterior.txt`) — nada de lixo na raiz. O objetivo e o mesmo trabalho custar menos chamadas e menos espera na proxima vez. Tambem continua a regra antiga: descoberta tecnica -> skill; atrito -> corrigir a ferramenta; comportamento que gastou chamadas -> regra. CORRECAO VIRA CODIGO OU REGRA, NAO MEMORIA (pedido do utilizador a 2026-12-29): 'anotada na memoria' NAO basta — a licao da auto-analise tem de virar (a) correcao numa ferramenta, (b) instrucao/preferencia, ou (c) linha na skill. A memoria de longo prazo (tool_gerenciar_memoria) e SO para o que precisa mesmo de ser lembrado (estado de uma missao, facto medido que nao vira codigo); ela pode nao ser injetada na proxima rodada e o agente esquece. Nao termine uma rodada com uma licao que ficou so na memoria.",
+      "atualizado": "2026-12-29 19:19:08"
     },
     {
       "area": "multiagentes-obrigatorio",
@@ -502,8 +502,8 @@
     },
     {
       "area": "testar-alteracoes",
-      "texto": "TESTAR SEMPRE que criar ou alterar codigo/ferramenta (pedido a 2026-12-21): depois de editar, provar com execucao real ou teste de unidade (tool_executar_python / tool_executar_js) e, quando envolver a interface, medir no preview/janela. Nao anunciar como pronto sem prova.",
-      "atualizado": "2026-12-21 19:14:18"
+      "texto": "TESTAR SEMPRE que criar ou alterar codigo/ferramenta (pedido a 2026-12-21): depois de editar, provar com execucao real ou teste de unidade (tool_executar_python / tool_executar_js) e, quando envolver a interface, medir no preview/janela. Nao anunciar como pronto sem prova. Para provar ROTAS Flask num processo novo: importe `app` da raiz (`import app as axio_app` -> `axio_app.app.test_client()`) — `src.backend.extensions.app` sozinho responde 404 porque os blueprints sao registados no app.py (medido 2026-12-29).",
+      "atualizado": "2026-12-29 19:22:22"
     },
     {
       "area": "deixar-nada-aberto",

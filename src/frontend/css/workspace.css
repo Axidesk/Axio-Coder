@@ -391,6 +391,9 @@
 .explorer-grupo.explorer-projeto { color: var(--text-branco); font-weight: 600; }
 .explorer-grupo.explorer-projeto .explorer-folder-icon,
 .explorer-grupo.explorer-alvo .explorer-folder-icon { fill: currentColor; }
+.explorer-dir.explorer-anexada { color: var(--azul-acao); }
+.explorer-dir.explorer-anexada .explorer-folder-icon,
+.explorer-dir.explorer-anexada.explorer-dir-selected .explorer-folder-icon { fill: currentColor; stroke: none; color: var(--azul-acao); }
 .explorer-file { color: var(--text-escuro); }
 .explorer-row.explorer-oculto {
     opacity: 0.45;

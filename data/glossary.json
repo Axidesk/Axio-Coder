@@ -6056,29 +6056,6 @@
       }
     },
     {
-      "termo": "desanexar a pasta do projeto",
-      "aliases": [
-        "desanexar",
-        "soltar a pasta",
-        "remover a pasta do projeto",
-        "abrir sem pasta",
-        "ficar sem pasta",
-        "desvincular a pasta",
-        "menu da pasta",
-        "anexar ou desanexar a pasta do projeto"
-      ],
-      "identificador": "#btn-select-folder",
-      "descricao": "SÓ o CLIQUE NORMAL (esquerdo) no #btn-select-folder abre o #folder-context-menu junto ao botao, com 'Escolher pasta do projeto' e 'Desanexar pasta do projeto'. O clique direito NÃO abre mais nada (o handler de contextmenu foi removido a 2026-12-03, a pedido). Escolher chama escolherPastaDaArea (ponte select-folder do Electron + /api/set_folder); desanexar chama POST /api/desanexar_pasta e limpa abas do editor e do preview. Vive em abrirMenuDaPastaNoBotao / ligarMenuDaPasta (src/frontend/js/editor/workspaces.js).",
-      "localizacao": {
-        "arquivo": "src/frontend/js/editor/workspaces.js",
-        "linha": 1064,
-        "conferido": [
-          1798568855.328,
-          42996
-        ]
-      }
-    },
-    {
       "termo": "mcp",
       "aliases": [
         "mcp",
@@ -6335,6 +6312,66 @@
           1798506047.753,
           24387
         ]
+      }
+    },
+    {
+      "termo": "anexar diretorio",
+      "aliases": [
+        "anexar pasta",
+        "anexar diretório",
+        "pasta anexada"
+      ],
+      "identificador": "#fs-ctx-anexar / anexarDiretorio",
+      "descricao": "Opcao do submenu Criar (clique direito na arvore do explorer) que abre o seletor de pasta do Windows e anexa uma pasta externa ao projeto: ela aparece no topo da arvore em azul, o explorer navega nela e o agente pode ler/editar (POST /api/explorer/anexar, servico services/anexos.py).",
+      "localizacao": {
+        "arquivo": "src/frontend/js/editor/workspace.js",
+        "linha": 956
+      }
+    },
+    {
+      "termo": "pastas anexadas",
+      "aliases": [
+        "pastas anexadas do projeto",
+        "anexos do projeto"
+      ],
+      "identificador": "contida_em_anexada / listar",
+      "descricao": "Lista das pastas externas anexadas ao projeto aberto (data/pastas_anexadas.json, chave = pasta raiz do projeto). _validar_contencao em file_service passa a permitir ler/escrever dentro delas; instructions.py injeta o bloco PASTAS ANEXADAS.",
+      "localizacao": {
+        "arquivo": "src/backend/services/anexos.py",
+        "linha": 88
+      }
+    },
+    {
+      "termo": "desanexar a pasta do projeto",
+      "aliases": [
+        "desanexar",
+        "soltar a pasta",
+        "remover a pasta do projeto",
+        "abrir sem pasta",
+        "ficar sem pasta",
+        "desvincular a pasta",
+        "menu da pasta",
+        "anexar ou desanexar a pasta do projeto"
+      ],
+      "identificador": "#btn-select-folder",
+      "descricao": "SÓ o CLIQUE NORMAL (esquerdo) no #btn-select-folder abre o #folder-context-menu junto ao botao, com 'Escolher pasta do projeto' e 'Desanexar pasta do projeto'. O clique direito NÃO abre mais nada (o handler de contextmenu foi removido a 2026-12-03, a pedido). Escolher chama escolherPastaDaArea (ponte select-folder do Electron + /api/set_folder); desanexar chama POST /api/desanexar_pasta e limpa abas do editor e do preview. Vive em abrirMenuDaPastaNoBotao / ligarMenuDaPasta (src/frontend/js/editor/workspaces.js).",
+      "localizacao": {
+        "arquivo": "src/frontend/js/editor/workspaces.js",
+        "linha": 1064
+      }
+    },
+    {
+      "termo": "desanexar diretorio",
+      "aliases": [
+        "desanexar pasta anexada",
+        "desanexar diretorio anexado",
+        "desanexar diretório"
+      ],
+      "identificador": "#fs-ctx-desanexar / desanexarDiretorio",
+      "descricao": "Opcao do menu de contexto da arvore (so aparece na linha de uma pasta anexada, classe explorer-anexada) que tira a pasta externa da arvore do projeto (POST /api/explorer/desanexar). Se a pasta ja for visivel nativamente ao agente (dentro do projeto, gerados, pasta de programa) ele continua com acesso.",
+      "localizacao": {
+        "arquivo": "src/frontend/js/editor/workspace.js",
+        "linha": 933
       }
     }
   ]

@@ -267,6 +267,23 @@ def _bloco_arrumacao():
         + "\n".join(linhas) + "\n"
     )
 
+def _bloco_anexos():
+    """Pastas que o utilizador anexou a arvore do explorer (fora do projeto)."""
+    try:
+        from src.backend.services import anexos
+        pastas = anexos.listar()
+    except Exception:
+        return ""
+    if not pastas:
+        return ""
+    return (
+        "=== PASTAS ANEXADAS PELO UTILIZADOR (fora da pasta do projeto) ===\n"
+        "Estas pastas foram anexadas a arvore: voce pode ler e editar dentro delas com as ferramentas "
+        "normais (tool_ler_arquivo, tool_salvar_arquivo, tool_substituir_texto; para procurar use "
+        "tool_pesquisar_no_projeto com pasta=<caminho>).\n"
+        + "\n".join(f"- {p}" for p in pastas) + "\n"
+    )
+
 def _chaves_do_termo(entrada):
     """Todas as formas pelas quais o utilizador pode chamar o termo."""
     chaves = [entrada.get("termo", "")] + list(entrada.get("aliases", []) or [])
@@ -685,6 +702,7 @@ AUTONOMIA TECNOLOGICA:
     bloco_preferencias = preferencias.bloco() if usar_preferencias else ""
     bloco_pendencias = _bloco_pendencias()
     bloco_arrumacao = _bloco_arrumacao()
+    bloco_anexos = _bloco_anexos()
     bloco_plano = _bloco_plano()
     bloco_persistente = _bloco_modo_persistente()
     bloco_deps = bloco_dependencias()
@@ -834,6 +852,7 @@ Fato já reportado está REPORTADO: NÃO repita. PROIBIDO recapitular (a) explic
         f"{bloco_sessao}"
         f"{bloco_pendencias}"
         f"{bloco_arrumacao}"
+        f"{bloco_anexos}"
         f"{bloco_plano}"
         f"{bloco_persistente}"
         f"{bloco_deps}"

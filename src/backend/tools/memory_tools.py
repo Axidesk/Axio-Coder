@@ -362,6 +362,11 @@ def tool_gerenciar_glossario(acao, termo=None, aliases=None, identificador=None,
                 alvo["localizacao"] = entrada["localizacao"]
             acao_feita = "SINONIMO ADICIONADO"
         else:
+            if termo_alvo != termo_norm and id_alvo != ident_norm:
+                return (f"ERRO: \"{termo_limpo}\" e ALIAS da entrada \"{alvo.get('termo', '')}\" "
+                        f"({alvo.get('identificador', '')}) e o identificador pedido e outro. "
+                        f"Nao sobrescrevi nada: para atualizar aquela entrada use o termo exato dela; "
+                        f"para uma entrada nova escolha um 'termo' que nao seja alias de outra.")
             alvo.update(entrada)
             acao_feita = "ATUALIZADO"
     else:
