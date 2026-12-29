@@ -6,7 +6,8 @@ const FAMILIAS = [
     { id: 'pptx', rotulo: 'Apresentacao', extensoes: ['pptx', 'odp'] },
     { id: 'dxf', rotulo: 'Desenho CAD', extensoes: ['dxf'] },
     { id: 'imagem', rotulo: 'Imagem', extensoes: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'ico', 'svg', 'avif'] },
-    { id: 'media', rotulo: 'Media', extensoes: ['mp4', 'webm', 'ogv', 'mov', 'mp3', 'wav', 'ogg', 'm4a', 'flac'] },
+    { id: 'audio', rotulo: 'Audio', extensoes: ['mp3', 'wav', 'ogg', 'oga', 'opus', 'm4a', 'm4b', 'flac', 'aac', 'weba', 'aiff', 'aif', 'wma', 'amr', 'mka', 'mid', 'midi', 'ac3', 'caf', 'au', 'spx', 'mp2'] },
+    { id: 'media', rotulo: 'Video', extensoes: ['mp4', 'webm', 'ogv', 'mov'] },
     { id: 'texto', rotulo: 'Texto', extensoes: ['txt', 'log', 'md', 'json', 'xml', 'yml', 'yaml', 'ini', 'conf'] }
 ];
 

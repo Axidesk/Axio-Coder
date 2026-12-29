@@ -2,7 +2,10 @@ import { state } from '../state.js';
 
     function epochDeId(id) {
         if (!id) return 0;
-        const m = String(id).match(/(\d+)$/);
+        const texto = String(id);
+        const epoca = texto.match(/\d{13}/);
+        if (epoca) return Number(epoca[0]);
+        const m = texto.match(/(\d+)$/);
         return m ? Number(m[1]) : 0;
     }
     function _intervalosAplicados(epochAlvo, eventos) {

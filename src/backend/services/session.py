@@ -265,6 +265,12 @@ def ts_de_arquivo_log(nome):
     except ValueError:
         return 0
 
+def epoch_de_id_grupo(texto):
+    """Epoch ms do id de uma rodada ('session-1798...' ou 'turno-1798...-sufixo')."""
+    achado = re.search(r"(?<!\d)(\d{13})(?!\d)", str(texto or ""))
+    return int(achado.group(1)) if achado else 0
+
+
 def reparar_json_truncado(texto, limite):
     """Recupera o maior prefixo de `texto` que ainda forma JSON valido.
 

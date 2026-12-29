@@ -705,6 +705,8 @@ export async function loadTrash(silencioso) {
         const visiveis = (data.items || []).filter(item => !state.pendingTrashDelete.has(item.id));
         if (visiveis.length === 0) {
             state.trashList.innerHTML = '<div class="explorer-loading">lixeira vazia</div>';
+            state.trashPurgeMode = false;
+            updateExplorerToolbar();
             return;
         }
         state.trashList.querySelectorAll('.explorer-loading').forEach(el => el.remove());
@@ -722,6 +724,7 @@ export async function loadTrash(silencioso) {
             state.trashList.appendChild(montarNodeTrash(item));
         });
         pendentes.forEach(el => el.remove());
+        updateExplorerToolbar();
     } catch (e) {
         state.trashList.innerHTML = '<div class="explorer-loading term-err">' + e.message + '</div>';
     }
@@ -943,6 +946,9 @@ export function doPurgeTrash() {
         } catch (e) {
             appendLine('[lixeira] erro: ' + e.message, 'term-err');
         }
-        loadTrash(true);
+        state.trashPurgeMode = false;
+        updateExplorerToolbar();
+        await loadTrash(true);
+        updateExplorerToolbar();
     });
 }

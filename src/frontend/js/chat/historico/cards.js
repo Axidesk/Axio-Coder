@@ -103,7 +103,7 @@ let cacheDoUltimoEnviadoValida = false;
     }
     function formatRoundDuration(duration) {
         const ms = Number(duration) || 0;
-        if (ms <= 0) return '—';
+        if (ms <= 0 || ms > 24 * 3600 * 1000) return '—';
         const sec = Math.round(ms / 1000);
         return `${Math.max(1, Math.round(sec / 60))}min`;
     }

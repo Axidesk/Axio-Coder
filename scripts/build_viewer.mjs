@@ -44,6 +44,7 @@ async function empacotar() {
             join(raiz, 'src/frontend/js/viewer/leitores/pptx.js'),
             join(raiz, 'src/frontend/js/viewer/leitores/dxf.js'),
             join(raiz, 'src/frontend/js/viewer/leitores/imagem.js'),
+            join(raiz, 'src/frontend/js/viewer/leitores/audio.js'),
             join(raiz, 'src/frontend/js/viewer/leitores/media.js'),
             join(raiz, 'src/frontend/js/viewer/leitores/texto.js')
         ],
@@ -75,7 +76,7 @@ const copiados = await copiar();
 await empacotar();
 
 const nomes = ['viewer.js', 'leitores/ifc.js', 'leitores/pdf.js', 'leitores/docx.js', 'leitores/planilha.js',
-    'leitores/pptx.js', 'leitores/dxf.js', 'leitores/imagem.js', 'leitores/media.js', 'leitores/texto.js',
+    'leitores/pptx.js', 'leitores/dxf.js', 'leitores/imagem.js', 'leitores/audio.js', 'leitores/media.js', 'leitores/texto.js',
     'dxf_worker.js', 'ifc_worker.js'];
 
 let total = 0;

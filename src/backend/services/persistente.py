@@ -10,7 +10,6 @@ fim, plano, volta atual) tem de continuar de onde estava.
 import glob
 import json
 import os
-import re
 import threading
 import time
 
@@ -82,8 +81,8 @@ def estado_atual(workspace=None):
 
 
 def _epoca_do_grupo(id_grupo):
-    encontro = re.search(r"(\d+)$", str(id_grupo or ""))
-    return int(encontro.group(1)) if encontro else 0
+    from src.backend.services.session import epoch_de_id_grupo
+    return epoch_de_id_grupo(id_grupo)
 
 
 def numero_da_tarefa(pasta_raiz="", workspace=None):

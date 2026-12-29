@@ -1,9 +1,84 @@
+import os
+import shutil
+import subprocess
+
 from flask import Blueprint, jsonify, request, send_file
 
 from src.backend.services import cache_modelos
 from src.backend.services.file_service import resolver_caminho
+from src.backend.state import estado
 
 viewer_bp = Blueprint("viewer", __name__)
+
+FORMATOS_DE_AUDIO = {
+    "mp3": ["-vn", "-c:a", "libmp3lame", "-q:a", "2"],
+    "wav": ["-vn", "-c:a", "pcm_s16le"],
+    "ogg": ["-vn", "-c:a", "libvorbis", "-q:a", "5"],
+    "m4a": ["-vn", "-c:a", "aac", "-b:a", "192k"],
+    "flac": ["-vn", "-c:a", "flac"],
+    "opus": ["-vn", "-c:a", "libopus", "-b:a", "128k"],
+}
+TEMPO_DA_CONVERSAO = 300
+
+
+def _nome_convertido(caminho, formato):
+    base, _ = os.path.splitext(caminho)
+    destino = base + "." + formato
+    n = 2
+    while os.path.exists(destino):
+        destino = "%s (%d).%s" % (base, n, formato)
+        n += 1
+    return destino
+
+
+@viewer_bp.route('/api/audio/convert', methods=['POST'])
+def audio_convert():
+    dados = request.get_json(silent=True) or {}
+    relativo = str(dados.get("caminho") or "").strip()
+    formato = str(dados.get("formato") or "").strip().lower()
+    if formato not in FORMATOS_DE_AUDIO:
+        return jsonify({"error": "formato nao suportado: " + (formato or "(vazio)")}), 400
+    if not relativo:
+        return jsonify({"error": "caminho em falta"}), 400
+    caminho, erro = resolver_caminho(relativo, permitir_extra=False)
+    if erro or not caminho or not os.path.isfile(caminho):
+        return jsonify({"error": erro or "ficheiro nao encontrado"}), 404
+    if os.path.splitext(caminho)[1].lower() == "." + formato:
+        return jsonify({"error": "o ficheiro ja esta em " + formato.upper()}), 400
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        return jsonify({"error": "ffmpeg nao encontrado no PATH"}), 500
+    destino = _nome_convertido(caminho, formato)
+    comando = [ffmpeg, "-y", "-hide_banner", "-loglevel", "error", "-i", caminho] + FORMATOS_DE_AUDIO[formato] + [destino]
+    try:
+        corrida = subprocess.run(
+            comando,
+            capture_output=True,
+            text=True,
+            timeout=TEMPO_DA_CONVERSAO,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+    except Exception as e:
+        return jsonify({"error": "falha ao converter: " + str(e)}), 500
+    if corrida.returncode != 0 or not os.path.isfile(destino):
+        linhas = (corrida.stderr or "").strip().splitlines()
+        motivo = linhas[-1] if linhas else ("codigo " + str(corrida.returncode))
+        return jsonify({"error": "o ffmpeg recusou: " + motivo}), 500
+    raiz = estado.get("pasta_raiz") or ""
+    rel_destino = destino
+    if raiz:
+        try:
+            rel = os.path.relpath(destino, raiz)
+            if not rel.startswith(".."):
+                rel_destino = rel.replace(os.sep, "/")
+        except ValueError:
+            pass
+    return jsonify({
+        "ok": True,
+        "caminho": rel_destino,
+        "nome": os.path.basename(destino),
+        "bytes": os.path.getsize(destino),
+    })
 
 
 def _alvo():

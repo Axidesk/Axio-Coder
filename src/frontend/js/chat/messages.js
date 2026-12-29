@@ -1253,7 +1253,12 @@ async function tratar_done(data) {
         const inicioRealDoTurno = epochDeId(currentGroupBalloon.turnId)
             || window.currentRoundStartedAt
             || epochDeId(currentGroupBalloon.id);
-        currentGroupBalloon.duration = Math.max(0, Date.now() - inicioRealDoTurno);
+        const inicioPlausivel = inicioRealDoTurno >= 1577836800000 && inicioRealDoTurno <= Date.now() + 60000;
+        if (inicioPlausivel) {
+            currentGroupBalloon.duration = Math.max(0, Date.now() - inicioRealDoTurno);
+        } else if (!(Number(currentGroupBalloon.duration) > 0)) {
+            currentGroupBalloon.duration = 0;
+        }
         currentGroupBalloon.titleSpan.innerHTML = roundMetaHtml(currentGroupBalloon);
         currentGroupBalloon.titleSpan.className = 'text-[11px] text-[var(--text-mutado)] truncate leading-tight pr-6';
         if (currentGroupBalloon.spinner) currentGroupBalloon.spinner.classList.add('hidden');

@@ -1,5 +1,4 @@
 import os
-import re
 import time
 import json
 import hashlib
@@ -11,6 +10,7 @@ from src.backend.services.session import (
     pasta_session_logs,
     migrar_session_logs_antigos,
     ts_de_arquivo_log,
+    epoch_de_id_grupo,
     ler_log_sessao,
     ler_cabecalho_log_sessao,
     gravar_log_sessao,
@@ -124,8 +124,7 @@ def _marcar_commit_do_agente(logs):
     grupo = logs[-1]
     if grupo.get("commit"):
         return False
-    achado = re.search(r"(\d+)$", str(grupo.get("id") or ""))
-    if not achado or int(achado.group(1)) > int(pendente.get("quando") or 0):
+    if epoch_de_id_grupo(grupo.get("id")) > int(pendente.get("quando") or 0):
         return False
     grupo["commit"] = pendente.get("hash") or ""
     grupo["commit_nome"] = (pendente.get("mensagem") or "").strip()
@@ -168,9 +167,9 @@ def session_log_save():
 
     def _dia_do_grupo(grupo):
         try:
-            m = re.search(r"(\d+)$", str((grupo or {}).get("id") or ""))
-            if m:
-                return time.strftime("%d/%m/%Y", time.localtime(int(m.group(1)) / 1000))
+            epoca = epoch_de_id_grupo((grupo or {}).get("id"))
+            if epoca:
+                return time.strftime("%d/%m/%Y", time.localtime(epoca / 1000))
         except Exception:
             pass
         return hoje

@@ -283,3 +283,200 @@ body.vw-com-ferramentas #vw-ferramentas:not(:empty) {
     font-family: Consolas, monospace;
     font-size: 12px;
 }
+
+.vw-audio {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100%;
+    padding: 24px;
+    background: radial-gradient(circle at 50% 0%, #1f2124 0%, #17181a 65%);
+}
+
+.vw-audio-painel {
+    position: relative;
+    width: min(600px, 100%);
+    padding: 20px 22px 18px;
+    border-radius: 18px;
+    background: var(--vw-painel);
+}
+
+.vw-audio-topo { display: flex; align-items: flex-start; gap: 10px; }
+
+.vw-audio-nome {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--vw-texto);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vw-audio-meta { margin-top: 3px; font-size: 11px; color: var(--vw-fraco); letter-spacing: .02em; }
+
+.vw-audio-mais {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    margin: -5px -8px 0 0;
+    border: 0;
+    border-radius: 9999px;
+    background: transparent;
+    color: var(--vw-fraco);
+    cursor: pointer;
+    transition: background-color .16s ease, color .16s ease;
+}
+
+.vw-audio-mais svg { width: 18px; height: 18px; }
+.vw-audio-mais:hover, .vw-audio-mais.aceso { background: #2a2d31; color: var(--vw-texto); }
+
+.vw-audio-menu {
+    position: absolute;
+    top: 44px;
+    right: 14px;
+    z-index: 5;
+    width: 214px;
+    padding: 8px;
+    border-radius: 12px;
+    background: #24262a;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, .5);
+    opacity: 0;
+    transform: translateY(-4px) scale(.98);
+    transform-origin: top right;
+    pointer-events: none;
+    transition: opacity .16s ease, transform .16s ease;
+}
+
+.vw-audio-menu.aberto { opacity: 1; transform: none; pointer-events: auto; }
+
+.vw-audio-menu-titulo {
+    padding: 2px 6px 8px;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--vw-fraco);
+}
+
+.vw-audio-formatos { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 4px; }
+
+.vw-audio-formato {
+    border: 0;
+    border-radius: 9999px;
+    padding: 5px 10px;
+    background: #2c2f33;
+    color: var(--vw-texto);
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color .15s ease, color .15s ease;
+}
+
+.vw-audio-formato:hover { background: var(--vw-oliva); color: #17181a; }
+
+.vw-audio-menu-estado { padding: 8px 6px 2px; font-size: 11.5px; color: var(--vw-fraco); line-height: 1.4; }
+.vw-audio-menu-estado:empty { display: none; }
+.vw-audio-menu-estado.vw-audio-menu-erro { color: var(--vw-erro); }
+
+.vw-audio-abrir {
+    display: inline-block;
+    margin-top: 6px;
+    border: 0;
+    border-radius: 9999px;
+    padding: 5px 12px;
+    background: var(--vw-oliva);
+    color: #17181a;
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: filter .15s ease;
+}
+
+.vw-audio-abrir:hover { filter: brightness(1.1); }
+
+.vw-audio-onda { position: relative; height: 72px; margin: 16px 0 10px; cursor: pointer; }
+.vw-audio-onda canvas { position: absolute; left: 0; top: 0; width: 100%; height: 72px; display: block; }
+.vw-audio-onda-feita { position: absolute; left: 0; top: 0; width: 0%; height: 72px; overflow: hidden; pointer-events: none; }
+
+.vw-audio-barra, .vw-audio-volume {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 4px;
+    border-radius: 9999px;
+    background: linear-gradient(to right, var(--vw-oliva) var(--p, 0%), #2c2f33 var(--p, 0%));
+    outline: 0;
+    cursor: pointer;
+}
+
+.vw-audio-barra { width: 100%; margin: 0; }
+
+.vw-audio-barra::-webkit-slider-thumb, .vw-audio-volume::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 9999px;
+    background: #d6d8dc;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .5);
+    transition: transform .12s ease;
+}
+
+.vw-audio-barra::-webkit-slider-thumb:hover, .vw-audio-volume::-webkit-slider-thumb:hover { transform: scale(1.15); }
+
+.vw-audio-tempo {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+    font-size: 11px;
+    color: var(--vw-fraco);
+    font-variant-numeric: tabular-nums;
+}
+
+.vw-audio-controlos { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+
+.vw-audio-volta, .vw-audio-avanca, .vw-audio-mudo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: 9999px;
+    background: transparent;
+    color: var(--vw-fraco);
+    cursor: pointer;
+    transition: background-color .16s ease, color .16s ease;
+}
+
+.vw-audio-volta svg, .vw-audio-avanca svg, .vw-audio-mudo svg { width: 18px; height: 18px; }
+
+.vw-audio-volta:hover, .vw-audio-avanca:hover, .vw-audio-mudo:hover { background: #2a2d31; color: var(--vw-texto); }
+
+.vw-audio-play {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+    border: 0;
+    border-radius: 9999px;
+    background: var(--vw-oliva);
+    color: #17181a;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(138, 154, 75, .22);
+    transition: background-color .16s ease, transform .12s ease, box-shadow .16s ease;
+}
+
+.vw-audio-play svg { width: 22px; height: 22px; }
+.vw-audio-play:hover { background: #9fb356; }
+.vw-audio-play:active { transform: scale(.94); }
+
+.vw-audio-som { display: flex; align-items: center; gap: 8px; margin-left: auto; min-width: 0; }
+.vw-audio-volume { width: 96px; }

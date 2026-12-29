@@ -3,6 +3,7 @@ import os
 import re
 import shutil
 import subprocess
+import ctypes
 import sys
 import time
 import unicodedata
@@ -779,17 +780,59 @@ def mover_para_lixeira(alvo):
     except OSError as e:
         print(f"Erro ao mover para lixeira {alvo}: {e}")
 
+def _shfileoperation_lote(caminhos):
+    """Manda a lista para a Lixeira do Windows numa chamada nativa (ctypes).
+
+    Usa SHFileOperationW com FO_DELETE|FOF_ALLOWUNDO: todos os caminhos vao num
+    so buffer duplo-nulo, sem processo externo (o PowerShell levava segundos).
+    Retorna True quando o Windows aceitou a operacao inteira.
+    """
+    class SHFILEOPSTRUCTW(ctypes.Structure):
+        _fields_ = [
+            ("hwnd", ctypes.c_void_p),
+            ("wFunc", ctypes.c_uint),
+            ("pFrom", ctypes.c_wchar_p),
+            ("pTo", ctypes.c_wchar_p),
+            ("fFlags", ctypes.c_uint),
+            ("fAnyOperationsAborted", ctypes.c_int),
+            ("hNameMappings", ctypes.c_void_p),
+            ("lpszProgressTitle", ctypes.c_wchar_p),
+        ]
+
+    FO_DELETE = 3
+    FOF_ALLOWUNDO = 0x40
+    FOF_NOCONFIRMATION = 0x10
+    FOF_NOERRORUI = 0x0400
+    FOF_SILENT = 0x0004
+    origem = "\0".join(os.path.abspath(c) for c in caminhos) + "\0\0"
+    operacao = SHFILEOPSTRUCTW()
+    operacao.hwnd = 0
+    operacao.wFunc = FO_DELETE
+    operacao.pFrom = origem
+    operacao.pTo = None
+    operacao.fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_NOERRORUI | FOF_SILENT
+    operacao.hNameMappings = None
+    operacao.lpszProgressTitle = None
+    retorno = ctypes.windll.shell32.SHFileOperationW(ctypes.byref(operacao))
+    return retorno == 0 and not operacao.fAnyOperationsAborted
+
+
 def _enviar_lote_lixeira_sistema(caminhos):
     """Envia uma lista de caminhos para a Lixeira do sistema numa so chamada.
 
-    No Windows monta um unico script PowerShell com uma remocao por item, para
-    nao arrancar um processo por ficheiro; em outros sistemas remove
+    No Windows usa a API nativa (SHFileOperationW) e, se ela recusar, cai para
+    o PowerShell do VisualBasic como antes; em outros sistemas remove
     diretamente. Retorna True quando todos os caminhos deixaram de existir.
     """
     caminhos = [os.path.abspath(c) for c in caminhos if os.path.exists(c)]
     if not caminhos:
         return True
     if sys.platform == "win32":
+        try:
+            if _shfileoperation_lote(caminhos):
+                return all(not os.path.exists(c) for c in caminhos)
+        except Exception as e:
+            print(f"Erro no SHFileOperationW: {e}")
         try:
             partes = ["Add-Type -AssemblyName Microsoft.VisualBasic;"]
             for caminho in caminhos:

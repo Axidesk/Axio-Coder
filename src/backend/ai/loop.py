@@ -669,10 +669,8 @@ def _duracao_do_turno(turno, inicio):
     duracao sai com horas a mais (medido: 437min para um turno de 97s).
     """
     agora_ms = int(time.time() * 1000)
-    try:
-        inicio_ms = int(str(turno))
-    except (TypeError, ValueError):
-        inicio_ms = 0
+    achado = re.search(r"(?<!\d)(\d{13})(?!\d)", str(turno or ""))
+    inicio_ms = int(achado.group(1)) if achado else 0
     decorrido = agora_ms - inicio_ms
     if inicio_ms and 0 < decorrido < 24 * 3600 * 1000:
         return decorrido
