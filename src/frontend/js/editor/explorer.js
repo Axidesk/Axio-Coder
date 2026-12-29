@@ -359,7 +359,8 @@ export function renderEntry(entry, raiz) {
         return renderGrupo(entry, li, row);
     }
     if (entry.tipo === 'dir') {
-        row.innerHTML = state.ICON_FOLDER + '<span>' + entry.nome + '</span>';
+        const rotulo = entry.anexada ? 'Anexado' : entry.nome;
+        row.innerHTML = state.ICON_FOLDER + '<span>' + rotulo + '</span>';
         row.classList.add('explorer-dir');
         li.appendChild(row);
         const childContainer = document.createElement('div');
