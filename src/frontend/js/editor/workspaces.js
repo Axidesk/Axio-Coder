@@ -982,17 +982,13 @@ function despacharPendentes(chave) {
     const fonte = chatState.eventSource;
     const base = fonte && fonte.__axioBase;
     if (!base) return;
-    let i = 0;
-    const passo = () => {
+    for (let i = 0; i < fila.length; i++) {
         if (ativa !== chave || aplicandoCena) {
             pendentes[chave] = fila.slice(i).concat(pendentes[chave] || []);
             return;
         }
-        const fim = Math.min(i + 60, fila.length);
-        for (; i < fim; i++) base.call(fonte, { data: fila[i] });
-        if (i < fila.length) requestAnimationFrame(passo);
-    };
-    passo();
+        base.call(fonte, { data: fila[i] });
+    }
 }
 
 function ligarMenuDasAbas() {

@@ -1,42 +1,120 @@
-"""Vigia as janelas do Windows e avisa o agente quando aparece uma nova.
+"""Vigia as janelas do Windows e avisa o agente quando aparece uma janela nova.
 
-Uma janela de crash, um dialogo de erro ou um aviso de firewall nascem por cima do
-trabalho e podem parar o programa que eu estou a conduzir: sem este vigia eu so
-descubro quando o alvo deixa de responder. O aviso entra na fila que o loop le
-entre duas chamadas ao modelo, ao lado das instrucoes ao vivo.
+Tres caminhos, porque nem toda a janela nova e um HWND novo:
+- Win32: janelas de topo novas (EnumWindows) - os dialogos classicos (#32770) e
+  as janelas "owned" (com dono).
+- Win32: texto e botoes de um dialogo classico (lidos dos filhos).
+- UIA: dialogos desenhados DENTRO da janela (WinUI/UWP, ex.: o Bloco de notas do
+  Windows 11): a arvore tem um elemento Window com is_dialog()=True. So se sonda
+  janela que responde a mensagens - ler a arvore de uma janela a morrer levanta o
+  COM 0x80040155 e o faulthandler despeja o terminal inteiro.
+
+O aviso vai para TODOS os workspaces: a janela e da maquina, nao de uma area.
 """
+import ctypes
+import logging
 import threading
 import time
 
+import win32con
 import win32gui
+import win32process
 
-from src.backend.state import estado, emit_event
+from src.backend.state import estado, emit_event, dados_de_todos_os_workspaces
 
-INTERVALO = 4.0
+INTERVALO = 2.5
+INTERVALO_DE_VARREDURA_TOTAL = 12.0
+MAX_AVISOS = 16
+PROFUNDIDADE_UIA = 5
+MAX_NOS_UIA = 400
+
 TERMOS_DE_ERRO = ("crash", "fatal", "assertion", "error", "erro", "parou de responder",
                   "not responding", "exception", "falhou")
 TERMOS_DE_CRASH = ("crash reporter", "crashreportclient", "unreal crash")
 WM_CLOSE = 0x0010
 IGNORAR = ("program manager", "default ime", "msctfime", "experiencia de entrada",
-           "barra de tarefas", "nvidia", "axio coder", "axio - agentes", "raciocinio")
+           "barra de tarefas", "nvidia", "axio coder", "axio - agentes", "raciocinio",
+           "popuphost")
+CLASSES_SEM_UIA = ("TibiaClient",)
+CLASSES_FORA = ("tooltips_class32", "#32768", "DummyDWMListenerWindow",
+                "ThumbnailDeviceHelperWnd", "EdgeUiInputTopWndClass", "Progman",
+                "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd",
+                "InputNonClientPointerSource")
 
 _iniciado = False
 _lock = threading.Lock()
+_retrato_lock = threading.Lock()
+_retrato = {"quando": 0.0, "janelas": {}, "dialogos": {}}
 
 
-def _janelas():
+def _classe(hwnd):
+    try:
+        return win32gui.GetClassName(hwnd) or ""
+    except Exception:
+        return ""
+
+
+def _responde(hwnd, prazo_ms=300):
+    """True se a janela ainda atende mensagens (o teste de "janela pendurada" do Windows)."""
+    if not hwnd:
+        return False
+    user32 = ctypes.windll.user32
+    resposta = ctypes.c_size_t()
+    try:
+        user32.SendMessageTimeoutW.restype = ctypes.c_size_t
+        user32.SendMessageTimeoutW.argtypes = [
+            ctypes.c_void_p, ctypes.c_uint, ctypes.c_size_t, ctypes.c_ssize_t,
+            ctypes.c_uint, ctypes.c_uint, ctypes.POINTER(ctypes.c_size_t),
+        ]
+        atendida = user32.SendMessageTimeoutW(
+            ctypes.c_void_p(hwnd), 0, 0, 0, 0x0002, prazo_ms, ctypes.byref(resposta)
+        )
+    except Exception:
+        return False
+    return bool(atendida)
+
+
+def _processo(hwnd):
+    try:
+        _, pid = win32process.GetWindowThreadProcessId(hwnd)
+        import psutil
+        return psutil.Process(pid).name()
+    except Exception:
+        return ""
+
+
+def _varrer():
     achadas = {}
 
     def visitar(hwnd, _):
-        if not win32gui.IsWindowVisible(hwnd):
+        try:
+            if not win32gui.IsWindowVisible(hwnd):
+                return
+            classe = _classe(hwnd)
+            if classe in CLASSES_FORA:
+                return
+            titulo = (win32gui.GetWindowText(hwnd) or "").strip()
+            dono = win32gui.GetWindow(hwnd, win32con.GW_OWNER)
+            if not titulo and classe != "#32770" and not dono:
+                return
+            achadas[hwnd] = {"titulo": titulo, "classe": classe, "dono": dono}
+        except Exception:
             return
-        titulo = (win32gui.GetWindowText(hwnd) or "").strip()
-        if len(titulo) < 2:
-            return
-        achadas[hwnd] = titulo
 
-    win32gui.EnumWindows(visitar, None)
+    try:
+        win32gui.EnumWindows(visitar, None)
+    except Exception:
+        pass
     return achadas
+
+
+def _e_dialogo(info):
+    return info.get("classe") == "#32770" or bool(info.get("dono"))
+
+
+def _ignorado(titulo):
+    baixo = (titulo or "").lower()
+    return any(termo in baixo for termo in IGNORAR)
 
 
 def _e_ecra_de_crash(titulo):
@@ -52,53 +130,266 @@ def _fechar_ecra_de_crash(hwnd):
         return False
 
 
+def _ler_conteudo(hwnd):
+    textos, botoes = [], []
+
+    def filho(f, _):
+        try:
+            nome = (win32gui.GetWindowText(f) or "").strip()
+            if not nome:
+                return
+            classe = _classe(f)
+        except Exception:
+            return
+        if classe == "Button":
+            if nome not in botoes:
+                botoes.append(nome)
+        elif len(nome) <= 240:
+            textos.append(nome)
+
+    try:
+        win32gui.EnumChildWindows(hwnd, filho, None)
+    except Exception:
+        pass
+    texto = ""
+    for t in textos:
+        if len(t) > len(texto):
+            texto = t
+    return texto, botoes[:8]
+
+
+class _OuvinteDeCom(logging.Handler):
+    """Aponta quando o pywinauto engole um erro COM - a janela tem UIA quebrada."""
+
+    def __init__(self):
+        super().__init__()
+        self.falhou = False
+
+    def emit(self, record):
+        try:
+            if "COM error" in (record.getMessage() or ""):
+                self.falhou = True
+        except Exception:
+            pass
+
+
+def _filhos_uia(elemento):
+    try:
+        return list(elemento.children())
+    except Exception:
+        return []
+
+
+def _conteudo_do_dialogo(elemento):
+    textos, ids, pilha, nos = [], {}, [(elemento, 0)], 0
+    while pilha and nos < MAX_NOS_UIA:
+        atual, nivel = pilha.pop()
+        nos += 1
+        if nivel >= PROFUNDIDADE_UIA:
+            continue
+        for filho in _filhos_uia(atual):
+            try:
+                tipo = filho.element_info.control_type
+                nome = (filho.window_text() or "").strip()
+                aid = (filho.element_info.automation_id or "").strip()
+            except Exception:
+                continue
+            if nome:
+                if tipo == "Button":
+                    if len(nome) <= 60 and nome not in ids:
+                        ids[nome] = aid
+                elif tipo == "Text" and len(nome) <= 240:
+                    textos.append(nome)
+            pilha.append((filho, nivel + 1))
+    textos = [t for t in textos if t not in ids]
+    texto = max(textos, key=len) if textos else ""
+    botoes = [f"{nome} (#{aid})" if aid else nome for nome, aid in ids.items()]
+    return {"titulo": (elemento.window_text() or "").strip(), "texto": texto, "botoes": botoes[:8]}
+
+
+def _dialogo_interno(hwnd):
+    """UIA: ha um dialogo desenhado DENTRO desta janela? {titulo, texto, botoes}, {'quebrada': True} ou None."""
+    if not _responde(hwnd):
+        return None
+    try:
+        from pywinauto import Application
+        from pywinauto.actionlogger import ActionLogger
+    except Exception:
+        return None
+    ouvinte = _OuvinteDeCom()
+    registador = ActionLogger().logger
+    nivel_antigo = registador.level
+    registador.addHandler(ouvinte)
+    registador.setLevel(logging.INFO)
+    try:
+        app = Application(backend="uia").connect(handle=hwnd)
+        raiz = app.window(handle=hwnd)
+        pilha = [(raiz, 0)]
+        nos = 0
+        while pilha and nos < MAX_NOS_UIA:
+            atual, nivel = pilha.pop()
+            nos += 1
+            if nivel >= PROFUNDIDADE_UIA:
+                continue
+            for filho in _filhos_uia(atual):
+                try:
+                    tipo = filho.element_info.control_type
+                except Exception:
+                    continue
+                if tipo in ("Window", "Dialog"):
+                    try:
+                        if filho.is_dialog():
+                            return _conteudo_do_dialogo(filho)
+                    except Exception:
+                        pass
+                pilha.append((filho, nivel + 1))
+        if ouvinte.falhou:
+            return {"quebrada": True}
+        return None
+    except Exception:
+        return None
+    finally:
+        try:
+            registador.removeHandler(ouvinte)
+            registador.setLevel(nivel_antigo)
+        except Exception:
+            pass
+
+
+def _aviso(hwnd, info, dialogo, texto="", botoes=(), ja_aberta=False):
+    titulo = info.get("titulo") or ""
+    return {
+        "titulo": titulo,
+        "hwnd": int(hwnd),
+        "processo": info.get("processo") or _processo(hwnd),
+        "classe": info.get("classe") or "",
+        "dialogo": bool(dialogo),
+        "texto": texto,
+        "botoes": list(botoes),
+        "urgente": any(t in (titulo or "").lower() for t in TERMOS_DE_ERRO),
+        "hora": time.strftime("%H:%M:%S"),
+        "ja_aberta": bool(ja_aberta),
+    }
+
+
 def _registar(novas):
-    fila = estado.get("avisos_de_janela")
-    if not isinstance(fila, list):
-        fila = []
-        estado["avisos_de_janela"] = fila
-    for janela in novas:
-        fila.append(janela)
-    del fila[:-12]
+    for dados in dados_de_todos_os_workspaces():
+        fila = dados.get("avisos_de_janela")
+        if not isinstance(fila, list):
+            fila = []
+            dados["avisos_de_janela"] = fila
+        fila.extend(novas)
+        del fila[:-MAX_AVISOS]
     for janela in novas:
         if janela.get("fechada_sozinha"):
-            emit_event("status",
-                       message=f"Fechei o ecra de crash '{janela['titulo']}' (sem enviar nada)")
-        elif janela["urgente"]:
+            emit_event("status", message=f"Fechei o ecra de crash '{janela['titulo']}' (sem enviar nada)")
+        elif janela.get("dialogo"):
+            emit_event("status", message=f"Janela pede resposta: {janela['titulo'] or janela.get('processo')}")
+        elif janela.get("urgente"):
             emit_event("status", message=f"Janela nova pede atencao: {janela['titulo']}")
 
 
 def _vigiar():
     conhecidas = None
+    dialogos_avisados = set()
+    cache_uia = {}
+    proxima_varredura_total = 0.0
     while True:
         try:
-            atuais = _janelas()
-            if conhecidas is None:
-                conhecidas = atuais
+            atuais = _varrer()
+            agora = time.time()
+            novas = []
+            dialogos_agora = {}
+
+            for hwnd, info in atuais.items():
+                if _e_dialogo(info):
+                    texto, botoes = _ler_conteudo(hwnd) if _responde(hwnd) else ("", [])
+                    dialogos_agora[hwnd] = {
+                        "titulo": info.get("titulo") or "",
+                        "hwnd": int(hwnd),
+                        "classe": info.get("classe") or "",
+                        "texto": texto,
+                        "botoes": botoes,
+                        "processo": _processo(hwnd),
+                        "interno": False,
+                    }
+
+            for hwnd in list(cache_uia):
+                if hwnd not in atuais:
+                    cache_uia.pop(hwnd, None)
+            alvos = []
+            fg = win32gui.GetForegroundWindow()
+            if fg in atuais:
+                alvos.append(fg)
+            if agora >= proxima_varredura_total:
+                proxima_varredura_total = agora + INTERVALO_DE_VARREDURA_TOTAL
+                alvos.extend(h for h in atuais if h != fg and h not in cache_uia)
+            for hwnd in alvos:
+                info = atuais.get(hwnd)
+                if not info or _e_dialogo(info) or _ignorado(info.get("titulo")):
+                    continue
+                if info.get("classe") in CLASSES_SEM_UIA:
+                    cache_uia[hwnd] = {"quebrada": True}
+                    continue
+                if (cache_uia.get(hwnd) or {}).get("quebrada"):
+                    continue
+                cache_uia[hwnd] = _dialogo_interno(hwnd)
+
+            for hwnd, interno in cache_uia.items():
+                if interno and not interno.get("quebrada") and hwnd in atuais:
+                    dialogos_agora[("uia", hwnd, interno.get("texto") or "")] = {
+                        "titulo": atuais[hwnd].get("titulo") or interno.get("titulo") or "",
+                        "hwnd": int(hwnd),
+                        "classe": atuais[hwnd].get("classe") or "",
+                        "texto": interno.get("texto") or "",
+                        "botoes": interno.get("botoes") or [],
+                        "processo": _processo(hwnd),
+                        "interno": True,
+                    }
+
+            primeira_volta = conhecidas is None
+            if primeira_volta:
+                conhecidas = set(atuais)
             else:
-                novas = []
-                for hwnd, titulo in atuais.items():
-                    if hwnd in conhecidas:
+                for hwnd, info in atuais.items():
+                    if hwnd in conhecidas or _ignorado(info.get("titulo")) or hwnd in dialogos_agora:
                         continue
-                    baixo = titulo.lower()
-                    if any(termo in baixo for termo in IGNORAR):
+                    titulo = info.get("titulo") or ""
+                    if _e_ecra_de_crash(titulo) and _fechar_ecra_de_crash(hwnd):
+                        novas.append({"titulo": titulo, "urgente": True, "fechada_sozinha": True,
+                                      "hora": time.strftime("%H:%M:%S"), "hwnd": int(hwnd)})
                         continue
-                    crash = _e_ecra_de_crash(titulo)
-                    if crash and _fechar_ecra_de_crash(hwnd):
-                        novas.append({"titulo": titulo,
-                                      "urgente": True,
-                                      "fechada_sozinha": True,
-                                      "hora": time.strftime("%H:%M:%S")})
-                        continue
-                    novas.append({"titulo": titulo,
-                                  "urgente": any(termo in baixo for termo in TERMOS_DE_ERRO),
-                                  "hora": time.strftime("%H:%M:%S")})
-                if novas:
-                    _registar(novas)
-                conhecidas = atuais
+                    novas.append(_aviso(hwnd, info, False))
+                conhecidas = set(atuais)
+
+            for chave in list(dialogos_avisados):
+                if chave not in dialogos_agora:
+                    dialogos_avisados.discard(chave)
+            for chave, info in dialogos_agora.items():
+                if chave in dialogos_avisados:
+                    continue
+                dialogos_avisados.add(chave)
+                aviso = _aviso(info["hwnd"], info, True, info.get("texto") or "",
+                               info.get("botoes") or [], ja_aberta=primeira_volta)
+                aviso["chave"] = chave
+                novas.append(aviso)
+
+            if novas:
+                _registar(novas)
+
+            with _retrato_lock:
+                _retrato["quando"] = agora
+                _retrato["janelas"] = {h: dict(i) for h, i in atuais.items()}
+                _retrato["dialogos"] = dict(dialogos_agora)
         except Exception:
             pass
         time.sleep(INTERVALO)
+
+
+def dialogos_abertos():
+    """Os dialogos que estao abertos segundo o ultimo retrato: {chave: info}."""
+    with _retrato_lock:
+        return dict(_retrato.get("dialogos") or {})
 
 
 def iniciar_vigia():

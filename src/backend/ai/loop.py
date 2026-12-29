@@ -274,18 +274,74 @@ def _podar_instrucoes_vencidas():
     ]
 
 
+def _linha_do_aviso(a):
+    titulo = a.get("titulo") or "(sem titulo)"
+    hwnd = a.get("hwnd")
+    processo = a.get("processo") or ""
+    if a.get("dialogo"):
+        partes = [f'- [DIALOGO A ESPERA DE RESPOSTA] hwnd={hwnd} "{titulo}"']
+        if processo:
+            partes.append(f"({processo})")
+        if a.get("texto"):
+            partes.append(f'- diz: "{a["texto"]}"')
+        if a.get("botoes"):
+            partes.append("- botoes: " + ", ".join(f"'{b}'" for b in a["botoes"]))
+        if a.get("ainda_aberta"):
+            partes.append("(continua aberta desde o aviso anterior)")
+        partes.append(
+            f"RESPONDA: tool_operar_janela(acao='clicar', janela='{hwnd}', alvo='<nome do botao,"
+            f" ou o #id entre parenteses>') - se disser que o nome casa com 2 elementos, use"
+            f" acao='mapa' janela='{hwnd}' e o n:<indice>; uma caixa destas BLOQUEIA o programa"
+            " que esta por baixo - nao a deixe aberta."
+        )
+        return " ".join(partes)
+    extra = []
+    if processo:
+        extra.append(processo)
+    if hwnd:
+        extra.append(f"hwnd={hwnd}")
+    if a.get("hora"):
+        extra.append(f"as {a['hora']}")
+    sufixo = f" ({', '.join(extra)})" if extra else ""
+    return f'- "{titulo}"{sufixo}'
+
+
 def _drenar_avisos_de_janela():
     """Janelas que apareceram sozinhas na maquina enquanto eu trabalhava.
 
-    Um crash, um dialogo de erro ou um aviso do firewall nascem por cima do programa
-    que estou a conduzir e o alvo cala-se: este bloco poe o aviso dentro do prompt, ao
-    lado das instrucoes ao vivo, para ser tratado na mesma rodada.
+    Um crash, um dialogo de erro ou um "Deseja salvar?" nascem por cima do trabalho
+    e podem parar o programa que estou a conduzir: este bloco poe o aviso dentro do
+    prompt, ao lado das instrucoes ao vivo, para ser tratado na mesma rodada. Uma
+    caixa de dialogo continua a ser lembrada enquanto estiver aberta.
     """
     fila = estado.get("avisos_de_janela") or []
-    if not fila:
-        return ""
-    estado["avisos_de_janela"] = []
-    linhas = [f"- {a.get('titulo')} (as {a.get('hora')})" for a in fila if isinstance(a, dict) and a.get("titulo")]
+    if isinstance(fila, list) and fila:
+        estado["avisos_de_janela"] = []
+    else:
+        fila = []
+    linhas = [_linha_do_aviso(a) for a in fila if isinstance(a, dict)]
+
+    try:
+        from src.backend.services import vigia_janelas
+        abertos = vigia_janelas.dialogos_abertos()
+    except Exception:
+        abertos = {}
+    avisados = estado.get("dialogos_avisados")
+    if not isinstance(avisados, dict):
+        avisados = {}
+    novos = set()
+    for a in fila:
+        if isinstance(a, dict) and a.get("dialogo") and a.get("chave") is not None:
+            chave = a["chave"]
+            avisados[chave] = True
+            novos.add(chave)
+    for chave in list(avisados):
+        if chave not in abertos:
+            avisados.pop(chave, None)
+    estado["dialogos_avisados"] = avisados
+    for chave, info in abertos.items():
+        if chave in avisados and chave not in novos:
+            linhas.append(_linha_do_aviso(dict(info, dialogo=True, ainda_aberta=True)))
     if not linhas:
         return ""
     return ("[JANELAS NOVAS NA MAQUINA DO UTILIZADOR] Apareceram enquanto voce trabalhava - olhe "

@@ -171,6 +171,12 @@ def listar_workspaces():
         return [ws.retrato() for ws in _workspaces.values()]
 
 
+def dados_de_todos_os_workspaces():
+    """As copias do estado de todas as areas - para avisos que sao da maquina, nao de uma area."""
+    with _workspaces_lock:
+        return [ws.dados for ws in _workspaces.values()]
+
+
 def fechar_workspace(chave):
     """Descarta um workspace. O principal fica sempre - e para onde tudo volta."""
     if not chave or chave == CHAVE_DO_PRINCIPAL:
