@@ -43,6 +43,26 @@ FALA (transcricao automatica, whisper small, lingua pt):
 - O modo `quadro` **nao** transcreve (e um instante visual; transcrever o video todo para um
   quadro seria desperdicio).
 
+### Ficheiro so de audio (.wav, .mp3, .ogg, .m4a, .flac)
+
+`caminho_relativo` tambem aceita um ficheiro sem imagem nenhuma: a ferramenta ve pelo
+ffprobe que nao ha faixa de video e devolve so o que ouve - nada de folhas de contacto:
+
+```
+AUDIO 'voz.wav': 0:07.0.
+LEITURA: banda da fala 71% da energia, graves 14%, pausas 45%, dinamica 101311.6x - leitura de audio fala_provavel.
+FALA (transcricao automatica, whisper small, lingua pt):
+  [0:00.0] Estou a testar a escuta de audio no Axio.
+```
+
+- A transcricao e a MESMA do video: whisper local (`faster-whisper`), sem API, sem custo e
+  sem limite de duracao (o ficheiro inteiro de uma vez).
+- A regra do `transcrever` e a mesma: `auto` so transcreve se o audio PARECER voz;
+  `sim` forca; `nao` poupa o whisper.
+- `modo`, `inicio`, `fim`, `alvo`, `maximo`, `colunas` nao se aplicam a um audio.
+- A API DeepSeek de fala-para-texto (`POST /v1/tools/asr`) existe mas NAO e usada: limita a
+  120 s e 8 MiB (16-bit PCM WAV ou Ogg Opus) e custa US$ 0,116/h; o whisper local e gratis.
+
 ## Parametros
 
 - `caminho_relativo` - ficheiro dentro do projeto (ou caminho absoluto permitido).

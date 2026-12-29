@@ -150,6 +150,65 @@ def _transcrever(ffmpeg, caminho, modelo=MODELO_AUDIO):
             pass
 
 
+def _so_audio(caminho):
+    ffprobe = shutil.which("ffprobe")
+    if not ffprobe:
+        return False
+    try:
+        saida = subprocess.run(
+            [ffprobe, "-v", "error", "-show_entries", "stream=codec_type", "-of", "csv=p=0", caminho],
+            capture_output=True, text=True, timeout=60,
+        ).stdout.lower()
+    except Exception:
+        return False
+    tipos = saida.split()
+    return "audio" in tipos and "video" not in tipos
+
+
+def _duracao_pelo_ffprobe(caminho):
+    ffprobe = shutil.which("ffprobe")
+    if not ffprobe:
+        return 0.0
+    try:
+        saida = subprocess.run(
+            [ffprobe, "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", caminho],
+            capture_output=True, text=True, timeout=60,
+        ).stdout.strip()
+        return max(0.0, float(saida))
+    except Exception:
+        return 0.0
+
+
+def _ler_so_audio(ffmpeg, caminho, caminho_relativo, transcrever, modelo_audio):
+    duracao = _duracao_pelo_ffprobe(caminho)
+    retrato = _analise_do_audio(ffmpeg, caminho)
+    linhas = [
+        f"AUDIO '{caminho_relativo}': {_rotulo(duracao) if duracao > 0 else 'duracao desconhecida'}.",
+        f"LEITURA: {retrato.get('resumo', 'nao analisado')} - leitura de audio {retrato.get('estado', 'indefinido')}.",
+    ]
+    pedido_de_fala = str(transcrever or "auto").strip().lower()
+    if pedido_de_fala == "nao" or (
+        pedido_de_fala != "sim" and retrato.get("estado") != "fala_provavel"
+    ):
+        linhas.append(
+            "FALA: transcricao NAO corrida - o audio nao pareceu fala "
+            "(para forcar: transcrever='sim')."
+        )
+        return "\n".join(linhas)
+    emit_event("executing", function=f"Transcrevendo o audio: {caminho_relativo}")
+    trechos, lingua = _transcrever(ffmpeg, caminho, modelo_audio)
+    if trechos is None:
+        linhas.append(f"FALA: nao consegui transcrever o audio ({lingua}).")
+    elif not trechos:
+        linhas.append("FALA: ha audio, mas nenhuma voz detectada.")
+    else:
+        linhas.append(
+            f"FALA (transcricao automatica, whisper {modelo_audio}, lingua {lingua}):\n"
+            + "\n".join(f"  [{_rotulo(s)}] {t}" for s, _e, t in trechos)
+        )
+    return "\n".join(linhas)
+
+
 def _curva_de_movimento(ffmpeg, caminho):
     pasta = tempfile.mkdtemp(prefix="axio_movimento_")
     bruto = os.path.join(pasta, "proxy.raw")
@@ -446,14 +505,15 @@ def _analise_do_audio(ffmpeg, caminho):
     "tool_ver_video",
     "Olha para um video: extrai fotogramas em folhas de contacto numeradas (12 por imagem, com o "
     "tempo). 'mapa' segue cortes de cena e picos de movimento; 'denso' ve uma faixa segundo a "
-    "segundo; 'quadro' abre um instante em tamanho real. A transcricao do audio (whisper local) so "
-    "corre quando o audio PARECE voz. Com fonte='gemini' manda o video inteiro e responde a "
-    "'pergunta' - mas as folhas vem sempre junto, para conferir. "
+    "segundo; 'quadro' abre um instante em tamanho real. Tambem OUVE: num ficheiro so de audio "
+    "(.wav, .mp3, .ogg, .m4a, .flac) transcreve a fala com whisper local. A transcricao do audio "
+    "(whisper local) so corre quando o audio PARECE voz. Com fonte='gemini' manda o video inteiro "
+    "e responde a 'pergunta' - mas as folhas vem sempre junto, para conferir. "
     "LEIA O MANUAL: tool_manual('tool_ver_video').",
     {
         "caminho_relativo": {
             "tipo": "STRING", "obrig": True, "padrao": "",
-            "desc": "Ficheiro de video dentro do projeto (.mp4, .mov, .avi, .mkv, .webm).",
+            "desc": "Ficheiro de video ou de audio dentro do projeto (.mp4, .mov, .avi, .mkv, .webm, .wav, .mp3, .ogg, .m4a, .flac).",
         },
         "modo": {
             "tipo": "STRING", "obrig": False, "padrao": "mapa",
@@ -513,9 +573,13 @@ def tool_ver_video(caminho_relativo, modo="mapa", inicio="", fim="", alvo="", ma
     try:
         medidas = _medidas(caminho)
     except RuntimeError as falha:
+        if _so_audio(caminho):
+            return _ler_so_audio(ffmpeg, caminho, caminho_relativo, transcrever, modelo_audio)
         return f"ERRO: {falha}"
     duracao = medidas["duracao"]
     if duracao <= 0:
+        if _so_audio(caminho):
+            return _ler_so_audio(ffmpeg, caminho, caminho_relativo, transcrever, modelo_audio)
         return f"ERRO: '{caminho_relativo}' nao tem duracao legivel (nao e um video?)."
 
     limite = max(1, min(int(maximo or 12), MAXIMO_FOLHAS))
