@@ -19,8 +19,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 516,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -39,8 +39,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 575,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -58,8 +58,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 563,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -76,8 +76,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 562,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -95,8 +95,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 197,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -116,8 +116,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 234,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -135,8 +135,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 107,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -154,8 +154,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 454,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -175,8 +175,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 436,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -194,8 +194,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 626,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -221,8 +221,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 615,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -240,8 +240,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 263,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -260,10 +260,10 @@
       "descricao": "Item do menu nativo \"Ferramentas\" (barra superior do Electron) que liga/desliga o modo inspecionar. O botao da sidebar (#btn-inspect) foi REMOVIDO: o unico acesso e este menu. NAO e um item type:'checkbox': o estado aparece no proprio rotulo ('Modo Inspecionar' / 'Modo Inspecionar  ✓', montado em montarMenu, src/main.js:254). MOTIVO (nao reverter para checkbox): no Windows o popup que contem QUALQUER item marcavel reserva uma coluna a esquerda para o visto, e isso empurra os rotulos de TODOS os itens desse menu para a direita - era o que desalinhava 'Dev Tools' e 'Modo Inspecionar' em relacao ao menu 'Exibir' (que nao tem itens marcaveis no seu nivel). Manter o menu Ferramentas sem items checkbox/radio e o que garante o alinhamento. Estado sincronizado: pedirInspect guarda em main.js e avisa o renderer por 'menu:set-inspect'; o renderer (src/frontend/js/chat/inspect.js:definirInspect) e a unica autoridade e devolve por 'inspect:set' (o Esc tambem desmarca). Em modo inspecionar o clique colhe o elemento (conta-gotas); com SHIFT pressionado o clique INTERAGE normalmente (abre paineis, escolhe tarefas) e o painel do inspetor esconde-se - regra no handler de click/mousemove de src/frontend/js/chat/renderer.js.",
       "localizacao": {
         "arquivo": "src/main.js",
-        "linha": 1862,
+        "linha": 1941,
         "conferido": [
-          1798567013.984,
-          74999
+          1798578690.06,
+          77916
         ]
       }
     },
@@ -282,8 +282,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 549,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -303,8 +303,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 112,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -323,8 +323,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 446,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -346,8 +346,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 437,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -364,10 +364,10 @@
       "descricao": "Botao com icone de olho nas Configuracoes que alterna entre mostrar (olho aberto) e ocultar (olho riscado) as chaves de API dos inputs",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 852,
+        "linha": 856,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -386,8 +386,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 311,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -424,8 +424,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 203,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -446,8 +446,8 @@
         "arquivo": "src/main.js",
         "linha": 495,
         "conferido": [
-          1798567013.984,
-          74999
+          1798578690.06,
+          77916
         ]
       }
     },
@@ -486,8 +486,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 301,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -507,8 +507,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 505,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -627,8 +627,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 560,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -666,8 +666,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 209,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -684,8 +684,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 223,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -701,10 +701,10 @@
       "descricao": "Modo limpeza da lixeira: clicar dentro do painel #trash-view poe o botao #btn-trash no estado .trash-purge-btn ('Excluir tudo'), que esvazia a lixeira inteira via rota /api/trash_purge -> limpar_lixeira() (envio em lote para a Lixeira do Windows). Sai do modo ao clicar fora, fechar a lixeira ou esvaziar.",
       "localizacao": {
         "arquivo": "src/frontend/js/editor/editor.js",
-        "linha": 928,
+        "linha": 944,
         "conferido": [
-          1796265594.83,
-          37967
+          1798575158.982,
+          38489
         ]
       }
     },
@@ -723,8 +723,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 318,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -743,8 +743,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 287,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -762,8 +762,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 200,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -961,10 +961,10 @@
       "descricao": "Nucleo do restauro de um item da lixeira para a pasta do projeto (caminho original do manifesto, ou um destino novo). Usado pela ferramenta tool_restaurar_lixeira (tools/trash.py) e pela rota /api/trash_restore. Para ler um ficheiro da lixeira sem o restaurar existe tool_ler_lixeira.",
       "localizacao": {
         "arquivo": "src/backend/services/file_service.py",
-        "linha": 674,
+        "linha": 691,
         "conferido": [
-          1798571866.618,
-          35759
+          1798575139.667,
+          38719
         ]
       }
     },
@@ -982,8 +982,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 272,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -1001,10 +1001,10 @@
       "descricao": "Painel (nao modal) que desliza da esquerda como o historico, com a largura das colunas 1+2 (35vw): Stack, Linguagens (nome completo + contagem entre parenteses, sem recolher), Dependencias (declaradas + 'usado no codigo', expandiveis com +) e Estrutura (arvore classica com guias continuas, pastas amarelas var(--alerta), contagem apos o nome). Secoes com o resumo ao lado do titulo (ex: 'Estrutura | 108 arquivos, 13 pastas'). Sem icone de recarregar: a medicao e automatica em abrirProjetoInfo. Corpo renderizado por chat/projeto.js, estilo em css/projeto.css.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 787,
+        "linha": 791,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -1355,10 +1355,10 @@
       "descricao": "Risca (diminui + tachado, classe history-round-ahead) o card do historico cujo estado ja NAO esta aplicado ao disco. O criterio e derivado da linhagem do checkpoint restaurado (historico/checkpoint.js:_intervalosAplicados), nunca acumulado: restaurar para um ponto mais recente volta a acender os cards que uma restauracao para tras tinha riscado. O veredicto vive em checkpoint.js:estadoAplicado(id) (exportado) e marcarCheckpoint so o aplica ao elemento - e a MESMA funcao que agora risca as linhas do 'Por subir' no painel de git (cards.js:commitForaDoCheckpoint).",
       "localizacao": {
         "arquivo": "src/frontend/js/chat/historico/checkpoint.js",
-        "linha": 29,
+        "linha": 32,
         "conferido": [
-          1790391733.547,
-          1695
+          1798573413.247,
+          1816
         ]
       }
     },
@@ -1377,8 +1377,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 546,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -1397,8 +1397,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 266,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -1417,8 +1417,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 308,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -1437,8 +1437,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 153,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -1459,8 +1459,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 175,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -1481,8 +1481,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 122,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -1523,8 +1523,8 @@
         "arquivo": "src/backend/routes/static.py",
         "linha": 90,
         "conferido": [
-          1798436101.292,
-          11570
+          1798575131.541,
+          11568
         ]
       }
     },
@@ -1542,10 +1542,10 @@
       "descricao": "Menu nativo da janela do Electron, montado por montarMenu em src/main.js - reconstruido sempre que o tema, o modo inspecionar ou o ASan mudam. Tem dois menus: \"Exibir\" (Tema do Dock, Recarregar, Recarregar ignorando cache, Reiniciar Backend) e \"Ferramentas\" (Dev Tools, Modo Inspecionar e o submenu \"C++\" com Compilar Debug/Release/ASan). A barra visual foi escondida - o menu nativo existe pelos aceleradores; o que se VE e o dropdown HTML #titulo-menu, montado por titulo.js:itensExibir/itensFerramentas.",
       "localizacao": {
         "arquivo": "src/main.js",
-        "linha": 1830,
+        "linha": 1909,
         "conferido": [
-          1798567013.984,
-          74999
+          1798578690.06,
+          77916
         ]
       }
     },
@@ -1773,8 +1773,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 609,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -1792,10 +1792,10 @@
       "descricao": "Campo de escrita da camada de notas: Monaco sem enfeites (markdown, Ctrl+Z/Ctrl+Y, copia com indentacao preservada), flutuante - sem caixa nem contorno, porque o fundo do tema axio-editor (#1e1e1e) e o mesmo do painel. Grava sozinho em .axio/notas.json, por projeto, com varias abas (a versao antiga era uma nota so em .axio/notas.md, migrada na primeira leitura). O recuo de 16px e MARGEM (o Monaco mede clientWidth, que inclui padding). Desde 2026-09-15 vive na camada #panel-col-3-notes, em cima da area do Monaco, e nao dentro do painel de informacoes.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 822,
+        "linha": 826,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -1813,10 +1813,10 @@
       "descricao": "Botao do CABECALHO da camada de notas (#project-notes-header, index.html:555), encostado a direita do titulo 'Notas' - deixou de viver na barra das abas em 2026-09-15 (era o que punha titulo e varinha na mesma linha das abas). Traduz o trecho selecionado (ou a nota toda, sem selecao) para o vocabulario tecnico do projeto: o agente casa o glossario, consulta os identificadores reais no codigo e reescreve o texto, sempre com um aviso no fim de que foi reescrito pelo agente e pode conter erros. Enquanto corre, o PROPRIO botao fica desativado com o spinner (.a-trabalhar troca o SVG da varinha pelo .projeto-icone-spinner) e o chat NAO e bloqueado - a traducao corre em paralelo, numa thread propria, com a barra de status silenciada.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 807,
+        "linha": 811,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -1835,10 +1835,10 @@
       "descricao": "Barra das abas do caderno dentro do #project-notes-bar (index.html:564), LOGO ABAIXO do cabecalho com o titulo 'Notas': desde 2026-09-15 as abas ja nao partilham a linha com o titulo nem com a varinha. Cada aba e uma nota (titulo + texto) e usa as MESMAS classes das abas do editor de codigo (.editor-tab), de proposito. O titulo renomeia-se no clique duplo; o X fecha e a ultima nunca desaparece (fica uma Nota 1 nova). CLIQUE DIREITO numa aba abre o #notes-context-menu com 'Voltar a abrir a nota fechada': as notas fechadas vao para uma pilha (notasFechadas, em js/chat/projeto_notas.js) e reabrem uma a uma na ordem INVERSA a que foram fechadas (LIFO), sem limite de abas. Ao fechar uma nota o texto e lido do modelo ANTES de o descartar (projeto_notas.js:_guardarFechada chamada dentro de _fecharAba) - a leitura depois do dispose traria texto vazio.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 820,
+        "linha": 824,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -1855,10 +1855,10 @@
       "descricao": "Barra das ABAS da camada de notas, com 34px (variavel --projeto-notas-altura, definida em #panel-col-3-notes no css/dock.css): da esquerda para a direita tem o + (#btn-notes-add) e as abas (#project-notes-tabs). Desde 2026-09-15 o titulo 'Notas' e a varinha JA NAO vivem aqui: subiram para o cabecalho de 60px #project-notes-header (index.html:555), que fica LOGO ACIMA desta barra. Geometria medida com o CSS real: cabecalho y 0..60, barra y 60..94, editor a partir de 94, aviso de campo vazio a 110.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 816,
+        "linha": 820,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -1917,10 +1917,10 @@
       "descricao": "Terceira camada que abre POR CIMA da area do Monaco, gemea de #panel-col-3 (doc) e #panel-col-3-history (historico): nasce no #sliding-panel-container e e montada em #editor-host-wrap por editor/workspace.js:mountLogDockIntoWorkspace, que tem as tres no MESMO array. Abre/fecha por opacity (position absolute, inset 0, z-index 7) com a classe .panel-col-closed, e a vista (id 'notas', criada em js/chat/projeto_notas.js) entra no mapa de colunas.js - por isso as tres camadas sao EXCLUSIVAS: abrir qualquer uma fecha as outras por colunas.js:fecharOutrasCamadas, e abrir um FICHEIRO pela arvore tambem as fecha (o listener axio-editor-file-open do renderer.js percorre ['dock','historico','notas']). Por dentro, de cima para baixo: cabecalho de 60px com o titulo 'Notas' e a varinha (#project-notes-header), barra das abas de 34px (#project-notes-bar), o Monaco das notas (#project-notes-editor) e o aviso de campo vazio (#project-notes-placeholder). ABRIR a camada RECOLHE a barra de abas do doc (layout.js:syncDocTopBar, parcela camadaNotasAberta). MUDOU A 2026-10-06: a camada DEIXOU de fechar quando o painel de informacoes do projeto se fecha - a chamada a fecharCamadaNotas saiu de js/chat/projeto.js:fecharProjetoInfo (e a propria funcao foi apagada por ficar orfa), porque o botao que a abre passou para o cabecalho do explorer e as notas ja nao pertencem ao painel. Quem a abre e fecha agora e so o #btn-project-notes (alternarCamadaNotas) e o X de fechar dos ficheiros/colunas.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 803,
+        "linha": 807,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -1939,8 +1939,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 731,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -2009,8 +2009,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 470,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -2052,8 +2052,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 466,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -2225,8 +2225,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 458,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -2463,8 +2463,8 @@
         "arquivo": "src/main.js",
         "linha": 742,
         "conferido": [
-          1798567013.984,
-          74999
+          1798578690.06,
+          77916
         ],
         "ausente": true
       }
@@ -2485,8 +2485,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 645,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -2505,8 +2505,8 @@
         "arquivo": "src/main.js",
         "linha": 742,
         "conferido": [
-          1798567013.984,
-          74999
+          1798578690.06,
+          77916
         ],
         "ausente": true
       }
@@ -2525,8 +2525,8 @@
         "arquivo": "src/backend/routes/static.py",
         "linha": 206,
         "conferido": [
-          1798436101.292,
-          11570
+          1798575131.541,
+          11568
         ]
       }
     },
@@ -2659,10 +2659,10 @@
       "descricao": "O #preview-float (index.html) e o botao que surge flutuando quando EU uso o preview e o icone #btn-preview nao esta a vista (barra #ws-top-bar escondida ou colapsada). Nasce no index.html logo acima do #ws-top-bar e e posicionado por preview.js:mostrarAvisoDeUso com a ULTIMA caixa vista do icone (state.previewIconeCaixa, memorizada por memorizarIcone sempre que ele esta dentro do ecra; sem medida nenhuma cai na CAIXA_DE_RECURSO 16/6). Tem o mesmo desenho e o mesmo tamanho do icone real e desliza para cima ao aparecer (transform translateY 14px -> 0). Fica 8s e sai; clicar nele abre a vista do preview. Todo o aviso de uso entra pelo canal 'preview:uso' (o main.js repassa o que a ponte classifica) e e aplicado por marcarUsoDoPreview, que acende o #btn-preview com a classe .preview-em-uso (verde --oliva a pulsar, 2.6s) e, quando a acao E DE AGIR, traz a vista para a frente sozinha.",
       "localizacao": {
         "arquivo": "src/frontend/js/editor/preview.js",
-        "linha": 342,
+        "linha": 360,
         "conferido": [
-          1798505138.226,
-          27033
+          1798578690.365,
+          28618
         ]
       }
     },
@@ -2698,8 +2698,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 634,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -2717,10 +2717,10 @@
       "descricao": "Indice de tudo o que responde a um gesto na pagina, devolvido numa so chamada: seletor, rotulo e coordenada de cada botao, ligacao e campo. Ja exclui os que estao tapados por outro elemento, fora da janela ou sem nome. Apanha DOIS tipos de candidato: tags/roles genericos e qualquer elemento com `cursor: pointer` cujo pai nao seja pointer (o que lhe permite ver os cards do Axio, que sao divs com listener, sem button nem role) - e prefere devolver um seletor POR DADO (`[data-turn-id=\"...\"]`) quando esse atributo identifica um unico elemento, em vez do caminho posicional. E a acao a usar ANTES de agir; quem monta o texto e _texto_do_mapa (preview.py) e quem o colhe na pagina e o ramo mapa de SNIPPET_ALVOS (preview-cdp.js).",
       "localizacao": {
         "arquivo": "src/backend/tools/preview.py",
-        "linha": 750,
+        "linha": 783,
         "conferido": [
-          1798505067.848,
-          88845
+          1798579240.129,
+          90622
         ]
       }
     },
@@ -2738,10 +2738,10 @@
       "descricao": "Varios gestos numa so chamada, na ordem dada em passos (JSON). Cada passo entra pela MESMA ferramenta de um gesto isolado (mesmo guard, mesmo relato de efeito) e o roteiro PARA no primeiro que falhar, para os seguintes nao agirem no sitio errado. Maximo de 12 passos; opcionalmente _passos_do_roteiro valida tudo antes de tocar na pagina.",
       "localizacao": {
         "arquivo": "src/backend/tools/preview.py",
-        "linha": 325,
+        "linha": 354,
         "conferido": [
-          1798505067.848,
-          88845
+          1798579240.129,
+          90622
         ]
       }
     },
@@ -2868,8 +2868,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 527,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -3138,8 +3138,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 601,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -3199,8 +3199,8 @@
         "arquivo": "src/frontend/vendor/viewer/viewer.css",
         "linha": 16,
         "conferido": [
-          1789777107.476,
-          5510
+          1798573560.543,
+          11192
         ]
       }
     },
@@ -3219,8 +3219,8 @@
         "arquivo": "src/frontend/js/chat/messages.js",
         "linha": 1209,
         "conferido": [
-          1798498823.807,
-          74150
+          1798573413.687,
+          74423
         ]
       }
     },
@@ -3239,8 +3239,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 30,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -3256,10 +3256,10 @@
       "descricao": "Balão fixo que serve de dropdown dos botões #title-bar-exibir e #title-bar-ferramentas. Abre pela classe .menu-open (opacity/visibility/pointer-events em workspace.css). O conteúdo é construído por titulo.js:construirItem a partir das listas itensExibir/itensFerramentas e cada clique manda menu:acao por IPC ao main (filtrado por sender). O menu nativo do Electron continua a ser construído (montarMenu) mas está escondido: existe pelos aceleradores. ATENÇÃO: é position:fixed, logo conta como camada flutuante que esconde a vista nativa do preview (preview.js:camadaFlutuante).",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 771,
+        "linha": 775,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -3299,8 +3299,8 @@
         "arquivo": "src/main.js",
         "linha": 60,
         "conferido": [
-          1798567013.984,
-          74999
+          1798578690.06,
+          77916
         ]
       }
     },
@@ -3318,10 +3318,10 @@
       "descricao": "Aba do #editor-tabs que fica com .editor-tab-apagado (color var(--perigo) + line-through no nome) quando o ficheiro ja nao existe no disco. A marca vive no Set tabsApagadas (editor.js) e e aplicada por renderTabs. Quem a acende: marcarAbaApagada, chamada pelo trashPath (via rapida do explorer) e por reconciliarAbas, que pergunta a POST /api/fs_existem quais das abas abertas desapareceram - cobre tambem o agente a apagar, o del no terminal e o ficheiro apagado fora do Axio. Gatilhos de reconciliarAbas: agendarReconciliacaoDeAbas (debounce 300ms) no files_changed (workspace.js:handleSSE) e no focus da janela. limparAbaApagada desmarca quando o ficheiro volta (restauro da lixeira, git checkout) ou quando a aba e reaberta (openFileInEditor).",
       "localizacao": {
         "arquivo": "src/frontend/js/editor/editor.js",
-        "linha": 322,
+        "linha": 323,
         "conferido": [
-          1796265594.83,
-          37967
+          1798575158.982,
+          38489
         ]
       }
     },
@@ -3360,8 +3360,8 @@
         "arquivo": "src/frontend/js/viewer/viewer.js",
         "linha": 9,
         "conferido": [
-          1789777107.484,
-          6144
+          1798575166.86,
+          6366
         ]
       }
     },
@@ -3378,10 +3378,10 @@
       "descricao": "Antes de uma navegacao que so muda o fragmento (mesma pagina), o main sonda a pagina com executeJavaScript('1') e um prazo de 1500ms. Sem resposta, a linha principal esta bloqueada: a vista e DESCARTADA e recriada, porque uma navegacao same-document ficaria em fila atras do bloqueio. Foi o que se MEDIU: a conversao de arvore_v4.ifc bloqueia a linha principal ~23s.",
       "localizacao": {
         "arquivo": "src/main.js",
-        "linha": 1594,
+        "linha": 1665,
         "conferido": [
-          1798567013.984,
-          74999
+          1798578690.06,
+          77916
         ]
       }
     },
@@ -3400,8 +3400,8 @@
         "arquivo": "src/frontend/vendor/viewer/viewer.css",
         "linha": 115,
         "conferido": [
-          1789777107.476,
-          5510
+          1798573560.543,
+          11192
         ]
       }
     },
@@ -3451,8 +3451,8 @@
         "arquivo": "src/frontend/vendor/viewer/viewer.css",
         "linha": 82,
         "conferido": [
-          1789777107.476,
-          5510
+          1798573560.543,
+          11192
         ]
       }
     },
@@ -3498,8 +3498,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 647,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -3538,10 +3538,10 @@
       "descricao": "Guarda que compara o endereco pedido com o que a view ja tem carregado: se for o mesmo, nao ha loadURL nenhum (devolve reutilizado:true) e a pagina - e o seu worker de conversao - fica como esta. E isto que faz voltar a aba do IFC nao reconverter. Ficheiros vivem no hash do endereco do viewer (enderecoDoViewer), por isso trocar de ficheiro mantem o documento e so muda o fragmento (o viewer escuta hashchange e reaproveita o leitor ja aberto).",
       "localizacao": {
         "arquivo": "src/main.js",
-        "linha": 1547,
+        "linha": 1618,
         "conferido": [
-          1798567013.984,
-          74999
+          1798578690.06,
+          77916
         ]
       }
     },
@@ -3559,10 +3559,10 @@
       "descricao": "A barra de abas e o campo de endereco do preview passam a mostrar o que a ferramenta carregou na vista: main.js manda 'preview:alvo' com o alvo resolvido e o renderer adota a aba do mesmo alvo (ou cria uma nova), ativa-a e pinta, SEM pedir novo carregamento.",
       "localizacao": {
         "arquivo": "src/frontend/js/editor/preview_abas.js",
-        "linha": 552,
+        "linha": 602,
         "conferido": [
-          1798505135.064,
-          29913
+          1798579112.535,
+          34109
         ]
       }
     },
@@ -3871,10 +3871,10 @@
       "descricao": "A janela de Configurações (APIs, Cofre): overlay #settings-modal com o painel #settings-modal-content dentro, aberto pelo #btn-settings. As medidas (90vw ate 1200px, 85vh ate 900px) vivem em src/frontend/css/geral.css.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 841,
+        "linha": 845,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -3890,10 +3890,10 @@
       "descricao": "Balao do botao direito sobre qualquer uma das duas colunas do chat: o item limpa AS DUAS colunas de uma vez e apaga so o que esta pintado - a memoria da rodada no backend fica intacta (quem a zera e o X do anel de tokens).",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 764,
+        "linha": 768,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -4041,10 +4041,10 @@
       "descricao": "Balao que abre no CLIQUE DIREITO de uma aba do preview (#preview-tabs), com Reabrir a aba fechada / Fixar (ou Desafixar) a aba / Fechar aba. Mesmo desenho e mecanismo do #notes-context-menu (classe .balao + .menu-open). Uma aba fixada fica SEMPRE a frente das outras, deixa de mostrar o X (por isso o item \"Fechar aba\") e e gravada em settings.json em preview.abas_fixadas por POST /api/settings/parcial - a rota do merge LEVE (atualizar_settings), que nao derruba os clientes de IA como o POST /api/settings normal faz. No arranque, restaurarAbasFixadas() recria as abas sem as ativar (a pagina so carrega quando se clica). O pin segue a aba quando ela navega.",
       "localizacao": {
         "arquivo": "src/frontend/js/editor/preview_abas.js",
-        "linha": 753,
+        "linha": 827,
         "conferido": [
-          1798505135.064,
-          29913
+          1798579112.535,
+          34109
         ]
       }
     },
@@ -4090,10 +4090,10 @@
       "descricao": "View filha do contentView da janela principal (nao uma janela separada)",
       "localizacao": {
         "arquivo": "src/main.js",
-        "linha": 1264,
+        "linha": 1332,
         "conferido": [
-          1798567013.984,
-          74999
+          1798578690.06,
+          77916
         ]
       }
     },
@@ -4114,8 +4114,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 145,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -4267,8 +4267,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 117,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -4307,8 +4307,8 @@
         "arquivo": "src/frontend/js/chat/historico/cards.js",
         "linha": 518,
         "conferido": [
-          1798485562.596,
-          37315
+          1798573413.457,
+          37340
         ]
       }
     },
@@ -4368,8 +4368,8 @@
         "arquivo": "src/frontend/js/chat/historico/cards.js",
         "linha": 247,
         "conferido": [
-          1798485562.596,
-          37315
+          1798573413.457,
+          37340
         ]
       }
     },
@@ -4731,10 +4731,10 @@
       "descricao": "O icone do preview no card de terminal e um INTERRUPTOR, nao so um botao de abrir. Com a pagina a mostra no preview, um clique LARGA-a (largarPreview): a vista nativa deixa de ser mostrada (sincronizar passa a exigir !state.previewLargado) e o #preview-vazio volta a aparecer - a pagina NAO e descarregada, o processo continua a correr, so deixa de ser desenhada (e o Chromium abranda-a por backgroundThrottling). Novo clique RETOMA (retomarPreview) e ela volta sem recarregar. O estado vive em state.previewLargado; qualquer carregamento novo limpa-o. O preview avisa os cards por CustomEvent 'axio-preview-largado' (detail largado + alvo) e terminal_cards.js:_marcarLargura pinta o botao com .term-card-preview-largado e muda o titulo. O evento 'axio-preview-open' ganhou o campo 'alternar' (true quando o clique veio do card que JA tem o processo a correr).",
       "localizacao": {
         "arquivo": "src/frontend/js/editor/preview.js",
-        "linha": 266,
+        "linha": 284,
         "conferido": [
-          1798505138.226,
-          27033
+          1798578690.365,
+          28618
         ]
       }
     },
@@ -4776,8 +4776,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 118,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -4856,8 +4856,8 @@
         "arquivo": "src/frontend/js/chat/historico/cards.js",
         "linha": 732,
         "conferido": [
-          1798485562.596,
-          37315
+          1798573413.457,
+          37340
         ]
       }
     },
@@ -4911,8 +4911,8 @@
         "arquivo": "src/frontend/js/chat/historico/cards.js",
         "linha": 247,
         "conferido": [
-          1798485562.596,
-          37315
+          1798573413.457,
+          37340
         ]
       }
     },
@@ -5227,8 +5227,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 621,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -5293,8 +5293,8 @@
         "arquivo": "src/frontend/js/chat/historico/cards.js",
         "linha": 458,
         "conferido": [
-          1798485562.596,
-          37315
+          1798573413.457,
+          37340
         ]
       }
     },
@@ -5309,8 +5309,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 608,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -5370,10 +5370,10 @@
       "descricao": "A ponte do preview ganhou um SEGUNDO ALVO: tela='janela' aponta as MESMAS acoes a PROPRIA interface do Axio (mainWindow.webContents) em vez da pagina do visualizador - com isso o mapa, a consola, a rede, o estilo, o print, o avaliar e o quadros passam a funcionar na janela, sem ferramenta nova. A acao 'quadros' mede o desenho a serio por requestAnimationFrame e devolve quadros, fps, intervalo medio/mediano, p95, pior e quantos passaram dos 32 ms: e o que transforma 'parece lento' em numero. O alvo escolhe-se no parametro 'tela' das duas ferramentas; sem ele tudo continua no preview, como antes.",
       "localizacao": {
         "arquivo": "src/backend/tools/preview.py",
-        "linha": 1375,
+        "linha": 1408,
         "conferido": [
-          1798505067.848,
-          88845
+          1798579240.129,
+          90622
         ]
       }
     },
@@ -5516,10 +5516,10 @@
       "descricao": "A camada da coluna 3 que mostra a pilha de chamadas e as variaveis da sessao de depuracao (vistaDe('depurador') em colunas.js). O painel abre pelo evento SSE debug_estado e desenha-se por painel_depurador.js (ID_DA_CAMADA = 'panel-col-3-debug'); o elemento vive no index.html e as regras em css/dock.css.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 827,
+        "linha": 831,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -5601,8 +5601,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 501,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -5718,8 +5718,8 @@
         "arquivo": "src/main.js",
         "linha": 277,
         "conferido": [
-          1798567013.984,
-          74999
+          1798578690.06,
+          77916
         ]
       }
     },
@@ -5921,8 +5921,8 @@
         "arquivo": "src/backend/tools/browse.py",
         "linha": 158,
         "conferido": [
-          1798571431.769,
-          28961
+          1798576924.129,
+          29313
         ]
       }
     },
@@ -5938,10 +5938,10 @@
       "descricao": "Tira a linha do resumo do que fica a vista no chat e guarda-a para o contexto da rodada seguinte.",
       "localizacao": {
         "arquivo": "src/backend/ai/loop.py",
-        "linha": 510,
+        "linha": 516,
         "conferido": [
-          1798569586.184,
-          55744
+          1798576889.794,
+          55926
         ]
       }
     },
@@ -5980,8 +5980,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 571,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -6001,10 +6001,10 @@
       "descricao": "Poe a pagina na largura pedida (390 = celular, 360 = telefone pequeno, 768 = tablet) antes de medir, para a media query disparar de verdade, e mede o que o browser faz a essa largura. A emulacao e desfeita no fim do pedido.",
       "localizacao": {
         "arquivo": "src/backend/tools/preview.py",
-        "linha": 1375,
+        "linha": 1408,
         "conferido": [
-          1798505067.848,
-          88845
+          1798579240.129,
+          90622
         ]
       }
     },
@@ -6050,8 +6050,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 35,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -6149,10 +6149,10 @@
       "descricao": "Olho no cabecalho da janela de Skills. Ja NAO desliga todas: agora e um filtro de exibicao - aceso mostra so as skills ligadas, apagado mostra todas. Desligar uma skill passou a ser individual, pelo icone de energia de cada card.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 1030,
+        "linha": 1034,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -6190,10 +6190,10 @@
       "descricao": "Numero no centro do anel do contexto: 1 quando so o agente principal roda, 1+N com subagentes vivos. Escondido quando o Multi Agentes esta desligado.",
       "localizacao": {
         "arquivo": "src/frontend/js/chat/messages.js",
-        "linha": 1319,
+        "linha": 1324,
         "conferido": [
-          1798498823.807,
-          74150
+          1798573413.687,
+          74423
         ]
       }
     },
@@ -6212,8 +6212,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 327,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -6293,8 +6293,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 276,
         "conferido": [
-          1798572660.431,
-          117805
+          1798576799.75,
+          118461
         ]
       }
     },
@@ -6365,10 +6365,10 @@
       "descricao": "SÓ o CLIQUE NORMAL (esquerdo) no #btn-select-folder abre o #folder-context-menu junto ao botao, com 'Escolher pasta do projeto' e 'Desanexar pasta do projeto'. O clique direito NÃO abre mais nada (o handler de contextmenu foi removido a 2026-12-03, a pedido). Escolher chama escolherPastaDaArea (ponte select-folder do Electron + /api/set_folder); desanexar chama POST /api/desanexar_pasta e limpa abas do editor e do preview. Vive em abrirMenuDaPastaNoBotao / ligarMenuDaPasta (src/frontend/js/editor/workspaces.js).",
       "localizacao": {
         "arquivo": "src/frontend/js/editor/workspaces.js",
-        "linha": 1064,
+        "linha": 1069,
         "conferido": [
-          1798568855.328,
-          42996
+          1798574308.858,
+          43175
         ]
       }
     },
@@ -6388,6 +6388,23 @@
           1798572660.27,
           45341
         ]
+      }
+    },
+    {
+      "termo": "aba anonima",
+      "aliases": [
+        "janela anonima",
+        "aba do modo anonimo",
+        "aba incognita",
+        "abrir aba anonima",
+        "icone incognito",
+        "anonima no preview"
+      ],
+      "identificador": "#preview-ctx-anonima / novaAbaAnonima",
+      "descricao": "Aba web do preview sem cache (particao persist:axio-anon-<id>), aberta pelo botao direito na barra de abas ou numa aba do preview; ganha o icone incognito e mantem o cache enquanto existir.",
+      "localizacao": {
+        "arquivo": "src/frontend/js/editor/preview_abas.js",
+        "linha": 679
       }
     }
   ]

@@ -691,6 +691,8 @@ export function listarAbasDoPreview() {
         alvo: aba.alvo,
         nome: aba.nome,
         fixada: !!aba.fixada,
+        anon: !!aba.anon,
+        favicon: !!aba.favicon,
         ativa: aba.id === state.previewAbaAtiva
     }));
 }

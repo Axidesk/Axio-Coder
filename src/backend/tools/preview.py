@@ -1036,7 +1036,7 @@ _JS_DAS_ABAS = (
     "(() => {"
     " const api = window.__axioAbas;"
     " if (!api || typeof api.listar !== 'function') return null;"
-    " return api.listar().map((a) => ({ titulo: (a.ativa ? '* ' : '') + (a.nome || a.alvo || '?'), url: a.alvo || '', fixada: !!a.fixada }));"
+    " return api.listar().map((a) => ({ titulo: (a.ativa ? '* ' : '') + (a.nome || a.alvo || '?'), url: a.alvo || '', fixada: !!a.fixada, anon: !!a.anon }));"
     "})()"
 )
 
@@ -1066,7 +1066,8 @@ def _operar_abas_do_preview(pedido, termo):
             return "ABAS DO PREVIEW: nenhuma aberta."
         linhas = [f"ABAS DO PREVIEW: {len(abas)} aberta(s) - use aba_escolher ou aba_fechar com o nome."]
         for aba in abas:
-            linhas.append(f"  - {aba.get('titulo') or '?'} :: {aba.get('url') or ''}")
+            marcas = (" [fixada]" if aba.get("fixada") else "") + (" [anonima]" if aba.get("anon") else "")
+            linhas.append(f"  - {aba.get('titulo') or '?'}{marcas} :: {aba.get('url') or ''}")
         return "\n".join(linhas)
     metodo = "escolher" if pedido == "aba_escolher" else "fechar"
     expressao = (
@@ -1111,7 +1112,7 @@ def _resumo_das_abas():
             return "ABAS DO PREVIEW: nenhuma aberta."
         linhas = [f"ABAS DO PREVIEW: {len(abas)} aberta(s) - reutilize uma delas antes de abrir outra."]
         for aba in abas:
-            marca = " [fixada]" if aba.get("fixada") else ""
+            marca = (" [fixada]" if aba.get("fixada") else "") + (" [anonima]" if aba.get("anon") else "")
             linhas.append(f"  - {aba.get('titulo') or '?'}{marca} :: {aba.get('url') or ''}")
         return "\n".join(linhas)
     except Exception:
@@ -1568,7 +1569,7 @@ def _quadro_do_canvas(dados):
 
 @register(
     "tool_operar_preview",
-    "Age num navegador a serio (clique e escrita do Chromium, nao JS simulado). Com acao='carregar' abre QUALQUER site da internet (login/cookies ficam na sessao do programa). Com tela='janela' age na propria interface do Axio. Acoes: clicar, escrever, teclar, roteiro, carregar, recarregar, ficheiro, arrastar, roda, mostrar, largar, imprimir, aba_listar, aba_escolher, aba_fechar. Devolve o EFEITO do gesto. Use tool_observar_preview antes para saber ONDE esta o elemento. LEIA O MANUAL: tool_manual('tool_operar_preview').",
+    "Age num navegador a serio (clique e escrita do Chromium, nao JS simulado). Com acao='carregar' abre QUALQUER site da internet (login/cookies ficam na sessao do programa). Com tela='janela' age na propria interface do Axio. Acoes: clicar, escrever, teclar, roteiro, carregar, recarregar, ficheiro, arrastar, roda, mostrar, largar, imprimir, aba_listar, aba_escolher, aba_fechar. aba_listar marca [fixada] e [anonima]. Devolve o EFEITO do gesto. Use tool_observar_preview antes para saber ONDE esta o elemento. LEIA O MANUAL: tool_manual('tool_operar_preview').",
     {
         "acao": {
             "tipo": "STRING", "obrig": True, "padrao": "",

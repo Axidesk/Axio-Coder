@@ -14,6 +14,22 @@ Se um MCP ou outro workspace abriu outra aba, use aba_escolher em UMA chamada pa
 a aba certa. Alternativa por clique (quando a barra estiver visivel): tela='janela',
 '.preview-tab:nth-child(2)', '.preview-tab-ativa .preview-tab-x' (fechar), '#preview-nova'.
 
+=== ABAS ANONIMAS E ABAS FIXADAS (2026-12-29) ===
+
+A lista (aba_listar e o resumo ABAS DO PREVIEW) marca cada aba: [fixada] e [anonima].
+
+ABA ANONIMA: o utilizador abre pelo botao direito na barra de abas do preview (ou numa
+aba) -> 'Abrir aba anônima'. Nasce zerada (particao propria persist:axio-anon-<id>, sem
+cache/cookies), com o nome 'Anônima' e o icone incognito; mantem o cache enquanto existir
+(inclusive fechando e reabrindo o Axio). Fechar a aba apaga a particao de vez. E do
+utilizador: NAO feche a aba anonima nem carregue nela sem ele pedir (o carregar de URL
+nao reutiliza a anonima: usa uma aba normal do mesmo site).
+
+ABAS FIXADAS NA BARRA: mostram SO o favicon da pagina (16 px, sem nome, sem pino e sem
+x - fechar e pelo botao direito > 'Fechar aba'). Se a barra mostra um icone sem nome, e
+uma aba fixada dessas - chame aba_escolher pelo URL ou use aba_listar, que ela aparece
+com o nome e [fixada].
+
 === CLIQUE REAL + FALLBACK POR JS (2026-12-21) ===
 
 O clique e o evento de rato do Chromium (funciona com React). Quando o alvo nao reage ao
