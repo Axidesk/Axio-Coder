@@ -785,7 +785,6 @@ function descartarPreviewView(abaId, area) {
       if (!view) continue;
       lista.delete(chave);
       vistasVisiveis.delete(view);
-      if (view.__axioAnon) limparParticaoAnonima(view.__axioAnon);
       if (ativaDaArea(chaveArea) === chave) previewAtiva.delete(chaveArea);
       if (mainWindow && !mainWindow.isDestroyed()) {
         try {
@@ -803,19 +802,54 @@ function descartarPreviewView(abaId, area) {
   reaverFocoDaPagina([0, 60, 250]);
 }
 
+function _ficheiroDosAnonsPorApagar() {
+  return path.join(app.getPath('userData'), 'anon-por-apagar.json');
+}
+
+function _anonsPorApagar() {
+  try {
+    const dados = JSON.parse(fs.readFileSync(_ficheiroDosAnonsPorApagar(), 'utf8'));
+    return Array.isArray(dados) ? dados.map(String).filter(Boolean) : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function _guardarAnonsPorApagar(lista) {
+  try {
+    fs.writeFileSync(_ficheiroDosAnonsPorApagar(), JSON.stringify(Array.from(new Set(lista))));
+  } catch (e) {}
+}
+
+function _apagarAnonsPendentes() {
+  const pendentes = _anonsPorApagar();
+  if (!pendentes.length) return;
+  const restantes = [];
+  for (const id of pendentes) {
+    const pasta = path.join(app.getPath('userData'), 'Partitions', 'axio-anon-' + id);
+    try {
+      fs.rmSync(pasta, { recursive: true, force: true });
+    } catch (e) {}
+    if (fs.existsSync(pasta)) restantes.push(id);
+  }
+  _guardarAnonsPorApagar(restantes);
+}
+
 function limparParticaoAnonima(anon) {
   const id = String(anon || '').trim();
   if (!id) return;
+  const pasta = path.join(app.getPath('userData'), 'Partitions', 'axio-anon-' + id);
   try {
     const partes = session.fromPartition('persist:axio-anon-' + id);
-    const pasta = typeof partes.getStoragePath === 'function' ? partes.getStoragePath() : '';
     partes.clearStorageData().catch(() => {});
     partes.clearCache().catch(() => {});
-    setTimeout(() => {
-      if (!pasta || !/axio-anon-/i.test(pasta)) return;
-      try { fs.rmSync(pasta, { recursive: true, force: true }); } catch (e) {}
-    }, 500);
   } catch (e) {}
+  setTimeout(() => {
+    try {
+      fs.rmSync(pasta, { recursive: true, force: true });
+    } catch (e) {}
+    if (fs.existsSync(pasta)) _guardarAnonsPorApagar(_anonsPorApagar().concat(id));
+  }, 500);
 }
 
 function criarViewDaAba(abaId, tipo, area, anon) {
@@ -1812,6 +1846,7 @@ function definirFerramentasDoPreview(ligado) {
 }
 
 app.on('ready', () => {
+  _apagarAnonsPendentes();
   ipcMain.handle('select-folder', async (e, pastaAtual) => {
     const opcoes = { properties: ['openDirectory'] };
     if (pastaAtual) opcoes.defaultPath = pastaAtual;
