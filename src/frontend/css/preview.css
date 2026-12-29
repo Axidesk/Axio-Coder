@@ -136,25 +136,12 @@
     transition: color var(--dur-3) ease, background-color var(--dur-3) ease;
 }
 
-.preview-tab + .preview-tab::before {
-    content: "";
-    position: absolute;
-    left: -1px;
-    top: 6px;
-    bottom: 6px;
-    width: 1px;
-    background: var(--border-suave);
-}
-
 .preview-tab:hover { color: var(--text-branco); background: var(--bg-hover-suave); }
-.preview-tab:hover::before, .preview-tab:hover + .preview-tab::before { background: transparent; }
 
 .preview-tab.preview-tab-ativa {
     color: var(--text-branco);
     background: var(--bg);
 }
-
-.preview-tab.preview-tab-ativa::before, .preview-tab.preview-tab-ativa + .preview-tab::before { background: transparent; }
 
 .preview-tab.aba-arrastando {
     opacity: 0.4;
@@ -173,6 +160,12 @@
 }
 
 .preview-tab-fixada .preview-tab-pino { display: flex; }
+
+.preview-tab-so-favicon {
+    padding: 0;
+    justify-content: center;
+    min-width: 2rem;
+}
 
 .preview-tab-so-favicon .preview-tab-pino,
 .preview-tab-so-favicon .preview-tab-nome,
