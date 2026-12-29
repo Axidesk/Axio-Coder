@@ -2563,10 +2563,10 @@
       "descricao": "Servidor HTTP efemero que o processo principal do Electron abre em 127.0.0.1 no arranque (src/preview-cdp.js:iniciarPonte), com token aleatorio por sessao e so a aceitar pedidos de casa e so por POST. E o unico caminho pelo qual as minhas ferramentas (que vivem no Flask) alcancam o Chrome DevTools Protocol do preview: o Python nao fala IPC. A porta e o token chegam ao Flask por AXIO_PONTE_PORTA/AXIO_PONTE_TOKEN, injetados no ambiente do spawn (src/main.js:startFlask) - por isso um Flask nascido antes desta mudanca nao tem ponte nenhuma, e as ferramentas avisam para fechar e reabrir o Axio. Sem ponte: mensagem honesta, nunca falha silenciosa.",
       "localizacao": {
         "arquivo": "src/preview-cdp.js",
-        "linha": 3094,
+        "linha": 3106,
         "conferido": [
-          1798505260.458,
-          124229
+          1798571079.298,
+          124591
         ]
       }
     },
@@ -2583,10 +2583,10 @@
       "descricao": "O que a pagina do preview escreveu na consola, devolvido como DADO (nivel, origem, ficheiro:linha) e nao como imagem - e a primeira coisa a olhar quando um botao da pagina nao responde. Dona do buffer: a lista `consola` de src/preview-cdp.js, alimentada pelo evento `Runtime.consoleAPICalled` (e por `Runtime.exceptionThrown` e pelo `Log.entryAdded`, que apanha os 404 de recursos - a classe exacta do \"html nu\"). Ligada por preview-cdp.js:prepararDepurador no nascimento da view, esvaziada a cada navegacao. A ferramenta que a le e tool_observar_preview com acao='consola' (filtra por 'nivel' e limpa com o proprio pedido).",
       "localizacao": {
         "arquivo": "src/preview-cdp.js",
-        "linha": 1813,
+        "linha": 1825,
         "conferido": [
-          1798505260.458,
-          124229
+          1798571079.298,
+          124591
         ]
       }
     },
@@ -2597,10 +2597,10 @@
       "descricao": "Clique e escrita a serio na pagina do preview, pelo Chrome DevTools Protocol - o clique vai por Input.dispatchMouseEvent (mover, premir, largar, no centro do elemento) e o texto por Input.insertText, por isso funciona com React, Vue e ouvintes nativos. O seletor e RE-RESOLVIDO no instante do gesto (preview-cdp.js:caixaDoPedido) e, antes de disparar, um hit-test (funcao tapa, dentro do SNIPPET_ALVOS) pergunta quem esta no topo no ponto do gesto: se for OUTRO elemento, RECUSA e diz quem tapa; se o centro cair fora da janela, RECUSA tambem. O gesto devolve o proprio EFEITO (assinatura da pagina, erros novos da consola, pedidos falhados, estado do alvo). Ferramenta: tool_operar_preview em src/backend/tools/preview.py (acoes carregar, mostrar, clicar, escrever, teclar).",
       "localizacao": {
         "arquivo": "src/preview-cdp.js",
-        "linha": 2470,
+        "linha": 2482,
         "conferido": [
-          1798505260.458,
-          124229
+          1798571079.298,
+          124591
         ]
       }
     },
@@ -2618,10 +2618,10 @@
       "descricao": "O que a pagina do preview tentou carregar e falhou, devolvido como DADO (estado, URL, tipo, motivo) e nao como imagem - e o que explica uma pagina que aparece sem estilo ou sem os scripts. Dona do buffer: a lista `rede` de src/preview-cdp.js, alimentada por Network.responseReceived (so status >= 400: aviso para 4xx, erro para 5xx) e por Network.loadingFailed com canceled=false; o url/tipo das falhas vem do mapa `pedidos` (requestId -> url/type), alimentado por Network.requestWillBeSent. Ligada por preview-cdp.js:prepararDepurador (Network.enable) e esvaziada a cada navegacao por limparRegistos, junto com a consola. A ferramenta que a le e tool_observar_preview com acao='rede' (filtra por 'nivel' tal como a consola).",
       "localizacao": {
         "arquivo": "src/preview-cdp.js",
-        "linha": 1819,
+        "linha": 1831,
         "conferido": [
-          1798505260.458,
-          124229
+          1798571079.298,
+          124591
         ]
       }
     },
@@ -2638,10 +2638,10 @@
       "descricao": "Circulo de 14px com anel verde --oliva que aparece na PAGINA do preview, no ponto exato onde eu vou clicar ou escrever, para o utilizador ver o gesto a acontecer - o papel que no Codex cabe ao cursor do rato. E um div fixo injetado por Runtime.evaluate (id __axio_cursor, pointer-events none, z-index maximo) com estilos INLINE (nunca um <style>, que uma CSP restritiva bloquearia): aparece antes do gesto com uma pausa de PAUSA_CURSOR_MS (150ms), encolhe no clique e desvanece num setTimeout de 240ms. So corre quando cursorAVista(view) e verdadeiro (o preview a frente) - com o preview atras de outra vista o gesto nao ganha atraso nenhum e nada e injetado. Vive em preview-cdp.js:desenharCursor, usado por acaoClicar e acaoEscrever.",
       "localizacao": {
         "arquivo": "src/preview-cdp.js",
-        "linha": 2320,
+        "linha": 2332,
         "conferido": [
-          1798505260.458,
-          124229
+          1798571079.298,
+          124591
         ]
       }
     },
@@ -2678,10 +2678,10 @@
       "descricao": "Recarga da pagina do preview pelo CDP com ignoreCache: true, para eu testar codigo frontend recem-editado sem risco de estar a medir uma versao velha. Distinta do botao de recarregar da barra (main.js:recarregarPreview), que usa a cache como qualquer navegador. A janela principal continua a correr o JS antigo ate o utilizador fazer Ctrl+R; o preview apanha o novo sozinho.",
       "localizacao": {
         "arquivo": "src/preview-cdp.js",
-        "linha": 2782,
+        "linha": 2794,
         "conferido": [
-          1798505260.458,
-          124229
+          1798571079.298,
+          124591
         ]
       }
     },
@@ -2803,10 +2803,10 @@
       "descricao": "Ferramenta generica para VER e OPERAR qualquer programa nativo do Windows pela interface (UI Automation, via pywinauto) - uma so ferramenta, zero codigo por programa. Vocabulario igual ao do preview: janelas, mapa, elemento, clicar, escrever, teclas, print. Alvo por '#AutomationId', 'n:<indice do mapa>', 'tipo:Document' ou um trecho do nome. Prefere SEMPRE os padroes UIA (invoke/value/toggle), que nao injectam input e funcionam com o ecra trancado; click_input e type_keys sao ultimo recurso e o retorno diz qual foi usado. Fala com a janela pelo hwnd, onde ela estiver - nao precisa de a embutir no Axio. Onde a arvore acaba (canvas de CAD, viewport 3D, jogo) nao ha alvo por nome.",
       "localizacao": {
         "arquivo": "src/backend/tools/janelas.py",
-        "linha": 2499,
+        "linha": 2511,
         "conferido": [
-          1798353944.07,
-          112742
+          1798569584.82,
+          113419
         ]
       }
     },
@@ -2824,10 +2824,10 @@
       "descricao": "Lanca um programa nativo pelo nome (ex: 'notepad', 'mspaint') ou pelo caminho completo, e devolve a janela dele ja com as contagens. Resolve pelo PATH e pelos App Paths do registo; NAO passa pela allowlist de _validar_comando_processo, que governa compilacao e nao abrir apps GUI.",
       "localizacao": {
         "arquivo": "src/backend/tools/janelas.py",
-        "linha": 1219,
+        "linha": 1231,
         "conferido": [
-          1798353944.07,
-          112742
+          1798569584.82,
+          113419
         ]
       }
     },
@@ -2846,10 +2846,10 @@
       "descricao": "Gesto de rato por coordenadas do ECRÁ: um press/move/release por segmento, com 20ms de pausa entre eventos. A pausa e obrigatoria para as ferramentas de FORMA (Oval, Retangulo) pegarem no arrasto; sem ela a app desenha so a reta entre o press e o release.",
       "localizacao": {
         "arquivo": "src/backend/tools/janelas.py",
-        "linha": 2151,
+        "linha": 2163,
         "conferido": [
-          1798353944.07,
-          112742
+          1798569584.82,
+          113419
         ]
       }
     },
@@ -3598,10 +3598,10 @@
       "descricao": "tool_operar_janela com acao='print' e 'janela' = trecho do titulo (ex: 'Axio Coder'): a resolucao da janela e pelo _janela() (hwnd ou texto do titulo) e a captura e pelo _acao_print -> _capturar_janela, que usa janela.capture_as_image() (composicao do sistema, do pywinauto) e o ImageGrab so como ultimo recurso - ou seja, funciona mesmo com a janela TAPADA, ao contrario do tool_capturar_print, que fotografa o ecra e so ve o que esta a vista. O 'regiao' deste print e RELATIVO a janela (crop no bitmap dela), nao coordenadas do ecra. NAO reimplementar resolucao de janelas por win32gui.",
       "localizacao": {
         "arquivo": "src/backend/tools/janelas.py",
-        "linha": 1134,
+        "linha": 1146,
         "conferido": [
-          1798353944.07,
-          112742
+          1798569584.82,
+          113419
         ]
       }
     },
@@ -3730,10 +3730,10 @@
       "descricao": "Le o desenho ja computado pelo browser pelo tool_observar_preview(acao='estilo').",
       "localizacao": {
         "arquivo": "src/preview-cdp.js",
-        "linha": 748,
+        "linha": 760,
         "conferido": [
-          1798505260.458,
-          124229
+          1798571079.298,
+          124591
         ]
       }
     },
@@ -3749,10 +3749,10 @@
       "descricao": "Overlay injetado DENTRO da pagina do preview (nao e o inspetor do Axio, que so ve o DOM do Axio): destaca o elemento sob o cursor, e no clique mostra seletor, caixa, layout, cores e fonte num painel na propria pagina, e manda o mesmo por console marcado para o campo de mensagem do Axio. Shift+clique interage, Esc sai. Sem DOM (canvas do IFC/DXF/PDF) nao ha o que apanhar alem do viewport.",
       "localizacao": {
         "arquivo": "src/preview-cdp.js",
-        "linha": 984,
+        "linha": 996,
         "conferido": [
-          1798505260.458,
-          124229
+          1798571079.298,
+          124591
         ]
       }
     },
@@ -4062,10 +4062,10 @@
       "descricao": "tool_operar_preview(acao='ficheiro', alvo='<caminho>') poe um ficheiro do disco num campo de ficheiro da pagina SEM abrir a janela nativa do Windows (DOM.setFileInputFiles, por backendNodeId se a propria pagina ja abriu o escolhedor, ou pelo objectId do campo). O campo recebe o ficheiro e o evento de mudanca, logo React/Vue reagem. O caminho resolve-se por resolver_caminho_arquivo (relativo a raiz do projeto ou absoluto). A alternativa para dialogos nativos de OUTROS programas e tool_operar_janela (UI Automation: escrever no campo \"Nome do ficheiro\" e invocar \"Abrir\"). Os dialogos da propria pagina (alert/confirm/beforeunload) fecham-se sozinhos e ficam registados na consola do preview.",
       "localizacao": {
         "arquivo": "src/preview-cdp.js",
-        "linha": 2809,
+        "linha": 2821,
         "conferido": [
-          1798505260.458,
-          124229
+          1798571079.298,
+          124591
         ]
       }
     },
@@ -4133,10 +4133,10 @@
       "descricao": "O gesto que um canvas exige e que um clique nao substitui: press no primeiro ponto, movimentos interpolados (fatias de ~24 px, teto de 60 por segmento e 400 no total) com o botao premido, e release onde o rato parou. 'ponto' leva dois ou mais pontos ('x1,y1 x2,y2 ...'), o mesmo formato da ferramenta das janelas nativas. Nasceu da queixa do utilizador a 2026-10 ('interage com o canvas pra gente testar'): sem ele o agente nao tinha como desenhar, panoramizar ou puxar nada dentro de uma pagina.",
       "localizacao": {
         "arquivo": "src/preview-cdp.js",
-        "linha": 2549,
+        "linha": 2561,
         "conferido": [
-          1798505260.458,
-          124229
+          1798571079.298,
+          124591
         ]
       }
     },
@@ -4153,10 +4153,10 @@
       "descricao": "Roda do rato por cima de um ponto da pagina (ou do centro de um 'seletor'), o gesto do zoom de um mapa ou de um desenho: manda um 'mouseWheel' pelo CDP com deltaY em pixeis (negativo aproxima, positivo afasta; sem valor, -240). O canvas do visualizador DXF tem um ouvinte de 'wheel' proprio (src/frontend/js/viewer/leitores/dxf.js:aoRoda:114), logo so uma roda a serio o move.",
       "localizacao": {
         "arquivo": "src/preview-cdp.js",
-        "linha": 2586,
+        "linha": 2598,
         "conferido": [
-          1798505260.458,
-          124229
+          1798571079.298,
+          124591
         ]
       }
     },
@@ -4648,10 +4648,10 @@
       "descricao": "Le o quadro de um canvas (2D ou WebGL) pixel a pixel e devolve-o em numeros, numa grelha de luz de caracteres e numa miniatura: e o unico caminho para julgar o que esta desenhado onde o DOM nao chega (holograma, jogo, grafico, WebGL). Ferramenta: tool_observar_preview(acao='canvas'), com o texto em src/backend/tools/preview.py (_texto_do_canvas, _simbolo_de_luz, _quadro_do_canvas) e o campo 'grelha' para as colunas. A luminancia e ponderada pelo alfa, que e o que revela um veu; o quadro e lido dentro de um requestAnimationFrame e o Page.setWebLifecycleState('active') acorda uma vista escondida. O campo do snippet que da o rotulo do canvas chama-se 'elemento' (nao 'alvo' - a ponte sobrescreve 'alvo' com a identidade da vista).",
       "localizacao": {
         "arquivo": "src/preview-cdp.js",
-        "linha": 817,
+        "linha": 829,
         "conferido": [
-          1798505260.458,
-          124229
+          1798571079.298,
+          124591
         ]
       }
     },
@@ -5856,10 +5856,10 @@
       "descricao": "Operar um programa nativo (jogo, cliente, app desenhada a mao) por gestos reais: abrir, arrumar as janelas lado a lado, correr um roteiro de cliques/teclas e olhar para o resultado. Os caracteres especiais do teclado vao escapados e as janelas com o mesmo titulo escolhem-se por '#N'.",
       "localizacao": {
         "arquivo": "src/backend/tools/janelas.py",
-        "linha": 2499,
+        "linha": 2511,
         "conferido": [
-          1798353944.07,
-          112742
+          1798569584.82,
+          113419
         ]
       }
     },
@@ -5940,8 +5940,8 @@
         "arquivo": "src/backend/ai/loop.py",
         "linha": 510,
         "conferido": [
-          1798568656.315,
-          55722
+          1798569586.184,
+          55744
         ]
       }
     },
