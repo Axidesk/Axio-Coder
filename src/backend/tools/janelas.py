@@ -1282,6 +1282,8 @@ def _acao_abrir(alvo):
         f'Abri "{os.path.basename(caminho)}" (pid {processo.pid}): janela "{_texto(janela)}"'
         f" hwnd {janela.handle}, encontrada {como}. {resumo}."
         " Use acao='mapa' com este hwnd para ver o indice dos alvos."
+        " Quando terminar de usar, feche (acao='fechar') ou minimize (acao='minimizar'):"
+        " nao deixe a janela aberta para tras."
         + nota_irmas
         + nota_pedidos
     )
@@ -1713,6 +1715,34 @@ def _acao_fechar(janela, segundos=0):
         " fecho e nao deixou nenhum aviso por decidir: feche-a pelo caminho da propria app"
         " (acao='teclas' com a tecla de fecho) ou pela API dela. Se for um programa que so sai"
         " a forca, isso e decisao do utilizador - diga-lo, nao o matar por conta propria."
+    )
+
+
+def _acao_minimizar(janela):
+    titulo = _texto(janela)
+    hwnd = int(getattr(janela, "handle", 0) or 0)
+    try:
+        janela.minimize()
+    except Exception as exc:
+        return f'ERRO: nao consegui minimizar "{titulo}" ({type(exc).__name__}: {exc}).'
+    time.sleep(0.15)
+    minimizada = _esta_minimizada(janela)
+    if not minimizada and hwnd:
+        try:
+            ctypes.windll.user32.ShowWindow(hwnd, 6)
+            time.sleep(0.15)
+            minimizada = _esta_minimizada(janela)
+        except Exception:
+            pass
+    _esquecer_censo()
+    if minimizada:
+        return (
+            f'Minimizei a janela "{titulo}" (hwnd {hwnd}): ela continua aberta na barra de tarefas.'
+            " Feche-a com acao='fechar' quando nao precisar mais dela."
+        )
+    return (
+        f'A janela "{titulo}" (hwnd {hwnd}) nao confirmou a minimizacao: confira com acao=\'janelas\''
+        " ou feche-a com acao='fechar'."
     )
 
 
@@ -2455,8 +2485,8 @@ def _passos_em_serie(passos, janela):
     {
         "acao": {
             "tipo": "STRING", "obrig": True,
-            "enum": ["janelas", "abrir", "mapa", "elemento", "clicar", "escrever", "teclas", "arrastar", "fechar", "dispensar", "situacao", "print", "mover", "esperar", "roteiro", "colar_ficheiro", "texto_copiado"],
-            "desc": "'janelas' lista as abertas; 'abrir' lanca um programa (o 'alvo' leva nome ou caminho); 'mapa' indexa elementos e superficies [sup]; 'elemento' detalha um alvo; 'clicar'/'escrever'/'teclas' agem num alvo; 'arrastar' por coordenadas do ecra; 'fechar' fecha e responde ao aviso; 'dispensar' responde a TODOS os avisos (le a imagem e carrega no que esta escrito); 'situacao' diz o que ficou pendente; 'print' entrega imagem (funciona tapada); 'colar_ficheiro' leva um ficheiro (a janela tem de mostrar a pasta); 'texto_copiado' le o copiado.",
+            "enum": ["janelas", "abrir", "mapa", "elemento", "clicar", "escrever", "teclas", "arrastar", "fechar", "minimizar", "dispensar", "situacao", "print", "mover", "esperar", "roteiro", "colar_ficheiro", "texto_copiado"],
+            "desc": "'janelas' lista as abertas; 'abrir' lanca um programa (o 'alvo' leva nome ou caminho); 'mapa' indexa elementos e superficies [sup]; 'elemento' detalha um alvo; 'clicar'/'escrever'/'teclas' agem num alvo; 'arrastar' por coordenadas do ecra; 'fechar' fecha e responde ao aviso; 'minimizar' poe a janela na barra de tarefas sem a fechar; 'dispensar' responde a TODOS os avisos (le a imagem e carrega no que esta escrito); 'situacao' diz o que ficou pendente; 'print' entrega imagem (funciona tapada); 'colar_ficheiro' leva um ficheiro (a janela tem de mostrar a pasta); 'texto_copiado' le o copiado.",
         },
         "janela": {
             "tipo": "STRING", "obrig": False, "padrao": "",
@@ -2574,6 +2604,8 @@ def tool_operar_janela(acao, janela="", alvo="", texto="", tecla="", regiao="", 
         return _acao_clique_ponto(janela_escolhida, ponto, botao)
     if acao == "fechar":
         return _acao_fechar(janela_escolhida)
+    if acao == "minimizar":
+        return _acao_minimizar(janela_escolhida)
     if acao == "print":
         return _acao_print(janela_escolhida, regiao, alvo, grelha, ampliar)
     if acao == "mover":

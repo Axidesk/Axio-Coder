@@ -1,54 +1,145 @@
 ---
 name: videos-reels-muse-gemini
-description: Faz episódios verticais 9:16 "E se você fosse..." (~60-70 s) usando Muse (muse.ai) e Gemini (geração de vídeo) pelo preview do Axio, com narração ElevenLabs (voz Will) e montagem ffmpeg. Usar sempre que o pedido for gerar vídeo para TikTok/Reels/Shorts com IA, ou quando o assunto for o pipeline dos episódios "E se você fosse…".
+description: Faz episódios verticais 9:16 "E se você fosse..." (mínimo 60 s = 6 takes de 10 s) usando Muse (2 contas: preview e app desktop) para vídeo, Gemini no navegador para imagens e para analisar o vídeo inteiro, narração ElevenLabs (voz Will) e montagem ffmpeg, publicando em TikTok, Instagram e YouTube Shorts. Usar sempre que o pedido for gerar vídeo para TikTok/Reels/Shorts com IA, ou quando o assunto for o pipeline dos episódios "E se você fosse…".
 ---
 
-# Vídeo vertical "E se você fosse…" — Muse + Gemini + ElevenLabs
+# Vídeo vertical "E se você fosse…" — Muse (2 contas) + ElevenLabs + ffmpeg
+
+## A REGRA-MESTRA (mudou a 29/12)
+
+- **6 takes de 10 s = 60 s NO MÍNIMO.** 3 takes em cada conta Muse (preview: 1-3; desktop: 4-6).
+  **O VÍDEO É A RÉGUA e a narração adapta-se a ele**, nunca o contrário: NÃO se corta take para
+  caber na fala. Se a fala não enche o tempo, escreve-se MAIS texto (outra curiosidade); não se
+  encurta o vídeo (o ep do beija-flor saiu 40,9 s por este erro).
+- **Cenas primeiro, narração depois**: gera-se as 6 cenas → junta-se o vídeo de 60 s → analisa-se
+  o vídeo (Gemini) → só então se escreve a narração contra o tempo real de cada take.
+- **Gancho**: "**E se você acordasse amanhã e fosse um [bicho]?**" (com "**e fosse**", nunca
+  "dentro de"). ~3 s de fala.
 
 ## Ordem de ataque
 
-1. **Roteiro** (`conteudo/epNN/roteiros/NN_titulo.md`): **7 takes × ~10 s** (final 60-70 s).
-   - Cada take = 1 narração curta (≤ ~7 s de fala) + 1 cena.
-   - Começar sempre com **"E se você fosse…"**. **Diversificar o conteúdo**: anatomia + curiosidades (não só corpo, não só curiosidade); **pesquisar na web** e cada número com fonte oficial; cada episódio tem de ser único.
-   - **Um take pode ter um ou mais assuntos — é livre, não há regra**: 10 s a falar só de um tema é válido. Se falar só de um detalhe ficar massante, pode falar de dois, três ou quantos precisar dentro dos mesmos 10 s (ex.: os olhos e depois a nadadeira — **exemplo, não obrigação**). O que importa: o take inteiro faz sentido com o trecho de áudio que cai dentro dos 10 s.
-   - Guardar também a **bíblia visual** do animal (repetida em todos os prompts, para o Muse e o Gemini fazerem o mesmo bicho).
-2. **Takes (Muse 1-4, Gemini 5-7)** — gerar os 7 vídeos primeiro; o áudio ElevenLabs vem só depois do mosaico (passo 4).
-   - Prompts (em inglês), um por take, sempre com: `VERTICAL 9:16 PORTRAIT video, 1080x1920, full-frame vertical, no black bars, no widescreen, no text.` + bíblia visual + `10-second single continuous shot` + `<AUDCAP>Loud ..., no voices.</ENDAUDCAP>`.
-   - Muse: 1 pedido com as 4 cenas numa **conversa paralela nova** (`/thread/new`). Gemini: 1 pedido por vez (ver abaixo).
-3. **Mosaico de conferência** (regra do dono, não julgar cena a cena): só quando os takes estiverem prontos, montar **1 imagem temporária** com 1 quadro de cada cena (contact sheet), ver com `tool_ver_imagem`, conferir ordem/enquadramento contra o roteiro e **apagar a imagem depois**. As cenas Muse/Gemini são de alta qualidade e já trazem áudio de ambiente.
-4. **Áudio ElevenLabs** (`creative_generate_speech`): `prompt` (NÃO `text`), `voice_id: luS7emxs7T0hCBde2NTQ` (Will – Dramatic, Expressive and Resonant), `model_id: eleven_v4`, `generations_count: 1`; `flow_id` da 1.ª chamada nas seguintes; `creative_get_flow_run_status` → `download_url` → gravar `conteudo/epNN/audio/1..7.mp3`. Duração de cada mp3 tem de caber em 10 s (senão refazer ou reajustar a sincronização).
-5. **Montagem** (`conteudo/epNN/e_se_voce_fosse_<animal>.mp4` — vídeo final na RAIZ da pasta do ep): cortes nos tempos do roteiro; voz Will (highpass 90 Hz) + o áudio de ambiente que já vem em cada cena.
-   - **Conferir o fundo só NESTE momento (na montagem, com a narração já por cima)** — não conferir logo depois do download de cada cena, o fundo só se julga contra a voz. Ouvir o resultado e medir o espectro: se o ambiente competir com a narração, **baixar ~20-30%** nessa cena (no ep02 só uma cena precisou). Evitar fundo forte na faixa da voz.
-   - Ambiência ElevenLabs SFX só se a cena não trouxer ambiente; eventos (coração etc.) no pico ~0,95 (receita validada no Gemini 10/10).
-   - **Sem legenda queimada** (pedido do dono: as plataformas geram legenda automática).
-   - Validar trecho de 10-15 s com `tool_ver_video` fonte='gemini' (pergunta do som) e **assistir o vídeo inteiro antes de publicar** (regra do dono).
-6. **Publicar**: TikTok @axidesk (`tiktokstudio/content`) + **Instagram** (`instagram.com/axidesk`) + **YouTube Shorts** no canal Axidesk (`UCpWDqzx0aRnc0PlajsauuNg`; o outro canal é o errado).
+1. **Roteiro-esqueleto** (`conteudo/epNN/roteiros/NN_titulo.md`): 6 curiosidades/fatos (1 ideia
+   por take), cada número com fonte oficial; bíblia visual do animal (para repetir nos prompts).
+   Aqui ainda NÃO se fixa a duração da fala — isso escreve-se no passo 5.
+2. **6 prompts — Muse (2 contas)**. Gemini já NÃO gera vídeo (só imagens no navegador).
+   - Conta A = **Muse no preview** (muse.ai, aba fixada) → takes 1-3.
+   - Conta B = **Muse desktop** (`Facebook.Muse`, `Muse.Root.exe`) → takes 4-6.
+   - **3 vídeos por conta por dia** (= 6 takes de 10 s = 60 s de episódio). Não passar de 3 em cada.
+   - Prompts em inglês, um por take, sempre com: `VERTICAL 9:16 PORTRAIT video, 1080x1920, full-frame vertical, no black bars, no widescreen, no text.` + bíblia visual + `10-second single continuous shot` + `<AUDCAP>Loud ..., no voices.</ENDAUDCAP>`.
+   - **2-3 micro-cenas por take**: dentro dos mesmos 10 s pedir variação (ex.: "starts on …, then
+     the camera moves to …, then …") para a narração poder acompanhar e o plano nunca ficar parado.
+   - **ref.jpg**: enviar **UMA vez** por conversa, no primeiro prompt; nos seguintes basta pedir
+     "same bird as the reference" — o Muse é esperto o suficiente, NÃO reenviar a imagem em todo prompt.
+   - **CONFERIR QUE ENVIOU DE FATO**: depois de clicar enviar, confirmar que a bolha do prompt
+     aparece na conversa + estado "está processando"/"Criando vídeo". Só definir opções e clicar não basta.
+3. **Baixar as 6 cenas** → `conteudo/epNN/cenas/1..6.mp4` (10,00 s cada) e **juntar num só mp4 de
+   60 s** (concat ffmpeg simples, sem cortes) para a análise e a montagem.
+4. **Análise do vídeo completo no Gemini (navegador do preview, já aberto)**: enviar o mp4 de 60 s
+   e pedir análise detalhada — o que se vê em cada take com tempos (0–10 s, 10–20 s…), o que muda
+   dentro de cada take, transições, cenário, som/ambiente. É isto que dá o carimbo de tempo real
+   para escrever a narração. Fazer nas primeiras 1-2 vezes do formato (a seguir já se sabe);
+   depois só quando houver dúvida. O **mosaico** (1 quadro ≈5 s por cena; usar o python do Axio —
+   o venv do VENDAS não tem PIL —, olhar com tool_ver_imagem e apagar a imagem) é só confirmação,
+   se o Gemini não bastar — nunca antes da análise do vídeo completo.
+5. **Narração contra o tempo real (60 s)** — gravar em `roteiros/` a tabela com os tempos:
+   - 0–3 s: gancho "E se você acordasse amanhã e fosse um [bicho]?".
+   - 3–5 s: pausa de ~1-2 s; **a primeira frase de conteúdo já entra dentro do take 1** (que vai
+     até aos ~10 s).
+   - Uma ideia por take (≈10 s cada), a acompanhar o que a cena mostra; a última frase fecha.
+     A fala tem de encher os 60 s, sem vazios longos e sem falar de cena que já passou.
+     Total ≈ 55–60 s de fala: se ficar curta, acrescenta-se uma curiosidade; se comprida, corta-se texto.
+6. **Áudio ElevenLabs** (`creative_generate_speech`): `prompt` (NÃO `text`),
+   `voice_id: luS7emxs7T0hCBde2NTQ` (Will), `model_id: eleven_v4`, `generations_count: 1`,
+   `flow_id` das chamadas seguintes; gravar `conteudo/epNN/audio/1..6.mp3`.
+7. **Montagem** (`conteudo/epNN/e_se_voce_fosse_<animal>.mp4` — na RAIZ da pasta do ep, ≥ 60 s):
+   - **Usar os 6 takes INTEIROS** (10 s cada = 60 s). Transição **fade/xfade de 0,8–1,5 s entre
+     takes só quando ajuda** (não em todos).
+   - Voz: highpass 90 Hz; nivelar cada voz para média -20 dB.
+   - **Áudio da cena (ambiente)**: medir `volumedetect` de cada clipe; ganho por cena até média
+     **-33 dB** (≈13 dB abaixo da voz), cap +24 dB; fades 0,05/0,08 s. (Cenas noturnas vêm quase
+     mudas: -61 dB → +24 dB.) Conferir o fundo **só na montagem**.
+   - `loudnorm=I=-14:TP=-1.5:LRA=11` → conferir com `ebur128`.
+   - **TÍTULO NO INÍCIO (capa)**: duas linhas `drawtext` (Segoe UI Bold) "E SE VOCÊ FOSSE" /
+     "UM BEIJA-FLOR?", branco com borda preta, **só nos primeiros ~3 s**. Nunca o vídeo todo.
+   - **Sem legenda queimada** (as plataformas geram automáticas).
+8. **Validar**: ver o vídeo inteiro (tool_ver_video) e conferir a sincronia voz↔cena (Gemini no
+   navegador quando preciso; obrigatório nas primeiras vezes; se o mp4 não couber no envio, mandar
+   um trecho a crf 27 < 19 MB). Conferir duração ≥ 60 s.
+9. **Publicar** nas 3 plataformas (secção Publicação abaixo).
+10. **Limpeza e mesa**: fechar abas extras do preview, apagar temporários (mosaico, trechos) e
+    **minimizar/fechar o Muse desktop e qualquer janela que abri** (`tool_operar_janela(acao='minimizar', janela=…)` ou `'fechar'`; regra `janelas-do-sistema`).
 
-## Muse — enviar e salvar (medido a 2026-12-29)
+## Publicação e crescimento (o objetivo é público, não só views)
 
-- Textarea: `[data-hatch-composer-prehydration-input="true"]`; enviar: `[data-pel-click="chat_send_message"]`.
-- Responde rápido (10 s em ~1-2 min), nomeia os ficheiros; às vezes gera 720x1280 e depois "redimensiona" para 1080x1920 (a versão do diálogo é a boa); 720x1280 mantém 9:16 sem barras.
-- "Sobrecarga do modelo" — ele **retenta sozinho**; não reenviar.
-- **Salvar**: clicar no `[data-hatch-video-wrapper="true"]` → `[role=dialog]`; botões `aria-label="Ver <ficheiro>"` trocam de clipe; `Mais opções` → **"Salvar"** → abre a **janela nativa do Windows "Salvar como"** (título `blob:https://muse.ai/...`): escrever o **caminho completo** no campo "Nome" (ex.: `D:\Dropbox\2 - Startup\VENDAS\conteudo\ep03\cenas\1.mp4`) e Enter, via `tool_operar_janela`. Enquanto aberta, o ficheiro fica num `.tmp` em Downloads (cancelar apaga-o). Confirmar com ffprobe.
-- **Fechar o diálogo ao terminar**: botão `[role=dialog] button[aria-label="Fechar"]` (o X no canto) — deixa a janela na conversa inicial.
-- **Limite**: o Muse informa no chat (perguntar "how many videos can I generate per day on my current plan"). Medido a 29/12: plano gratuito, **sem limite diário fixo** — é **cota semanal por uso** (47% usado com 8 vídeos, 53% restantes, repõe 5/1 às 12:10 WET). Ou seja ~17 vídeos/semana: ~2 episódios (8 takes) e não 2 por dia. Conferir antes de pedir mais um episódio.
+- **TikTok @axidesk** (`tiktokstudio/content` → botão "Carregar" → página de upload).
+  * Ficheiro: `tool_operar_preview(acao='ficheiro', alvo=<mp4>)` no `input[type=file]`.
+  * Se der "Falha no carregamento" (DNS/reset): `recarregar` e repor o ficheiro.
+  * Descrição: escrever o texto **sem hashtags** primeiro, depois acrescentar os hashtags num
+    segundo `escrever` e **conferir `document.querySelector('.caption').textContent`** — o TikTok
+    já duplicou hashtags quando tudo ia numa escrita.
+  * Publicar → abrir a lista; guardar o link `https://www.tiktok.com/@axidesk/video/<id>`.
+  * **Legendas automáticas do TikTok: só no app (iOS/Android)** — o TikTok Studio web não tem.
+- **Instagram @axidesk**: perfil → "Postar" (svg aria-label="Postar") → "Criar novo post" →
+  **há 3 `input[type=file]`** (avatar etc.) → usar `seletor='input[type=file][accept*="video"]'` →
+  aviso dos reels ("OK") → "Avançar" → "Avançar" → legenda → **"Acessibilidade"** → marcar
+  **"Legendas geradas automaticamente"** → "Compartilhar" → esperar "Seu reel foi compartilhado".
+- **YouTube Shorts — canal Axidesk** (`UCpWDqzx0aRnc0PlajsauuNg`): `https://www.youtube.com/upload`
+  → `input[type=file]` → Título "… #shorts" + descrição com fontes e hashtags → "Avançar" →
+  **"Não é conteúdo para crianças"** → "Avançar" → "Avançar" → **"Público"** → "Publicar" → link.
+- **Descrição e hashtags (sempre antes de postar)**: frase que dá vontade de ver até ao fim +
+  chamada para seguir; pesquisar **hashtags em alta** do nicho (`tool_buscar_web`, e ver o que as
+  contas grandes usam); usar 4-6 misturando nicho + alcance. Guardar nesta skill o que funcionou.
+- **Estratégia**: consistência no formato para crescer seguidores; quando houver público do nicho
+  (animais/curiosidades), vender os produtos da VENDAS. Anotar views/curtidas de cada ep para
+  decidir se/ quando trocar de formato.
 
-## Gemini — medido (2026-12-29)
+## Muse desktop (app) — medido a 2026-12-29
 
-- **Fluxo que funciona (preview, url `/u/3/app` = conversa nova)**: botão `Envio e ferramentas` → item **"Criar vídeo"** (`gem-menu-item`, centro CSS **(498,762)**) → botão `Proporção` → `menuitemradio "Retrato (9:16)"` → escrever no `rich-textarea div[contenteditable="true"]` → **clicar (990,902)** (botão "Enviar mensagem"). Confirmado pelo texto "I'm generating your video. This could take a few minutes".
-- **O 'ponto' do tool_operar_preview é em px CSS do viewport (1331x1031)**, não na janela (1198x928). Clique por seletor/Enter/JS-click NÃO submeteram no Gemini; só o clique por ponto em (990,902).
-- **1 pedido por vez + ESPERAR**: nunca pedir os 3 de uma vez. Mandar um, aguardar ele criar (2–5 min; a mensagem "I'm generating your video..." e depois "Your video is ready!"), e **não spammar** (regra do dono): se ficar em "generating", dormir e voltar depois; a sobrecarga devolve **"high traffic / at full capacity. Please try again later"** (aconteceu 3x).
-- **Prompt**: SEM as negativas ("no black bars, no text, no voices") e SEM AUDCAP — isso já devolveu "Não tenho como te ajudar. Sou só um modelo de linguagem". Usar "Create a 10 second vertical 9:16 video: ..." e acabar com **"Natural sound: ..."**. Prompt com "no black bars..." + AUDCAP funcionou (gerou 2 vídeos) quando o dono usou, mas o reescrito é mais seguro.
-- **Ele emenda na mesma conversa**: 1.º pedido → 10 s; 2.º → 20 s; 3.º → 30 s (com continuidade). **Conferir sempre** a duração do que ele entregou (ffprobe). Se quiser takes **separados**: conversa nova para cada um (confirmado: o mesmo prompt em conversas diferentes deu dois vídeos diferentes — `5.mp4` e `5b.mp4`).
-- **Baixar**: botão `button[aria-label="Baixar vídeo"]` → janela nativa electron "Salvar como" (título `blob:null/...`) → campo **Nome AutomationId 1001** (escrever o caminho completo) → botão **Salvar = n:43 do mapa**. **NUNCA `#1`** (casa o ListItem '2.mp4' e abre diálogo de substituição!). Moldes mais antigos: 3 pontinhos → "Transferir vídeo".
-- **Limite**: Plano Plus = 3 vídeos/dia; repõe na hora mostrada em `gemini.google.com/u/N/usage` ("É reposto às 17:09" / "22:09"). Pedido falhado por high traffic NÃO gastou cota (48% ficou igual), o que gastou foi a geração que saiu.
-- Abrir uma conversa existente: `location.href='/u/3/app/<id>'` dentro do `avaliar` (o `carregar` normal saltava para outra conversa).
+- App **`Muse.Root.exe`** (Store `Facebook.Muse`, v7.19). A janela principal nasce ESCONDIDA; o
+  conteúdo é a janela **"Hatch"** (msedgewebview2, classe `Chrome_WidgetWin_1`).
+- **Atalho global `Ctrl+Alt+Space`** → janela pequena "Muse" (quick chat): Edit AutomationId
+  **`quick-chat-composer-input`**; botões `quick-chat-attach`, `quick-chat-send`,
+  `quick-chat-expand-button`, `quick-chat-close-button`.
+- Prompt: `tool_operar_janela(acao='escrever', janela='<hwnd>', alvo='#quick-chat-composer-input',
+  texto=...)` → `clicar` em `#quick-chat-send` (UIA invoke funciona).
+- Anexar referência: `#quick-chat-attach` → diálogo "Abrir" → Edit "Nome:" AutomationId **1148**
+  (n:110) → SplitButton "Abrir" (n:114).
+- Geração: ~2 min ("está processando" → "Reconstruindo vídeo" → "Re-codificando vídeo"). Entrega
+  1080x1920, 10,00 s, 24 fps, h264+aac.
+- **Baixar**: expandir (`quick-chat-expand-button`) → janela "Hatch" → `Mais opções` do vídeo
+  (UIA expand) → **MenuItem "Salvar"** (UIA invoke) → "Salvar como" (PickerHost) → Edit
+  **AutomationId 1001** (n:75) com o caminho completo → **Salvar n:80** (AutomationId 1; NUNCA `#1`).
+- **AO ACABAR O USO, NÃO DEIXAR ABERTO** (regra do dono, 29/12): fechar o quick chat
+  (`quick-chat-close-button` / `acao='fechar'`) e **minimizar** a janela Hatch/app
+  (`tool_operar_janela(acao='minimizar', janela=<hwnd>)`) assim que o envio/descarga terminar.
+
+## Muse web (preview) — medido a 2026-12-29
+
+- Textarea: `[data-hatch-composer-prehydration-input="true"]`; enviar:
+  `[data-pel-click="chat_send_message"]`.
+- "Salvar": clicar no `[data-hatch-video-wrapper="true"]` → `[role=dialog]` → "Mais opções" →
+  "Salvar" → janela nativa "Salvar como" → caminho completo no Nome → Enter → fechar o diálogo.
+- **Cota**: a conta do preview (plano gratuito) tem **cota semanal por uso** (~17 vídeos/semana;
+  a 29/12 estava 47% usada, repõe 5/1 12:10 WET). Perguntar "how many videos can I generate per
+  day on my current plan". Conta desktop: cota própria — conferir também no chat.
+
+## Gemini no navegador — duas funções
+
+- (a) **imagens**: gerar/editar imagem de referência quando falta.
+- (b) **análise do vídeo**: enviar o mp4 (de 60 s montado ou o final) e pedir a descrição por
+  tempos de cada take, transições, cenário, som/ambiente e se a narração bate com a cena.
+- Não gera vídeo (devolveu "high traffic / full capacity" 4× a 29/12 → abandonado para vídeo).
 
 ## Armadilhas conhecidas
 
-- WanGP/Kandinsky 6 abandonado: vídeo ok, áudio só drone grave; Stable Audio do WanGP = lixo (NaN). **Não lançar WanGP.**
+- O gancho era "E se você acordasse amanhã **dentro de**" — errado: é "**e fosse** um [bicho]?".
+- Não cortar take para caber na fala: 6 × 10 s = 60 s e a narração adapta-se (vídeo = régua).
+- O Muse desktop fica aberto depois de usar → minimizar/fechar (`acao='minimizar'` ou `'fechar'`).
+- O mosaico não substitui a análise do vídeo completo: mandar o mp4 ao Gemini primeiro.
+- WanGP/Kandinsky 6 abandonado (áudio = drone grave).
 - ElevenLabs `creative_generate_speech` não aceita `text` (é `prompt`).
 - Prompts sem "VERTICAL 9:16" → Muse gera 16:9.
-- No Gemini, o limite conta gerações; re-tentar na mesma conversa soma.
-- No TikTok, colar texto + hashtags de uma vez duplica as hashtags na legenda publicada.
+- No TikTok, colar texto + hashtags de uma vez duplica as hashtags na legenda.
 - `tool_agendar_despertar` com `depois_de` já armou com a nota de outra área — conferir e rearmar por horário.
+- Áudio dos clipes Muse: cenas 1-4 vêm a ~-17 dB (mais altas que a voz!) → medir e baixar sempre na montagem.
+- Depois de publicar, **não deixar conversas/fluxos abertos**: fechar abas extras do preview e apagar ficheiros temporários (mosaico, trecho de validação).
