@@ -1,0 +1,47 @@
+---
+name: trader-profissional-iqbroker
+description: Rotina de trader profissional no IQ Broker (demo): varre 4-6 ativos, le o grafico de verdade pelo PRINT (Bollinger, RSI, EMA, ATR), confere noticias e calendario, ranqueia setups e so entra com confluencia. Usar quando for analisar ou operar qualquer ativo no IQ Broker, em vez de ficar preso a um par e a um plano so.
+---
+
+# Trader profissional no IQ Broker
+
+## Ordem de ataque (toda rodada que acordar)
+
+1. Estado pelo PRINT: tool_iqbroker(acao='estado', capturar=True) e confirmar Investment/Available pelo print (o campo posicoes as vezes mente). Alternativa sem print: tool_observar_preview(acao='avaliar') lendo o innerText.
+2. Varrer o mercado, nao um par so: script de references/01-screening-de-ativos.md (Yahoo 60m via tool_executar_python) em GBPUSD=X, EURUSD=X, JPY=X, AUDUSD=X, BTC-USD; XAU so depois de o broker abrir o metal (fecha e reabre por volta das 23:00 UTC).
+3. Ler o grafico pelo PRINT do broker: posicao na Bollinger (banda superior vermelha, media verde, inferior azul), candle que tocou a banda e voltou (rejeicao), corpo do candle, distancia a media.
+4. Noticia antes de entrar: tool_buscar_web (tema do dia, dado da semana, risco politico). Sem fonte oficial, dizer que e indicacao e medir a reacao pelo preco. Ver references/02-noticias-e-calendario.md.
+5. Ranquear e decidir o lado: a tendencia manda sobre o oscilador. Setup bom = tendencia + pullback para EMA20/Bollinger + RSI saindo do extremo + candle de rejeicao. Sem confluencia -> de fora, mas olhando OUTRO ativo.
+6. Entrar UMA vez, com risco definido: SL pelo nivel tecnico (1-1,5 ATR ou nivel), alvo >= 1,5R, tamanho $2.000 x30; clique real unico no Confirmar. Ver references/03-gestao-de-risco-e-execucao.md.
+7. Gerir: lucro >= +$80 ou preco cruzou o 2o nivel -> arrastar SL para lucro; fechamento H1 contra a tese -> sair no mercado antes do stop. O plano e hipotese, nao lei.
+
+## Indicadores, abas e timeframes (mudar na hora conforme a necessidade)
+
+- Aplicar/apagar indicador pelo painel "Chart analysis" (botao `[data-testid="indicators"]`; lixeira = `deleteIndicatorButton`; adicionar = Indicators -> categoria -> Apply). Passo a passo e testids em references/05-indicadores-rotacao-e-timeframes.md.
+- 1 RSI(14) basta: os 3 paineis de RSI desenham a mesma linha (apagados 2 a 28/12). Bollinger(20,2) fica no grafico (%B e squeeze).
+- Variar pelo regime: tendencia -> EMA20/50 + ADX; range -> RSI + Bollinger; stop -> ATR; impulso -> MACD; exaustao -> %B/Stochastic/SAR. Teto 3-4 no grafico; o resto calcular por Python (Yahoo).
+- Abas = so o que esta em analise AGORA (2-3 max). Para fechar: selecionar a aba (ela expande), depois o X. Aba nao selecionada nao tem X pintado. Ex.: bolsa fechada -> fechar Goldman.
+- Testar outros timeframes (ButtonSplit -> 1m/5m/15m/30m/1h/4h/1d...): M15/M5 para timing, 4h para a tendencia. Vista escondida: canvas fica preto no print depois de trocar o timeframe -> ler candles pelo Yahoo (5m/15m/1h/4h) no Python.
+
+## Horarios (UTC, inverno)
+
+- Acoes/CFDs de acao EUA: fecham ~21:00, reabrem ~14:30. Gold: reabre ~23:00. Forex: 24/5 ate sexta a noite.
+- Feriado/vespera/natal: liquidez minima, spread alarga (USD/JPY chegou a 6,3 pips), Yahoo devolve velas None. Nesses dias, so com gatilho forte ou de fora.
+- tool_iqbroker(acao='ativo', nome=...) casa nome por trecho: GOLD devolveu Goldman Sachs. Usar 'XAU', 'EUR/USD', 'USD/JPY', 'BTC/USD'; se o modal Busca ficar aberto, teclar Escape.
+
+## Regras de ouro
+
+- Na primeira rodada de cada vigilia, olhar os 4-6 ativos; se o par da vez nao deu gatilho em 2 rodadas, procurar em outro.
+- Vigilia adaptativa: <=25 pips de qualquer zona -> 1h; >30 pips -> 2-3h; evento marcado -> acordar ate 30 min antes.
+- Print e a verdade (o estado as vezes diz sem posicoes com posicao aberta).
+- Dia sem setup = dizer com honestidade e nao forcar entrada.
+
+## Quando ler qual referencia
+
+| Ficheiro | Assunto |
+|---|---|
+| references/01-screening-de-ativos.md | script de varredura H1 (RSI, Bollinger, EMA, ATR) e como ler o rankeamento |
+| references/02-noticias-e-calendario.md | fontes, calendario e como ler a reacao quando falta o numero oficial |
+| references/03-gestao-de-risco-e-execucao.md | SL/TP, popover de edicao, saida por invalidacao do H1 |
+| references/04-armadilhas-ferramenta.md | armadilhas medidas do IQ Broker no Axio |
+| references/05-indicadores-rotacao-e-timeframes.md | gerir indicadores (add/apagar), rotacao de abas e timeframes (testids medidos) |

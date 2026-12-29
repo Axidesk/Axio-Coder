@@ -26,6 +26,43 @@ const NOTCHES_PADRAO_DA_RODA = -240;
 const TETO_EFEITO = 6;
 const MARCA_DA_INSPECAO = '__axio_inspecionar__:';
 const TOKEN = crypto.randomBytes(24).toString('hex');
+const VIGIA_DO_RAF_MS = 100;
+const SCRIPT_RAF_ESCONDIDA = `(() => {
+  if (window.__axioRafWatch) return;
+  window.__axioRafWatch = true;
+  const rAF = window.requestAnimationFrame.bind(window);
+  const cAF = window.cancelAnimationFrame.bind(window);
+  let seq = 1;
+  const pendentes = new Map();
+  window.requestAnimationFrame = (cb) => {
+    const id = seq++;
+    const reg = { feito: false, raf: 0, vigia: 0 };
+    pendentes.set(id, reg);
+    reg.raf = rAF((quando) => {
+      if (reg.feito) return;
+      reg.feito = true;
+      pendentes.delete(id);
+      clearTimeout(reg.vigia);
+      cb(quando);
+    });
+    reg.vigia = setTimeout(() => {
+      if (reg.feito) return;
+      reg.feito = true;
+      pendentes.delete(id);
+      try { cAF(reg.raf); } catch (e) {}
+      cb(performance.now());
+    }, ${VIGIA_DO_RAF_MS});
+    return id;
+  };
+  window.cancelAnimationFrame = (id) => {
+    const reg = pendentes.get(id);
+    if (!reg) { try { cAF(id); } catch (e) {} return; }
+    reg.feito = true;
+    pendentes.delete(id);
+    clearTimeout(reg.vigia);
+    try { cAF(reg.raf); } catch (e) {}
+  };
+})();`;
 
 let servidor = null;
 let porta = 0;
@@ -1285,6 +1322,13 @@ function prepararDepurador(view, leve) {
   }
   if (!leve) enviarComando(depurador, 'Page.setInterceptFileChooserDialog', { enabled: true }).catch(() => {});
   return true;
+}
+
+function instalarShimDeRaf(view) {
+  const depurador = depuradorDe(view);
+  if (!depurador) return Promise.resolve(false);
+  return enviarComando(depurador, 'Page.addScriptToEvaluateOnNewDocument', { source: SCRIPT_RAF_ESCONDIDA })
+    .then(() => true, () => false);
 }
 
 function enviarComando(depurador, metodo, params, tempoMs) {
@@ -3022,6 +3066,7 @@ module.exports = {
   iniciarPonte,
   pararPonte,
   prepararDepurador,
+  instalarShimDeRaf,
   depuradorDe,
   inspecionarPreview,
   limparConsola,

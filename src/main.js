@@ -12,7 +12,7 @@ const path = require('path');
 const fs = require('fs');
 const { spawn, execFile, execFileSync } = require('child_process');
 const http = require('http');
-const { iniciarPonte, pararPonte, prepararDepurador, inspecionarPreview } = require('./preview-cdp');
+const { iniciarPonte, pararPonte, prepararDepurador, instalarShimDeRaf, inspecionarPreview } = require('./preview-cdp');
 const overlayDosAgentes = require('./overlay');
 
 app.commandLine.appendSwitch('log-level', '3');
@@ -824,6 +824,7 @@ function criarViewDaAba(abaId, tipo, area) {
     aplicarFerramentasDaView(view);
   });
   prepararDepurador(view);
+  instalarShimDeRaf(view);
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.contentView.addChildView(view);
     garantirRaciocinioNoTopo();
@@ -1721,7 +1722,10 @@ function abrirDevToolsDoPreview() {
     if (wc.debugger.isAttached()) wc.debugger.detach();
   } catch (e) {}
   wc.openDevTools({ mode: 'detach' });
-  wc.once('devtools-closed', () => prepararDepurador(view));
+  wc.once('devtools-closed', () => {
+    prepararDepurador(view);
+    instalarShimDeRaf(view);
+  });
   return { ok: true };
 }
 
