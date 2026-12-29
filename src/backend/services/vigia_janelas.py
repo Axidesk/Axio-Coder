@@ -468,6 +468,8 @@ def _vigiar_uia():
             if agora >= proxima_varredura_total:
                 proxima_varredura_total = agora + INTERVALO_DE_VARREDURA_TOTAL
                 alvos.extend(h for h in atuais if h != fg and h not in cache_uia)
+                alvos.extend(h for h, visto in cache_uia.items()
+                             if h in atuais and visto and not visto.get("quebrada") and h not in alvos)
             for hwnd in alvos:
                 info = atuais.get(hwnd)
                 if not info or _e_dialogo(info) or _ignorado(info.get("titulo")):
