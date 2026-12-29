@@ -5,16 +5,26 @@ description: Faz episódios verticais 9:16 "E se você fosse..." (mínimo 60 s =
 
 # Vídeo vertical "E se você fosse…" — Muse (2 contas) + ElevenLabs + ffmpeg
 
-## A REGRA-MESTRA (mudou a 29/12)
+## A REGRA-MESTRA (atualizada a 29/12 23h)
 
 - **6 takes de 10 s = 60 s NO MÍNIMO.** 3 takes em cada conta Muse (preview: 1-3; desktop: 4-6).
   **O VÍDEO É A RÉGUA e a narração adapta-se a ele**, nunca o contrário: NÃO se corta take para
   caber na fala. Se a fala não enche o tempo, escreve-se MAIS texto (outra curiosidade); não se
-  encurta o vídeo (o ep do beija-flor saiu 40,9 s por este erro).
-- **Cenas primeiro, narração depois**: gera-se as 6 cenas → junta-se o vídeo de 60 s → analisa-se
-  o vídeo (Gemini) → só então se escreve a narração contra o tempo real de cada take.
+  encurta o vídeo (o ep do beija-flor saiu 40,9 s por este erro; o teste de 70 s montado no padrão
+  novo — `conteudo/teste/` — ficou com 66,5 s e fala a cobrir ~85% dele).
+- **Cenas primeiro, narração depois**: 6 cenas → junta-se o vídeo inteiro (60 s+) → **analisa-se
+  o vídeo no Google Modo IA** (não no Gemini — ver "Gemini no navegador") → só então se escreve a
+  narração contra o tempo real de cada take.
+- **A fala cobre o vídeo todo (~85–90% do tempo)**: 1 ideia por take, frases de ~3–9 s dentro dos
+  10 s do respetivo take; onde sobrar, acrescenta-se curiosidade, nunca silêncio longo.
+- **Silêncio ANTES da ação (detalhe de documentário, pedido do dono)**: nos momentos de ação forte
+  (o braço a agarrar o caranguejo no polvo; o beija-flor a voar para trás e a ficar de cabeça para
+  baixo nos 0:35–0:36) deixa-se **1–2 s só com o som do vídeo** e a frase entra quando a ação
+  acontece. No teste: T4a acaba aos 32,28 s, **pausa de 1,22 s**, e "…e de cabeça para baixo" cai
+  nos 35–37 s da acrobacia.
 - **Gancho**: "**E se você acordasse amanhã e fosse um [bicho]?**" (com "**e fosse**", nunca
-  "dentro de"). ~3 s de fala.
+  "dentro de" nem "acordasse amanhã dentro de"). ~3 s de fala; depois ~1 s de pausa e a 1ª frase
+  de conteúdo entra ainda dentro do take 1.
 
 ## Ordem de ataque
 
@@ -34,13 +44,16 @@ description: Faz episódios verticais 9:16 "E se você fosse..." (mínimo 60 s =
      aparece na conversa + estado "está processando"/"Criando vídeo". Só definir opções e clicar não basta.
 3. **Baixar as 6 cenas** → `conteudo/epNN/cenas/1..6.mp4` (10,00 s cada) e **juntar num só mp4 de
    60 s** (concat ffmpeg simples, sem cortes) para a análise e a montagem.
-4. **Análise do vídeo completo no Gemini (navegador do preview, já aberto)**: enviar o mp4 de 60 s
-   e pedir análise detalhada — o que se vê em cada take com tempos (0–10 s, 10–20 s…), o que muda
-   dentro de cada take, transições, cenário, som/ambiente. É isto que dá o carimbo de tempo real
-   para escrever a narração. Fazer nas primeiras 1-2 vezes do formato (a seguir já se sabe);
-   depois só quando houver dúvida. O **mosaico** (1 quadro ≈5 s por cena; usar o python do Axio —
-   o venv do VENDAS não tem PIL —, olhar com tool_ver_imagem e apagar a imagem) é só confirmação,
-   se o Gemini não bastar — nunca antes da análise do vídeo completo.
+4. **Análise do vídeo completo no Google Modo IA** (medido a 29/12 23h: aceita vídeos >10 s; o
+   Gemini web RECUSA com "O Gemini pode analisar vídeos de até 10s"): google.com → pesquisar
+   qualquer coisa → clicar **"Modo IA"** → anexar o mp4 pelo `input[type=file]` (ou
+   "Adicionar ficheiros…") → aparece "Ficheiro adicionado" e os chips → clicar **"Modo IA"** →
+   escrever a pergunta → Enter. Pedir a análise detalhada: por take de 10 s (o que se vê; o que
+   muda e em que segundo; se há corte; som/ambiente) e a lista de segundos exatos dos eventos-chave
+   (ex.: coração 0:13–0:14; de cabeça para baixo 0:34–0:37; língua 0:43–0:48; levanta voo 1:02).
+   É este o carimbo de tempo real que serve de régua. O **mosaico** (1 quadro ≈5 s por cena; usar o
+   python do Axio — o venv do VENDAS não tem PIL —, olhar com tool_ver_imagem e apagar a imagem) é
+   só confirmação, nunca antes da análise do vídeo completo.
 5. **Narração contra o tempo real (60 s)** — gravar em `roteiros/` a tabela com os tempos:
    - 0–3 s: gancho "E se você acordasse amanhã e fosse um [bicho]?".
    - 3–5 s: pausa de ~1-2 s; **a primeira frase de conteúdo já entra dentro do take 1** (que vai
@@ -59,8 +72,12 @@ description: Faz episódios verticais 9:16 "E se você fosse..." (mínimo 60 s =
      **-33 dB** (≈13 dB abaixo da voz), cap +24 dB; fades 0,05/0,08 s. (Cenas noturnas vêm quase
      mudas: -61 dB → +24 dB.) Conferir o fundo **só na montagem**.
    - `loudnorm=I=-14:TP=-1.5:LRA=11` → conferir com `ebur128`.
-   - **TÍTULO NO INÍCIO (capa)**: duas linhas `drawtext` (Segoe UI Bold) "E SE VOCÊ FOSSE" /
-     "UM BEIJA-FLOR?", branco com borda preta, **só nos primeiros ~3 s**. Nunca o vídeo todo.
+   - **TÍTULO NO INÍCIO (capa, padrão do dono desde 29/12)**: CAIXA ALTA, **Archivo Bold** (ficheiro
+     `conteudo/fontes/Archivo-Bold.ttf`; se faltar: baixar
+     `https://raw.githubusercontent.com/google/fonts/main/ofl/archivo/Archivo%5Bwdth%2Cwght%5D.ttf`
+     e instanciar wght=700 com fontTools.varLib.instancer), **branco, sem borda, sem sombra, sem
+     fundo**, fontsize 56 (cabe em 980 px), 2 linhas ("E SE VOCÊ ACORDASSE AMANHÃ" /
+     "E FOSSE UM BEIJA-FLOR?"), fade 0,25→0,6→2,75→3,1 s — **só nos primeiros 3 s**.
    - **Sem legenda queimada** (as plataformas geram automáticas).
 8. **Validar**: ver o vídeo inteiro (tool_ver_video) e conferir a sincronia voz↔cena (Gemini no
    navegador quando preciso; obrigatório nas primeiras vezes; se o mp4 não couber no envio, mandar
@@ -68,6 +85,19 @@ description: Faz episódios verticais 9:16 "E se você fosse..." (mínimo 60 s =
 9. **Publicar** nas 3 plataformas (secção Publicação abaixo).
 10. **Limpeza e mesa**: fechar abas extras do preview, apagar temporários (mosaico, trechos) e
     **minimizar/fechar o Muse desktop e qualquer janela que abri** (`tool_operar_janela(acao='minimizar', janela=…)` ou `'fechar'`; regra `janelas-do-sistema`).
+
+## Montagem — receita validada a 29/12 23h (teste beija-flor: 7 takes de 10 s → 66,5 s)
+
+- Vídeo: 1080x1920, fps=24; `scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920`
+  (a cena 2 do ep01 era 720x1280 e sobe aqui). xfade só onde ajuda: 1,0 s nos cortes 1→2, 4→5 e
+  1,5 s no 5→6 (total 70 − 1 − 1 − 1,5 = 66,5 s); nos outros `concat` (corte seco).
+- Ambiente (áudio dos clipes): medir `volumedetect` mean de cada cena → ganho até mean **-33 dB**
+  (cap 26 dB; cena 6 vinha -61 dB → +26). acrossfade nas mesmas transições do vídeo (mesmos d).
+- Voz: `highpass=f=90`, ganho até mean **-20 dB**, `adelay=<ms>:all=1` por frase, `amix`
+  normalize=0; depois `amix` com o ambiente (duration=first) → `loudnorm=I=-14:TP=-1.5:LRA=11`
+  → conferir `ebur128` (-14,5 LUFS no teste) e `volumedetect` (max -1,2 dB).
+- Frase a frase: tempos do teste em `conteudo/teste/roteiros/roteiro_beija_flor_teste.md`.
+  Conferir depois com whisper (transcrição) e com o envelope RMS (onde começa cada fala).
 
 ## Publicação e crescimento (o objetivo é público, não só views)
 
@@ -86,9 +116,20 @@ description: Faz episódios verticais 9:16 "E se você fosse..." (mínimo 60 s =
 - **YouTube Shorts — canal Axidesk** (`UCpWDqzx0aRnc0PlajsauuNg`): `https://www.youtube.com/upload`
   → `input[type=file]` → Título "… #shorts" + descrição com fontes e hashtags → "Avançar" →
   **"Não é conteúdo para crianças"** → "Avançar" → "Avançar" → **"Público"** → "Publicar" → link.
-- **Descrição e hashtags (sempre antes de postar)**: frase que dá vontade de ver até ao fim +
-  chamada para seguir; pesquisar **hashtags em alta** do nicho (`tool_buscar_web`, e ver o que as
-  contas grandes usam); usar 4-6 misturando nicho + alcance. Guardar nesta skill o que funcionou.
+- **Descrição e hashtags — PADRÃO (igual nas 3 plataformas, sem fontes nem links!)**:
+  ```
+  Ep. 1 — E se você fosse um beija-flor?
+
+  Coração a 1.200 bpm, asas 70 vezes por segundo, língua bifurcada e torpor de -28 °C.
+
+  Comenta qual animal eu abro amanhã.
+  #ciência #fatos #natureza #beijaflor #curiosidades
+  ```
+  Regras: 1ª linha "Ep. N — E se você fosse um [bicho]?"; 1 parágrafo curto com os factos mais
+  fortes (números!); CTA "Comenta qual animal eu abro amanhã."; 4-6 hashtags (pesquisar em alta
+  com `tool_buscar_web` antes de postar, ver o que as contas grandes do nicho usam). **As fontes
+  ficam no roteiro interno — NUNCA na descrição pública.** No YouTube, acrescentar " #shorts" no
+  título. Guardar aqui o que funcionou (views/curtidas por ep).
 - **Estratégia**: consistência no formato para crescer seguidores; quando houver público do nicho
   (animais/curiosidades), vender os produtos da VENDAS. Anotar views/curtidas de cada ep para
   decidir se/ quando trocar de formato.
@@ -123,11 +164,12 @@ description: Faz episódios verticais 9:16 "E se você fosse..." (mínimo 60 s =
   a 29/12 estava 47% usada, repõe 5/1 12:10 WET). Perguntar "how many videos can I generate per
   day on my current plan". Conta desktop: cota própria — conferir também no chat.
 
-## Gemini no navegador — duas funções
+## Gemini no navegador — só imagens (análise de vídeo é no Modo IA)
 
-- (a) **imagens**: gerar/editar imagem de referência quando falta.
-- (b) **análise do vídeo**: enviar o mp4 (de 60 s montado ou o final) e pedir a descrição por
-  tempos de cada take, transições, cenário, som/ambiente e se a narração bate com a cena.
+- **imagens**: gerar/editar imagem de referência quando falta.
+- **NÃO serve para analisar vídeos >10 s**: o Gemini web abre um "Cortar o vídeo" com "O Gemini pode
+  analisar vídeos de até 10s" (medido a 29/12 23h). Para analisar o vídeo inteiro usar o **Google
+  Modo IA** (passo 4).
 - Não gera vídeo (devolveu "high traffic / full capacity" 4× a 29/12 → abandonado para vídeo).
 
 ## Armadilhas conhecidas
@@ -135,6 +177,14 @@ description: Faz episódios verticais 9:16 "E se você fosse..." (mínimo 60 s =
 - O gancho era "E se você acordasse amanhã **dentro de**" — errado: é "**e fosse** um [bicho]?".
 - Não cortar take para caber na fala: 6 × 10 s = 60 s e a narração adapta-se (vídeo = régua).
 - O Muse desktop fica aberto depois de usar → minimizar/fechar (`acao='minimizar'` ou `'fechar'`).
+- **xfade + concat**: depois de um `concat` a timebase passa a 1/1000000 e o `xfade` seguinte dá
+  "First input link main timebase do not match" → meter `settb=1/24` depois de cada concat
+  (medido a 29/12 na montagem do teste).
+- **Ordem dos episódios (29/12)**: EP01 = beija-flor, EP02 = polvo; a baleia saiu do canal.
+- **Vozes ElevenLabs**: 1 chamada `creative_generate_speech` por frase, com o mesmo `flow_id`
+  (`generations_count: 1`); ~9 chamadas para 9 frases (custo real ~380 créditos). Conferir a
+  duração de cada mp3 antes de montar; `creative_get_flow_run_status` com todos os `session_ids`
+  devolve `media[].words` (tempos palavra a palavra) — usar para alinhar a fala ao segundo exato.
 - O mosaico não substitui a análise do vídeo completo: mandar o mp4 ao Gemini primeiro.
 - WanGP/Kandinsky 6 abandonado (áudio = drone grave).
 - ElevenLabs `creative_generate_speech` não aceita `text` (é `prompt`).
