@@ -369,16 +369,7 @@ function siteComparavel(url) {
     try {
         const alvo = new URL(url);
         if (alvo.protocol !== 'http:' && alvo.protocol !== 'https:') return '';
-        const host = (alvo.hostname || '').toLowerCase();
-        if (!host || /^[\d.]+$/.test(host)) return host;
-        const partes = host.replace(/^www\./, '').split('.');
-        if (partes.length <= 2) return partes.join('.');
-        const segundo = partes[partes.length - 2];
-        const tld = partes[partes.length - 1];
-        if (['com', 'net', 'org', 'gov', 'edu', 'co', 'ind', 'ac'].includes(segundo) && tld.length === 2) {
-            return partes.slice(-3).join('.');
-        }
-        return partes.slice(-2).join('.');
+        return (alvo.hostname || '').toLowerCase().replace(/^www\./, '');
     } catch (erro) {
         return '';
     }

@@ -2818,34 +2818,76 @@ async function acaoRecarregar(view) {
   return { ok: true, url: url, pronto: pronto, modulos: modulos };
 }
 
+const SNIPPET_ESCOLHER_CAMPO_DE_FICHEIRO = `(function (seletor, ext) {
+  var lista = Array.prototype.slice.call(document.querySelectorAll(seletor));
+  if (!lista.length) { window.__axioCampoDeFicheiro = null; return { total: 0 }; }
+  var info = lista.map(function (el, i) {
+    var r = el.getBoundingClientRect();
+    var estilo = getComputedStyle(el);
+    var visivel = r.width > 0 && r.height > 0 && estilo.visibility !== 'hidden' && estilo.display !== 'none';
+    var caixa = el.closest ? el.closest('[role="dialog"], dialog, [aria-modal="true"]') : null;
+    var aceita = String(el.getAttribute('accept') || '').toLowerCase();
+    var nota = 0;
+    if (caixa) nota += 8;
+    if (visivel) nota += 2;
+    if (!el.disabled) nota += 1;
+    if (aceita && ext && aceita.indexOf(ext) >= 0) nota += 6;
+    else if (!aceita) nota += 1;
+    nota += i / 1000;
+    return { el: el, i: i, aceita: aceita, visivel: visivel, dialogo: !!caixa, nota: nota };
+  });
+  info.sort(function (a, b) { return b.nota - a.nota; });
+  window.__axioCampoDeFicheiro = info[0].el;
+  return {
+    total: info.length,
+    indice: info[0].i,
+    aceita: info[0].aceita,
+    visivel: info[0].visivel,
+    dialogo: info[0].dialogo,
+    outros: info.slice(1, 6).map(function (x) { return { i: x.i, aceita: x.aceita, visivel: x.visivel, dialogo: x.dialogo }; })
+  };
+})`;
+
 async function acaoFicheiro(view, params) {
   const caminho = String(params.caminho || '').trim();
   if (!caminho) return { ok: false, erro: 'Indique o caminho do ficheiro a colocar no campo.' };
   if (!fs.existsSync(caminho)) return { ok: false, erro: 'Nao existe nenhum ficheiro em ' + caminho };
   const depurador = depuradorDe(view);
   if (!depurador) return { ok: false, erro: 'A pagina do preview nao esta a falar com o depurador.' };
-  const seletor = String(params.seletor || 'input[type=file]').trim();
+  const seletor = String(params.seletor || '').trim() || 'input[type=file]';
   const wc = view.webContents;
   const pendente = escolhedores.get(wc);
   escolhedores.delete(wc);
+  let campo = null;
   try {
     if (pendente) {
       await enviarComando(depurador, 'DOM.setFileInputFiles', { files: [caminho], backendNodeId: pendente });
     } else {
+      const ultimo = String(caminho).split(/[\\/]/).pop() || '';
+      const ponto = ultimo.lastIndexOf('.');
+      const ext = ponto > 0 ? ultimo.slice(ponto + 1).toLowerCase() : '';
+      const escolha = await enviarComando(depurador, 'Runtime.evaluate', {
+        expression: SNIPPET_ESCOLHER_CAMPO_DE_FICHEIRO + '(' + JSON.stringify(seletor) + ', ' + JSON.stringify(ext) + ')',
+        returnByValue: true
+      });
+      campo = escolha && escolha.result && escolha.result.value;
+      if (!campo || !campo.total) {
+        return { ok: false, erro: 'Nao ha nenhum campo de ficheiro na pagina com o seletor ' + seletor + '.' };
+      }
       const alvo = await enviarComando(depurador, 'Runtime.evaluate', {
-        expression: 'document.querySelector(' + JSON.stringify(seletor) + ')',
+        expression: 'window.__axioCampoDeFicheiro',
         returnByValue: false
       });
       const objectId = alvo && alvo.result && alvo.result.objectId;
       if (!objectId) {
-        return { ok: false, erro: 'Nao ha nenhum campo de ficheiro na pagina com o seletor ' + seletor + '.' };
+        return { ok: false, erro: 'Nao consegui pegar o campo de ficheiro ' + seletor + ' da pagina.' };
       }
       await enviarComando(depurador, 'DOM.setFileInputFiles', { files: [caminho], objectId: objectId });
     }
   } catch (e) {
     return { ok: false, erro: 'O campo recusou o ficheiro: ' + String(e && e.message ? e.message : e) };
   }
-  return { ok: true, ficheiro: caminho, seletor: seletor, do_escolhedor: !!pendente };
+  return { ok: true, ficheiro: caminho, seletor: seletor, do_escolhedor: !!pendente, campo: campo };
 }
 
 const SNIPPET_CENA3D = `(function (p) {

@@ -150,7 +150,9 @@ function urlDoTexto(texto) {
 function caminhoDoVisorLocal(url) {
     try {
         const alvo = new URL(url);
-        if (alvo.origin !== location.origin) return '';
+        const local = alvo.hostname === location.hostname
+            || (/^(127\.0\.0\.1|localhost)$/i.test(alvo.hostname) && /^(127\.0\.0\.1|localhost)$/i.test(location.hostname));
+        if (!local || alvo.port !== location.port) return '';
         if (alvo.pathname.indexOf('/vendor/viewer/index.html') === 0) {
             return new URLSearchParams(alvo.hash.replace(/^#/, '')).get('f') || '';
         }
@@ -441,6 +443,12 @@ function refletirAlvoDoPreview(url, area) {
         return ativarAlvoJaCarregado(caminhoRelativoAoProjeto(caminho, '\\'), 'ficheiro');
     }
     if (!ESQUEMA_URL.test(alvo)) return null;
+    try {
+        const u = new URL(alvo);
+        if (u.pathname.indexOf('/preview/') === 0 || u.pathname.indexOf('/vendor/viewer/') === 0) return null;
+    } catch (erro) {
+        return null;
+    }
     if (outra) return guardarAbaNaArea(dona, 'web', alvo);
     return ativarAlvoJaCarregado(alvo, 'web', (aba) => {
         carregarNaVista(destinoDaAba(aba), aba.id);

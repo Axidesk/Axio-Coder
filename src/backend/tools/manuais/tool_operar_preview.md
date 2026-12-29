@@ -38,6 +38,16 @@ a ferramenta tenta automaticamente um click por JS no proprio elemento (pointerd
 mousedown, pointerup, mouseup e el.click()) e relata 'via: js' no efeito. Nao precisa de
 contornar a mao com avaliar js - so se o fallback tambem nao tiver efeito.
 
+=== acao='ficheiro' QUANDO A PAGINA TEM VARIOS input[type=file] (2026-12-29) ===
+
+Sem 'seletor', a ferramenta NAO pega no primeiro input da pagina: pontua todos os que casam
+e escolhe o melhor - dentro de uma caixa de dialogo ([role=dialog]/dialog/[aria-modal]),
+com accept a casar com a extensao do ficheiro, visivel. Se a pagina abriu o escolhedor do
+Windows (o dialogo de "Adicionar ficheiros..." foi clicado), o ficheiro vai direto nesse
+campo (backendNodeId). A resposta diz qual campo foi escolhido: "indice X de N; em caixa de
+dialogo, accept='...', visivel". Quando a pagina tem mais do que um campo e o escolhido nao
+foi o certo, passe 'seletor' (o #id, uma classe ou o accept, ex.: 'input[type=file][accept*="video"]').
+
 === PRINT DE VISTA ESCONDIDA (2026-12-21) ===
 
 Quando a vista do preview esta escondida (outra area/vista a frente), o canvas nao pinta e

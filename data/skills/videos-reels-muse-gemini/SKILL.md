@@ -164,12 +164,18 @@ description: Faz episódios verticais 9:16 "E se você fosse..." (mínimo 60 s =
   a 29/12 estava 47% usada, repõe 5/1 12:10 WET). Perguntar "how many videos can I generate per
   day on my current plan". Conta desktop: cota própria — conferir também no chat.
 
-## Gemini no navegador — só imagens (análise de vídeo é no Modo IA)
+## Gemini no navegador (preview) — grátis, preferir à API
 
+- **REGRA (medido a 29/12 23h28)**: para analisar imagem, ficheiro ou vídeo curto, usar o Gemini no
+  navegador (aba fixa gemini.google.com) e NÃO a API paga do Axio. Procedimento: anexar pelo
+  `input[type=file][accept*="image"]` (imagem/vídeo) → esperar a miniatura ("Imagem enviada") →
+  escrever o prompt em `div.ql-editor[contenteditable="true"]` → `button[aria-label="Enviar mensagem"]`.
+  O prompt vai sempre na MESMA mensagem do ficheiro já anexado. (Teste: `ref.jpg` → "Um
+  beija-flor-de-garganta-rubra pousado num pequeno ramo fino…".)
+- **Vídeos >10 s**: o Gemini web só aceita 10 s ("O Gemini pode analisar vídeos de até 10s") →
+  usar o **Google Modo IA**: google.com → botão "Perguntar sobre ficheiros" (div.elRzpc) → anexar o
+  mp4 → chip "Modo IA" → pergunta (passo 4). Abrir o google.com numa aba nova se não existir.
 - **imagens**: gerar/editar imagem de referência quando falta.
-- **NÃO serve para analisar vídeos >10 s**: o Gemini web abre um "Cortar o vídeo" com "O Gemini pode
-  analisar vídeos de até 10s" (medido a 29/12 23h). Para analisar o vídeo inteiro usar o **Google
-  Modo IA** (passo 4).
 - Não gera vídeo (devolveu "high traffic / full capacity" 4× a 29/12 → abandonado para vídeo).
 
 ## Armadilhas conhecidas

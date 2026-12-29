@@ -539,6 +539,11 @@
       "area": "preview-abas",
       "texto": "PREVIEW ORGANIZADO: ANTES de usar o preview (tool_operar_preview acao='carregar'), liste as abas abertas (acao='aba_listar') e mantenha a janela organizada: (1) se ja existe uma aba do MESMO SITE/assunto, REUTILIZE-A - mesmo que fixada (o carregar de URL do mesmo site ja reaproveita a aba pelo codigo; nunca abra uma segunda aba do mesmo site, ex.: se o canal do YouTube ja esta aberto, carregue nele); (2) feche as abas soltas (nao fixadas) que nao esta usando (acao='aba_fechar'); (3) as abas FIXADAS nunca se fecham - e na BARRA elas aparecem SO com o favicon da pagina (16 px, sem nome, sem pino e sem x; fechar e pelo botao direito > 'Fechar aba'), por isso quem as identifica e o aba_listar, que as marca [fixada]; (4) as abas ANONIMAS (marcadas [anonima] no aba_listar, abertas pelo utilizador com botao direito > 'Abrir aba anônima', sem cache e com o icone incognito) sao DO UTILIZADOR: nunca feche nem carregue nela sem ele pedir. O preview fica sempre com poucas abas: so as do assunto em uso.",
       "atualizado": "2026-12-29 21:27:21"
+    },
+    {
+      "area": "gemini-via-preview",
+      "texto": "Para analisar vídeo, imagem ou ficheiro (conteúdo, tempos, descrição), usar SEMPRE o Gemini / Google Modo IA no navegador do preview do Axio (grátis e rápido) em vez da API paga. Procedimento medido a 29/12: abrir o preview numa aba (ou a aba fixa do gemini.google.com), anexar o ficheiro pelo input[type=file] (imagem/vídeo: accept*='image'; documentos: o de aceites .txt/.pdf/…), esperar a miniatura/\"Imagem enviada\", escrever o prompt no campo div.ql-editor[contenteditable=\"true\"] e clicar button[aria-label=\"Enviar mensagem\"] — o prompt vai SEMPRE na mesma mensagem do ficheiro já anexado. Vídeo com mais de 10 s: usar google.com → botão \"Perguntar sobre ficheiros\" (div.elRzpc) → chip \"Modo IA\", que aceita vídeos longos (o Gemini web só aceita 10 s). A ferramenta age na área ligada à thread do agente: para operar o preview de OUTRA área, usar ponte_preview.pedir(..., area='<chave>') ou as funções window.__axioAbas da janela; não usar \"carregar\" de outra área com o mesmo site de uma aba fixa.",
+      "atualizado": "2026-12-29 23:28:32"
     }
   ]
 }

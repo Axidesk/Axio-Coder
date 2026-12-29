@@ -1869,7 +1869,22 @@ def tool_operar_preview(acao="", seletor="", ponto="", alvo="", texto="", limpar
         if not dados.get("ok"):
             return f"ERRO: {dados.get('erro') or 'o campo recusou o ficheiro'}."
         via = " (pelo escolhedor que a propria pagina tinha aberto)" if dados.get("do_escolhedor") else ""
-        return (f"Ficheiro colocado no campo da pagina: {destino}{via}. "
+        campo = dados.get("campo") or {}
+        detalhe = ""
+        if campo:
+            total = int(campo.get("total") or 0)
+            marcas = [
+                "em caixa de dialogo" if campo.get("dialogo") else "fora de dialogo",
+                "visivel" if campo.get("visivel") else "escondido",
+            ]
+            if campo.get("aceita"):
+                marcas.insert(1, f"accept='{campo.get('aceita')}'")
+            detalhe = (f" Campo escolhido: {seletor.strip() or 'input[type=file]'}"
+                       f" (indice {campo.get('indice')} de {total}; " + ", ".join(marcas) + ").")
+            if total > 1:
+                detalhe += (" A pagina tem varios campos de ficheiro: se pegou no errado,"
+                            " indique 'seletor' com o id, a classe ou o accept do campo certo.")
+        return (f"Ficheiro colocado no campo da pagina: {destino}{via}.{detalhe} "
                 "O campo ja recebeu o evento de mudanca; confirme pelo efeito no ecra.")
 
     if pedido == "imprimir":
