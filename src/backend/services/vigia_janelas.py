@@ -140,11 +140,12 @@ def _fechar_ecra_de_crash(hwnd):
 
 CLASSES_SEM_TEXTO = ("SysTreeView32", "SysListView32", "SysHeader32", "SysTabControl32",
                      "Edit", "ComboBox", "ComboBoxEx32", "msctls_progress32",
-                     "ScrollBar", "SysAnimate32")
+                     "ScrollBar", "SysAnimate32", "NamespaceTreeControl")
 
 
 def _ler_conteudo(hwnd):
     estaticos, outros, botoes = [], [], []
+    nomes_de_controle = set()
 
     def filho(f, _):
         try:
@@ -160,17 +161,24 @@ def _ler_conteudo(hwnd):
                 botoes.append(limpo)
         elif classe in ("Static", "SysLink"):
             estaticos.append(nome[:240])
-        elif classe not in CLASSES_SEM_TEXTO and len(nome) <= 240:
-            outros.append(nome)
+        else:
+            nomes_de_controle.add(nome)
+            if classe not in CLASSES_SEM_TEXTO and len(nome) <= 240:
+                outros.append(nome)
 
     try:
         win32gui.EnumChildWindows(hwnd, filho, None)
     except Exception:
         pass
-    texto = ""
-    for t in (estaticos or outros):
-        if len(t) > len(texto):
-            texto = t
+    estaticos = [t for t in estaticos if t not in nomes_de_controle]
+    if estaticos:
+        texto = max(estaticos, key=len)
+    else:
+        endereco = next((t for t in outros if t.startswith(("Endereço:", "Address:"))), "")
+        if endereco:
+            texto = "pasta: " + endereco.split(":", 1)[1].strip()
+        else:
+            texto = max(outros, key=len) if outros else ""
     return texto, botoes[:8]
 
 
