@@ -13,6 +13,7 @@ import re
 import hashlib
 import threading
 
+from src.backend.config import APP_ROOT
 from src.backend.state import MSG_SEM_PASTA, estado
 from src.backend.tools.dependencias import (
     dependencias_do_codigo,
@@ -300,6 +301,61 @@ def _arvore_estruturada(raiz, com_ocultos=False, max_prof=MAX_PROF_ARVORE, max_n
 
     return _no_pasta(raiz, 0) or {"nome": os.path.basename(raiz), "tipo": "pasta",
                                   "linhas": 0, "filhos": []}
+
+_LIXO_EXTENSOES = (".tmp", ".bak", ".old", ".orig", ".part", ".crdownload")
+_LIXO_NOMES_SISTEMA = ("thumbs.db", "desktop.ini")
+_LIXO_MAX_FICHEIROS = 6000
+_PASTAS_DO_AXIO = ("gerados", "data")
+_FICHEIROS_DO_AXIO = ("_rastreio_cursores.jsonl",)
+
+
+def _motivo_de_lixo(nome):
+    low = nome.lower()
+    if low in _LIXO_NOMES_SISTEMA:
+        return "ficheiro de sistema"
+    if low.startswith("~$"):
+        return "rascunho do Office"
+    if low.endswith(_LIXO_EXTENSOES):
+        return "temporario"
+    if nome.startswith("_") and not nome.startswith("__"):
+        return "nome com _ (print/sonda/rascunho)"
+    return ""
+
+
+def lixo_da_pasta(raiz=None):
+    """Candidatos a lixo que sobraram na pasta do projeto (regra limpeza-de-pastas).
+
+    Lista o que o trabalho deixa para tras e que a regra manda apagar na mesma
+    rodada: print/sonda/rascunho com '_' no nome, temporarios, ficheiros de
+    sistema, pastas vazias e uma pasta gerados/ DENTRO do projeto aberto (o
+    material gerado vive no gerados/ do Axio). Quando a raiz aberta e o proprio
+    Axio, gerados/ e data/ sao a casa do material e ficam de fora.
+    """
+    raiz = estado.get("pasta_raiz", "") if raiz is None else raiz
+    achados, vazias, vistos = [], [], 0
+    if not raiz or not os.path.isdir(raiz):
+        return {"ficheiros": achados, "pastas_vazias": vazias, "gerados": False, "total": 0}
+    eh_axio = os.path.normcase(os.path.abspath(raiz)) == os.path.normcase(os.path.abspath(APP_ROOT))
+    for base, dirs, files in os.walk(raiz):
+        tem_filhos = bool(dirs or files)
+        dirs[:] = sorted(d for d in dirs if d not in PASTAS_IGNORADAS and not d.startswith("."))
+        if eh_axio:
+            dirs[:] = [d for d in dirs if d not in _PASTAS_DO_AXIO]
+        for nome in sorted(files):
+            vistos += 1
+            if eh_axio and nome.lower() in _FICHEIROS_DO_AXIO:
+                continue
+            motivo = _motivo_de_lixo(nome)
+            if motivo:
+                rel = os.path.relpath(os.path.join(base, nome), raiz).replace("\\", "/")
+                achados.append((rel, motivo))
+        if os.path.abspath(base) != os.path.abspath(raiz) and not tem_filhos:
+            vazias.append(os.path.relpath(base, raiz).replace("\\", "/"))
+        if vistos >= _LIXO_MAX_FICHEIROS:
+            break
+    gerados = (not eh_axio) and os.path.isdir(os.path.join(raiz, "gerados"))
+    total = len(achados) + len(vazias) + (1 if gerados else 0)
+    return {"ficheiros": achados, "pastas_vazias": vazias, "gerados": gerados, "total": total}
 
 def _agregar_arvore(no, acc):
     """Acumula arquivos, linhas, pastas e a quebra por extensao de um no."""

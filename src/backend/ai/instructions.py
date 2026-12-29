@@ -228,6 +228,45 @@ def _bloco_pendencias():
     _pendencias_em_cache["texto"] = texto
     return texto
 
+_LIXO_A_MOSTRAR = 25
+
+
+def _bloco_arrumacao():
+    """Lista o lixo que sobrou na pasta aberta (regra limpeza-de-pastas).
+
+    So aparece quando ha candidatos medidos no disco AGORA: print ou sonda com
+    '_' no nome, temporario, pasta vazia, ou gerados/ criado dentro do projeto.
+    Regra escrita o agente pula; a lista com caminho concreto ele apaga.
+    """
+    try:
+        from src.backend.tools.projeto_info import lixo_da_pasta
+        dados = lixo_da_pasta()
+    except Exception:
+        return ""
+    if not dados.get("total"):
+        return ""
+    linhas = [f"- {caminho} ({motivo})" for caminho, motivo in dados["ficheiros"][:_LIXO_A_MOSTRAR]]
+    restantes = len(dados["ficheiros"]) - _LIXO_A_MOSTRAR
+    if restantes > 0:
+        linhas.append(f"- ... e {restantes} outro(s) no mesmo tipo")
+    vazias = list(dados["pastas_vazias"])
+    if dados.get("gerados"):
+        linhas.append(
+            f"- gerados/ (pasta DENTRO do projeto aberto: o material gerado vive em "
+            f"{materiais.raiz_do_material()}, nunca dentro do projeto)"
+        )
+        if "gerados" in vazias:
+            vazias.remove("gerados")
+    linhas += [f"- {pasta}/ (pasta vazia)" for pasta in vazias[:_LIXO_A_MOSTRAR]]
+    return (
+        "=== ARRUMAR A PASTA DO PROJETO (limpeza-de-pastas, obrigatorio) ===\n"
+        "Sobrou lixo de trabalho nesta pasta, medido agora no disco. APAGUE-O NESTA RODADA com "
+        "tool_deletar_arquivo(caminhos=\"<um caminho por linha>\"): print/sonda/rascunho nasce, serve "
+        "e some na mesma rodada - nao guarde para depois. Se algum for legitimo (ex: caderno de "
+        "notas), deixe-o e diga por que.\n"
+        + "\n".join(linhas) + "\n"
+    )
+
 def _chaves_do_termo(entrada):
     """Todas as formas pelas quais o utilizador pode chamar o termo."""
     chaves = [entrada.get("termo", "")] + list(entrada.get("aliases", []) or [])
@@ -645,6 +684,7 @@ AUTONOMIA TECNOLOGICA:
                        if usar_glossario and glossario else "")
     bloco_preferencias = preferencias.bloco() if usar_preferencias else ""
     bloco_pendencias = _bloco_pendencias()
+    bloco_arrumacao = _bloco_arrumacao()
     bloco_plano = _bloco_plano()
     bloco_persistente = _bloco_modo_persistente()
     bloco_deps = bloco_dependencias()
@@ -793,6 +833,7 @@ Fato já reportado está REPORTADO: NÃO repita. PROIBIDO recapitular (a) explic
         f"{bloco_modo}"
         f"{bloco_sessao}"
         f"{bloco_pendencias}"
+        f"{bloco_arrumacao}"
         f"{bloco_plano}"
         f"{bloco_persistente}"
         f"{bloco_deps}"
