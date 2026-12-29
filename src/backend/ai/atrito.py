@@ -69,6 +69,7 @@ _LINHAS_DO_CABECALHO = {linha.strip() for linha in CABECALHO_PENDENTES.splitline
 
 _radar = {"chamadas": [], "lock": threading.Lock()}
 _rodadas = {"fechadas": 0, "ultimos_fatos": []}
+_viva = {"pensamentos": [], "ferramentas": [], "prompt": "", "inicio": 0}
 
 
 def _caminho():
@@ -353,12 +354,60 @@ def _anotar_melhorias(texto_final):
         _registar_no_caderno(achadas)
 
 
+def _caminho_viva():
+    return caminho_estado_projeto("rodada_viva.json")
+
+
+def _gravar_viva():
+    """Grava o retrato da rodada em curso (ferramentas + pensamentos).
+
+    E o que scripts/ler_raciocinio_da_rodada.py le no fim de cada rodada para a
+    auto-analise: o sessionlog do frontend so recebe os eventos de tempos em
+    tempos e ficava atrasado; este ficheiro e reescrito a cada chamada.
+    """
+    caminho = _caminho_viva()
+    if not caminho:
+        return
+    with _radar["lock"]:
+        dados = {
+            "prompt": _viva["prompt"],
+            "inicio": _viva["inicio"],
+            "atualizado_em": time.strftime("%Y-%m-%d %H:%M:%S"),
+            "ferramentas": list(_viva["ferramentas"]),
+            "pensamentos": list(_viva["pensamentos"]),
+        }
+    try:
+        gravar_json_atomico(caminho, dados)
+    except OSError:
+        pass
+
+
+def iniciar_rodada_viva(prompt=""):
+    """Zera o retrato da rodada em curso no arranque da rodada."""
+    with _radar["lock"]:
+        _viva["pensamentos"] = []
+        _viva["ferramentas"] = []
+        _viva["prompt"] = str(prompt or "")[:4000]
+        _viva["inicio"] = int(time.time())
+    _gravar_viva()
+
+
+def registar_pensamentos(pensamentos):
+    """Junta os pensamentos da resposta atual ao retrato da rodada em curso."""
+    if not pensamentos:
+        return
+    with _radar["lock"]:
+        _viva["pensamentos"].extend(str(p) for p in pensamentos)
+    _gravar_viva()
+
+
 def registrar_uso_ferramenta(nome, args=None):
-    """Conta uma chamada de ferramenta na rodada em curso. So RAM, sem IO.
+    """Conta uma chamada de ferramenta na rodada em curso.
 
     Chamado no ponto unico por onde passa toda a chamada de ferramenta, por isso
     nao ha caminho que escape a medicao - inclusive fora do Axio, onde o atrito
-    nao se perde: vai para o caderno de melhorias adiadas.
+    nao se perde: vai para o caderno de melhorias adiadas. O retrato tambem e
+    reescrito aqui para a auto-analise do fim de rodada ler sempre o estado atual.
     """
     try:
         chave = json.dumps(args or {}, sort_keys=True, ensure_ascii=False, default=str)[:400]
@@ -366,6 +415,8 @@ def registrar_uso_ferramenta(nome, args=None):
         chave = ""
     with _radar["lock"]:
         _radar["chamadas"].append((str(nome), chave))
+        _viva["ferramentas"].append({"nome": str(nome), "args": args if isinstance(args, dict) else str(args)})
+    _gravar_viva()
 
 
 def _fatos(chamadas):

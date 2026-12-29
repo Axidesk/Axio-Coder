@@ -7,7 +7,7 @@ process.emitWarning = function (aviso, ...resto) {
   return _avisoDoElectron(aviso, ...resto);
 };
 
-const { app, BrowserWindow, WebContentsView, ipcMain, dialog, shell, Menu, webContents: apiWebContents } = require('electron');
+const { app, BrowserWindow, WebContentsView, ipcMain, dialog, shell, Menu, session, webContents: apiWebContents } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { spawn, execFile, execFileSync } = require('child_process');
@@ -691,6 +691,7 @@ function todasAsViews() {
 function acharAbaComAlvo(dona, url) {
   if (!url) return '';
   for (const [chave, view] of vistasDaArea(dona)) {
+    if (view.__axioAnon) continue;
     if (webContentsVivo(view) && mesmoAlvoCarregado(view.webContents, url)) return chave;
   }
   return '';
@@ -765,6 +766,14 @@ function webContentsVivo(view) {
   }
 }
 
+function conteudoDoPreview(wc) {
+  if (!wc) return null;
+  for (const view of todasAsViews()) {
+    if (view.webContents === wc) return view;
+  }
+  return null;
+}
+
 function descartarPreviewView(abaId, area) {
   const areas = area ? [areaDaPreview(area)] : Array.from(previewViews.keys());
   for (const chaveArea of areas) {
@@ -776,6 +785,7 @@ function descartarPreviewView(abaId, area) {
       if (!view) continue;
       lista.delete(chave);
       vistasVisiveis.delete(view);
+      if (view.__axioAnon) limparParticaoAnonima(view.__axioAnon);
       if (ativaDaArea(chaveArea) === chave) previewAtiva.delete(chaveArea);
       if (mainWindow && !mainWindow.isDestroyed()) {
         try {
@@ -793,30 +803,47 @@ function descartarPreviewView(abaId, area) {
   reaverFocoDaPagina([0, 60, 250]);
 }
 
-function criarViewDaAba(abaId, tipo, area) {
+function limparParticaoAnonima(anon) {
+  const id = String(anon || '').trim();
+  if (!id) return;
+  try {
+    const partes = session.fromPartition('persist:axio-anon-' + id);
+    const pasta = typeof partes.getStoragePath === 'function' ? partes.getStoragePath() : '';
+    partes.clearStorageData().catch(() => {});
+    partes.clearCache().catch(() => {});
+    setTimeout(() => {
+      if (!pasta || !/axio-anon-/i.test(pasta)) return;
+      try { fs.rmSync(pasta, { recursive: true, force: true }); } catch (e) {}
+    }, 500);
+  } catch (e) {}
+}
+
+function criarViewDaAba(abaId, tipo, area, anon) {
   const dona = areaDaPreview(area);
   const id = String(abaId || '') || ABA_PADRAO;
   const existente = viewDaAba(id, dona);
   if (existente) return existente;
   const querNode = tipo === 'node';
-  const view = new WebContentsView({
-    webPreferences: querNode
-      ? {
-          nodeIntegration: true,
-          contextIsolation: false,
-          sandbox: false,
-          spellcheck: false,
-          backgroundThrottling: false
-        }
-      : {
-          nodeIntegration: false,
-          contextIsolation: true,
-          sandbox: true,
-          backgroundThrottling: false
-        }
-  });
+  const anonId = String(anon || '');
+  const preferencias = querNode
+    ? {
+        nodeIntegration: true,
+        contextIsolation: false,
+        sandbox: false,
+        spellcheck: false,
+        backgroundThrottling: false
+      }
+    : {
+        nodeIntegration: false,
+        contextIsolation: true,
+        sandbox: true,
+        backgroundThrottling: false
+      };
+  if (anonId) preferencias.partition = 'persist:axio-anon-' + anonId;
+  const view = new WebContentsView({ webPreferences: preferencias });
   vistasDaArea(dona).set(id, view);
   view.__axioAlvo = tipo;
+  if (anonId) view.__axioAnon = anonId;
   view.__axioArea = dona;
   view.__axioAba = id;
   view.setBackgroundColor('#1e1e1e');
@@ -885,7 +912,7 @@ function definirVisibilidadeDoPreview(visivel) {
   previewVisivel = !!visivel;
   if (previewVisivel) {
     criarRaciocinioView();
-    if (raciocinioQuerido) mostrarRaciocinioView();
+    if (raciocinioQuerido || raciocinioEmTurno) mostrarRaciocinioView();
   } else {
     esconderRaciocinioView(raciocinioEmTurno);
   }
@@ -1254,6 +1281,7 @@ function trocarAreaDoRaciocinio(chave) {
       raciocinioView.webContents.send('raciocinio:largo', raciocinioLargo);
     }
   }
+  if (previewVisivel && raciocinioEmTurno) mostrarRaciocinioView();
 }
 
 function daAreaAtiva(area) {
@@ -1292,7 +1320,7 @@ function criarRaciocinioView() {
     raciocinioView.webContents.send('raciocinio:recolhido', raciocinioRecolhido);
     raciocinioView.webContents.send('raciocinio:largo', raciocinioLargo);
     avisarEscalaDoRaciocinio();
-    if (raciocinioQuerido && previewVisivel) mostrarRaciocinioView();
+    if ((raciocinioQuerido || raciocinioEmTurno) && previewVisivel) mostrarRaciocinioView();
   });
   raciocinioView.webContents.on('focus', () => {
     if (!mainWindow || mainWindow.isDestroyed() || !mainWindow.isFocused()) return;
@@ -1391,6 +1419,9 @@ function alimentarRaciocinio(evento) {
   _guardarAreaDoRaciocinio();
   if (webContentsVivo(raciocinioView) && !raciocinioView.webContents.isLoading()) {
     raciocinioView.webContents.send('raciocinio:evento', evento);
+  }
+  if (previewVisivel && raciocinioEmTurno && (!webContentsVivo(raciocinioView) || !raciocinioView.getVisible())) {
+    mostrarRaciocinioView();
   }
 }
 
@@ -1551,7 +1582,7 @@ function mesmoAlvoCarregado(wc, url) {
   return urlComparavel(atual) === urlComparavel(url);
 }
 
-function carregarNoPreview(alvo, mostrarVista, area, abaId) {
+function carregarNoPreview(alvo, mostrarVista, area, abaId, anon) {
   const texto = String(alvo || '').trim();
   if (!texto) return { ok: false, erro: 'Endereco vazio.' };
   const destino = urlDoAlvo(texto);
@@ -1566,7 +1597,7 @@ function carregarNoPreview(alvo, mostrarVista, area, abaId) {
     if (origem && origem !== id) moverViewDaAba(dona, origem, id);
     view = viewDaAba(id, dona);
   }
-  if (!view) view = criarViewDaAba(id, tipo, dona);
+  if (!view) view = criarViewDaAba(id, tipo, dona, anon);
   if (mostrarVista !== false) mostrarSoAVista(id, dona);
   else previewAtiva.set(dona, id);
   const wc = view.webContents;
@@ -1598,7 +1629,7 @@ function paginaResponde(view, limite) {
   return Promise.race([sonda, prazo]);
 }
 
-async function carregarRespeitandoPaginaPresa(alvo, area, abaId) {
+async function carregarRespeitandoPaginaPresa(alvo, area, abaId, anon) {
   const destino = String(alvo || '').trim();
   const resolvido = urlDoAlvo(destino);
   const dona = areaDaPreview(area);
@@ -1611,7 +1642,7 @@ async function carregarRespeitandoPaginaPresa(alvo, area, abaId) {
     const respondeu = await paginaResponde(view, PRAZO_DA_SONDA_MS);
     if (!respondeu) descartarPreviewView(id, dona);
   }
-  return carregarNoPreview(alvo, true, area, id);
+  return carregarNoPreview(alvo, true, area, id, anon);
 }
 
 function recarregarPreview() {
@@ -1788,11 +1819,18 @@ app.on('ready', () => {
     return result.filePaths[0];
   });
 
-  ipcMain.handle('preview:carregar', (e, alvo, area, abaId) => (
-    veioDaJanelaPrincipal(e) ? carregarRespeitandoPaginaPresa(alvo, area, abaId) : { ok: false, erro: 'Origem nao autorizada.' }
+  ipcMain.handle('preview:carregar', (e, alvo, area, abaId, anon) => (
+    veioDaJanelaPrincipal(e) ? carregarRespeitandoPaginaPresa(alvo, area, abaId, anon) : { ok: false, erro: 'Origem nao autorizada.' }
   ));
   ipcMain.on('preview:abas', (e, area, abas, ativa) => {
     if (veioDaJanelaPrincipal(e)) sincronizarAbasDaArea(area, abas, ativa);
+  });
+  ipcMain.on('preview:anon-apagar', (e, anon) => {
+    if (veioDaJanelaPrincipal(e)) limparParticaoAnonima(anon);
+  });
+  ipcMain.on('preview:ficheiro-criado', (e, dados) => {
+    if (!conteudoDoPreview(e.sender)) return;
+    enviarParaJanela('explorer:atualizar', { area: String((dados && dados.area) || '') });
   });
   ipcMain.handle('preview:acao', (e, acao, valor) => (
     veioDaJanelaPrincipal(e) ? executarAcaoDoPreview(acao, valor) : { ok: false, erro: 'Origem nao autorizada.' }

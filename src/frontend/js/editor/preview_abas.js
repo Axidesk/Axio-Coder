@@ -11,6 +11,8 @@ const LARGURA_DO_MENU = 250;
 const ALTURA_DO_MENU = 130;
 const SVG_PINO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>';
 
+const SVG_INCOGNITO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 12.5a2.5 2.5 0 1 0 5 0h-5z"/><path d="M13.5 12.5a2.5 2.5 0 1 0 5 0h-5z"/><path d="M10.5 12.5h3"/><path d="M4 12l1.5-5.5a2 2 0 0 1 1.9-1.5h9.2a2 2 0 0 1 1.9 1.5L20 12"/></svg>';
+
 let aoTrocarDeAba = null;
 let aoMudarAbas = null;
 let abaDoMenu = null;
@@ -31,7 +33,7 @@ function avisarMudancaDeAbas() {
     aoMudarAbas({
         area: chaveDaArea(),
         ativa: state.previewAbaAtiva || '',
-        abas: state.previewAbas.map((aba) => ({ id: aba.id, tipo: aba.tipo, alvo: aba.alvo })),
+        abas: state.previewAbas.map((aba) => ({ id: aba.id, tipo: aba.tipo, alvo: aba.alvo, anon: aba.anon || '' })),
     });
 }
 
@@ -114,7 +116,7 @@ function gravarAbasDaArea() {
     if (!dona) return;
     const tudo = lerAbasDeTodas();
     tudo[dona] = {
-        abas: state.previewAbas.map((aba) => ({ tipo: aba.tipo, alvo: alvoLimpo(aba.alvo), fixada: !!aba.fixada, nome: aba.nome })),
+        abas: state.previewAbas.map((aba) => ({ tipo: aba.tipo, alvo: alvoLimpo(aba.alvo), fixada: !!aba.fixada, nome: aba.nome, anon: aba.anon || '' })),
         ativaIndex: Math.max(0, state.previewAbas.findIndex((aba) => aba.id === state.previewAbaAtiva)),
         fechadas: state.previewAbasFechadas.map((item) => ({ tipo: item.tipo, alvo: item.alvo, fixada: !!item.fixada, nome: item.nome })),
         seq: state.previewAbaSeq || 0,
@@ -389,6 +391,7 @@ function mesmoSiteWeb(a, b) {
 }
 
 function mesmaAbaDe(aba, alvo) {
+    if (aba.anon) return false;
     return aba.tipo === 'web' ? mesmoEnderecoWeb(aba.alvo, alvo) : mesmaChave(aba.alvo, alvo);
 }
 
@@ -405,12 +408,13 @@ function nomeDaAbaWeb(url) {
     }
 }
 
-function criar(tipo, alvo, fixada) {
+function criar(tipo, alvo, fixada, anon) {
     const aba = {
         id: 'paba-' + (++state.previewAbaSeq),
         tipo,
         alvo,
         fixada: !!fixada,
+        anon: anon || '',
         titulo: '',
         tituloDe: '',
         nome: tipo === 'web' ? nomeDaAbaWeb(alvo) : (nomeDe(alvo) || 'Ficheiro')
@@ -442,7 +446,10 @@ function montarBotao(aba) {
     const pino = document.createElement('span');
     pino.className = 'preview-tab-pino';
     pino.innerHTML = SVG_PINO;
-    botao.append(pino, nome, fechar);
+    const anonimo = document.createElement('span');
+    anonimo.className = 'preview-tab-anon';
+    anonimo.innerHTML = SVG_INCOGNITO;
+    botao.append(pino, anonimo, nome, fechar);
     botao.addEventListener('click', (evento) => {
         if (evento.target === fechar) {
             fecharAba(aba.id);
@@ -472,6 +479,7 @@ function pintar() {
         if (!botao) botao = montarBotao(aba);
         botao.classList.toggle('preview-tab-ativa', aba.id === state.previewAbaAtiva);
         botao.classList.toggle('preview-tab-fixada', !!aba.fixada);
+        botao.classList.toggle('preview-tab-anonima', !!aba.anon);
         botao.title = aba.alvo;
         const nome = botao.querySelector('.preview-tab-nome');
         if (nome.textContent !== aba.nome) nome.textContent = aba.nome;
@@ -519,6 +527,7 @@ export function restaurarAbasDoPreview(foto) {
         tipo: item.tipo === 'web' ? 'web' : 'ficheiro',
         alvo: item.alvo,
         fixada: !!item.fixada,
+        anon: item.anon || '',
         nome: item.nome || (item.tipo === 'web' ? nomeDaAbaWeb(item.alvo) : (nomeDe(item.alvo) || 'Ficheiro')),
     }));
     state.previewAbasFechadas = Array.isArray(origem.fechadas)
@@ -556,7 +565,7 @@ export function ativarAlvoJaCarregado(alvo, tipo, aoReaproveitar) {
     let existente = state.previewAbas.find((aba) => aba.tipo === tipo && mesmaAbaDe(aba, texto));
     let doMesmoSite = false;
     if (!existente && tipo === 'web') {
-        existente = state.previewAbas.find((aba) => aba.tipo === 'web' && mesmoSiteWeb(aba.alvo, texto));
+        existente = state.previewAbas.find((aba) => aba.tipo === 'web' && !aba.anon && mesmoSiteWeb(aba.alvo, texto));
         doMesmoSite = !!existente;
     }
     const aba = existente || criar(tipo, texto);
@@ -622,6 +631,14 @@ export function novaAba() {
     return ativar(criar('web', PAGINA_INICIAL).id);
 }
 
+export function novaAbaAnonima() {
+    const anon = 'a' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+    pedirAlvo(PAGINA_INICIAL);
+    const aba = criar('web', PAGINA_INICIAL, false, anon);
+    aba.nome = 'Anônima';
+    return ativar(aba.id);
+}
+
 export function listarAbasDoPreview() {
     return state.previewAbas.map((aba) => ({
         id: aba.id,
@@ -637,6 +654,10 @@ export function limparAbasRepetidas() {
     const mantidas = [];
     const remover = [];
     state.previewAbas.forEach((aba) => {
+        if (aba.anon) {
+            mantidas.push(aba);
+            return;
+        }
         const indice = mantidas.findIndex((outra) => outra.tipo === aba.tipo && mesmaAbaDe(outra, aba.alvo));
         if (indice === -1) {
             mantidas.push(aba);
@@ -659,7 +680,7 @@ export function limparAbasRepetidas() {
         }
         remover.push(aba);
     });
-    const soltas = mantidas.filter((aba) => !aba.fixada && aba.tipo === 'web');
+    const soltas = mantidas.filter((aba) => !aba.fixada && aba.tipo === 'web' && !aba.anon);
     if (soltas.length > LIMITE_ABAS_SOLTAS) {
         soltas.slice(0, soltas.length - LIMITE_ABAS_SOLTAS).forEach((aba) => {
             if (aba.id !== state.previewAbaAtiva) remover.push(aba);
@@ -685,7 +706,13 @@ export function fecharAba(id) {
     const eraAtiva = state.previewAbaAtiva === id;
     const fora = state.previewAbas[indice];
     state.previewAbas.splice(indice, 1);
-    guardarFechada(fora);
+    if (fora.anon) {
+        if (typeof window !== 'undefined' && typeof CustomEvent === 'function') {
+            window.dispatchEvent(new CustomEvent('axio-preview-anonima-fechada', { detail: { anon: fora.anon } }));
+        }
+    } else {
+        guardarFechada(fora);
+    }
     if (eraAtiva) {
         const vizinha = state.previewAbas[indice - 1] || state.previewAbas[0] || null;
         state.previewAbaAtiva = vizinha ? vizinha.id : null;
@@ -725,7 +752,9 @@ function abrirMenuDaAba(aba, x, y) {
     if (!state.previewTabMenu) return;
     abaDoMenu = aba;
     if (state.previewCtxReabrir) state.previewCtxReabrir.disabled = !state.previewAbasFechadas.length;
-    if (state.previewCtxFixarRotulo) {
+    if (state.previewCtxFixar) state.previewCtxFixar.disabled = !aba;
+    if (state.previewCtxFechar) state.previewCtxFechar.disabled = !aba;
+    if (aba && state.previewCtxFixarRotulo) {
         state.previewCtxFixarRotulo.textContent = aba.fixada ? 'Desafixar a aba' : 'Fixar a aba';
     }
     state.previewTabMenu.style.left = Math.max(8, Math.min(x, window.innerWidth - LARGURA_DO_MENU)) + 'px';
@@ -830,6 +859,21 @@ if (state.previewCtxFechar) {
         const aba = abaDoMenu;
         fecharMenuDaAba();
         if (aba) fecharAba(aba.id);
+    });
+}
+
+if (state.previewCtxAnonima) {
+    state.previewCtxAnonima.addEventListener('click', () => {
+        fecharMenuDaAba();
+        novaAbaAnonima();
+    });
+}
+
+if (state.previewTabs) {
+    state.previewTabs.addEventListener('contextmenu', (evento) => {
+        if (evento.target && evento.target.closest && evento.target.closest('.preview-tab')) return;
+        evento.preventDefault();
+        abrirMenuDaAba(null, evento.clientX, evento.clientY);
     });
 }
 

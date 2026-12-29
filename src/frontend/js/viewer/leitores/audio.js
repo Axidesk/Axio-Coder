@@ -13,6 +13,13 @@ const ICONE_SOM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 const ICONE_MUDO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h3l4 3.5v-11L7 10z"/><path d="M16 9.5l5 5"/><path d="M21 9.5l-5 5"/></svg>';
 const ICONE_MAIS = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>';
 
+function avisarFicheiroCriado(area, caminho) {
+    try {
+        const electron = typeof window !== 'undefined' && window.require ? window.require('electron') : null;
+        if (electron && electron.ipcRenderer) electron.ipcRenderer.send('preview:ficheiro-criado', { area: area || '', caminho: caminho || '' });
+    } catch (erro) {}
+}
+
 export function tempoTexto(segundos) {
     const total = Math.max(0, Math.floor(Number(segundos) || 0));
     const horas = Math.floor(total / 3600);
@@ -238,6 +245,7 @@ export async function montar(caixa, alvo, ctx) {
             });
             const dados = await resp.json();
             if (!resp.ok || !dados.ok) throw new Error((dados && dados.error) || ('erro ' + resp.status));
+            avisarFicheiroCriado(alvo.area || '', dados.caminho || '');
             estadoEl.innerHTML = '';
             const linha = document.createElement('div');
             linha.textContent = 'Criado: ' + dados.nome;
@@ -247,7 +255,8 @@ export async function montar(caixa, alvo, ctx) {
             abrir.className = 'vw-audio-abrir';
             abrir.textContent = 'Abrir ' + dados.nome;
             abrir.addEventListener('click', () => {
-                location.hash = '#f=' + encodeURIComponent(dados.caminho);
+                const area = alvo.area || '';
+                location.hash = '#f=' + encodeURIComponent(dados.caminho) + (area ? '&a=' + encodeURIComponent(area) : '');
             });
             estadoEl.appendChild(abrir);
         } catch (erro) {

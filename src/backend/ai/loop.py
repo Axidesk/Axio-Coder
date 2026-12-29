@@ -19,7 +19,13 @@ from src.backend.services.session import (carregar_checkpoint, emitir_diffs_dos_
                                           registar_rodada_de_fundo)
 from src.backend.ai.context import ErroContextoExcedido, eh_erro_transitorio, compactar_historico, contar_tokens, texto_de_ferramentas, medir_contexto, historico_para_o_modelo, truncar_mensagem_historico, poupar_budget_gemini, tokens_historico, registrar_consumo
 from src.backend.ai.coleta import coletar_contexto
-from src.backend.ai.atrito import registrar_uso_ferramenta, fechar_rodada, aviso_de_pendentes_no_texto
+from src.backend.ai.atrito import (
+    registrar_uso_ferramenta,
+    fechar_rodada,
+    aviso_de_pendentes_no_texto,
+    iniciar_rodada_viva,
+    registar_pensamentos,
+)
 from src.backend.ai import paralelo, subagentes
 from src.backend.ai.base import ErroCancelado, chamar_api_com_retry, mensagem_amigavel_de_erro
 from src.backend.ai.turno import (config_do_turno, extrair_pensamentos_e_textos,
@@ -836,6 +842,7 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
     
     ferramentas_usadas_rodada = []
     pensamentos_da_rodada = []
+    iniciar_rodada_viva(prompt_usuario)
     ferramentas_desde_a_volta = []
     tentativas_transitorias = 0
     contador_chamadas_api = 0
@@ -948,6 +955,7 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
             if pensamentos:
                 emit_event("ai_thought", text="\n\n".join(pensamentos))
                 pensamentos_da_rodada.extend(pensamentos)
+                registar_pensamentos(pensamentos)
 
             if response.function_calls:
                 historico_sessao.append(response.candidates[0].content)

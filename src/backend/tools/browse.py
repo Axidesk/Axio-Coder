@@ -291,6 +291,10 @@ def tool_pesquisar_no_projeto(termo: str, revisao: str = "", incluir_ignoradas: 
     raiz_busca, erro = _raiz_de_busca(pasta)
     if erro:
         return erro
+    saltou_gerados = False
+    if not incluir_ignoradas and os.path.abspath(raiz_busca) == os.path.abspath(raiz_projeto):
+        excluidas.add("gerados")
+        saltou_gerados = True
     if caminho_contido(raiz_busca, raiz_projeto):
         base_relativa = raiz_projeto
     elif caminho_contido(raiz_busca, APP_ROOT):
@@ -373,7 +377,9 @@ def tool_pesquisar_no_projeto(termo: str, revisao: str = "", incluir_ignoradas: 
     if ignorados_por_tamanho:
         aviso += (f" [{ignorados_por_tamanho} ficheiro(s) com mais de {LIMITE_BYTES_LIDOS // (1024 * 1024)} MB"
                   f" nao foram lidos nesta busca; os bundles em dist/ ficam sempre de fora.]")
-    if excluidas:
+    if saltou_gerados:
+        aviso += " [gerados/ nao foi varrido (material gerado pesado): use pasta='gerados/...' para procurar la.]"
+    if excluidas and not saltou_gerados:
         aviso += f" [pastas excluidas a pedido: {', '.join(sorted(excluidas))}]"
     if raiz_busca != raiz_projeto and not caminho_contido(raiz_busca, raiz_projeto) \
             and not caminho_contido(raiz_busca, APP_ROOT):

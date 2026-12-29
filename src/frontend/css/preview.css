@@ -173,6 +173,19 @@
 }
 
 .preview-tab-fixada .preview-tab-pino { display: flex; }
+
+.preview-tab-anon {
+    display: none;
+    align-items: center;
+    color: var(--text-suave);
+}
+
+.preview-tab-anon svg {
+    width: 0.8125rem;
+    height: 0.8125rem;
+}
+
+.preview-tab-anonima .preview-tab-anon { display: flex; }
 .preview-tab-fixada + .preview-tab:not(.preview-tab-fixada) { margin-left: 0.5rem; }
 
 .abas-arrastando .preview-tab { cursor: grabbing; }

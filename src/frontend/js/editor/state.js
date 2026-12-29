@@ -41,6 +41,7 @@ state.previewCtxReabrir = document.getElementById('preview-ctx-reabrir');
 state.previewCtxFixar = document.getElementById('preview-ctx-fixar');
 state.previewCtxFixarRotulo = document.getElementById('preview-ctx-fixar-rotulo');
 state.previewCtxFechar = document.getElementById('preview-ctx-fechar');
+state.previewCtxAnonima = document.getElementById('preview-ctx-anonima');
 state.previewAbasFechadas = [];
 state.previewFloat = document.getElementById('preview-float');
 state.previewVazio = document.getElementById('preview-vazio');

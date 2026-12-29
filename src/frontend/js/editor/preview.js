@@ -1,5 +1,5 @@
 import { state } from './state.js';
-import { setView } from './explorer.js';
+import { reloadExplorer, setView } from './explorer.js';
 import { abreNoViewer, enderecoDoViewer } from './familia_ficheiro.js';
 import { abaAtiva, abrirAbaDeFicheiro, abrirAbaWeb, alternarHistorico, ativarAlvoJaCarregado, definirAoMudarAbas, definirAoTrocarDeAba, escolherAba, esconderHistorico, fecharAbaPorTermo, guardarAbaNaArea, limparAbasRepetidas, listarAbasDoPreview, marcarPreviewSujo, observarAreaDoPreview, previewPrecisaRecarregar, sincronizarEndereco } from './preview_abas.js';
 import { caminhoRelativoAoProjeto } from './editor.js';
@@ -511,7 +511,8 @@ async function carregarNaVista(destino, abaId) {
     }
     state.previewErroAtivo = false;
     pintarVazio();
-    const resposta = await invocar('preview:carregar', destino, areaAtiva(), abaId || '');
+    const abaDaVista = state.previewAbas.find((aba) => aba.id === abaId) || null;
+    const resposta = await invocar('preview:carregar', destino, areaAtiva(), abaId || '', (abaDaVista && abaDaVista.anon) || '');
     if (!resposta || !resposta.ok) {
         state.previewTemPagina = false;
         state.previewErroAtivo = true;
@@ -604,6 +605,11 @@ function ligarEventos() {
             agendar(SEGUIR_LAYOUT_MS);
         });
         ipcRenderer.on('preview:uso', (e, uso) => marcarUsoDoPreview(uso));
+        ipcRenderer.on('explorer:atualizar', (e, dados) => {
+            const area = String((dados && dados.area) || '');
+            if (area && area !== areaAtiva()) return;
+            reloadExplorer();
+        });
         ipcRenderer.on('preview:alvo', (e, dados) => refletirAlvoDoPreview(dados && dados.alvo, dados && dados.area));
         ipcRenderer.on('menu:set-zoom', () => agendar(SEGUIR_LAYOUT_MS));
         ipcRenderer.on('preview:erro', (e, falha) => {
@@ -622,6 +628,10 @@ function ligarEventos() {
             agendar();
         });
     }
+    window.addEventListener('axio-preview-anonima-fechada', (e) => {
+        const anon = e.detail && e.detail.anon;
+        if (anon) enviar('preview:anon-apagar', anon);
+    });
     window.addEventListener('axio-preview-open', (e) => {
         const detalhe = e.detail || {};
         if (!detalhe.path) return;
@@ -696,7 +706,7 @@ definirAoTrocarDeAba((aba) => {
 
 definirAoMudarAbas((snap) => {
     if (!ipcRenderer || !snap || !snap.area) return;
-    const abas = (snap.abas || []).map((aba) => ({ id: aba.id, tipo: aba.tipo, alvo: destinoDaAba(aba, snap.area) }));
+    const abas = (snap.abas || []).map((aba) => ({ id: aba.id, tipo: aba.tipo, alvo: destinoDaAba(aba, snap.area), anon: aba.anon || '' }));
     ipcRenderer.send('preview:abas', snap.area, abas, snap.ativa);
 });
 
