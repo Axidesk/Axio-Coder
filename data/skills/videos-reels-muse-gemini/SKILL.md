@@ -1,6 +1,6 @@
 ---
 name: videos-reels-muse-gemini
-description: Faz episódios verticais 9:16 "E se você fosse..." (mínimo 60 s = 6 takes de 10 s) usando Muse (2 contas: preview e app desktop) para vídeo, Gemini no navegador para imagens e para analisar o vídeo inteiro, narração ElevenLabs (voz Will) e montagem ffmpeg, publicando em TikTok, Instagram e YouTube Shorts. Usar sempre que o pedido for gerar vídeo para TikTok/Reels/Shorts com IA, ou quando o assunto for o pipeline dos episódios "E se você fosse…".
+description: Faz episódios verticais 9:16 "E se você fosse..." (mínimo 60 s = 6 takes de 10 s) usando Muse (2 contas: preview e app desktop) para vídeo, Google Modo IA (google.com) para analisar o vídeo inteiro e Gemini só para imagens, narração ElevenLabs (voz Will) e montagem ffmpeg, publicando em TikTok, Instagram e YouTube Shorts. Usar sempre que o pedido for gerar vídeo para TikTok/Reels/Shorts com IA, ou quando o assunto for o pipeline dos episódios "E se você fosse…".
 ---
 
 # Vídeo vertical "E se você fosse…" — Muse (2 contas) + ElevenLabs + ffmpeg
@@ -44,11 +44,13 @@ description: Faz episódios verticais 9:16 "E se você fosse..." (mínimo 60 s =
      aparece na conversa + estado "está processando"/"Criando vídeo". Só definir opções e clicar não basta.
 3. **Baixar as 6 cenas** → `conteudo/epNN/cenas/1..6.mp4` (10,00 s cada) e **juntar num só mp4 de
    60 s** (concat ffmpeg simples, sem cortes) para a análise e a montagem.
-4. **Análise do vídeo completo no Google Modo IA** (medido a 29/12 23h: aceita vídeos >10 s; o
-   Gemini web RECUSA com "O Gemini pode analisar vídeos de até 10s"): google.com → pesquisar
-   qualquer coisa → clicar **"Modo IA"** → anexar o mp4 pelo `input[type=file]` (ou
-   "Adicionar ficheiros…") → aparece "Ficheiro adicionado" e os chips → clicar **"Modo IA"** →
-   escrever a pergunta → Enter. Pedir a análise detalhada: por take de 10 s (o que se vê; o que
+4. **Análise do vídeo completo no Google Modo IA** (medido a 29/12 23h33): aba nova no preview
+   (`#preview-nova` → abre https://www.google.com/) → `tool_operar_preview(acao='ficheiro',
+   alvo=<mp4>)` (o `input[type=file]` já está no DOM, escondido: NÃO precisa abrir o menu
+   "Adicionar ficheiros") → aparece o chip com o nome + "MP4" → clicar no chip **"Perguntar sobre
+   ficheiros"** (`[data-azi="7"]`; ESTE CLIQUE LIMPA O CAMPO) → escrever a pergunta em
+   **`#ti6dpd`** → **Enter** → navega para `google.com/search?…&udm=50…` e responde em ~10–15 s
+   ("Resposta do Modo IA para <ficheiro> e <pergunta>"). Pedir a análise detalhada: por take de 10 s (o que se vê; o que
    muda e em que segundo; se há corte; som/ambiente) e a lista de segundos exatos dos eventos-chave
    (ex.: coração 0:13–0:14; de cabeça para baixo 0:34–0:37; língua 0:43–0:48; levanta voo 1:02).
    É este o carimbo de tempo real que serve de régua. O **mosaico** (1 quadro ≈5 s por cena; usar o
@@ -79,8 +81,8 @@ description: Faz episódios verticais 9:16 "E se você fosse..." (mínimo 60 s =
      fundo**, fontsize 56 (cabe em 980 px), 2 linhas ("E SE VOCÊ ACORDASSE AMANHÃ" /
      "E FOSSE UM BEIJA-FLOR?"), fade 0,25→0,6→2,75→3,1 s — **só nos primeiros 3 s**.
    - **Sem legenda queimada** (as plataformas geram automáticas).
-8. **Validar**: ver o vídeo inteiro (tool_ver_video) e conferir a sincronia voz↔cena (Gemini no
-   navegador quando preciso; obrigatório nas primeiras vezes; se o mp4 não couber no envio, mandar
+8. **Validar**: ver o vídeo inteiro (tool_ver_video) e conferir a sincronia voz↔cena (Google Modo IA
+   quando preciso; obrigatório nas primeiras vezes; se o mp4 não couber no envio, mandar
    um trecho a crf 27 < 19 MB). Conferir duração ≥ 60 s.
 9. **Publicar** nas 3 plataformas (secção Publicação abaixo).
 10. **Limpeza e mesa**: fechar abas extras do preview, apagar temporários (mosaico, trechos) e
@@ -164,17 +166,28 @@ description: Faz episódios verticais 9:16 "E se você fosse..." (mínimo 60 s =
   a 29/12 estava 47% usada, repõe 5/1 12:10 WET). Perguntar "how many videos can I generate per
   day on my current plan". Conta desktop: cota própria — conferir também no chat.
 
-## Gemini no navegador (preview) — grátis, preferir à API
+## Google Modo IA / Gemini no navegador (preview) — grátis, preferir à API
 
-- **REGRA (medido a 29/12 23h28)**: para analisar imagem, ficheiro ou vídeo curto, usar o Gemini no
-  navegador (aba fixa gemini.google.com) e NÃO a API paga do Axio. Procedimento: anexar pelo
-  `input[type=file][accept*="image"]` (imagem/vídeo) → esperar a miniatura ("Imagem enviada") →
-  escrever o prompt em `div.ql-editor[contenteditable="true"]` → `button[aria-label="Enviar mensagem"]`.
-  O prompt vai sempre na MESMA mensagem do ficheiro já anexado. (Teste: `ref.jpg` → "Um
-  beija-flor-de-garganta-rubra pousado num pequeno ramo fino…".)
-- **Vídeos >10 s**: o Gemini web só aceita 10 s ("O Gemini pode analisar vídeos de até 10s") →
-  usar o **Google Modo IA**: google.com → botão "Perguntar sobre ficheiros" (div.elRzpc) → anexar o
-  mp4 → chip "Modo IA" → pergunta (passo 4). Abrir o google.com numa aba nova se não existir.
+- **PADRÃO (medido a 29/12 23h33): Google Modo IA numa aba nova do preview**, para VÍDEO (qualquer
+  duração, >10 s incluído) e também para imagem/ficheiro — 100% grátis e melhor que o Gemini:
+  1. `+` da barra de abas (`#preview-nova`) → abre **https://www.google.com/** (página inicial).
+  2. `tool_operar_preview(acao='ficheiro', alvo='<caminho absoluto>')` — o `input[type=file]` já
+     existe no DOM (índice 0 de 1, escondido); NÃO é preciso abrir o menu. O chip com o nome do
+     ficheiro aparece na caixa ("… .mp4 | MP4 | A adicionar ficheiro").
+  3. Clicar no chip **"Perguntar sobre ficheiros"** (`[data-azi="7"]`) → passa a "Ficheiro
+     adicionado | Modo IA". ATENÇÃO: este clique **limpa o textarea** → escrever o prompt DEPOIS.
+  4. Escrever o prompt no textarea **`#ti6dpd`** e premir **Enter** → navega para
+     `google.com/search?q=…&udm=50…` (Modo IA) → resposta em ~10–15 s; o texto traz
+     "Resposta do Modo IA para <ficheiro> e <prompt>".
+  Teste real (29/12): mp4 do teste do beija-flor (66,5 s) → "Este vídeo de 1 minuto e 7 segundos
+  apresenta… beija-flor… batimento cardíaco acelerado, agilidade do voo e adaptação térmica…".
+  O prompt vai sempre na MESMA mensagem do ficheiro já anexado (anexar → "Perguntar sobre
+  ficheiros" → escrever → Enter).
+- **Gemini (gemini.google.com)** — só para **imagem** (e ficheiro curto): anexar pelo
+  `input[type=file][accept*="image"]` → miniatura "Imagem enviada" → prompt em
+  `div.ql-editor[contenteditable="true"]` → `button[aria-label="Enviar mensagem"]`. (Teste:
+  `ref.jpg` → "Um beija-flor-de-garganta-rubra pousado num pequeno ramo fino…".) Vídeo no Gemini
+  web está limitado a 10 s ("O Gemini pode analisar vídeos de até 10s").
 - **imagens**: gerar/editar imagem de referência quando falta.
 - Não gera vídeo (devolveu "high traffic / full capacity" 4× a 29/12 → abandonado para vídeo).
 

@@ -815,6 +815,20 @@ LEIA OBRIGATORIAMENTE AS REGRAS ANTES DE AGIR:
         instrucao += bloco_computador
 
     instrucao += (
+        "=== PARA VER/ANALISAR VÍDEO, IMAGEM OU FICHEIRO: GOOGLE MODO IA NO PREVIEW (grátis) ===\n"
+        "SEMPRE que precisar de ajuda para VER ou analisar vídeo, imagem ou ficheiro (conteúdo, tempos, "
+        "descrição, sincronia) - em qualquer projeto - usar o Google Modo IA no navegador do preview do "
+        "Axio, em vez da API paga: abrir aba nova no preview (`+` #preview-nova -> cai em "
+        "https://www.google.com/) -> tool_operar_preview(acao='ficheiro', alvo='<caminho>') (o "
+        "input[type=file] já está no DOM, escondido; não é preciso abrir o menu) -> clicar no chip "
+        "'Perguntar sobre ficheiros' ([data-azi=\"7\"]; este clique LIMPA o campo) -> escrever o prompt "
+        "no textarea #ti6dpd -> Enter -> responde em ~10-15 s e aceita vídeos de qualquer duração. "
+        "O prompt vai SEMPRE na MESMA mensagem do ficheiro já anexado. O Gemini (gemini.google.com) "
+        "fica só para imagem (lá vídeo está limitado a 10 s). Para o preview de OUTRA área: "
+        "ponte_preview.pedir(..., area='<chave>').\n\n"
+    )
+
+    instrucao += (
         """15. RESUMO SEMÂNTICO DA RODADA (OBRIGATÓRIO): toda resposta que ALTERAR arquivo (tool_salvar_arquivo, tool_substituir_texto, tool_substituir_tudo, tool_deletar_arquivo, tool_mover_funcao_verbatim, tool_mover_bloco_verbatim) termina com uma ÚLTIMA linha no formato "[RESUMO_RODADA] <o que foi feito/decidido> em <arquivo>:<função>:<linha aproximada>", citando arquivo, função e linha aproximada (re-localização direta, sem nova busca). UMA linha curta e objetiva: o que mudou e os pontos tocados, e mais nada - NUNCA junte provas, medições, comandos, saídas de ferramentas nem repetição do que já está na conversa. É PROIBIDO omiti-la após editar código; o sistema extrai a linha, tira-a do chat e guarda-a na memória da rodada seguinte. Rodada sem edição: opcional.
 16. REGRA CRÍTICA DE RESOLUÇÃO (ANTI-LOOP, WEB SEARCH E HONESTIDADE):
 16.1 ANTI-LOOP: PROIBIDO gastar tempo excessivo raciocinando isoladamente ou insistir na MESMA estratégia após 2 tentativas falhas; troque de abordagem já (diretriz PIVOT).

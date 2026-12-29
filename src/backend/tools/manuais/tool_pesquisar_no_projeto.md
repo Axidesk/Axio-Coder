@@ -19,3 +19,7 @@ Busca ocorrências de string no código (compara com normalização Unicode NFC 
 
 Para ler o codigo de um programa instalado (phpMyAdmin no XAMPP, o fonte de uma lib, o template de uma ferramenta) basta passar em `pasta` o **caminho absoluto** dessa pasta (ou um caminho com `%VAR%`, ex: `%ProgramFiles%/Algum Programa`): a busca le texto la dentro como no projeto, com os mesmos filtros. Ex.: `pasta='D:/Programas/xampp/phpmyadmin/libraries/classes'`. Os resultados saem relativos a essa pasta. Pastas de terceiros (vendor, libs, node_modules...) continuam saltadas por predefinicao - use `incluir_ignoradas=true` para as varrer tambem. E so leitura: nada e escrito fora do projeto.
 
+## Armadilha: `|` nao e OU (medido 29/12 23h35)
+
+O `termo` e texto LITERAL (substring), nao regex: `USO DO COMPUTADOR|=== CRIAR JOGO` procura a string com o `|` dentro e devolve zero - parece que o nome nao existe. Para varios termos use **um por linha** (quebra de linha real), que o projeto e varrido uma vez so e cada termo sai no seu bloco.
+
