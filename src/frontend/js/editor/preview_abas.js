@@ -417,6 +417,8 @@ function criar(tipo, alvo, fixada, anon) {
         anon: anon || '',
         titulo: '',
         tituloDe: '',
+        favicon: '',
+        faviconDe: '',
         nome: tipo === 'web' ? nomeDaAbaWeb(alvo) : (nomeDe(alvo) || 'Ficheiro')
     };
     state.previewAbas.push(aba);
@@ -428,6 +430,21 @@ function pintarEndereco() {
     if (!state.previewAddress) return;
     if (document.activeElement === state.previewAddress) return;
     state.previewAddress.value = enderecoDaAbaAtiva();
+}
+
+function enderecoDoFavicon(aba) {
+    const alvo = String(aba.alvo || '');
+    if (aba.favicon && alvoLimpo(aba.faviconDe) === alvoLimpo(alvo)) return aba.favicon;
+    if (aba.anon) return '';
+    try {
+        const url = new URL(alvo);
+        if (!/^https?:$/.test(url.protocol)) return '';
+        const host = url.hostname.replace(/^www\./, '');
+        if (!host || !host.includes('.')) return '';
+        return 'https://www.google.com/s2/favicons?domain=' + encodeURIComponent(host) + '&sz=32';
+    } catch (erro) {
+        return '';
+    }
 }
 
 function montarBotao(aba) {
@@ -449,7 +466,14 @@ function montarBotao(aba) {
     const anonimo = document.createElement('span');
     anonimo.className = 'preview-tab-anon';
     anonimo.innerHTML = SVG_INCOGNITO;
-    botao.append(pino, anonimo, nome, fechar);
+    const favicon = document.createElement('img');
+    favicon.className = 'preview-tab-favicon';
+    favicon.alt = '';
+    favicon.width = 14;
+    favicon.height = 14;
+    favicon.draggable = false;
+    favicon.addEventListener('error', () => { favicon.style.visibility = 'hidden'; });
+    botao.append(pino, anonimo, favicon, nome, fechar);
     botao.addEventListener('click', (evento) => {
         if (evento.target === fechar) {
             fecharAba(aba.id);
@@ -483,6 +507,20 @@ function pintar() {
         botao.title = aba.alvo;
         const nome = botao.querySelector('.preview-tab-nome');
         if (nome.textContent !== aba.nome) nome.textContent = aba.nome;
+        const favicon = botao.querySelector('.preview-tab-favicon');
+        if (favicon) {
+            const endereco = aba.tipo === 'web' ? enderecoDoFavicon(aba) : '';
+            if (!endereco) {
+                favicon.style.display = 'none';
+            } else {
+                favicon.style.display = '';
+                if (favicon.dataset.endereco !== endereco) {
+                    favicon.dataset.endereco = endereco;
+                    favicon.style.visibility = '';
+                    favicon.src = endereco;
+                }
+            }
+        }
         state.previewTabs.appendChild(botao);
     }
     pintarEndereco();
@@ -573,6 +611,8 @@ export function ativarAlvoJaCarregado(alvo, tipo, aoReaproveitar) {
     if (trocou) {
         aba.titulo = '';
         aba.tituloDe = '';
+        aba.favicon = '';
+        aba.faviconDe = '';
     }
     aba.alvo = texto;
     aba.nome = tipo === 'web' ? nomeDaAbaWeb(texto) : (nomeDe(texto) || aba.nome);
@@ -613,6 +653,8 @@ export function abrirAbaWeb(url, mesmaAba) {
         if (!mesmaChave(alvo, ativa.alvo)) {
             ativa.titulo = '';
             ativa.tituloDe = '';
+            ativa.favicon = '';
+            ativa.faviconDe = '';
         }
         ativa.alvo = alvo;
         ativa.nome = nomeDaAbaWeb(alvo);
@@ -785,7 +827,7 @@ function alternarFixada(aba) {
     pintar();
 }
 
-export function sincronizarEndereco(url, titulo) {
+export function sincronizarEndereco(url, titulo, favicon) {
     const aba = abaAtiva();
     if (!aba || aba.tipo !== 'web') return;
     const alvo = String(url || '').trim();
@@ -796,6 +838,14 @@ export function sincronizarEndereco(url, titulo) {
         aba.nome = nomeDaAbaWeb(alvo);
         aba.titulo = '';
         aba.tituloDe = '';
+        aba.favicon = '';
+        aba.faviconDe = '';
+        pintar();
+    }
+    const icone = String(favicon || '').trim();
+    if (icone && (icone !== aba.favicon || alvoLimpo(aba.faviconDe) !== alvoLimpo(aba.alvo))) {
+        aba.favicon = icone;
+        aba.faviconDe = aba.alvo;
         pintar();
     }
     const novo = String(titulo || '').trim();

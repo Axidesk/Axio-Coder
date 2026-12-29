@@ -575,6 +575,7 @@ function estadoDoPreview(view) {
   return {
     url: wc.getURL(),
     titulo: wc.getTitle(),
+    favicon: view.__axioFavicon || '',
     vista: view.__axioAlvo || '',
     carregando: wc.isLoading(),
     podeVoltar: !!historico && historico.canGoBack(),
@@ -616,9 +617,14 @@ function ligarEventosDoPreview(view, precisaNode, area) {
     avisarDaArea('preview:estado', Object.assign(estadoDoPreview(view), { carregando: true }));
   });
   wc.on('did-stop-loading', () => enviarEstadoDoPreview(view));
-  wc.on('did-navigate', () => enviarEstadoDoPreview(view));
+  wc.on('did-navigate', () => { view.__axioFavicon = ''; enviarEstadoDoPreview(view); });
   wc.on('did-navigate-in-page', () => enviarEstadoDoPreview(view));
   wc.on('page-title-updated', () => enviarEstadoDoPreview(view));
+  wc.on('page-favicon-updated', (evento, favicons) => {
+    const lista = Array.isArray(favicons) ? favicons.filter((endereco) => /^https?:\/\//i.test(endereco)) : [];
+    view.__axioFavicon = lista[0] || '';
+    enviarEstadoDoPreview(view);
+  });
   wc.on('did-fail-load', (evento, codigo, descricao, url, principal) => {
     if (!principal || codigo === -3) return;
     if (!vistaAtivaDaArea(view)) return;

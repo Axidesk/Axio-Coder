@@ -310,7 +310,7 @@ function pintarEstado(estado) {
         state.previewTemPagina = true;
         pintarVazio();
     }
-    if (estado.url) sincronizarEndereco(estado.url, estado.titulo);
+    if (estado.url) sincronizarEndereco(estado.url, estado.titulo, estado.favicon);
     if (state.previewBack) state.previewBack.disabled = !estado.podeVoltar;
     if (state.previewForward) state.previewForward.disabled = !estado.podeAvancar;
     pintarCarregando(!!estado.carregando && temUrl);
