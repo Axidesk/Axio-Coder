@@ -70,9 +70,11 @@ description: Faz episódios verticais 9:16 "E se você fosse..." (mínimo 60 s =
    - **Usar os 6 takes INTEIROS** (10 s cada = 60 s). Transição **fade/xfade de 0,8–1,5 s entre
      takes só quando ajuda** (não em todos).
    - Voz: highpass 90 Hz; nivelar cada voz para média -20 dB.
-   - **Áudio da cena (ambiente)**: medir `volumedetect` de cada clipe; ganho por cena até média
-     **-33 dB** (≈13 dB abaixo da voz), cap +24 dB; fades 0,05/0,08 s. (Cenas noturnas vêm quase
-     mudas: -61 dB → +24 dB.) Conferir o fundo **só na montagem**.
+   - **Áudio da cena (ambiente)**: NÃO é valor fixo — medir `volumedetect` de cada clipe e escolher o
+     ganho de cada um para o ambiente ficar claramente abaixo da voz (~10-15 dB; no teste deu ~-33 dB
+     com a voz a -20 dB, mas cada vídeo tem o seu áudio e a decisão é por medida/audição). Cap
+     +24/+26 dB só para cenas quase mudas (ex.: -61 dB → +24). Fades 0,05/0,08 s. Conferir o fundo
+     **só na montagem**.
    - `loudnorm=I=-14:TP=-1.5:LRA=11` → conferir com `ebur128`.
    - **TÍTULO NO INÍCIO (capa, padrão do dono desde 29/12)**: CAIXA ALTA, **Archivo Bold** (ficheiro
      `conteudo/fontes/Archivo-Bold.ttf`; se faltar: baixar
@@ -93,8 +95,10 @@ description: Faz episódios verticais 9:16 "E se você fosse..." (mínimo 60 s =
 - Vídeo: 1080x1920, fps=24; `scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920`
   (a cena 2 do ep01 era 720x1280 e sobe aqui). xfade só onde ajuda: 1,0 s nos cortes 1→2, 4→5 e
   1,5 s no 5→6 (total 70 − 1 − 1 − 1,5 = 66,5 s); nos outros `concat` (corte seco).
-- Ambiente (áudio dos clipes): medir `volumedetect` mean de cada cena → ganho até mean **-33 dB**
-  (cap 26 dB; cena 6 vinha -61 dB → +26). acrossfade nas mesmas transições do vídeo (mesmos d).
+- Ambiente (áudio dos clipes): medir `volumedetect` mean de cada cena → escolher o ganho de cada uma
+  para o ambiente ficar ~10-15 dB abaixo da voz (no teste deu -33 dB com a voz a -20 dB; NÃO é um
+  valor fixo — depende do áudio de cada vídeo). Cap ~26 dB nas cenas quase mudas (cena 6 vinha
+  -61 dB → +26). acrossfade nas mesmas transições do vídeo (mesmos d).
 - Voz: `highpass=f=90`, ganho até mean **-20 dB**, `adelay=<ms>:all=1` por frase, `amix`
   normalize=0; depois `amix` com o ambiente (duration=first) → `loudnorm=I=-14:TP=-1.5:LRA=11`
   → conferir `ebur128` (-14,5 LUFS no teste) e `volumedetect` (max -1,2 dB).
@@ -103,38 +107,110 @@ description: Faz episódios verticais 9:16 "E se você fosse..." (mínimo 60 s =
 
 ## Publicação e crescimento (o objetivo é público, não só views)
 
-- **TikTok @axidesk** (`tiktokstudio/content` → botão "Carregar" → página de upload).
-  * Ficheiro: `tool_operar_preview(acao='ficheiro', alvo=<mp4>)` no `input[type=file]`.
-  * Se der "Falha no carregamento" (DNS/reset): `recarregar` e repor o ficheiro.
-  * Descrição: escrever o texto **sem hashtags** primeiro, depois acrescentar os hashtags num
-    segundo `escrever` e **conferir `document.querySelector('.caption').textContent`** — o TikTok
-    já duplicou hashtags quando tudo ia numa escrita.
-  * Publicar → abrir a lista; guardar o link `https://www.tiktok.com/@axidesk/video/<id>`.
-  * **Legendas automáticas do TikTok: só no app (iOS/Android)** — o TikTok Studio web não tem.
-- **Instagram @axidesk**: perfil → "Postar" (svg aria-label="Postar") → "Criar novo post" →
-  **há 3 `input[type=file]`** (avatar etc.) → usar `seletor='input[type=file][accept*="video"]'` →
-  aviso dos reels ("OK") → "Avançar" → "Avançar" → legenda → **"Acessibilidade"** → marcar
-  **"Legendas geradas automaticamente"** → "Compartilhar" → esperar "Seu reel foi compartilhado".
-- **YouTube Shorts — canal Axidesk** (`UCpWDqzx0aRnc0PlajsauuNg`): `https://www.youtube.com/upload`
-  → `input[type=file]` → Título "… #shorts" + descrição com fontes e hashtags → "Avançar" →
-  **"Não é conteúdo para crianças"** → "Avançar" → "Avançar" → **"Público"** → "Publicar" → link.
-- **Descrição e hashtags — PADRÃO (igual nas 3 plataformas, sem fontes nem links!)**:
-  ```
-  Ep. 1 — E se você fosse um beija-flor?
+MEDIDO A 29/12 num treino real nas 3 plataformas, SEM publicar (upload feito e descartado nas 3).
 
-  Coração a 1.200 bpm, asas 70 vezes por segundo, língua bifurcada e torpor de -28 °C.
+### A descrição — PADRÃO (TikTok e Instagram IGUAIS; no YouTube vai SEM repetir o título)
 
-  Comenta qual animal eu abro amanhã.
-  #ciência #fatos #natureza #beijaflor #curiosidades
-  ```
-  Regras: 1ª linha "Ep. N — E se você fosse um [bicho]?"; 1 parágrafo curto com os factos mais
-  fortes (números!); CTA "Comenta qual animal eu abro amanhã."; 4-6 hashtags (pesquisar em alta
-  com `tool_buscar_web` antes de postar, ver o que as contas grandes do nicho usam). **As fontes
-  ficam no roteiro interno — NUNCA na descrição pública.** No YouTube, acrescentar " #shorts" no
-  título. Guardar aqui o que funcionou (views/curtidas por ep).
-- **Estratégia**: consistência no formato para crescer seguidores; quando houver público do nicho
-  (animais/curiosidades), vender os produtos da VENDAS. Anotar views/curtidas de cada ep para
-  decidir se/ quando trocar de formato.
+Formato para TikTok e Instagram (o Instagram só mostra ~125 caracteres antes do "... mais" — a 1ª
+linha é o headline; o TikTok lê a legenda como input de categorização; a legenda é SEO):
+```
+Ep. 1 — E se você fosse um beija-flor?
+
+Coração a 1.200 bpm, asas 70 vezes por segundo, língua bifurcada e torpor de -28 °C.
+
+Comenta qual animal eu abro amanhã.
+#ciência #fatos #natureza #beijaflor #curiosidades
+```
+- 1ª linha "Ep. N — E se você fosse um [bicho]?" (o episódio); linha em branco; parágrafo curto e
+  factual com os números mais fortes — o que vem depois **varia por episódio** (anatomia, comportamento,
+  o que o roteiro trouxer); NÃO é fórmula fixa.
+- CTA "Comenta qual animal eu abro amanhã." (pede comentário, um sinal de distribuição).
+- 4–6 hashtags, pesquisadas em alta antes de postar (`tool_buscar_web`); nunca um bloco de 15-20.
+- **NUNCA fontes, links nem "fontes:" na descrição pública** — as fontes vivem só no roteiro interno;
+  a descrição fala de curiosidades/anatomia, não de bibliografia.
+- **YouTube Shorts**: o TÍTULO leva "Ep. N — E se você fosse um [bicho]? #shorts" e a **descrição
+  NÃO repete o Ep./título** (começa logo no parágrafo factual + CTA + hashtags) — no YouTube o
+  "Ep. N…" é o título, não a 1ª linha da descrição. É a ÚNICA diferença entre as 3 plataformas.
+
+### TikTok @axidesk — MEDIDO 29/12
+
+- URL: `https://www.tiktok.com/tiktokstudio/upload` (o `tiktokstudio/content` é a lista de conteúdo e
+  NÃO tem botão "Carregar").
+- Ficheiro: `tool_operar_preview(acao='ficheiro', alvo=<mp4>)` → o escolhedor acha o input escondido
+  (`accept='video/*'`, fora de diálogo).
+- Ecra de detalhes: descrição = `div.public-DraftEditor-content` (Draft.js). Escrever o TEXTO primeiro
+  e as HASHTAGS num SEGUNDO `escrever` (funcionou: 213/4000, sem duplicar); o `.caption` das notas
+  antigas já não existe — contar por `document.body.innerText.match(/\d+\/4000/)`.
+- Publicar: `button[data-e2e="post_video_button"]`. Guardar link `https://www.tiktok.com/@axidesk/video/<id>`.
+- Descartar: `button[data-e2e="discard_post_button"]` → modal "Descartar esta publicação?" → botão "Descartar".
+- Botão "Texto"/"Sons"/"Editar" abre o **editor do TikTok** (linha do tempo); "Adicionar texto" cria um
+  campo `div.tiptap ProseMirror`. Os botões desse editor (Texto, Cancelar, Salvar) ficam FORA do
+  viewport (x≈1156) — clique por JS (o scrollIntoView não os trouxe).
+- **Legendas automáticas do TikTok: só no app (iOS/Android)** — o TikTok Studio web não tem.
+- Se der "Falha no carregamento" (DNS/reset): `recarregar` e repor o ficheiro.
+
+### Instagram @axidesk — MEDIDO 29/12
+
+- No feed: `<a>` com texto "Postar" (barra lateral) → diálogo "Criar novo post" ("Arraste as fotos e
+  os vídeos aqui" / "Selecionar do computador") — não é um svg aria-label; é o link "Postar".
+- Ficheiro: `tool_operar_preview(acao='ficheiro', alvo=<mp4>)` → input em diálogo, `accept` com
+  `image/…,video/mp4,video/quicktime` (o escolhedor acerta).
+- Passos: "Cortar / Avançar" → "Avançar" → "Editar / Foto da capa / Encurtar / Som ativado" →
+  "Avançar" → **legenda**: `div[contenteditable][aria-label="Adicione uma legenda..."]` — escrever a
+  legenda inteira de uma vez funcionou (212 chars).
+- "Acessibilidade" → switch **"Legendas geradas automaticamente"** = o 4º `input[role=switch]` visível
+  (os outros: "Adicionar rótulo de IA", "Programar conteúdo"…). O texto avisa: "Elas estão disponíveis
+  somente nos aplicativos iOS e Android e podem demorar alguns minutos para aparecer" — no web liga o
+  switch (checked=true) e o app gera.
+- "Compartilhar" = publicar. Para sair sem publicar: `svg[aria-label="Fechar"]` → "Descartar post?
+  Se você sair agora, suas edições não serão salvas." → botão "Descartar".
+- No ecrã final há também "Compartilhar em: <perfil> / Facebook / Público", "Programar conteúdo",
+  "Adicionar localização", "Adicionar colaboradores".
+
+### YouTube Shorts — canal Axidesk (`UCpWDqzx0aRnc0PlajsauuNg`) — MEDIDO 29/12
+
+- URL: `https://www.youtube.com/upload` → cai no **YouTube Studio** (`studio.youtube.com/.../videos/upload`)
+  com o diálogo de upload aberto (`ytcp-uploads-dialog`).
+- Ficheiro: `tool_operar_preview(acao='ficheiro', alvo=<mp4>)` → input em diálogo (índice 0 de 1).
+- Passo "Detalhes": **2 `#textbox` contenteditable** — título `#textbox[aria-label^="Adicione um t"]`
+  e descrição `#textbox[aria-label^="Fale sobre"]`. O título vem preenchido com o NOME DO FICHEIRO →
+  escrever com `limpar=true`. Hashtags sugeridas: `#suggestion-0..` e `#add-button` "Adicionar tudo";
+  o dropdown de hashtags abre por cima (Escape fecha).
+- **OBRIGATÓRIO antes de "Avançar"**: responder "Este vídeo é destinado a crianças?" →
+  `tp-yt-paper-radio-button[name="VIDEO_MADE_FOR_KIDS_NOT_MFK"]` ("Não é conteúdo para crianças").
+  Sem isso o `#next-button` fica `disabled` (a página diz "Você precisa responder a esta pergunta").
+- "Mostrar mais" = `#toggle-button` (se estiver fora do ecrã, dar `scrollIntoView({block:'center'})`
+  por JS antes de clicar — o `clicar` não rola sozinho). Revela: Miniatura, Playlists, Público,
+  Restrição de idade, Promoção paga, Parcerias, **Idioma do vídeo** (`ytcp-select` sem id → achar
+  por texto "Idioma do v…" por JS, dar id temporário, clicar → `tp-yt-paper-item` "Português (Brasil)",
+  há 2 iguais), Certificação de legendas, Data/Local, Licença, **Categoria** (default "Pessoas e
+  blogs"), Comentários, Moderação, Quem pode comentar.
+- **Definir o Idioma do vídeo = Português (Brasil) ANTES de mexer em legendas** (clicar Legendas sem
+  idioma diz "Selecione o idioma do vídeo antes de adicionar as legendas").
+- Passo "Elementos do vídeo" (`#step-badge-1`): Legendas = `#subtitles-button` "Adicionar" → diálogo
+  "Adicionar legendas" com 3 botões: `#choose-upload-file` (Enviar arquivo), `#choose-transcript`
+  (**Sincronização automática** → abre o editor de transcrição vazio "Insira as palavras que são
+  faladas no vídeo") e `#choose-type-manually`. O X desse diálogo é o `#close-button` VISÍVEL (há 2
+  `#close-button` no DOM e o primeiro está escondido → dar id ao que tem width>0).
+- **As legendas automáticas (ASR) NÃO se pedem no upload**: o YouTube gera-as sozinho quando o idioma
+  é suportado (Português está na lista oficial) e publica-as quando ficam prontas; para as ver/editar:
+  Studio → menu **Legendas** → o vídeo → More. Falhas conhecidas (doc oficial): idioma não suportado,
+  silêncio longo no início, som fraco, falas sobrepostas. (support.google.com/youtube/answer/6373554)
+- Passo "Verificação inicial" (`#step-badge-2`): Direitos autorais e Diretrizes da comunidade → "Nenhum
+  problema foi encontrado".
+- Passo "Visibilidade" (`#step-badge-3`): Privado / Não listado / Público / Programar + "Há crianças
+  neste vídeo?". Botão final = `#done-button` — com Privado diz **"Salvar"**; com Público diz **"Publicar"**.
+- **Fechar sem publicar**: X do diálogo = `#ytcp-uploads-dialog-close-button` ("Salvar e fechar");
+  fechado ANTES de clicar "Salvar"/"Publicar" **descarta o envio** (medido: não aparece na lista do
+  canal). Os erros "Mn" na consola do Studio são ruído interno do próprio Studio.
+
+### Estratégia
+- Consistência no formato para crescer seguidores; quando houver público do nicho (animais/curiosidades),
+  vender os produtos da VENDAS.
+- Anotar views/curtidas de cada ep para decidir se/quando trocar de formato.
+- Antes de postar: `tool_buscar_web` para as hashtags em alta (não inventar; ver o que as contas grandes
+  do nicho usam).
+- Guardar aqui o que funcionou (views/curtidas por ep).
 
 ## Muse desktop (app) — medido a 2026-12-29
 

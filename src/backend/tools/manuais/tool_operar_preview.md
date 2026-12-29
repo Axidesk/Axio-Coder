@@ -48,6 +48,24 @@ campo (backendNodeId). A resposta diz qual campo foi escolhido: "indice X de N; 
 dialogo, accept='...', visivel". Quando a pagina tem mais do que um campo e o escolhido nao
 foi o certo, passe 'seletor' (o #id, uma classe ou o accept, ex.: 'input[type=file][accept*="video"]').
 
+=== SELETOR: CSS PURO, ID REPETIDO E ALVO FORA DO ECRA (MEDIDO 29/12) ===
+
+- O 'seletor' e CSS puro (document.querySelectorAll): ':has-text(...)' e os seletores estilo
+  Playwright NAO existem (dao 'seletor invalido'). Use so CSS.
+- Se o seletor casa VARIOS elementos (ex.: o YouTube Studio tem 2 '#close-button', o 1.o
+  escondido num template), a ferramenta escolhe o primeiro PINTADO (com caixa); se nenhum
+  estiver pintado, da o erro 'nao esta pintado'. Para escolher um em concreto, ponha um id
+  temporario pelo avaliar js
+  (Array.from(document.querySelectorAll(...)).find(e => e.offsetParent !== null && ...).id = 'axio-x')
+  e clique por '#axio-x'.
+- Se o elemento esta FORA DO ECRA (ex.: os paineis a direita do TikTok Studio, x maior que a
+  largura da janela), o clicar faz scrollIntoView e volta a medir antes de clicar. Se o
+  scrollIntoView nao o trouxer (scroll interno da propria pagina), clique por JS: avaliar com
+  el.click().
+- 'mostrar mais', 'Avancar', etc. que estao abaixo da dobra: o clicar nao desliza o viewport
+  sozinho; se vier 'cai fora da area visivel', faca scrollIntoView({block:'center'}) num
+  avaliar antes de clicar.
+
 === PRINT DE VISTA ESCONDIDA (2026-12-21) ===
 
 Quando a vista do preview esta escondida (outra area/vista a frente), o canvas nao pinta e

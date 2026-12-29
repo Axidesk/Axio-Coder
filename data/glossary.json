@@ -2563,10 +2563,10 @@
       "descricao": "Servidor HTTP efemero que o processo principal do Electron abre em 127.0.0.1 no arranque (src/preview-cdp.js:iniciarPonte), com token aleatorio por sessao e so a aceitar pedidos de casa e so por POST. E o unico caminho pelo qual as minhas ferramentas (que vivem no Flask) alcancam o Chrome DevTools Protocol do preview: o Python nao fala IPC. A porta e o token chegam ao Flask por AXIO_PONTE_PORTA/AXIO_PONTE_TOKEN, injetados no ambiente do spawn (src/main.js:startFlask) - por isso um Flask nascido antes desta mudanca nao tem ponte nenhuma, e as ferramentas avisam para fechar e reabrir o Axio. Sem ponte: mensagem honesta, nunca falha silenciosa.",
       "localizacao": {
         "arquivo": "src/preview-cdp.js",
-        "linha": 3106,
+        "linha": 3148,
         "conferido": [
-          1798571079.298,
-          124591
+          1798586498.586,
+          126620
         ]
       }
     },
@@ -2585,8 +2585,8 @@
         "arquivo": "src/preview-cdp.js",
         "linha": 1825,
         "conferido": [
-          1798571079.298,
-          124591
+          1798586498.586,
+          126620
         ]
       }
     },
@@ -2599,8 +2599,8 @@
         "arquivo": "src/preview-cdp.js",
         "linha": 2482,
         "conferido": [
-          1798571079.298,
-          124591
+          1798586498.586,
+          126620
         ]
       }
     },
@@ -2620,8 +2620,8 @@
         "arquivo": "src/preview-cdp.js",
         "linha": 1831,
         "conferido": [
-          1798571079.298,
-          124591
+          1798586498.586,
+          126620
         ]
       }
     },
@@ -2640,8 +2640,8 @@
         "arquivo": "src/preview-cdp.js",
         "linha": 2332,
         "conferido": [
-          1798571079.298,
-          124591
+          1798586498.586,
+          126620
         ]
       }
     },
@@ -2659,10 +2659,10 @@
       "descricao": "O #preview-float (index.html) e o botao que surge flutuando quando EU uso o preview e o icone #btn-preview nao esta a vista (barra #ws-top-bar escondida ou colapsada). Nasce no index.html logo acima do #ws-top-bar e e posicionado por preview.js:mostrarAvisoDeUso com a ULTIMA caixa vista do icone (state.previewIconeCaixa, memorizada por memorizarIcone sempre que ele esta dentro do ecra; sem medida nenhuma cai na CAIXA_DE_RECURSO 16/6). Tem o mesmo desenho e o mesmo tamanho do icone real e desliza para cima ao aparecer (transform translateY 14px -> 0). Fica 8s e sai; clicar nele abre a vista do preview. Todo o aviso de uso entra pelo canal 'preview:uso' (o main.js repassa o que a ponte classifica) e e aplicado por marcarUsoDoPreview, que acende o #btn-preview com a classe .preview-em-uso (verde --oliva a pulsar, 2.6s) e, quando a acao E DE AGIR, traz a vista para a frente sozinha.",
       "localizacao": {
         "arquivo": "src/frontend/js/editor/preview.js",
-        "linha": 360,
+        "linha": 362,
         "conferido": [
-          1798578690.365,
-          28618
+          1798586649.71,
+          29017
         ]
       }
     },
@@ -2680,8 +2680,8 @@
         "arquivo": "src/preview-cdp.js",
         "linha": 2794,
         "conferido": [
-          1798571079.298,
-          124591
+          1798586498.586,
+          126620
         ]
       }
     },
@@ -2719,8 +2719,8 @@
         "arquivo": "src/backend/tools/preview.py",
         "linha": 783,
         "conferido": [
-          1798579240.129,
-          90622
+          1798586502.017,
+          91684
         ]
       }
     },
@@ -2740,8 +2740,8 @@
         "arquivo": "src/backend/tools/preview.py",
         "linha": 354,
         "conferido": [
-          1798579240.129,
-          90622
+          1798586502.017,
+          91684
         ]
       }
     },
@@ -2803,10 +2803,10 @@
       "descricao": "Ferramenta generica para VER e OPERAR qualquer programa nativo do Windows pela interface (UI Automation, via pywinauto) - uma so ferramenta, zero codigo por programa. Vocabulario igual ao do preview: janelas, mapa, elemento, clicar, escrever, teclas, print. Alvo por '#AutomationId', 'n:<indice do mapa>', 'tipo:Document' ou um trecho do nome. Prefere SEMPRE os padroes UIA (invoke/value/toggle), que nao injectam input e funcionam com o ecra trancado; click_input e type_keys sao ultimo recurso e o retorno diz qual foi usado. Fala com a janela pelo hwnd, onde ela estiver - nao precisa de a embutir no Axio. Onde a arvore acaba (canvas de CAD, viewport 3D, jogo) nao ha alvo por nome.",
       "localizacao": {
         "arquivo": "src/backend/tools/janelas.py",
-        "linha": 2511,
+        "linha": 2541,
         "conferido": [
-          1798569584.82,
-          113419
+          1798584626.112,
+          114687
         ]
       }
     },
@@ -2826,8 +2826,8 @@
         "arquivo": "src/backend/tools/janelas.py",
         "linha": 1231,
         "conferido": [
-          1798569584.82,
-          113419
+          1798584626.112,
+          114687
         ]
       }
     },
@@ -2846,10 +2846,10 @@
       "descricao": "Gesto de rato por coordenadas do ECRÁ: um press/move/release por segmento, com 20ms de pausa entre eventos. A pausa e obrigatoria para as ferramentas de FORMA (Oval, Retangulo) pegarem no arrasto; sem ela a app desenha so a reta entre o press e o release.",
       "localizacao": {
         "arquivo": "src/backend/tools/janelas.py",
-        "linha": 2163,
+        "linha": 2193,
         "conferido": [
-          1798569584.82,
-          113419
+          1798584626.112,
+          114687
         ]
       }
     },
@@ -3559,10 +3559,10 @@
       "descricao": "A barra de abas e o campo de endereco do preview passam a mostrar o que a ferramenta carregou na vista: main.js manda 'preview:alvo' com o alvo resolvido e o renderer adota a aba do mesmo alvo (ou cria uma nova), ativa-a e pinta, SEM pedir novo carregamento.",
       "localizacao": {
         "arquivo": "src/frontend/js/editor/preview_abas.js",
-        "linha": 602,
+        "linha": 593,
         "conferido": [
-          1798579112.535,
-          34109
+          1798586814.916,
+          33694
         ]
       }
     },
@@ -3600,8 +3600,8 @@
         "arquivo": "src/backend/tools/janelas.py",
         "linha": 1146,
         "conferido": [
-          1798569584.82,
-          113419
+          1798584626.112,
+          114687
         ]
       }
     },
@@ -3732,8 +3732,8 @@
         "arquivo": "src/preview-cdp.js",
         "linha": 760,
         "conferido": [
-          1798571079.298,
-          124591
+          1798586498.586,
+          126620
         ]
       }
     },
@@ -3751,8 +3751,8 @@
         "arquivo": "src/preview-cdp.js",
         "linha": 996,
         "conferido": [
-          1798571079.298,
-          124591
+          1798586498.586,
+          126620
         ]
       }
     },
@@ -4041,10 +4041,10 @@
       "descricao": "Balao que abre no CLIQUE DIREITO de uma aba do preview (#preview-tabs), com Reabrir a aba fechada / Fixar (ou Desafixar) a aba / Fechar aba. Mesmo desenho e mecanismo do #notes-context-menu (classe .balao + .menu-open). Uma aba fixada fica SEMPRE a frente das outras, deixa de mostrar o X (por isso o item \"Fechar aba\") e e gravada em settings.json em preview.abas_fixadas por POST /api/settings/parcial - a rota do merge LEVE (atualizar_settings), que nao derruba os clientes de IA como o POST /api/settings normal faz. No arranque, restaurarAbasFixadas() recria as abas sem as ativar (a pagina so carrega quando se clica). O pin segue a aba quando ela navega.",
       "localizacao": {
         "arquivo": "src/frontend/js/editor/preview_abas.js",
-        "linha": 827,
+        "linha": 820,
         "conferido": [
-          1798579112.535,
-          34109
+          1798586814.916,
+          33694
         ]
       }
     },
@@ -4062,10 +4062,10 @@
       "descricao": "tool_operar_preview(acao='ficheiro', alvo='<caminho>') poe um ficheiro do disco num campo de ficheiro da pagina SEM abrir a janela nativa do Windows (DOM.setFileInputFiles, por backendNodeId se a propria pagina ja abriu o escolhedor, ou pelo objectId do campo). O campo recebe o ficheiro e o evento de mudanca, logo React/Vue reagem. O caminho resolve-se por resolver_caminho_arquivo (relativo a raiz do projeto ou absoluto). A alternativa para dialogos nativos de OUTROS programas e tool_operar_janela (UI Automation: escrever no campo \"Nome do ficheiro\" e invocar \"Abrir\"). Os dialogos da propria pagina (alert/confirm/beforeunload) fecham-se sozinhos e ficam registados na consola do preview.",
       "localizacao": {
         "arquivo": "src/preview-cdp.js",
-        "linha": 2821,
+        "linha": 2851,
         "conferido": [
-          1798571079.298,
-          124591
+          1798586498.586,
+          126620
         ]
       }
     },
@@ -4135,8 +4135,8 @@
         "arquivo": "src/preview-cdp.js",
         "linha": 2561,
         "conferido": [
-          1798571079.298,
-          124591
+          1798586498.586,
+          126620
         ]
       }
     },
@@ -4155,8 +4155,8 @@
         "arquivo": "src/preview-cdp.js",
         "linha": 2598,
         "conferido": [
-          1798571079.298,
-          124591
+          1798586498.586,
+          126620
         ]
       }
     },
@@ -4650,8 +4650,8 @@
         "arquivo": "src/preview-cdp.js",
         "linha": 829,
         "conferido": [
-          1798571079.298,
-          124591
+          1798586498.586,
+          126620
         ]
       }
     },
@@ -4731,10 +4731,10 @@
       "descricao": "O icone do preview no card de terminal e um INTERRUPTOR, nao so um botao de abrir. Com a pagina a mostra no preview, um clique LARGA-a (largarPreview): a vista nativa deixa de ser mostrada (sincronizar passa a exigir !state.previewLargado) e o #preview-vazio volta a aparecer - a pagina NAO e descarregada, o processo continua a correr, so deixa de ser desenhada (e o Chromium abranda-a por backgroundThrottling). Novo clique RETOMA (retomarPreview) e ela volta sem recarregar. O estado vive em state.previewLargado; qualquer carregamento novo limpa-o. O preview avisa os cards por CustomEvent 'axio-preview-largado' (detail largado + alvo) e terminal_cards.js:_marcarLargura pinta o botao com .term-card-preview-largado e muda o titulo. O evento 'axio-preview-open' ganhou o campo 'alternar' (true quando o clique veio do card que JA tem o processo a correr).",
       "localizacao": {
         "arquivo": "src/frontend/js/editor/preview.js",
-        "linha": 284,
+        "linha": 286,
         "conferido": [
-          1798578690.365,
-          28618
+          1798586649.71,
+          29017
         ]
       }
     },
@@ -5370,10 +5370,10 @@
       "descricao": "A ponte do preview ganhou um SEGUNDO ALVO: tela='janela' aponta as MESMAS acoes a PROPRIA interface do Axio (mainWindow.webContents) em vez da pagina do visualizador - com isso o mapa, a consola, a rede, o estilo, o print, o avaliar e o quadros passam a funcionar na janela, sem ferramenta nova. A acao 'quadros' mede o desenho a serio por requestAnimationFrame e devolve quadros, fps, intervalo medio/mediano, p95, pior e quantos passaram dos 32 ms: e o que transforma 'parece lento' em numero. O alvo escolhe-se no parametro 'tela' das duas ferramentas; sem ele tudo continua no preview, como antes.",
       "localizacao": {
         "arquivo": "src/backend/tools/preview.py",
-        "linha": 1408,
+        "linha": 1409,
         "conferido": [
-          1798579240.129,
-          90622
+          1798586502.017,
+          91684
         ]
       }
     },
@@ -5856,10 +5856,10 @@
       "descricao": "Operar um programa nativo (jogo, cliente, app desenhada a mao) por gestos reais: abrir, arrumar as janelas lado a lado, correr um roteiro de cliques/teclas e olhar para o resultado. Os caracteres especiais do teclado vao escapados e as janelas com o mesmo titulo escolhem-se por '#N'.",
       "localizacao": {
         "arquivo": "src/backend/tools/janelas.py",
-        "linha": 2511,
+        "linha": 2541,
         "conferido": [
-          1798569584.82,
-          113419
+          1798584626.112,
+          114687
         ]
       }
     },
@@ -6001,10 +6001,10 @@
       "descricao": "Poe a pagina na largura pedida (390 = celular, 360 = telefone pequeno, 768 = tablet) antes de medir, para a media query disparar de verdade, e mede o que o browser faz a essa largura. A emulacao e desfeita no fim do pedido.",
       "localizacao": {
         "arquivo": "src/backend/tools/preview.py",
-        "linha": 1408,
+        "linha": 1409,
         "conferido": [
-          1798579240.129,
-          90622
+          1798586502.017,
+          91684
         ]
       }
     },
@@ -6404,7 +6404,11 @@
       "descricao": "Aba web do preview sem cache (particao persist:axio-anon-<id>), aberta pelo botao direito na barra de abas ou numa aba do preview; ganha o icone incognito e mantem o cache enquanto existir.",
       "localizacao": {
         "arquivo": "src/frontend/js/editor/preview_abas.js",
-        "linha": 679
+        "linha": 670,
+        "conferido": [
+          1798586814.916,
+          33694
+        ]
       }
     }
   ]

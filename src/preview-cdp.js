@@ -1453,17 +1453,19 @@ async function elementosDe(depurador, pedido) {
 async function caixaDoPedido(depurador, params) {
   const seletor = String(params.seletor || '').trim();
   if (seletor) {
-    const achado = await elementosDe(depurador, { seletor: seletor, limite: 1 });
+    const achado = await elementosDe(depurador, { seletor: seletor, limite: 20 });
     if (achado.erro) return { erro: achado.erro };
-    const primeiro = (achado.elementos || [])[0];
-    if (!primeiro) return { erro: 'Nenhum elemento encontrado para ' + seletor };
+    const lista = achado.elementos || [];
+    if (!lista.length) return { erro: 'Nenhum elemento encontrado para ' + seletor };
+    const primeiro = lista.find((e) => e.pintado) || lista[0];
     return {
       caixa: primeiro.caixa,
       centro: primeiro.centro,
       onde: primeiro.seletor,
       pintado: primeiro.pintado,
       dentro_da_janela: primeiro.dentro_da_janela,
-      tapado_por: primeiro.tapado_por
+      tapado_por: primeiro.tapado_por,
+      candidatos: lista.length
     };
   }
   const regiao = String(params.regiao || '').trim();
@@ -2506,6 +2508,23 @@ async function acaoClicar(view, params) {
       x = novoX;
       y = novoY;
       if (aVista) await desenharCursor(depurador, x, y, 1, 1);
+    }
+    if (seletor && agora.tapado_por && agora.tapado_por.fora_da_janela) {
+      await enquadrarAlvo(depurador, seletor);
+      await aguardar(140);
+      const deNovo = await caixaDoPedido(depurador, params);
+      if (!deNovo.erro && deNovo.centro) {
+        const nx = Math.round(deNovo.centro.x);
+        const ny = Math.round(deNovo.centro.y);
+        onde = deNovo.onde || onde;
+        if (nx !== x || ny !== y) {
+          x = nx;
+          y = ny;
+          if (aVista) await desenharCursor(depurador, x, y, 1, 1);
+        }
+        agora.pintado = deNovo.pintado;
+        agora.tapado_por = deNovo.tapado_por;
+      }
     }
     if (seletor && agora.pintado === false) {
       return { ok: false, erro: mensagemInvisivel(onde), x: x, y: y, onde: onde };
