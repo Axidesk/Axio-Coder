@@ -49,6 +49,7 @@ state.previewHistoricoLista = document.getElementById('preview-historico-lista')
 state.previewHistoricoBusca = document.getElementById('preview-historico-busca');
 state.explorerResizer = document.getElementById('explorer-resizer');
 state.explorerPath = document.getElementById('explorer-path');
+state.anexoRaizAtual = '';
 state.btnExplorerSearch = document.getElementById('btn-explorer-search');
 state.explorerSearchInput = document.getElementById('explorer-search-input');
 state.explorerSearchResults = document.getElementById('explorer-search-results');

@@ -86,12 +86,17 @@ def desanexar(caminho):
 
 
 def contida_em_anexada(alvo):
+    return bool(pasta_anexada_de(alvo))
+
+
+def pasta_anexada_de(alvo):
+    melhor = ""
+    a = os.path.normcase(os.path.abspath(alvo))
     for pasta in listar():
         try:
-            a = os.path.normcase(os.path.abspath(alvo))
             b = os.path.normcase(os.path.abspath(pasta))
-            if os.path.commonpath([a, b]) == b:
-                return True
+            if os.path.commonpath([a, b]) == b and len(b) > len(melhor):
+                melhor = pasta
         except ValueError:
             continue
-    return False
+    return melhor

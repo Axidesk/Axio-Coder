@@ -211,7 +211,12 @@ def explorer():
             items = anexadas + items
     cwd = caminho_alvo
     relativo, dentro = calcular_posicao_relativa(cwd, raiz_abs())
-    return jsonify(_resposta_explorer(raiz, caminho_rel, cwd, relativo, dentro, items, agrupada))
+    resposta = _resposta_explorer(raiz, caminho_rel, cwd, relativo, dentro, items, agrupada)
+    if not dentro:
+        anexo_raiz = anexos.pasta_anexada_de(cwd)
+        if anexo_raiz:
+            resposta["anexo_raiz"] = anexo_raiz
+    return jsonify(resposta)
 
 
 def _resposta_explorer(raiz, caminho_rel, cwd, relativo, dentro, items, agrupada=None):

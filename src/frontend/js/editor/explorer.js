@@ -303,6 +303,7 @@ export function renderExplorer(data) {
     state.rootPath = data.root || '';
     state.currentCwd = data.cwd || '';
     state.currentCwdRel = data.path || '';
+    state.anexoRaizAtual = data.anexo_raiz || '';
     state.wsStatus.textContent = 'explorador: ' + (basename(data.root) || 'raiz');
     dadosDaArvore = data;
     updateExplorerPath(data);
@@ -336,6 +337,7 @@ export function renderEmptyExplorer() {
     state.explorerTree.innerHTML = '';
     state.explorerRenderPath = null;
     state.currentCwdRel = '';
+    state.anexoRaizAtual = '';
     state.rootPath = '';
     dadosDaArvore = null;
     if (state.explorerPath) state.explorerPath.textContent = 'nenhuma pasta selecionada';

@@ -931,6 +931,7 @@ export function openFsContextMenu(x, y, path, trashId) {
     const restoreBtn = state.fsContextMenu.querySelector('#fs-ctx-restore');
     const purgeBtn = state.fsContextMenu.querySelector('#fs-ctx-purge');
     const desanexarBtn = state.fsContextMenu.querySelector('#fs-ctx-desanexar');
+    const anexarBtn = state.fsContextMenu.querySelector('#fs-ctx-anexar');
     const submenuCriar = state.fsContextMenu.querySelector('#fs-submenu-criar');
     if (submenuCriar) submenuCriar.classList.remove('aberto');
     if (renameBtn) renameBtn.classList.toggle('hidden', !hasTarget);
@@ -939,6 +940,7 @@ export function openFsContextMenu(x, y, path, trashId) {
     const linhaAlvo = hasTarget ? findExplorerRow(state.fsContextTarget) : null;
     const alvoAnexado = !!(linhaAlvo && linhaAlvo.dataset && linhaAlvo.dataset.anexada === '1');
     if (desanexarBtn) desanexarBtn.classList.toggle('hidden', !alvoAnexado);
+    if (anexarBtn) anexarBtn.classList.toggle('hidden', alvoAnexado || !!state.anexoRaizAtual || isTrash);
     if (restoreBtn) restoreBtn.classList.toggle('hidden', !isTrash);
     if (purgeBtn) purgeBtn.classList.toggle('hidden', !isTrash);
     state.fsContextMenu.style.left = Math.max(8, Math.min(x, window.innerWidth - 210)) + 'px';

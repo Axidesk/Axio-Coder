@@ -243,11 +243,34 @@ function ligarClipboardTerminal() {
     clipboardLigado = true;
     document.addEventListener('keydown', tratarAtalhoTerminal, true);
 }
+function relativaDentroDe(cwd, base) {
+    const a = String(cwd || '').replace(/\//g, '\\').replace(/\\+$/, '');
+    const b = String(base || '').replace(/\//g, '\\').replace(/\\+$/, '');
+    if (!a || !b) return '';
+    if (a.toLowerCase() === b.toLowerCase()) return '';
+    const prefixo = b + '\\';
+    if (a.toLowerCase().startsWith(prefixo.toLowerCase())) return a.slice(prefixo.length);
+    return '';
+}
+
 export function buildExplorerSegments(data) {
     const root = (data && data.root) || '';
     const raizNome = (data && data.raiz_nome) || basename(root);
     if (!(data && data.dentro_da_raiz) || !root) {
         const cwd = (data && data.cwd) || root;
+        const anexo = (data && data.anexo_raiz) || '';
+        if (root && anexo && cwd) {
+            const segments = [
+                { label: raizNome || 'raiz', abs: root },
+                { label: 'Anexado', abs: anexo }
+            ];
+            let acc = anexo;
+            relativaDentroDe(cwd, anexo).split('\\').filter(Boolean).forEach(p => {
+                acc = joinPath(acc, p);
+                segments.push({ label: p, abs: acc });
+            });
+            return segments;
+        }
         return [{ label: cwd || 'raiz', abs: cwd || root }];
     }
     let rel = ((data && data.relativo) || '').replace(/\//g, '\\');
