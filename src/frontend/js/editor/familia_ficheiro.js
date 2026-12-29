@@ -34,7 +34,8 @@ export function abreNoViewer(caminho) {
     return !!familia && !DO_EDITOR.has(familia.id);
 }
 
-export function enderecoDoViewer(caminho) {
+export function enderecoDoViewer(caminho, area) {
     const origem = (typeof location !== 'undefined' && location.origin) || '';
-    return origem + '/vendor/viewer/index.html#f=' + encodeURIComponent(caminho);
+    const base = origem + '/vendor/viewer/index.html#f=' + encodeURIComponent(caminho);
+    return area ? base + '&a=' + encodeURIComponent(area) : base;
 }

@@ -5,6 +5,7 @@ import shutil
 import subprocess
 import ctypes
 import sys
+import threading
 import time
 import unicodedata
 from importlib import metadata
@@ -564,15 +565,30 @@ def _dirs_vazios_lixeira(ts_path):
             vazios.add(root)
     return sorted(d for d in vazios if os.path.dirname(d) not in vazios)
 
-_CACHE_LIXEIRA = {"instante": 0.0, "itens": None}
+_CACHE_LIXEIRA = {}
+_CACHE_LIXEIRA_TRAVA = threading.Lock()
+_LIXEIRA_EM_SAIDA = set()
+
+def esquecer_cache_lixeira(lixeira_raiz=""):
+    with _CACHE_LIXEIRA_TRAVA:
+        if lixeira_raiz:
+            _CACHE_LIXEIRA.pop(os.path.normcase(os.path.abspath(lixeira_raiz)), None)
+        else:
+            _CACHE_LIXEIRA.clear()
 
 def listar_lixeira():
+    lixeira_raiz = raiz_lixeira()
+    if not lixeira_raiz:
+        return []
+    chave = os.path.normcase(os.path.abspath(lixeira_raiz))
     agora = time.time()
-    if _CACHE_LIXEIRA["itens"] is not None and agora - _CACHE_LIXEIRA["instante"] < 0.5:
-        return list(_CACHE_LIXEIRA["itens"])
+    with _CACHE_LIXEIRA_TRAVA:
+        guardado = _CACHE_LIXEIRA.get(chave)
+    if guardado and agora - guardado[0] < 0.5:
+        return list(guardado[1])
     itens = _listar_lixeira_bruto()
-    _CACHE_LIXEIRA["instante"] = agora
-    _CACHE_LIXEIRA["itens"] = itens
+    with _CACHE_LIXEIRA_TRAVA:
+        _CACHE_LIXEIRA[chave] = (agora, itens)
     return list(itens)
 
 def _listar_lixeira_bruto():
@@ -582,7 +598,7 @@ def _listar_lixeira_bruto():
     itens = []
     for ts_dir in sorted(os.listdir(lixeira_raiz), reverse=True):
         ts_path = os.path.join(lixeira_raiz, ts_dir)
-        if not os.path.isdir(ts_path):
+        if not os.path.isdir(ts_path) or ts_path in _LIXEIRA_EM_SAIDA:
             continue
         try:
             ts = int(ts_dir)
@@ -749,6 +765,7 @@ def limpar_item_lixeira_vazio(lixeira_raiz, ts_dir):
             os.remove(meta)
         except OSError:
             pass
+    esquecer_cache_lixeira(lixeira_raiz)
 
 def mover_para_lixeira(alvo):
     """Move um item removido para a lixeira do projeto em vez de apaga-lo.
@@ -777,6 +794,7 @@ def mover_para_lixeira(alvo):
         os.makedirs(os.path.dirname(destino), exist_ok=True)
         shutil.move(alvo, destino)
         _gravar_meta_lixeira(lixeira_raiz, ts_dir, rel, tipo)
+        esquecer_cache_lixeira(lixeira_raiz)
     except OSError as e:
         print(f"Erro ao mover para lixeira {alvo}: {e}")
 
@@ -873,11 +891,13 @@ def enviar_para_lixeira_sistema(caminho):
     """
     return _enviar_lote_lixeira_sistema([caminho])
 
-def limpar_lixeira():
+def limpar_lixeira(em_segundo_plano=False):
     """Esvazia a lixeira do projeto enviando tudo para a Lixeira do sistema.
 
-    Cada operacao guarda os seus itens de topo; uma so invocacao do PowerShell
-    trata de todos. Devolve a quantidade de operacoes processadas.
+    As operacoes ficam marcadas como em saida (deixam de aparecer na listagem
+    no mesmo instante) e, com em_segundo_plano, o trabalho pesado do Windows
+    corre numa thread: a janela nao espera por ele. Devolve o numero de
+    operacoes.
     """
     lixeira_raiz = raiz_lixeira()
     if not lixeira_raiz or not os.path.isdir(lixeira_raiz):
@@ -886,14 +906,31 @@ def limpar_lixeira():
     alvos = []
     for ts_dir in sorted(os.listdir(lixeira_raiz)):
         ts_path = os.path.join(lixeira_raiz, ts_dir)
-        if not os.path.isdir(ts_path):
+        if not os.path.isdir(ts_path) or ts_path in _LIXEIRA_EM_SAIDA:
             continue
         operacoes.append(ts_dir)
         alvos.extend(os.path.join(ts_path, nome) for nome in sorted(os.listdir(ts_path)))
-    if alvos:
-        _enviar_lote_lixeira_sistema(alvos)
-    for ts_dir in operacoes:
-        limpar_item_lixeira_vazio(lixeira_raiz, ts_dir)
+    if not operacoes:
+        return 0
+    em_saida = [os.path.join(lixeira_raiz, ts_dir) for ts_dir in operacoes]
+    _LIXEIRA_EM_SAIDA.update(em_saida)
+    esquecer_cache_lixeira(lixeira_raiz)
+
+    def _enviar():
+        try:
+            if alvos:
+                _enviar_lote_lixeira_sistema(alvos)
+            for ts_dir in operacoes:
+                limpar_item_lixeira_vazio(lixeira_raiz, ts_dir)
+        finally:
+            for caminho in em_saida:
+                _LIXEIRA_EM_SAIDA.discard(caminho)
+            esquecer_cache_lixeira(lixeira_raiz)
+
+    if em_segundo_plano:
+        threading.Thread(target=_enviar, daemon=True).start()
+    else:
+        _enviar()
     return len(operacoes)
 def arquivos_recursivos(pasta, extensao):
     """Lista recursivamente os ficheiros de uma extensao, ignorando venv/caches/build.

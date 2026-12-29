@@ -189,7 +189,7 @@ def trash_delete():
 def trash_purge():
     """Esvazia a lixeira do projeto (manda tudo para a Lixeira do Windows)."""
     try:
-        total = limpar_lixeira()
+        total = limpar_lixeira(em_segundo_plano=True)
     except OSError as e:
         return jsonify({"error": str(e)}), 500
     notificar_mudanca_arquivos()

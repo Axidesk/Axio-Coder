@@ -234,7 +234,7 @@ export async function montar(caixa, alvo, ctx) {
             const resp = await fetch('/api/audio/convert', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ caminho: alvo.caminho, formato: formato })
+                body: JSON.stringify({ caminho: alvo.caminho, formato: formato, area: alvo.area || '' })
             });
             const dados = await resp.json();
             if (!resp.ok || !dados.ok) throw new Error((dados && dados.error) || ('erro ' + resp.status));

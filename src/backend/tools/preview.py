@@ -18,7 +18,7 @@ from urllib.parse import quote
 from src.backend.services import cofre, ponte_preview
 from src.backend.services.file_service import resolver_caminho_arquivo
 from src.backend.services.imagem import codificar_para_envio, dimensoes_da_imagem, uniformidade_da_imagem
-from src.backend.state import emit_event
+from src.backend.state import chave_do_workspace, emit_event
 from src.backend.tools.projeto_comum import caminho_relativo
 from src.backend.tools.registry import register
 
@@ -100,9 +100,12 @@ def _endereco_do_ficheiro(alvo):
     if not relativo or relativo.startswith("..") or os.path.isabs(relativo):
         return None, ""
     origem = _origem_do_servidor()
+    area = chave_do_workspace()
+    prefixo = (quote(area, safe="") + "/") if area else ""
     if caminho.lower().endswith(EXTENSOES_DE_PAGINA):
-        return origem + "/preview/" + "/".join(quote(parte) for parte in relativo.split("/")), None
-    return origem + "/vendor/viewer/index.html#f=" + quote(caminho, safe=""), None
+        return origem + "/preview/" + prefixo + "/".join(quote(parte) for parte in relativo.split("/")), None
+    return (origem + "/vendor/viewer/index.html#f=" + quote(relativo, safe="")
+            + ("&a=" + quote(area, safe="") if area else "")), None
 
 
 class _Ponte:

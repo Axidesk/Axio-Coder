@@ -4,8 +4,9 @@ import subprocess
 
 from flask import Blueprint, jsonify, request, send_file
 
+from src.backend.routes.static import pasta_da_area
 from src.backend.services import cache_modelos
-from src.backend.services.file_service import resolver_caminho
+from src.backend.services.file_service import caminho_contido, resolver_caminho
 from src.backend.state import estado
 
 viewer_bp = Blueprint("viewer", __name__)
@@ -19,6 +20,21 @@ FORMATOS_DE_AUDIO = {
     "opus": ["-vn", "-c:a", "libopus", "-b:a", "128k"],
 }
 TEMPO_DA_CONVERSAO = 300
+
+
+def _caminho_de_projeto(relativo, area):
+    if not area:
+        return resolver_caminho(relativo, permitir_extra=False)
+    raiz = pasta_da_area(area)
+    if not raiz:
+        return None, "area sem pasta: " + area
+    rel = str(relativo).replace("\\\\", os.sep).replace("/", os.sep)
+    if os.path.isabs(rel):
+        return None, "com area o caminho tem de ser relativo ao projeto"
+    alvo = os.path.abspath(os.path.join(raiz, rel))
+    if not caminho_contido(alvo, raiz):
+        return None, "o caminho esta fora da pasta da area"
+    return alvo, ""
 
 
 def _nome_convertido(caminho, formato):
@@ -38,9 +54,10 @@ def audio_convert():
     formato = str(dados.get("formato") or "").strip().lower()
     if formato not in FORMATOS_DE_AUDIO:
         return jsonify({"error": "formato nao suportado: " + (formato or "(vazio)")}), 400
+    area = str(dados.get("area") or "").strip()
     if not relativo:
         return jsonify({"error": "caminho em falta"}), 400
-    caminho, erro = resolver_caminho(relativo, permitir_extra=False)
+    caminho, erro = _caminho_de_projeto(relativo, area)
     if erro or not caminho or not os.path.isfile(caminho):
         return jsonify({"error": erro or "ficheiro nao encontrado"}), 404
     if os.path.splitext(caminho)[1].lower() == "." + formato:
@@ -64,7 +81,7 @@ def audio_convert():
         linhas = (corrida.stderr or "").strip().splitlines()
         motivo = linhas[-1] if linhas else ("codigo " + str(corrida.returncode))
         return jsonify({"error": "o ffmpeg recusou: " + motivo}), 500
-    raiz = estado.get("pasta_raiz") or ""
+    raiz = pasta_da_area(area) if area else (estado.get("pasta_raiz") or "")
     rel_destino = destino
     if raiz:
         try:

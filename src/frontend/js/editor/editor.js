@@ -7,6 +7,7 @@ import { appendLine, basename, enterDir } from './terminal.js';
 import { clearHoverLine } from './highlight.js';
 import { openFsContextMenu } from './workspace.js';
 import { state } from './state.js';
+import { areaAtiva } from '../js/area.js';
 
 export function loadFileIntoEditor(path, opts) {
     opts = opts || {};
@@ -694,37 +695,49 @@ export async function createFs(tipo) {
         appendLine('[explorer] erro: ' + e.message, 'term-err');
     }
 }
+const _lixeiraGuardada = new Map();
+
+function pintarItensDaLixeira(visiveis) {
+    if (!state.trashList) return;
+    if (!visiveis || visiveis.length === 0) {
+        state.trashList.innerHTML = '<div class="explorer-loading">lixeira vazia</div>';
+        state.trashPurgeMode = false;
+        updateExplorerToolbar();
+        return;
+    }
+    state.trashList.querySelectorAll('.explorer-loading').forEach(el => el.remove());
+    const pendentes = new Map();
+    state.trashList.querySelectorAll(':scope > .trash-node').forEach(el => {
+        if (el.dataset.id) pendentes.set(el.dataset.id, el);
+    });
+    visiveis.forEach(item => {
+        const existente = pendentes.get(item.id);
+        if (existente) {
+            pendentes.delete(item.id);
+            state.trashList.appendChild(existente);
+            return;
+        }
+        state.trashList.appendChild(montarNodeTrash(item));
+    });
+    pendentes.forEach(el => el.remove());
+    updateExplorerToolbar();
+}
+
 export async function loadTrash(silencioso) {
     if (!state.trashList) return;
-    if (!silencioso && !state.trashList.querySelector(':scope > .trash-node')) {
+    const area = areaAtiva();
+    const guardado = _lixeiraGuardada.get(area);
+    if (guardado) {
+        pintarItensDaLixeira(guardado);
+    } else if (!silencioso && !state.trashList.querySelector(':scope > .trash-node')) {
         state.trashList.innerHTML = '<div class="explorer-loading">carregando...</div>';
     }
     try {
         const resp = await fetch(state.API + '/api/trash', { cache: 'no-store' });
         const data = await resp.json();
         const visiveis = (data.items || []).filter(item => !state.pendingTrashDelete.has(item.id));
-        if (visiveis.length === 0) {
-            state.trashList.innerHTML = '<div class="explorer-loading">lixeira vazia</div>';
-            state.trashPurgeMode = false;
-            updateExplorerToolbar();
-            return;
-        }
-        state.trashList.querySelectorAll('.explorer-loading').forEach(el => el.remove());
-        const pendentes = new Map();
-        state.trashList.querySelectorAll(':scope > .trash-node').forEach(el => {
-            if (el.dataset.id) pendentes.set(el.dataset.id, el);
-        });
-        visiveis.forEach(item => {
-            const existente = pendentes.get(item.id);
-            if (existente) {
-                pendentes.delete(item.id);
-                state.trashList.appendChild(existente);
-                return;
-            }
-            state.trashList.appendChild(montarNodeTrash(item));
-        });
-        pendentes.forEach(el => el.remove());
-        updateExplorerToolbar();
+        _lixeiraGuardada.set(area, visiveis);
+        pintarItensDaLixeira(visiveis);
     } catch (e) {
         state.trashList.innerHTML = '<div class="explorer-loading term-err">' + e.message + '</div>';
     }
@@ -937,18 +950,19 @@ export function doPurgeTrash() {
         state.trashPurgeMode = false;
         state.trashSelectedId = null;
         state.trashSelectedName = null;
+        _lixeiraGuardada.set(areaAtiva(), []);
+        pintarItensDaLixeira([]);
         updateExplorerToolbar();
-        state.trashList.innerHTML = '<div class="explorer-loading">excluindo...</div>';
         try {
             const resp = await fetch(state.API + '/api/trash_purge', { method: 'POST' });
             const data = await resp.json();
-            if (data.error) appendLine('[lixeira] ' + data.error, 'term-err');
+            if (data.error) {
+                appendLine('[lixeira] ' + data.error, 'term-err');
+                await loadTrash(true);
+            }
         } catch (e) {
             appendLine('[lixeira] erro: ' + e.message, 'term-err');
+            await loadTrash(true);
         }
-        state.trashPurgeMode = false;
-        updateExplorerToolbar();
-        await loadTrash(true);
-        updateExplorerToolbar();
     });
 }

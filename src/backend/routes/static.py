@@ -145,7 +145,7 @@ def _chaves_de_area():
     return chaves
 
 
-def _pasta_da_area(chave):
+def pasta_da_area(chave):
     try:
         for ws in listar_workspaces():
             if ws.get("chave") == chave and ws.get("pasta"):
@@ -164,7 +164,7 @@ def _pasta_da_area(chave):
 def _alvo_do_preview(p):
     primeiro, separador, resto = p.partition("/")
     if separador and resto and primeiro in _chaves_de_area():
-        raiz = _pasta_da_area(primeiro)
+        raiz = pasta_da_area(primeiro)
         if not raiz:
             return None, "area sem pasta: " + primeiro, 404
         alvo = os.path.abspath(os.path.join(raiz, resto.replace("/", os.sep)))

@@ -114,7 +114,7 @@ function destinoDaBarra(texto) {
 }
 
 
-function urlDeFicheiroLocal(caminho) {
+function urlDeFicheiroLocal(caminho, area) {
     const raiz = String(state.rootPath || state.currentCwd || '').replace(/[\\/]+$/, '');
     if (!raiz) return '';
     const absoluto = (/^[a-z]:[\\/]/i.test(caminho) || caminho.startsWith('\\\\'))
@@ -126,8 +126,8 @@ function urlDeFicheiroLocal(caminho) {
     if (chave(alvo) !== chave(base) && !chave(alvo).startsWith(chave(base) + '/')) return '';
     const relativo = alvo.slice(base.length).replace(/^\//, '');
     if (!relativo) return '';
-    const area = areaAtiva();
-    const prefixoDeArea = area ? encodeURIComponent(area) + '/' : '';
+    const dona = area || areaAtiva();
+    const prefixoDeArea = dona ? encodeURIComponent(dona) + '/' : '';
     return location.origin + '/preview/' + prefixoDeArea + relativo.split('/').map(encodeURIComponent).join('/');
 }
 
@@ -403,13 +403,14 @@ function aplicarUsoPendente() {
     agendar(SEGUIR_LAYOUT_MS);
 }
 
-function destinoDaAba(aba) {
+function destinoDaAba(aba, area) {
     if (aba.tipo === 'web') return aba.alvo;
     const alvo = String(aba.alvo || '');
-    if (abreNoViewer(alvo)) return enderecoDoViewer(alvo);
+    const dona = area || areaAtiva();
+    if (abreNoViewer(alvo)) return enderecoDoViewer(alvo, dona);
     const absoluto = normalizarAlvo(alvo);
     if (/^[a-z]:[\\/]/i.test(absoluto) || absoluto.startsWith('\\\\')) {
-        return urlDeFicheiroLocal(absoluto) || absoluto;
+        return urlDeFicheiroLocal(absoluto, dona) || absoluto;
     }
     return absoluto;
 }
@@ -695,7 +696,7 @@ definirAoTrocarDeAba((aba) => {
 
 definirAoMudarAbas((snap) => {
     if (!ipcRenderer || !snap || !snap.area) return;
-    const abas = (snap.abas || []).map((aba) => ({ id: aba.id, tipo: aba.tipo, alvo: destinoDaAba(aba) }));
+    const abas = (snap.abas || []).map((aba) => ({ id: aba.id, tipo: aba.tipo, alvo: destinoDaAba(aba, snap.area) }));
     ipcRenderer.send('preview:abas', snap.area, abas, snap.ativa);
 });
 

@@ -11,14 +11,19 @@ let ativo = null;
 let marca = 0;
 
 function caminhoDaUrl() {
-    const dados = new URLSearchParams((location.hash || '').replace(/^#/, ''));
-    const daHash = dados.get('f');
-    if (daHash) return daHash;
-    return new URLSearchParams(location.search).get('f') || '';
+    return parametroDaUrl('f');
 }
 
-function enderecoDoFicheiro(caminho) {
-    return '/preview/' + String(caminho).split(/[\\/]/).map(encodeURIComponent).join('/');
+function parametroDaUrl(nome) {
+    const dados = new URLSearchParams((location.hash || '').replace(/^#/, ''));
+    const daHash = dados.get(nome);
+    if (daHash) return daHash;
+    return new URLSearchParams(location.search).get(nome) || '';
+}
+
+function enderecoDoFicheiro(caminho, area) {
+    const prefixo = area ? encodeURIComponent(area) + '/' : '';
+    return '/preview/' + prefixo + String(caminho).split(/[\\/]/).map(encodeURIComponent).join('/');
 }
 
 function desenharEstado(registro, texto, tipo) {
@@ -151,11 +156,13 @@ async function montar(caminho) {
         const endereco = '/vendor/viewer/dist/leitores/' + familia.id + '.js';
         const modulo = await import(endereco);
         if (!vivo()) return;
+        const area = parametroDaUrl('a');
         const api = await modulo.montar(caixa, {
             caminho: limpo,
-            url: enderecoDoFicheiro(limpo),
+            url: enderecoDoFicheiro(limpo, area),
             nome,
-            familia
+            familia,
+            area
         }, ctx);
         if (!vivo()) {
             if (api && api.destruir) {
