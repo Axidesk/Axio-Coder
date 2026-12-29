@@ -64,7 +64,9 @@ com `tool_executar_processo(modo='segundo_plano')`. Gravar o JSON fora do projet
 
 ## ARMADILHAS MEDIDAS
 - **Processo em segundo plano morre quando o backend do Axio reinicia** (Ctrl+Shift+B, fechar a
-  janela). Um lote lancado numa area fica invisivel aos `tool_listar_processos` de outra:
+  janela). Vale para lote pequeno tambem (medido 29/12 04:02: o teste de 1 clipe do coracao lancado
+  por tool_executar_processo parou em "CUDA graphs ... being captured" e morreu no reinicio de 04:03;
+  sem Traceback no log - so relancar via WMI). Um lote lancado numa area fica invisivel aos `tool_listar_processos` de outra:
   para conferir use `tasklist`/`nvidia-smi`; e NAO lance outro WanGP se ja houver um a usar a
   GPU (6 GB: dois processos rebentam).
 - **RAM**: com o editor do Unreal aberto (~6 GB de RAM + ~4 GB de VRAM) o carregamento morreu
