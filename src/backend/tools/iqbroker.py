@@ -90,17 +90,31 @@ def _no_traderoom(est):
     return "traderoom" in str((est or {}).get("url") or "").lower()
 
 
-def _garantir_traderoom(espera=8):
-    """Le o estado e, se o preview estiver noutra pagina do IQ Broker, abre o traderoom de volta."""
-    est, erro = _ler_estado(espera_max=espera)
-    if erro:
-        return None, erro
-    if est.get("ativo") or est.get("compra") is not None or _no_traderoom(est):
-        return est, ""
+def _carregar_traderoom():
     dados, falha = ponte_preview.pedir("carregar", alvo=_URL_TRADEROOM)
     if falha or not (dados or {}).get("ok"):
-        motivo = falha or (dados or {}).get("erro") or "sem resposta"
-        return est, (f"o preview esta em {est.get('url')} (fora do traderoom) e nao abriu o traderoom: {motivo}")
+        return falha or (dados or {}).get("erro") or "sem resposta"
+    return ""
+
+
+def _garantir_traderoom(espera=8):
+    """Le o estado e, se o preview estiver sem pagina ou noutra pagina do IQ Broker, abre o traderoom de volta."""
+    est, erro = _ler_estado(espera_max=espera)
+    if erro:
+        if "pagina no preview" not in erro.lower():
+            return None, erro
+        falha = _carregar_traderoom()
+        if falha:
+            return None, f"o preview estava sem pagina e nao abriu o traderoom: {falha}"
+        est, erro = _ler_estado(espera_max=12)
+        if erro:
+            return None, erro
+        return est, ""
+    if est.get("ativo") or est.get("compra") is not None or _no_traderoom(est):
+        return est, ""
+    falha = _carregar_traderoom()
+    if falha:
+        return est, (f"o preview esta em {est.get('url')} (fora do traderoom) e nao abriu o traderoom: {falha}")
     time.sleep(1.0)
     est2, erro2 = _ler_estado(espera_max=10)
     if erro2:
