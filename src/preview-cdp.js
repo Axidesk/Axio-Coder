@@ -121,6 +121,18 @@ const SNIPPET_ALVOS = `(function (parametros) {
     return String(t == null ? '' : t).replace(/\\s+/g, ' ').trim();
   }
 
+  function semAcento(t) {
+    var s = String(t == null ? '' : t).toLowerCase();
+    try { s = s.normalize('NFD'); } catch (e) {}
+    var saida = '';
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charCodeAt(i);
+      if (c >= 768 && c <= 879) continue;
+      saida += s.charAt(i);
+    }
+    return saida;
+  }
+
   function partesDoRotulo(el) {
     var fontes = [el.textContent, el.value, atributo(el, 'aria-label'), atributo(el, 'placeholder'), atributo(el, 'title'), atributo(el, 'alt'), atributo(el, 'name')];
     var juntas = [];
@@ -373,18 +385,18 @@ const SNIPPET_ALVOS = `(function (parametros) {
     try { lista = document.querySelectorAll(seletor); } catch (e) { erro = 'seletor invalido: ' + seletor; }
     if (lista) { elementos = porSeletor(lista); total = lista.length; }
   } else if (texto) {
-    var alvo = texto.toLowerCase();
+    var alvo = semAcento(texto);
     var todos = document.querySelectorAll('body *');
     var fundos = [];
     var rasos = [];
     for (var j = 0; j < todos.length; j++) {
       var el = todos[j];
       var rot = rotulo(el);
-      if (!rot || rot.indexOf(alvo) === -1) continue;
+      if (!rot || semAcento(rot).indexOf(alvo) === -1) continue;
       var filhoCasa = false;
       for (var k = 0; k < el.children.length; k++) {
         var rotFilho = rotulo(el.children[k]);
-        if (rotFilho && rotFilho.indexOf(alvo) !== -1) { filhoCasa = true; break; }
+        if (rotFilho && semAcento(rotFilho).indexOf(alvo) !== -1) { filhoCasa = true; break; }
       }
       if (filhoCasa) continue;
       fundos.push(el);
@@ -393,7 +405,7 @@ const SNIPPET_ALVOS = `(function (parametros) {
     if (!fundos.length) {
       for (var m = 0; m < todos.length; m++) {
         var rot2 = rotulo(todos[m]);
-        if (rot2 && rot2.indexOf(alvo) !== -1) rasos.push(todos[m]);
+        if (rot2 && semAcento(rot2).indexOf(alvo) !== -1) rasos.push(todos[m]);
       }
       rasos.sort(function (a, b) { return limpo(a.textContent).length - limpo(b.textContent).length; });
       fundos = rasos.slice(0, limite);
