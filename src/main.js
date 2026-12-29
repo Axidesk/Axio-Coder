@@ -12,7 +12,7 @@ const path = require('path');
 const fs = require('fs');
 const { spawn, execFile, execFileSync } = require('child_process');
 const http = require('http');
-const { iniciarPonte, pararPonte, prepararDepurador, instalarShimDeRaf, inspecionarPreview } = require('./preview-cdp');
+const { iniciarPonte, pararPonte, prepararDepurador, instalarShimDeRaf, garantirShimNoDocumento, inspecionarPreview } = require('./preview-cdp');
 const overlayDosAgentes = require('./overlay');
 
 app.commandLine.appendSwitch('log-level', '3');
@@ -822,6 +822,7 @@ function criarViewDaAba(abaId, tipo, area) {
       view.webContents.setZoomFactor(zoomDaInterface);
     } catch (erro) {}
     aplicarFerramentasDaView(view);
+    garantirShimNoDocumento(view);
   });
   prepararDepurador(view);
   instalarShimDeRaf(view);

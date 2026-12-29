@@ -1328,7 +1328,18 @@ function instalarShimDeRaf(view) {
   const depurador = depuradorDe(view);
   if (!depurador) return Promise.resolve(false);
   return enviarComando(depurador, 'Page.addScriptToEvaluateOnNewDocument', { source: SCRIPT_RAF_ESCONDIDA })
-    .then(() => true, () => false);
+    .then(() => garantirShimNoDocumento(view), () => false);
+}
+
+function garantirShimNoDocumento(view) {
+  const depurador = depuradorDe(view);
+  if (!depurador) return Promise.resolve(false);
+  return enviarComando(depurador, 'Runtime.evaluate', {
+    expression: SCRIPT_RAF_ESCONDIDA,
+    returnByValue: false,
+    awaitPromise: false,
+    userGesture: false
+  }).then(() => true, () => false);
 }
 
 function enviarComando(depurador, metodo, params, tempoMs) {
@@ -3067,6 +3078,7 @@ module.exports = {
   pararPonte,
   prepararDepurador,
   instalarShimDeRaf,
+  garantirShimNoDocumento,
   depuradorDe,
   inspecionarPreview,
   limparConsola,
