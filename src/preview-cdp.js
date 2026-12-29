@@ -615,6 +615,42 @@ const SNIPPET_ASSINATURA = `(function (p) {
   };
 })`;
 
+const SNIPPET_VIGIA_TEXTOS_INICIAR = `(function () {
+  try {
+    if (window.__axioTextosVigia) window.__axioTextosVigia.disconnect();
+    window.__axioTextosNovos = [];
+    var seletor = '[role="tooltip"], [role="alert"], [role="status"]';
+    function guardar(no) {
+      if (!no || no.nodeType !== 1) return;
+      var alvo = null;
+      try {
+        alvo = (no.matches && no.matches(seletor)) ? no : (no.querySelector ? no.querySelector(seletor) : null);
+      } catch (e) { alvo = null; }
+      if (!alvo) return;
+      var texto = String(alvo.innerText || alvo.textContent || '').trim().replace(/\\s+/g, ' ');
+      if (!texto || texto.length > 300) return;
+      var lista = window.__axioTextosNovos;
+      if (lista.indexOf(texto) === -1 && lista.length < 12) lista.push(texto);
+    }
+    window.__axioTextosVigia = new MutationObserver(function (mutacoes) {
+      for (var i = 0; i < mutacoes.length; i++) {
+        var adicionados = mutacoes[i].addedNodes || [];
+        for (var j = 0; j < adicionados.length; j++) guardar(adicionados[j]);
+      }
+    });
+    window.__axioTextosVigia.observe(document.body, { childList: true, subtree: true });
+    return true;
+  } catch (e) { return false; }
+})()`;
+
+const SNIPPET_VIGIA_TEXTOS_LER = `(function () {
+  try { if (window.__axioTextosVigia) window.__axioTextosVigia.disconnect(); } catch (e) {}
+  window.__axioTextosVigia = null;
+  var lista = window.__axioTextosNovos || [];
+  window.__axioTextosNovos = [];
+  return lista.slice(0, 6);
+})()`;
+
 const SNIPPET_ENQUADRA = `(function (p) {
   var alvo = null;
   var erro = '';
@@ -1634,7 +1670,14 @@ async function assinarPagina(depurador, seletor) {
   return resposta.valor;
 }
 
+async function textosNovosDaPagina(depurador) {
+  const resposta = await avaliarNaPagina(depurador, SNIPPET_VIGIA_TEXTOS_LER).catch(() => null);
+  const valor = resposta && !resposta.erro ? resposta.valor : null;
+  return Array.isArray(valor) ? valor.filter((t) => typeof t === 'string' && t.trim()).slice(0, 6) : [];
+}
+
 async function marcarGesto(depurador, seletor) {
+  await avaliarNaPagina(depurador, SNIPPET_VIGIA_TEXTOS_INICIAR).catch(() => null);
   return {
     geracao: geracaoRegistos,
     consola: consola.length,
@@ -1651,7 +1694,8 @@ async function efeitoDoGesto(depurador, marca, seletor) {
     depois: await assinarPagina(depurador, seletor),
     navegou: registos.navegou,
     consola: registos.consola,
-    rede: registos.rede
+    rede: registos.rede,
+    textos: await textosNovosDaPagina(depurador)
   };
 }
 

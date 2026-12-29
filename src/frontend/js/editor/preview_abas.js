@@ -353,7 +353,11 @@ function mesmoEnderecoWeb(a, b) {
         const x = new URL(a);
         const y = new URL(b);
         const semBarra = (caminho) => caminho.replace(/\/+$/, '');
-        return x.origin === y.origin && semBarra(x.pathname) === semBarra(y.pathname);
+        const consulta = (u) => String(u.search || '').replace(/[?&]zx=\d+/g, '').replace(/[?&]$/, '');
+        return x.origin === y.origin
+            && semBarra(x.pathname) === semBarra(y.pathname)
+            && consulta(x) === consulta(y)
+            && String(x.hash || '') === String(y.hash || '');
     } catch (erro) {
         return mesmaChave(a, b);
     }

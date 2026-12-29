@@ -543,6 +543,14 @@ function ligarBarra() {
         });
     }
     if (state.previewAddress) {
+        let focoNovo = false;
+        state.previewAddress.addEventListener('focus', () => { focoNovo = true; });
+        state.previewAddress.addEventListener('blur', () => { focoNovo = false; });
+        state.previewAddress.addEventListener('mouseup', () => {
+            if (!focoNovo) return;
+            focoNovo = false;
+            state.previewAddress.select();
+        });
         state.previewAddress.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
                 e.preventDefault();

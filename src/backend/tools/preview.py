@@ -582,6 +582,7 @@ def _texto_do_efeito(efeito):
         return ""
     antes = efeito.get("antes") or {}
     depois = efeito.get("depois") or {}
+    fracas = []
     if efeito.get("navegou"):
         provas = [f"a pagina navegou para {depois.get('url') or '(vazio)'}"]
     else:
@@ -591,9 +592,9 @@ def _texto_do_efeito(efeito):
         if antes.get("titulo") != depois.get("titulo"):
             provas.append(f"titulo para '{depois.get('titulo') or '(vazio)'}'")
         if antes.get("total") != depois.get("total"):
-            provas.append(f"elementos {antes.get('total')} -> {depois.get('total')}")
+            fracas.append(f"elementos {antes.get('total')} -> {depois.get('total')}")
         if antes.get("sem_caixa") != depois.get("sem_caixa"):
-            provas.append(
+            fracas.append(
                 f"elementos sem caixa {antes.get('sem_caixa')} -> {depois.get('sem_caixa')}"
             )
         alvo_antes = antes.get("alvo") or {}
@@ -636,6 +637,14 @@ def _texto_do_efeito(efeito):
             provas.append(f"{mudados} irmao(s) do alvo mudaram de estado")
     if provas:
         linha = "A pagina reagiu: " + "; ".join(provas) + "."
+    elif fracas:
+        linha = (
+            "O ALVO NAO mudou de estado (classes, tamanho, valor, aria-expanded e os irmaos"
+            " ficaram iguais): a pagina so mudou no que NAO confirma o efeito do gesto ("
+            + "; ".join(fracas)
+            + "). Um menu, um balao ou um aviso a abrir mexe nessa contagem sem o clique"
+            " aplicar nada. Confirme com estado/avaliar antes de repetir - nao repeti o gesto."
+        )
     elif not depois:
         linha = (
             "O gesto foi feito, mas nao consegui medir a pagina depois dele (ela pode ter"
@@ -659,6 +668,10 @@ def _texto_do_efeito(efeito):
         )
     else:
         linha = "Nada detetavel mudou na pagina (nao consegui olhar para ela depois do gesto)."
+    textos = efeito.get("textos") or []
+    if textos:
+        mostra = "; ".join("'" + str(t)[:200] + "'" for t in textos[:3])
+        linha += f" A pagina mostrou: {mostra}."
     if efeito.get("js"):
         linha += (" O clique real nao produziu mudanca e a ferramenta fez um CLIQUE POR JS no alvo"
                   " (dispara os handlers do React sem o gesto do rato). NAO repita o clique para"
