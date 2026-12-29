@@ -264,12 +264,16 @@ MIME_POR_EXTENSAO = {
 def _parece_texto(caminho):
     with open(caminho, 'rb') as f:
         amostra = f.read(AMOSTRA_TEXTO_BYTES)
-    decodificador = codecs.getincrementaldecoder('utf-8')()
-    try:
-        decodificador.decode(amostra, False)
-        return True
-    except UnicodeDecodeError:
+    if b'\x00' in amostra:
         return False
+    for codificacao in ('utf-8', 'cp1252'):
+        decodificador = codecs.getincrementaldecoder(codificacao)()
+        try:
+            decodificador.decode(amostra, False)
+            return True
+        except UnicodeDecodeError:
+            continue
+    return False
 
 def _aviso_nao_textual(alvo):
     """Por que o arquivo nao pode ser mostrado como codigo; None quando e texto."""
@@ -331,8 +335,21 @@ def file_content():
     try:
         with open(alvo, 'rb') as f:
             raw = f.read()
-        conteudo = raw.decode('utf-8')
-    except (OSError, UnicodeDecodeError):
+    except OSError:
+        return jsonify({
+            "caminho": alvo,
+            "tipo": "binario",
+            "mensagem": "Arquivo binário.\nNão é possível exibi-lo como código.",
+        })
+    conteudo = None
+    if b'\x00' not in raw:
+        for codificacao in ('utf-8', 'cp1252'):
+            try:
+                conteudo = raw.decode(codificacao)
+                break
+            except UnicodeDecodeError:
+                continue
+    if conteudo is None:
         return jsonify({
             "caminho": alvo,
             "tipo": "binario",

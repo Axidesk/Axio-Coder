@@ -147,6 +147,24 @@ function urlDoTexto(texto) {
     return (HOST_SEM_PORTA.test(texto) ? 'http://' : 'https://') + texto;
 }
 
+function caminhoDoVisorLocal(url) {
+    try {
+        const alvo = new URL(url);
+        if (alvo.origin !== location.origin) return '';
+        if (alvo.pathname.indexOf('/vendor/viewer/index.html') === 0) {
+            return new URLSearchParams(alvo.hash.replace(/^#/, '')).get('f') || '';
+        }
+        const caminho = decodeURIComponent(alvo.pathname);
+        if (caminho.indexOf('/preview/') === 0) {
+            const partes = caminho.slice('/preview/'.length).split('/');
+            if (partes.length > 1) return partes.slice(1).join('/');
+        }
+    } catch (erro) {
+        return '';
+    }
+    return '';
+}
+
 function bordaEsquerdaLivre() {
     const painel = document.getElementById('sliding-panel-container');
     if (!painel || painel.classList.contains('dock-closed')) return 0;
@@ -409,6 +427,12 @@ function refletirAlvoDoPreview(url, area) {
     if (!alvo) return null;
     const dona = String(area || '').trim();
     const outra = !!dona && dona !== areaAtiva();
+    const doVisor = caminhoDoVisorLocal(alvo);
+    if (doVisor) {
+        const caminho = caminhoRelativoAoProjeto(doVisor, '\\');
+        if (outra) return guardarAbaNaArea(dona, 'ficheiro', caminho);
+        return ativarAlvoJaCarregado(caminho, 'ficheiro');
+    }
     if (/^file:/i.test(alvo)) {
         const caminho = caminhoDoUrlDeFicheiro(alvo);
         if (!caminho) return null;

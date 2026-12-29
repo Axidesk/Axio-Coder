@@ -523,13 +523,18 @@ function abrirFicheiroDaArea(alvo) {
             .catch(() => {});
         return;
     }
-    if (!state.ficheiroNoEditor || !state.editor) return;
-    state.suppressAutoSave = true;
-    state.editor.setModel(null);
-    state.suppressAutoSave = false;
+    if (!state.ficheiroNoEditor) return;
+    if (state.editor) {
+        state.suppressAutoSave = true;
+        state.editor.setModel(null);
+        state.suppressAutoSave = false;
+    }
     state.currentFileIsImage = false;
     state.ficheiroNoEditor = null;
     state.areaDoFicheiroNoEditor = '';
+    import('./editor.js')
+        .then(mod => (typeof mod.hideEditorImage === 'function' ? mod.hideEditorImage() : null))
+        .catch(() => {});
 }
 
 function restaurarCena(chave) {
