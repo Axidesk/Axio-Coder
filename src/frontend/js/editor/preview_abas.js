@@ -116,7 +116,7 @@ function gravarAbasDaArea() {
     if (!dona) return;
     const tudo = lerAbasDeTodas();
     tudo[dona] = {
-        abas: state.previewAbas.map((aba) => ({ tipo: aba.tipo, alvo: alvoLimpo(aba.alvo), fixada: !!aba.fixada, nome: aba.nome, anon: aba.anon || '' })),
+        abas: state.previewAbas.map((aba) => ({ tipo: aba.tipo, alvo: alvoLimpo(aba.alvo), fixada: !!aba.fixada, nome: aba.nome, anon: aba.anon || '', favicon: aba.favicon || '', faviconDe: aba.faviconDe || '' })),
         ativaIndex: Math.max(0, state.previewAbas.findIndex((aba) => aba.id === state.previewAbaAtiva)),
         fechadas: state.previewAbasFechadas.map((item) => ({ tipo: item.tipo, alvo: item.alvo, fixada: !!item.fixada, nome: item.nome })),
         seq: state.previewAbaSeq || 0,
@@ -503,6 +503,7 @@ function pintar() {
         if (!botao) botao = montarBotao(aba);
         botao.classList.toggle('preview-tab-ativa', aba.id === state.previewAbaAtiva);
         botao.classList.toggle('preview-tab-fixada', !!aba.fixada);
+        botao.classList.toggle('preview-tab-so-favicon', !!aba.fixada && aba.tipo === 'web' && !!enderecoDoFavicon(aba));
         botao.classList.toggle('preview-tab-anonima', !!aba.anon);
         botao.title = aba.alvo;
         const nome = botao.querySelector('.preview-tab-nome');
@@ -566,6 +567,8 @@ export function restaurarAbasDoPreview(foto) {
         alvo: item.alvo,
         fixada: !!item.fixada,
         anon: item.anon || '',
+        favicon: item.favicon || '',
+        faviconDe: item.faviconDe || '',
         nome: item.nome || (item.tipo === 'web' ? nomeDaAbaWeb(item.alvo) : (nomeDe(item.alvo) || 'Ficheiro')),
     }));
     state.previewAbasFechadas = Array.isArray(origem.fechadas)

@@ -39,6 +39,7 @@ CAMPOS_DO_ALVO_NA_LINHA = {
 }
 CARACTERES_DE_LUZ = " .:-=+*#%@"
 ACOES_DE_OPERACAO = ("carregar", "mostrar", "clicar", "arrastar", "roda", "escrever", "teclar", "largar", "roteiro", "recarregar", "ficheiro", "imprimir", "aba_listar", "aba_escolher", "aba_fechar")
+ACOES_DE_ROTEIRO = ACOES_DE_OPERACAO + ("avaliar",)
 LIMITE_PASSOS_ROTEIRO = 12
 ESPERA_MAX_PASSO = 5000
 EXTENSOES_DE_PAGINA = (".html", ".htm")
@@ -174,6 +175,15 @@ def _passos_das_linhas(escrito):
         texto = linha.strip()
         if not texto:
             continue
+        if texto.lower() == "avaliar" or texto.lower().startswith("avaliar "):
+            js = texto[8:].strip()
+            if not js:
+                return None, (
+                    f"na linha {numero}, 'avaliar' precisa da expressao JavaScript"
+                    " (ex: 'avaliar document.title')"
+                )
+            linhas.append({"acao": "avaliar", "js": js, "espera": 0})
+            continue
         partes = texto.split("|", 1)
         cabeca = partes[0].strip()
         resto = partes[1].strip() if len(partes) > 1 else ""
@@ -190,8 +200,8 @@ def _passos_das_linhas(escrito):
                 )
             linhas.append({"acao": "esperar", "espera": max(0, min(ESPERA_MAX_PASSO, milissegundos))})
             continue
-        if acao not in ACOES_DE_OPERACAO or acao == "roteiro":
-            aceitas = [a for a in ACOES_DE_OPERACAO if a != "roteiro"] + list(ACOES_DE_ESPERA)
+        if acao not in ACOES_DE_ROTEIRO or acao == "roteiro":
+            aceitas = [a for a in ACOES_DE_ROTEIRO if a != "roteiro"] + list(ACOES_DE_ESPERA)
             return None, (
                 f"na linha {numero}, '{pedacos[0]}' nao e uma acao; use uma de: {', '.join(aceitas)}"
             )
@@ -266,8 +276,24 @@ def _passos_do_roteiro(passos):
                 )
             limpos.append({"acao": "esperar", "espera": max(0, min(ESPERA_MAX_PASSO, milissegundos))})
             continue
+        if acao == "avaliar":
+            js = str(passo.get("js") or passo.get("texto") or "").strip()
+            if not js:
+                return None, (
+                    f"o passo {indice} e um 'avaliar' sem expressao; escreva em 'js'"
+                    " (ex: {\"acao\":\"avaliar\",\"js\":\"document.title\"})"
+                )
+            try:
+                espera = max(0, min(ESPERA_MAX_PASSO, int(passo.get("espera") or 0)))
+            except (TypeError, ValueError):
+                return None, (
+                    f"o passo {indice} tem espera '{passo.get('espera')}'; use milissegundos inteiros"
+                    f" (0 a {ESPERA_MAX_PASSO})"
+                )
+            limpos.append({"acao": "avaliar", "js": js, "espera": espera})
+            continue
         if acao not in ACOES_DE_OPERACAO:
-            aceitas = [a for a in ACOES_DE_OPERACAO if a != "roteiro"] + list(ACOES_DE_ESPERA)
+            aceitas = [a for a in ACOES_DE_ROTEIRO if a != "roteiro"] + list(ACOES_DE_ESPERA)
             return None, (
                 f"o passo {indice} tem acao '{passo.get('acao')}'; use uma de: " + ", ".join(aceitas)
             )
@@ -350,21 +376,25 @@ def _correr_roteiro(passos, tela="preview", medida=None):
             continue
         if passo.get("espera"):
             time.sleep(passo["espera"] / 1000.0)
-        resultado = tool_operar_preview(
-            tela=tela,
-            acao=passo["acao"],
-            seletor=str(passo.get("seletor") or ""),
-            ponto=str(passo.get("ponto") or ""),
-            alvo=str(passo.get("alvo") or ""),
-            texto=str(passo.get("texto") or ""),
-            limpar=bool(passo.get("limpar")),
-            tecla=str(passo.get("tecla") or ""),
-            largura=int((medida or {}).get("largura") or 0),
-            altura=int((medida or {}).get("altura") or 0),
-            mobile=bool((medida or {}).get("mobile")),
-        )
-        alvo = _alvo_do_passo(passo)
-        linhas.append(f"[{indice}] {passo['acao']} {alvo}\n    {resultado}")
+        if passo["acao"] == "avaliar":
+            resultado = tool_observar_preview(acao="avaliar", js=passo.get("js") or "", tela=tela)
+            linhas.append(f"[{indice}] avaliar\n    {resultado}")
+        else:
+            resultado = tool_operar_preview(
+                tela=tela,
+                acao=passo["acao"],
+                seletor=str(passo.get("seletor") or ""),
+                ponto=str(passo.get("ponto") or ""),
+                alvo=str(passo.get("alvo") or ""),
+                texto=str(passo.get("texto") or ""),
+                limpar=bool(passo.get("limpar")),
+                tecla=str(passo.get("tecla") or ""),
+                largura=int((medida or {}).get("largura") or 0),
+                altura=int((medida or {}).get("altura") or 0),
+                mobile=bool((medida or {}).get("mobile")),
+            )
+            alvo = _alvo_do_passo(passo)
+            linhas.append(f"[{indice}] {passo['acao']} {alvo}\n    {resultado}")
         if str(resultado).startswith("ERRO:"):
             restantes = len(passos) - indice
             if restantes:
@@ -1576,7 +1606,7 @@ def _quadro_do_canvas(dados):
         },
         "passos": {
             "tipo": "STRING", "obrig": False, "padrao": "",
-            "desc": "Em 'roteiro': lista JSON de gestos ou um por linha ('clicar #btn-x', 'escrever #campo | oi', 'teclar Enter', 'esperar 500'). Cada passo aceita 'espera' (ms, ate 5000); para no primeiro erro.",
+            "desc": "Em 'roteiro': lista JSON de gestos ou um por linha ('clicar #btn-x', 'escrever #campo | oi', 'teclar Enter', 'esperar 500', 'avaliar <js>' que mede no meio). Cada passo aceita 'espera' (ms, ate 5000); para no primeiro erro.",
         },
         "largura": {
             "tipo": "INTEGER", "obrig": False, "padrao": 0,
