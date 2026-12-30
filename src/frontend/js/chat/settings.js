@@ -97,6 +97,7 @@ const inputCloudChave = document.getElementById('input-cloud-chave');
         atualizarBotaoLimparVertex();
         _pintarOlhinhoDasChaves();
         atualizarTipoInputs();
+        pintarBaloes();
         state.settingsCarregado = true;
     }
 
@@ -322,19 +323,16 @@ const inputCloudChave = document.getElementById('input-cloud-chave');
         video: () => [inputVideoKey]
     };
     export function aplicarServico(nome, ativo) {
-        const botao = document.getElementById('btn-servico-' + nome);
-        if (botao) {
-            botao.classList.toggle('on', nome === 'gpu' && !!ativo);
-            botao.setAttribute('aria-pressed', ativo ? 'true' : 'false');
-        }
-        const chave = document.getElementById('toggle-servico-' + nome);
-        if (chave) {
-            chave.classList.toggle('on', !!ativo);
-            chave.setAttribute('aria-checked', ativo ? 'true' : 'false');
-            chave.title = ativo ? 'Desativar' : 'Ativar';
+        if (nome === 'gpu') {
+            const botao = document.getElementById('btn-servico-gpu');
+            if (botao) {
+                botao.classList.toggle('on', !!ativo);
+                botao.setAttribute('aria-pressed', ativo ? 'true' : 'false');
+            }
         }
         const campos = CAMPOS_DO_SERVICO[nome];
         if (campos) campos().filter(Boolean).forEach((campo) => { campo.readOnly = !!ativo; });
+        pintarBalao(nome);
     }
 
     export function aplicarProvedorDeBusca(valor) {
@@ -555,6 +553,7 @@ function mostrarAbaDeApis(alvo) {
     });
     const vistas = ['deepseek', 'google'].map((nome) => document.getElementById('api-vista-' + nome));
     trocarVista(vistas, document.getElementById('api-vista-' + escolhida));
+    pintarBaloes();
     const seta = document.getElementById('btn-opcionais-seta');
     if (seta) seta.classList.toggle('hidden', escolhida !== 'deepseek');
 }
@@ -1091,7 +1090,7 @@ async function gravarPreferencia(corpo, desfazer) {
 }
 
 function mostrarErroServico(nomeCampo, texto) {
-    const input = document.querySelector('#' + nomeCampo + '-field input');
+    const input = document.querySelector('[data-balao="' + nomeCampo + '"] .settings-balao-entrada .settings-input');
     if (input) input.classList.add('error');
     const alvo = document.getElementById('servico-erro');
     if (!alvo) {
@@ -1114,7 +1113,7 @@ function limparErroServico() {
 
 const SERVICOS = {
     busca: {
-        campo: 'tavily',
+        campo: 'busca',
         estah: () => state.settingsBuscaProvedor === 'auto',
         por: (ligado) => {
             state.settingsBuscaProvedor = ligado ? 'auto' : 'deepseek';
@@ -1127,7 +1126,7 @@ const SERVICOS = {
         }
     },
     imagem: {
-        campo: 'nano',
+        campo: 'imagem',
         estah: () => state.settingsImagensPremium,
         por: (ligado) => aplicarImagensPremium(ligado),
         corpo: (ligado) => ({ imagens: { premium: ligado } }),
@@ -1139,7 +1138,7 @@ const SERVICOS = {
         }
     },
     cloudflare: {
-        campo: 'cloud',
+        campo: 'cloudflare',
         estah: () => !state.settingsImagensPremium,
         por: (ligado) => aplicarImagensPremium(!ligado),
         corpo: (ligado) => ({ imagens: { premium: !ligado } }),
@@ -1179,7 +1178,6 @@ async function alternarServico(nome) {
     if (ligar) {
         const falta = servico.falta();
         if (falta) {
-            mostrarCampoDoServico(nome);
             mostrarErroServico(servico.campo, falta);
             return;
         }
@@ -1189,62 +1187,123 @@ async function alternarServico(nome) {
     await gravarPreferencia(servico.corpo(ligar), () => servico.por(!ligar));
 }
 
-const SERVICOS_COM_CAMPO = new Set(['busca', 'imagem', 'cloudflare', 'video']);
-let servicoNoCampo = 'busca';
-
-function mostrarCampoDoServico(nome) {
-    servicoNoCampo = SERVICOS_COM_CAMPO.has(nome) ? nome : '';
-    const campo = document.getElementById('servico-campo');
-    if (campo) campo.classList.toggle('hidden', !servicoNoCampo);
-    document.querySelectorAll('.settings-servico-input').forEach((caixa) => {
-        caixa.classList.toggle('hidden', caixa.dataset.servico !== servicoNoCampo);
-    });
-    Object.keys(SERVICOS).forEach((chave) => {
-        const botao = document.getElementById('btn-servico-' + chave);
-        if (botao) botao.classList.toggle('selecionado', chave === servicoNoCampo);
-    });
-}
-
-Object.keys(SERVICOS).forEach((nome) => {
-    if (nome === 'gpu') return;
-    const botao = document.getElementById('btn-servico-' + nome);
-    if (botao) botao.addEventListener('click', () => mostrarCampoDoServico(nome));
-    const chave = document.getElementById('toggle-servico-' + nome);
-    if (chave) chave.addEventListener('click', () => alternarServico(nome));
-});
-
 const btnGpu = document.getElementById('btn-servico-gpu');
 if (btnGpu) btnGpu.addEventListener('click', () => alternarServico('gpu'));
 
-mostrarCampoDoServico('busca');
+function balaoDe(nome) {
+    return document.querySelector('.settings-info-balao[data-balao="' + nome + '"]');
+}
 
-const btnOpcoesAcessar = document.getElementById('btn-opcoes-acessar');
-const menuOpcoesAcessar = document.getElementById('menu-opcoes-acessar');
+const BALOES = {
+    busca: {
+        temChave: () => !!(dom.inputTavilyKey && dom.inputTavilyKey.value.trim()),
+        ativo: () => state.settingsBuscaProvedor === 'auto'
+    },
+    imagem: {
+        temChave: () => !!((inputNanoKey && inputNanoKey.value.trim()) || (dom.inputGeminiKey && dom.inputGeminiKey.value.trim()) || state.settingsVertexJsonData),
+        ativo: () => !!state.settingsImagensPremium
+    },
+    cloudflare: {
+        temChave: () => !!(inputCloudConta && inputCloudConta.value.trim() && inputCloudChave && inputCloudChave.value.trim()),
+        ativo: () => !state.settingsImagensPremium
+    },
+    video: {
+        temChave: () => !!(inputVideoKey && inputVideoKey.value.trim()),
+        ativo: () => !!state.settingsVideosAtivo
+    }
+};
 
-function alternarMenuOpcoesAcessar() {
-    if (!btnOpcoesAcessar || !menuOpcoesAcessar) return;
-    const abrir = menuOpcoesAcessar.classList.contains('hidden');
-    fecharMenus();
-    menuOpcoesAcessar.classList.toggle('hidden', !abrir);
-    btnOpcoesAcessar.classList.toggle('aberto', abrir);
-    btnOpcoesAcessar.setAttribute('aria-expanded', abrir ? 'true' : 'false');
-    if (!abrir) return;
-    const caixa = btnOpcoesAcessar.getBoundingClientRect();
-    const menu = menuOpcoesAcessar.getBoundingClientRect();
-    const area = btnOpcoesAcessar.closest('#settings-modal-content') || document.body;
+function pintarBalao(nome) {
+    const balao = balaoDe(nome);
+    const info = BALOES[nome];
+    if (!balao || !info) return;
+    if (balao.dataset.estado !== 'entrada') {
+        balao.dataset.estado = info.temChave() ? 'chave' : 'sem';
+    }
+    const estado = balao.dataset.estado;
+    const ativar = balao.querySelector('.settings-balao-ativar');
+    const conectar = balao.querySelector('.settings-balao-conectar');
+    const entrada = balao.querySelector('.settings-balao-entrada');
+    const ativo = !!info.ativo();
+    if (ativar) {
+        ativar.classList.toggle('hidden', estado !== 'chave');
+        ativar.classList.toggle('on', ativo);
+        ativar.textContent = ativo ? 'Desativar' : 'Ativar';
+    }
+    if (conectar) conectar.classList.toggle('hidden', estado === 'entrada');
+    if (entrada) entrada.classList.toggle('hidden', estado !== 'entrada');
+}
+
+function pintarBaloes() {
+    Object.keys(BALOES).forEach(pintarBalao);
+}
+
+function abrirEntradaDoBalao(nome) {
+    const balao = balaoDe(nome);
+    if (!balao) return;
+    limparErroServico();
+    balao.dataset.estado = 'entrada';
+    pintarBalao(nome);
+    const campo = balao.querySelector('.settings-balao-entrada .settings-input');
+    if (campo) campo.focus();
+}
+
+async function voltarDoBalao(nome) {
+    const balao = balaoDe(nome);
+    const info = BALOES[nome];
+    if (!balao || !info) return;
+    balao.dataset.estado = '';
+    const tem = info.temChave();
+    pintarBalao(nome);
+    if (!tem) return;
+    if (nome === 'cloudflare') await salvarCloudflare();
+    else await salvarConfiguracoes({ alertar: false });
+}
+
+function posicionarMenuDoBalao(botao, menu) {
+    const caixa = botao.getBoundingClientRect();
+    const tamanho = menu.getBoundingClientRect();
+    const area = botao.closest('#settings-modal-content') || document.body;
     const origem = area.getBoundingClientRect();
-    const acima = caixa.top - menu.height - 6;
+    const acima = caixa.top - tamanho.height - 6;
     const topo = acima >= origem.top ? acima : caixa.bottom + 6;
-    menuOpcoesAcessar.style.left = Math.round(Math.max(origem.left, caixa.right - menu.width) - origem.left) + 'px';
-    menuOpcoesAcessar.style.top = Math.round(topo - origem.top) + 'px';
+    menu.style.left = Math.round(Math.max(origem.left, caixa.right - tamanho.width) - origem.left) + 'px';
+    menu.style.top = Math.round(topo - origem.top) + 'px';
 }
 
-if (btnOpcoesAcessar && menuOpcoesAcessar) {
-    btnOpcoesAcessar.addEventListener('click', (evento) => {
-        evento.stopPropagation();
-        alternarMenuOpcoesAcessar();
-    });
-}
+Object.keys(BALOES).forEach((nome) => {
+    const balao = balaoDe(nome);
+    if (!balao) return;
+    const conectar = balao.querySelector('.settings-balao-conectar');
+    const menu = balao.querySelector('.settings-balao-menu');
+    const ativar = balao.querySelector('.settings-balao-ativar');
+    const voltar = balao.querySelector('.settings-balao-voltar');
+    if (conectar && menu) {
+        conectar.addEventListener('click', (evento) => {
+            evento.stopPropagation();
+            const abrir = menu.classList.contains('hidden');
+            fecharMenus();
+            menu.classList.toggle('hidden', !abrir);
+            conectar.classList.toggle('aberto', abrir);
+            conectar.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+            if (abrir) posicionarMenuDoBalao(conectar, menu);
+        });
+        const inserir = menu.querySelector('[data-acao="inserir-chave"]');
+        if (inserir) {
+            inserir.addEventListener('click', (evento) => {
+                evento.stopPropagation();
+                fecharMenus();
+                conectar.classList.remove('aberto');
+                conectar.setAttribute('aria-expanded', 'false');
+                abrirEntradaDoBalao(nome);
+            });
+        }
+    }
+    if (ativar) ativar.addEventListener('click', () => alternarServico(nome));
+    if (voltar) voltar.addEventListener('click', () => voltarDoBalao(nome));
+});
+
+pintarBaloes();
 
 const blocoOpcionais = document.getElementById('bloco-api-opcionais');
 const btnSetaOpcionais = document.getElementById('btn-opcionais-seta');
@@ -1256,7 +1315,19 @@ function alternarOpcionais() {
     btnSetaOpcionais.classList.toggle('aberto', aberto);
     btnSetaOpcionais.setAttribute('aria-expanded', aberto ? 'true' : 'false');
     btnSetaOpcionais.title = aberto ? 'Ocultar APIs opcionais' : 'Mostrar APIs opcionais';
-    if (!aberto) limparErroServico();
+    if (aberto) {
+        pintarBaloes();
+        return;
+    }
+    limparErroServico();
+    fecharMenus();
+    Object.keys(BALOES).forEach((nome) => {
+        const balao = balaoDe(nome);
+        if (balao && balao.dataset.estado === 'entrada') {
+            balao.dataset.estado = '';
+            pintarBalao(nome);
+        }
+    });
 }
 
 if (btnSetaOpcionais) btnSetaOpcionais.addEventListener('click', alternarOpcionais);
@@ -1296,6 +1367,7 @@ async function _lerCloudflare() {
         const campos = (entrada && entrada.campos) || {};
         _preencherCampo(inputCloudConta, campos.conta || '');
         _preencherCampo(inputCloudChave, campos.chave || '');
+        pintarBalao('cloudflare');
     } catch (e) {
         console.log('cloudflare: cofre indisponivel', e);
     }

@@ -12,7 +12,7 @@ from src.backend.tools.registry import register
 
 @register(
     "tool_gerenciar_preferencias",
-    "Le, grava e remove as preferencias PERMANENTES de layout e estilo do utilizador (o bloco entra em todas as rodadas e vale em qualquer projeto). 'listar' mostra; 'escrever' grava (a 'area' e a chave - substitui, nao acumula); 'acrescentar' junta um paragrafo ao texto da area sem o redigitar; 'remover' apaga. Use 'escrever'/'acrescentar' SEMPRE que o utilizador corrigir um detalhe. LEIA O MANUAL: tool_manual('tool_gerenciar_preferencias').",
+    "Le, grava e remove as preferencias PERMANENTES de layout e estilo do utilizador (o bloco entra em todas as rodadas e vale em qualquer projeto). 'listar' mostra (com 'area' filtra; texto longo sai em previa curta); 'escrever' grava (a 'area' e a chave - substitui, nao acumula); 'acrescentar' junta um paragrafo ao texto da area sem o redigitar; 'remover' apaga. Use 'escrever'/'acrescentar' SEMPRE que o utilizador corrigir um detalhe. LEIA O MANUAL: tool_manual('tool_gerenciar_preferencias').",
     {
         "acao": {
             "tipo": "STRING",
@@ -22,7 +22,7 @@ from src.backend.tools.registry import register
         },
         "area": {
             "tipo": "STRING",
-            "desc": "Assunto curto que identifica a preferencia (ex: 'bordas', 'transicoes', 'scrollbar'). E a chave: escrever na mesma area substitui.",
+            "desc": "Assunto curto que identifica a preferencia (ex: 'bordas', 'transicoes', 'scrollbar'). E a chave: escrever na mesma area substitui. No 'listar', filtra por essa area.",
             "padrao": "",
         },
         "texto": {
@@ -35,7 +35,7 @@ from src.backend.tools.registry import register
 def tool_gerenciar_preferencias(acao, area="", texto=""):
     acao = (acao or "").strip().lower()
     if acao == "listar":
-        return _listar_preferencias()
+        return _listar_preferencias(area)
     if acao == "escrever":
         try:
             item = preferencias.escrever(area, texto)
@@ -55,9 +55,21 @@ def tool_gerenciar_preferencias(acao, area="", texto=""):
     return f"ERRO: acao desconhecida '{acao}'. Use listar, escrever, acrescentar ou remover."
 
 
-def _listar_preferencias():
+def _listar_preferencias(filtro=""):
     itens = preferencias.carregar()["itens"]
+    agulha = (filtro or "").strip().lower()
     if not itens:
         return "Nenhuma preferencia registada."
-    linhas = [f"- [{item.get('area')}] {item.get('texto')}" for item in itens]
+    if not agulha:
+        linhas = [f"- [{item.get('area')}] ({len(str(item.get('texto') or ''))} chars)" for item in itens]
+        return "PREFERENCIAS REGISTADAS (passe area=... para ver o texto):\n" + "\n".join(linhas)
+    escolhidos = [item for item in itens if str(item.get("area", "")).lower() == agulha]
+    if not escolhidos:
+        return f"ERRO: nao ha preferencia na area '{filtro}'."
+    linhas = []
+    for item in escolhidos:
+        texto = str(item.get("texto") or "")
+        if len(texto) > 400:
+            texto = texto[:400].rstrip() + f" [...] ({len(texto)} chars no total)"
+        linhas.append(f"- [{item.get('area')}] {texto}")
     return "PREFERENCIAS REGISTADAS:\n" + "\n".join(linhas)

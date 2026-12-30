@@ -8,7 +8,10 @@ DATA_DIR do Axio e não na pasta aberta.
 
 ## Ações
 
-- `listar`: mostra o que já está registado.
+- `listar`: sem `area` devolve o ÍNDICE (área + tamanho em chars, nunca o texto —
+  o texto já está no prompt da rodada). Com `area` devolve o texto dessa área; acima
+  de 400 chars sai em prévia curta com o tamanho total (evita despejar 20 mil chars
+  no prompt quando só interessa uma área).
 - `escrever`: grava uma preferência. A `area` é a chave — escrever na mesma área
   SUBSTITUI o texto, não acumula.
 - `acrescentar`: junta um parágrafo (separado por linha em branco) ao texto da
@@ -23,5 +26,6 @@ mecanismo que faz o estilo dele sobreviver a esta conversa.
 ## Parâmetros
 
 - `acao` (obrigatório): `listar` | `escrever` | `acrescentar` | `remover`.
-- `area`: a chave da preferência (ex.: `bordas`, `transicoes`).
+- `area`: a chave da preferência (ex.: `bordas`, `transicoes`). No `listar`, filtra
+  por essa área.
 - `texto`: o conteúdo da preferência (em `escrever` e `acrescentar`).
