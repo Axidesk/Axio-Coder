@@ -57,7 +57,7 @@ CATEGORIAS = {
         "campos": ("titular", "numero", "validade", "cvv", "bandeira"),
     },
     "email": {
-        "rotulo": "Email",
+        "rotulo": "E-mail",
         "dica": "A sua caixa de entrada. Guardo aqui endereco, senha da conta e a app password do IMAP - e por ela que eu leio o codigo de confirmacao de um cadastro sem interromper o trabalho. A app password e um segredo a parte: so se le uma vez, no momento em que nasce.",
         "campos": ("endereco", "senha", "servidor_imap", "senha_imap", "notas"),
         "opcionais": ("senha_imap",),
@@ -70,7 +70,7 @@ CATEGORIAS = {
         "opcionais": ("usuario", "notas"),
     },
     "api": {
-        "rotulo": "APIs",
+        "rotulo": "API's",
         "dica": "Serviços que eu chamo por código: é daqui que o buscador, o gerador de imagens e o de vídeo tiram a chave. Com a chave preenchida não preciso de entrar no site; em branco, entro pela conta e vou buscá-la ou gerá-la no painel do serviço.",
         "campos": ("url", "usuario", "senha", "chave", "conta", "notas"),
         "rotulos": {"usuario": "E-mail / usuário", "conta": "ID da conta (Account ID)", "url": "Painel / documentação"},
@@ -94,7 +94,7 @@ CAMPOS_SENSIVEIS = ("senha", "password", "valor", "token", "secret", "chave", "a
 
 ROTULOS_DE_CAMPO = {
     "nome": "Nome",
-    "email": "Email",
+    "email": "E-mail",
     "endereco": "Endereco",
     "telefone": "Telefone",
     "documento": "Documento",

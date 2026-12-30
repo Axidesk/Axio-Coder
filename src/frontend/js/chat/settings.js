@@ -353,9 +353,6 @@ const inputVideoKey = document.getElementById('input-video-key');
             botao.classList.toggle('selecionado', aceso);
             botao.setAttribute('aria-pressed', aceso ? 'true' : 'false');
         });
-        if (dom.labelDeepseek) {
-            dom.labelDeepseek.setAttribute('for', 'input-' + ativo + '-key');
-        }
         if (ativo === 'deepseek') limparErroDeepseek();
         limparErroServico();
     }
@@ -580,8 +577,25 @@ export function mostrarAbaSettings(nome) {
     if (nome === 'conectores') carregarConectores();
     if (nome === 'dados') carregarUsoDados();
     if (nome === 'apis') {
+        _pintarCreditos();
         requestAnimationFrame(_ajustarColunasDosCreditos);
         setTimeout(_ajustarColunasDosCreditos, 260);
+    }
+}
+
+let _abaDeApis = 'deepseek';
+
+function mostrarAbaDeApis(alvo) {
+    const escolhida = ['deepseek', 'google', 'saldos'].includes(alvo) ? alvo : 'deepseek';
+    _abaDeApis = escolhida;
+    document.querySelectorAll('[data-api-aba]').forEach((botao) => {
+        botao.classList.toggle('ativa', botao.dataset.apiAba === escolhida);
+    });
+    const vistas = ['deepseek', 'google', 'saldos'].map((nome) => document.getElementById('api-vista-' + nome));
+    trocarVista(vistas, document.getElementById('api-vista-' + escolhida));
+    if (escolhida === 'saldos') {
+        _pintarCreditos();
+        requestAnimationFrame(_ajustarColunasDosCreditos);
     }
 }
 
@@ -1056,6 +1070,10 @@ if (btnSkillsCadeado) {
 
 document.querySelectorAll('[data-settings-tab]').forEach((botao) => {
     botao.addEventListener('click', () => mostrarAbaSettings(botao.dataset.settingsTab));
+});
+
+document.querySelectorAll('[data-api-aba]').forEach((botao) => {
+    botao.addEventListener('click', () => mostrarAbaDeApis(botao.dataset.apiAba));
 });
 
 async function gravarPreferencia(corpo, desfazer) {

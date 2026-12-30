@@ -407,17 +407,6 @@ body.inspect-mode * {
 .creditos-global.visivel {
     opacity: 1;
 }
-.creditos-secao {
-    margin: 18px 0 6px;
-    font-size: 0.67rem;
-    font-weight: 600;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--text-mutado);
-}
-.creditos-total {
-    margin: 2px 0 4px;
-}
 .settings-saldo {
     display: inline-block;
     color: var(--text-mutado);
@@ -513,6 +502,63 @@ body.inspect-mode * {
     font-size: 0.78rem;
     color: var(--text-mutado);
     padding: 6px;
+}
+
+.api-vista {
+    display: flex;
+    flex-direction: column;
+}
+
+.api-vista.hidden {
+    display: none;
+}
+
+.api-vista .settings-secao-acoes {
+    margin-bottom: 12px;
+}
+
+.api-cartoes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.api-cartao {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 128px;
+    padding: 14px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.api-cartao-titulo {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-branco);
+}
+
+.api-cartao-desc {
+    font-size: 0.72rem;
+    color: var(--text-mutado);
+}
+
+.api-cartao .creditos-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.api-cartao .creditos-linha {
+    width: auto;
+    margin-left: 0;
+}
+
+.api-cartao .settings-saldo {
+    font-size: 1.7rem;
+    font-weight: 600;
+    line-height: 1.15;
 }
 
 .skills-duas-colunas {
