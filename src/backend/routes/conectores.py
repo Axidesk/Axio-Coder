@@ -30,3 +30,12 @@ def conectar_conector(conector_id):
         return jsonify(resultado), 200 if resultado.get("ok") else 400
     except Exception as e:
         return jsonify({"ok": False, "erro": str(e)}), 500
+
+
+@conectores_bp.route('/api/conectores/<conector_id>/desconectar', methods=['POST'])
+def desconectar_conector(conector_id):
+    try:
+        resultado = conectores.desconectar(conector_id)
+        return jsonify(resultado), 200 if resultado.get("ok") else 400
+    except Exception as e:
+        return jsonify({"ok": False, "erro": str(e)}), 500

@@ -1,6 +1,40 @@
 # Publicação por API — estado e passo a passo (medido 30/12 01:25)
 
-## ESTADO 30/12 03:18 — YouTube LIGADO, Instagram LIGADO, TikTok app criada e em sandbox (falta a demo)
+## ESTADO 30/12 03:55 — YouTube LIGADO, Instagram LIGADO (e com botao Conectar/Desconectar por OAuth), TikTok pendente da auditoria
+
+### ATUALIZACAO 30/12 03:55 — Instagram: botao Conectar por OAuth funciona (redirect HTTPS em axidesk.com)
+
+- **Pagina de retorno (HTTPS)**: `https://axidesk.com/oauth/instagram` e um ficheiro estatico do site
+  Firebase Hosting (`D:/Dropbox/2 - Startup/AXIO/public/oauth/instagram/index.html`, site `axio-baa0d`;
+  deploy: `firebase.cmd deploy --only hosting --project axio-baa0d` em `D:/Dropbox/2 - Startup/AXIO`).
+  O JS le `state` (`p<porta>.<random>`) e faz `location.replace('http://127.0.0.1:<porta>/cb' + location.search)`.
+  Sem a porta no state a pagina so mostra o aviso. (Firebase serve a pasta `oauth/instagram/` em `/oauth/instagram`, provado por curl.)
+- **Registado na Meta (Configuracao 3391118147943632)**: App Dashboard -> Use cases -> Customize -> API setup with Unified login ->
+  campo **Redirect URL** = `https://axidesk.com/oauth/instagram` -> **Save** ("Redirect URL saved.").
+  O Meta **sincronizou sozinho** a lista *Facebook Login for Business > Settings > Valid OAuth Redirect URIs*
+  (aparece la, com Enforce HTTPS=true e Strict Mode=true). Nao ha mais nada a configurar la.
+- **Login URL (doc oficial: developers.facebook.com/documentation/instagram-platform/instagram-api-with-unified-login)**:
+  `https://www.facebook.com/v27.0/dialog/oauth?client_id=<APP_ID>&config_id=<CONFIG_ID>&redirect_uri=https://axidesk.com/oauth/instagram&response_type=code&state=p<porta>.<random>`
+  (sem `scope`; as permissoes vivem na configuracao).
+- **Troca do code**: `GET https://graph.facebook.com/v21.0/oauth/access_token?client_id=<APP_ID>&client_secret=<APP_SECRET>&code=<CODE>&redirect_uri=https://axidesk.com/oauth/instagram`
+  (**`redirect_uri` E OBRIGATORIO na troca** — sem ele a Meta responde "Error validating verification code").
+  Devolve um **Business Integration System User Access Token (SUAT)** — `debug_token`: type SYSTEM_USER, **expires_at=0**
+  (nunca expira), scopes `instagram_basic, instagram_manage_comments, instagram_content_publish, instagram_manage_messages, public_profile`.
+  Depois: `GET /me/assigned_instagram_accounts?fields=id,username` -> `[{'id':'17841448481960056','username':'axidesk'}]`.
+- **Dialogo OAuth na pratica (o que se clica)**: "Continuar como Rodrigo Silva" (se aparecer) -> ecra **Seleciona os ativos do negocio**
+  (Portefolio Gpt Trader + Conta do Instagram axidesk) -> **Seguinte** -> ecra **Reve o que vais partilhar** -> **Confirmar** ->
+  ecra **"Gpt Trader foi associado a Axio Publicador"** -> **Concluir** (e este clique que dispara o redirect para axidesk.com -> 127.0.0.1).
+  **NO PREVIEW**: os cliques por JS (`elemento.click()`) fechavam o dialogo SEM avancar; **o clique por coordenada real**
+  (`tool_operar_preview clicar ponto='<x>,<y>'`, apanhado de `getBoundingClientRect`) funciona. O `carregar` do URL de login
+  pode nao mudar a aba que o bridge devolve — confirmar a aba em `window.__axioAbas.listar()` (tela='janela') e chamar
+  `window.__axioAbas.escolher('<paba-N>')` antes de avaliar.
+- **Codigo**: `publicador.iniciar_oauth_instagram()` (servidor local em 127.0.0.1:0, state `p<porta>.<random>`, troca o code,
+  grava `meta_app.chave` + `ig_user_id`), chamado por `conectores.conectar('instagram')` (`POST /api/conectores/instagram/conectar`).
+- **Desconectar**: `conectores.desconectar(id)` (`POST /api/conectores/<id>/desconectar`) limpa `chave` (youtube_api / meta_app /
+  google_*), mantendo credenciais; botao **Conectado** (verde-oliva) que no hover vira vermelho **Desconectar** e o clique
+  desconecta e volta o conector para a aba Disponivel.
+- **Prova 30/12 03:55**: fluxo completo 2x (conecta -> conectado @axidesk 2680 seguidores; desconecta -> chave vazia -> "Conta nao conectada";
+  reconecta -> token novo 340 chars -> perfil OK). Tokens antigos (linha EAAgQmf8...) ficam invalidos quando se gera outro.
 
 - **Aba Conectores em catálogo (estilo Muse, 30/12 03:39)** — Configurações → Conectores, acima de Uso de dados;
   `src/backend/services/conectores.py` (catálogo), `src/backend/routes/conectores.py` (`GET /api/conectores`,

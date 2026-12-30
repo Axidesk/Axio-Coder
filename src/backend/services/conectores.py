@@ -46,7 +46,7 @@ def _youtube():
     tem_cliente = bool(cred["client_id"] and cred["client_secret"])
     conectado = bool(tem_cliente and cred["refresh_token"])
     conta = ""
-    detalhe = "Canal n\u00e3o conectado"
+    detalhe = "Canal não conectado"
     if conectado:
         try:
             titulo, erro = publicador.nome_do_canal()
@@ -56,11 +56,11 @@ def _youtube():
             elif erro:
                 detalhe = "Conectado (aviso: %s)" % erro
         except Exception as falha:
-            detalhe = "Conectado (n\u00e3o confirmei a conta: %s)" % falha
+            detalhe = "Conectado (não confirmei a conta: %s)" % falha
     return {
         "id": "youtube",
         "nome": "YouTube",
-        "categoria": "Publica\u00e7\u00e3o",
+        "categoria": "Publicação",
         "descricao": "Publique Shorts no seu canal pelo login do Google.",
         "destaque": True,
         "conectado": conectado,
@@ -73,30 +73,32 @@ def _youtube():
 
 def _instagram():
     cred = publicador.credenciais_instagram()
+    config_id = cofre.obter(publicador.ID_INSTAGRAM, revelar=True, campo="config_id") or ""
+    segredo = cofre.obter(publicador.ID_INSTAGRAM, revelar=True, campo="senha") or ""
     conectado = False
     conta = ""
-    detalhe = "Conta n\u00e3o conectada"
+    detalhe = "Conta não conectada"
     if cred["token"] and cred["ig_user_id"]:
         dados, erro = publicador.perfil_instagram()
         if dados and not erro:
             conectado = True
             conta = "@" + str(dados.get("username") or "")
-            detalhe = "%s seguidores \u00b7 %s posts" % (
+            detalhe = "%s seguidores · %s posts" % (
                 dados.get("followers_count"), dados.get("media_count"))
         else:
             detalhe = "Token guardado, a API recusou: " + str(erro or "sem resposta")[:140]
     return {
         "id": "instagram",
         "nome": "Instagram",
-        "categoria": "Publica\u00e7\u00e3o",
+        "categoria": "Publicação",
         "descricao": "Publique Reels pelo login da conta profissional.",
         "destaque": True,
         "conectado": conectado,
         "conta": conta,
         "detalhe": detalhe,
-        "pode_conectar": False,
-        "nota": ("A conex\u00e3o usa o app Meta \"Axio Publicador\" e o token gerado no console "
-                 "(cofre meta_app.chave). Para outra conta, gere um token novo no console da Meta."),
+        "pode_conectar": bool(cred["app_id"] and segredo and config_id),
+        "nota": "" if (cred["app_id"] and segredo and config_id) else
+                "Faltam as credenciais do app Meta no cofre meta_app (usuario, senha, config_id).",
     }
 
 
@@ -105,16 +107,16 @@ def _tiktok():
     return {
         "id": "tiktok",
         "nome": "TikTok",
-        "categoria": "Publica\u00e7\u00e3o",
-        "descricao": "Publique v\u00eddeos pela API oficial depois da auditoria do app.",
+        "categoria": "Publicação",
+        "descricao": "Publique vídeos pela API oficial depois da auditoria do app.",
         "destaque": True,
         "conectado": False,
         "conta": "",
-        "detalhe": ("App Axidesk criado \u00b7 falta o v\u00eddeo demonstrativo e a auditoria"
-                    if tem_app else "App do TikTok ainda n\u00e3o cadastrado"),
+        "detalhe": ("App Axidesk criado · falta o vídeo demonstrativo e a auditoria"
+                    if tem_app else "App do TikTok ainda não cadastrado"),
         "pode_conectar": False,
-        "nota": ("A Content Posting API s\u00f3 publica em p\u00fablico depois da auditoria do app. "
-                 "At\u00e9 l\u00e1, o TikTok publica pelo preview, pela conta j\u00e1 logada."),
+        "nota": ("A Content Posting API só publica em público depois da auditoria do app. "
+                 "Até lá, o TikTok publica pelo preview, pela conta já logada."),
     }
 
 
@@ -133,7 +135,7 @@ def _conector_google(chave):
     token = cofre.obter(dados["cofre"], revelar=True, campo="chave") or ""
     conectado = False
     conta = ""
-    detalhe = "N\u00e3o conectado"
+    detalhe = "Não conectado"
     if token:
         email, erro = _conta_google(chave)
         if email:
@@ -173,7 +175,7 @@ def retrato(forcar=False):
 def conectar_youtube():
     dados, erro = publicador.iniciar_oauth_youtube()
     if erro or not dados:
-        return {"ok": False, "erro": erro or "n\u00e3o consegui iniciar o OAuth do YouTube"}
+        return {"ok": False, "erro": erro or "não consegui iniciar o OAuth do YouTube"}
     _carimbo["dados"] = None
     return {"ok": True, "url": dados.get("url", ""), "porta": dados.get("porta")}
 
@@ -181,13 +183,46 @@ def conectar_youtube():
 def conectar(conector_id):
     if conector_id == "youtube":
         return conectar_youtube()
+    if conector_id == "instagram":
+        dados, erro = publicador.iniciar_oauth_instagram()
+        if erro or not dados:
+            return {"ok": False, "erro": erro or "não consegui iniciar o OAuth do Instagram"}
+        _carimbo["dados"] = None
+        return {"ok": True, "url": dados.get("url", ""), "porta": dados.get("porta")}
     dados = _GOOGLE.get(conector_id)
     if not dados:
         return {"ok": False, "erro": "conector desconhecido: %s" % conector_id}
     escopos = [dados["escopo"], ESCOPO_CONTA]
     url, erro = publicador.iniciar_oauth_google(dados["cofre"], dados["titulo"], escopos, dados["rotulo"])
     if erro or not url:
-        return {"ok": False, "erro": erro or "n\u00e3o consegui iniciar o OAuth do Google"}
+        return {"ok": False, "erro": erro or "não consegui iniciar o OAuth do Google"}
     _contas.pop(conector_id, None)
     _carimbo["dados"] = None
     return {"ok": True, "url": url.get("url", ""), "porta": url.get("porta")}
+
+
+def _esquecer_campo(id_no_cofre, campo):
+    entradas = cofre.carregar().get("entradas") or []
+    entrada = next((e for e in entradas if e.get("id") == id_no_cofre), None)
+    if not entrada:
+        return
+    cofre.definir({
+        "id": id_no_cofre,
+        "titulo": entrada.get("titulo") or id_no_cofre,
+        "categoria": entrada.get("categoria") or "api",
+        "campos": {campo: ""},
+    })
+
+
+def desconectar(conector_id):
+    if conector_id == "youtube":
+        _esquecer_campo(publicador.ID_NO_COFRE, "chave")
+    elif conector_id == "instagram":
+        _esquecer_campo(publicador.ID_INSTAGRAM, "chave")
+    elif conector_id in _GOOGLE:
+        _esquecer_campo(_GOOGLE[conector_id]["cofre"], "chave")
+        _contas.pop(conector_id, None)
+    else:
+        return {"ok": False, "erro": "conector desconhecido: %s" % conector_id}
+    _carimbo["dados"] = None
+    return {"ok": True, "conector": conector_id}

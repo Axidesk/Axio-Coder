@@ -1282,6 +1282,28 @@ body.inspect-mode * {
     cursor: default;
 }
 
+.conectores-botao.conectado {
+    background: rgba(144, 160, 21, 0.14);
+    color: var(--oliva);
+}
+
+.conectores-botao.conectado .conectores-rotulo.desconectar {
+    display: none;
+}
+
+.conectores-botao.conectado:hover {
+    background: rgba(229, 72, 77, 0.16);
+    color: var(--vermelho-vivo, #e5484d);
+}
+
+.conectores-botao.conectado:hover .conectores-rotulo.conectado {
+    display: none;
+}
+
+.conectores-botao.conectado:hover .conectores-rotulo.desconectar {
+    display: inline;
+}
+
 .conectores-abas {
     display: flex;
     gap: 4px;

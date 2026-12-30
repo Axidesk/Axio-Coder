@@ -55,10 +55,37 @@ function iconeDe(id, classe) {
     return caixa;
 }
 
+async function desconectar(id, botao) {
+    if (_abrindo) return;
+    _abrindo = true;
+    botao.disabled = true;
+    try {
+        const resp = await fetch('/api/conectores/' + encodeURIComponent(id) + '/desconectar', { method: 'POST' });
+        const dados = await resp.json();
+        if (!resp.ok || !dados.ok) throw new Error((dados && dados.erro) || 'falha ao desconectar');
+        _aba = 'disponivel';
+        await carregarConectores(true);
+    } catch (erro) {
+        showAlert('Não consegui desconectar: ' + erro.message);
+        botao.disabled = false;
+    } finally {
+        _abrindo = false;
+    }
+}
+
 function botaoDeConectar(c) {
-    const botao = novo('button', 'conectores-botao', c.conectado ? 'Reconectar' : 'Conectar');
+    if (c.conectado) {
+        const botao = novo('button', 'conectores-botao conectado');
+        botao.type = 'button';
+        botao.title = 'Clique para desconectar a conta';
+        botao.appendChild(novo('span', 'conectores-rotulo conectado', 'Conectado'));
+        botao.appendChild(novo('span', 'conectores-rotulo desconectar', 'Desconectar'));
+        botao.addEventListener('click', () => desconectar(c.id, botao));
+        return botao;
+    }
+    const botao = novo('button', 'conectores-botao', 'Conectar');
     botao.type = 'button';
-    botao.title = 'Abre o login do Google na aba de preview e guarda o token no Axio';
+    botao.title = 'Abre o login da plataforma na aba de preview e guarda o token no Axio';
     botao.addEventListener('click', () => iniciarConexao(c.id, botao));
     return botao;
 }
@@ -75,10 +102,7 @@ function linhaDoConector(c) {
     texto.appendChild(novo('div', 'skills-descricao', partes.join(' \u00b7 ')));
     linha.appendChild(texto);
     const lado = novo('div', 'conectores-lado');
-    if (c.conectado) {
-        const selo = novo('span', 'conectores-selo', 'Conectado');
-        lado.appendChild(selo);
-    } else if (!c.pode_conectar) {
+    if (!c.conectado && !c.pode_conectar) {
         const pendente = novo('span', 'conectores-selo pendente', 'Pendente');
         if (c.nota) pendente.title = c.nota;
         lado.appendChild(pendente);

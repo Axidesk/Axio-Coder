@@ -29,8 +29,10 @@ description: Faz episódios verticais 9:16 "E se você fosse..." (mínimo 60 s =
 ## Ordem de ataque
 
 > **Publicação por API** (YouTube **ligado**, `tool_publicar_video`; **Instagram ligado** — token SUAT em
-> `meta_app.chave`, `tool_publicar_instagram`; **TikTok**: app Axidesk criada, domínio verificado, sandbox
-> com @axidesk — falta o vídeo demo e o Submit for review; credenciais em `tiktok_app`): ler
+> `meta_app.chave`, `tool_publicar_instagram`; **Configurações → Conectores** tem botão **Conectar/Desconectar** por OAuth
+> para YouTube, Instagram (redirect HTTPS `https://axidesk.com/oauth/instagram`, ficheiro estático no Firebase Hosting
+> `AXIO/public/oauth/instagram/index.html`) e Gmail/Agenda/Drive; **TikTok**: app Axidesk criada, domínio verificado,
+> sandbox com @axidesk — falta o vídeo demo e o Submit for review; credenciais em `tiktok_app`): ler
 > `references/10-publicacao-apis.md`.
 
 1. **Roteiro-esqueleto** (`conteudo/epNN/roteiros/NN_titulo.md`): 6 curiosidades/fatos (1 ideia

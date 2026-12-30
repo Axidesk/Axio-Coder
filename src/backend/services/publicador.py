@@ -406,6 +406,161 @@ def perfil_instagram():
     return _grafo_json("GET", "%s/%s?%s" % (_RAIZ_INSTAGRAM, cred["ig_user_id"], query))
 
 
+_URL_AUTORIZACAO_INSTAGRAM = "https://www.facebook.com/v27.0/dialog/oauth"
+_URL_TOKEN_INSTAGRAM = _RAIZ_INSTAGRAM + "/oauth/access_token"
+_URL_CONTAS_INSTAGRAM = _RAIZ_INSTAGRAM + "/me/assigned_instagram_accounts"
+RETORNO_INSTAGRAM = "https://axidesk.com/oauth/instagram"
+_oauth_instagram = {"servidor": None, "resultado": None}
+
+
+def _trocar_codigo_instagram(codigo):
+    cred = credenciais_instagram()
+    segredo = cofre.obter(ID_INSTAGRAM, revelar=True, campo="senha") or ""
+    query = urllib.parse.urlencode({
+        "client_id": cred["app_id"],
+        "client_secret": segredo,
+        "code": codigo,
+        "redirect_uri": RETORNO_INSTAGRAM,
+    })
+    return _grafo_json("GET", _URL_TOKEN_INSTAGRAM + "?" + query)
+
+
+def _contas_do_token_instagram(token):
+    query = urllib.parse.urlencode({"fields": "id,username", "access_token": token})
+    dados, erro = _grafo_json("GET", _URL_CONTAS_INSTAGRAM + "?" + query)
+    if erro:
+        return [], erro
+    return dados.get("data") or [], ""
+
+
+def _escolher_conta_instagram(contas):
+    if not contas:
+        return None
+    atual = cofre.obter(ID_INSTAGRAM, revelar=True, campo="ig_user_id") or ""
+    for conta in contas:
+        if str(conta.get("id")) == atual:
+            return conta
+    for conta in contas:
+        if (conta.get("username") or "").lower() == "axidesk":
+            return conta
+    return contas[0]
+
+
+def _guardar_token_instagram(token, conta):
+    campos = {"chave": token}
+    if conta and conta.get("id"):
+        campos["ig_user_id"] = str(conta["id"])
+    cofre.definir({
+        "id": ID_INSTAGRAM,
+        "titulo": "Meta (Instagram API) - App Axio Publicador",
+        "categoria": "api",
+        "campos": campos,
+    })
+
+
+def _fazer_tratador_instagram(estado, resultado):
+    class Tratador(BaseHTTPRequestHandler):
+        def log_message(self, formato, *args):
+            return
+
+        def _responder(self, status, texto):
+            corpo = texto.encode("utf-8")
+            self.send_response(status)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(corpo)))
+            self.end_headers()
+            self.wfile.write(corpo)
+
+        def do_GET(self):
+            consulta = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            if consulta.get("error"):
+                resultado["erro"] = consulta["error"][0] + (
+                    " - " + consulta["error_description"][0] if consulta.get("error_description") else "")
+                resultado["pronto"].set()
+                self._responder(400, "<h1>Autorizacao recusada</h1><p>Volte ao Axio e tente de novo.</p>")
+                return
+            if (consulta.get("state") or [""])[0] != estado["valor"]:
+                self._responder(400, "<h1>Pedido invalido</h1>")
+                return
+            codigo = (consulta.get("code") or [""])[0]
+            if not codigo:
+                self._responder(400, "<h1>Faltou o codigo de autorizacao</h1>")
+                return
+            dados, erro = _trocar_codigo_instagram(codigo)
+            token = (dados or {}).get("access_token") or ""
+            if erro or not token:
+                resultado["erro"] = erro or "a Meta nao devolveu o token"
+                resultado["pronto"].set()
+                self._responder(500, "<h1>Falhou</h1><p>%s</p>" % str(resultado["erro"])[:300])
+                return
+            contas, erro_conta = _contas_do_token_instagram(token)
+            if erro_conta:
+                resultado["erro"] = "token recebido, mas a lista de contas falhou: " + erro_conta
+                resultado["pronto"].set()
+                self._responder(500, "<h1>Falhou</h1><p>%s</p>" % str(resultado["erro"])[:300])
+                return
+            conta = _escolher_conta_instagram(contas)
+            if not conta:
+                guardado = cofre.obter(ID_INSTAGRAM, revelar=True, campo="ig_user_id") or ""
+                if guardado:
+                    conta = {"id": guardado, "username": ""}
+            try:
+                _guardar_token_instagram(token, conta or {})
+                resultado["ok"] = True
+                resultado["conta"] = (conta or {}).get("username") or (conta or {}).get("id") or ""
+            except Exception as falha:
+                resultado["erro"] = str(falha)
+            resultado["pronto"].set()
+            if resultado["ok"]:
+                self._responder(200, "<h1>Pronto!</h1><p>O Axio foi autorizado no Instagram (%s). Pode fechar esta aba.</p>" % resultado["conta"])
+            else:
+                self._responder(500, "<h1>Falhou</h1><p>%s</p>" % str(resultado["erro"])[:300])
+
+    return Tratador
+
+
+def parar_oauth_instagram():
+    servidor = _oauth_instagram.get("servidor")
+    _oauth_instagram["servidor"] = None
+    _oauth_instagram["resultado"] = None
+    if servidor is not None:
+        try:
+            servidor.shutdown()
+            servidor.server_close()
+        except Exception:
+            pass
+
+
+def iniciar_oauth_instagram():
+    cred = credenciais_instagram()
+    config_id = cofre.obter(ID_INSTAGRAM, revelar=True, campo="config_id") or ""
+    segredo = cofre.obter(ID_INSTAGRAM, revelar=True, campo="senha") or ""
+    if not (cred["app_id"] and segredo and config_id):
+        return None, ("ERRO: faltam app_id (usuario), app_secret (senha) e config_id no cofre '%s'."
+                      % ID_INSTAGRAM)
+    parar_oauth_instagram()
+    estado = {"valor": ""}
+    resultado = {"pronto": threading.Event(), "ok": False, "erro": "", "conta": ""}
+    try:
+        servidor = ThreadingHTTPServer(("127.0.0.1", 0), _fazer_tratador_instagram(estado, resultado))
+    except OSError as erro:
+        return None, f"ERRO: nao consegui abrir a porta local: {erro}"
+    porta = servidor.server_address[1]
+    estado["valor"] = "p%d.%s" % (porta, secrets.token_urlsafe(12))
+    linha = threading.Thread(target=servidor.serve_forever, daemon=True, name="oauth-instagram")
+    linha.start()
+    _oauth_instagram["servidor"] = servidor
+    _oauth_instagram["resultado"] = resultado
+    parametros = urllib.parse.urlencode({
+        "client_id": cred["app_id"],
+        "config_id": config_id,
+        "redirect_uri": RETORNO_INSTAGRAM,
+        "response_type": "code",
+        "state": estado["valor"],
+    })
+    return {"url": _URL_AUTORIZACAO_INSTAGRAM + "?" + parametros, "porta": porta}, ""
+
+
 def enviar_instagram(caminho, legenda="", publicar=True, espera_max=420):
     """Publica um Reels no Instagram pela API oficial; devolve (resultado, erro)."""
     cred = credenciais_instagram()
