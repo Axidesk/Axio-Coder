@@ -514,7 +514,7 @@ body.inspect-mode * {
     display: flex;
     align-items: center;
     gap: 8px;
-    height: 17px;
+    height: 1.5em;
 }
 
 .settings-secao-acoes .settings-contagem {
