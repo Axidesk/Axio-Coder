@@ -1286,8 +1286,8 @@ body.inspect-mode * {
     display: inline-grid;
     justify-items: center;
     align-items: center;
-    background: rgba(255, 255, 255, 0.07);
-    color: var(--oliva);
+    background: var(--oliva);
+    color: #141414;
 }
 
 .conectores-botao.conectado .conectores-rotulo {
