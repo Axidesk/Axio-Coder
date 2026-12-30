@@ -431,23 +431,25 @@ body.inspect-mode * {
 }
 
 .creditos-lista {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
+    display: grid;
+    grid-template-columns: max-content max-content max-content minmax(0, 1fr);
+    align-items: center;
+    column-gap: 6px;
     margin-top: 0;
 }
 .creditos-linha {
-    display: flex;
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
     align-items: center;
-    gap: 6px;
     padding: 2px 7px;
     line-height: 1.2;
     border-radius: 10px;
     font-size: 0.78rem;
+    cursor: pointer;
     transition: background var(--dur-3) var(--ease-fluid);
 }
 .creditos-pasta {
-    flex: none;
     display: inline-flex;
     color: var(--alerta);
 }
@@ -458,22 +460,22 @@ body.inspect-mode * {
 .creditos-linha:hover {
     background: var(--bg-hover-suave);
 }
+.creditos-linha.selecionada {
+    background: var(--bg-selecao);
+}
 .creditos-nome {
-    flex: none;
     color: var(--text-suave);
     white-space: nowrap;
 }
 .creditos-valor {
-    flex: none;
     color: var(--perigo);
     font-variant-numeric: tabular-nums;
 }
 .creditos-lixeira {
     width: 16px;
     height: 16px;
-    flex: none;
-    margin-left: auto;
-    display: inline-flex;
+    display: none;
+    justify-self: end;
     align-items: center;
     justify-content: center;
     border: none;
@@ -482,6 +484,9 @@ body.inspect-mode * {
     color: var(--text-mutado);
     cursor: pointer;
     transition: background var(--dur-3) var(--ease-fluid), color var(--dur-3) var(--ease-fluid);
+}
+.creditos-linha.selecionada .creditos-lixeira {
+    display: inline-flex;
 }
 .creditos-lixeira:hover {
     background: var(--bg-hover-suave);
@@ -1887,28 +1892,33 @@ body.inspect-mode * {
 }
 
 .settings-servicos {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 10px;
-    margin-top: 12px;
-    align-items: end;
-}
-.settings-servico-coluna {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    min-width: 0;
+    margin-top: 12px;
+}
+.settings-servico-campo.hidden,
+.settings-servico-input.hidden {
+    display: none;
+}
+.settings-servico-botoes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
 }
 .settings-servico-caixa {
     position: relative;
-    width: 100%;
 }
 .settings-servico {
-    width: 100%;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 6px;
+}
+.settings-servico.selecionado {
+    background: var(--bg-selecao);
+    color: var(--text-branco);
 }
 .settings-servico.on {
     background: var(--oliva);

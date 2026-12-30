@@ -206,6 +206,8 @@ const inputVideoKey = document.getElementById('input-video-key');
         return numero > 0 && numero < 0.01 ? numero.toFixed(4) : numero.toFixed(2);
     }
 
+    let linhaDeCreditoSelecionada = null;
+
     function _montarListaDeGastos(linhas, alvo, provedor) {
         alvo.innerHTML = '';
         if (!linhas.length) {
@@ -218,6 +220,18 @@ const inputVideoKey = document.getElementById('input-video-key');
         linhas.forEach((linha) => {
             const item = document.createElement('div');
             item.className = 'creditos-linha';
+            const chave = provedor + ':' + linha.chave;
+            if (chave === linhaDeCreditoSelecionada) item.classList.add('selecionada');
+            item.addEventListener('click', () => {
+                const jaEstava = item.classList.contains('selecionada');
+                alvo.querySelectorAll('.creditos-linha.selecionada').forEach((outra) => outra.classList.remove('selecionada'));
+                if (jaEstava) {
+                    linhaDeCreditoSelecionada = null;
+                    return;
+                }
+                item.classList.add('selecionada');
+                linhaDeCreditoSelecionada = chave;
+            });
 
             const nome = document.createElement('span');
             nome.className = 'creditos-nome';
@@ -233,7 +247,10 @@ const inputVideoKey = document.getElementById('input-video-key');
             apagar.className = 'creditos-lixeira';
             apagar.title = 'Apagar só esta linha do contador';
             apagar.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V5h6v2"/><path d="M6 7l1 13h10l1-13"/></svg>';
-            apagar.addEventListener('click', () => _pedirApagarLinha(linha, provedor));
+            apagar.addEventListener('click', (evento) => {
+                evento.stopPropagation();
+                _pedirApagarLinha(linha, provedor);
+            });
 
             const pasta = document.createElement('span');
             pasta.className = 'creditos-pasta';
@@ -261,6 +278,7 @@ const inputVideoKey = document.getElementById('input-video-key');
                 showAlert((dados && dados.erro) || 'Não consegui apagar a linha.');
                 return;
             }
+            linhaDeCreditoSelecionada = null;
             _pintarListasDeGastos(dados);
             _cacheCreditos = null;
         } catch (e) {
@@ -1143,20 +1161,41 @@ async function escolherOpcaoDoServico(nome, opcao) {
 }
 
 const SERVICOS_COM_MENU = new Set(['busca', 'imagem']);
+const SERVICOS_COM_CAMPO = new Set(['busca', 'imagem', 'video']);
+let servicoNoCampo = 'busca';
+
+function mostrarCampoDoServico(nome) {
+    servicoNoCampo = SERVICOS_COM_CAMPO.has(nome) ? nome : '';
+    const campo = document.getElementById('servico-campo');
+    if (campo) campo.classList.toggle('hidden', !servicoNoCampo);
+    document.querySelectorAll('.settings-servico-input').forEach((caixa) => {
+        caixa.classList.toggle('hidden', caixa.dataset.servico !== servicoNoCampo);
+    });
+    Object.keys(SERVICOS).forEach((chave) => {
+        const botao = document.getElementById('btn-servico-' + chave);
+        if (botao) botao.classList.toggle('selecionado', chave === servicoNoCampo);
+    });
+}
 
 Object.keys(SERVICOS).forEach((nome) => {
     const botao = document.getElementById('btn-servico-' + nome);
     if (!botao) return;
     if (SERVICOS_COM_MENU.has(nome)) {
-        botao.addEventListener('click', () => alternarMenuDoServico(nome));
+        botao.addEventListener('click', () => {
+            mostrarCampoDoServico(nome);
+            alternarMenuDoServico(nome);
+        });
         return;
     }
     botao.addEventListener('click', () => {
+        mostrarCampoDoServico(nome);
         const servico = SERVICOS[nome];
         const mapa = OPCOES_DO_SERVICO[nome] || {};
         escolherOpcaoDoServico(nome, servico.estah() ? mapa.desligado : mapa.ligado);
     });
 });
+
+mostrarCampoDoServico('busca');
 
 document.querySelectorAll('.settings-servico-menu .mcp-menu-item').forEach((item) => {
     item.addEventListener('click', () => {
