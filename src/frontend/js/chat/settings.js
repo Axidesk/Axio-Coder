@@ -331,6 +331,12 @@ const inputVideoKey = document.getElementById('input-video-key');
         if (!botao) return;
         botao.classList.toggle('on', nome === 'gpu' && !!ativo);
         botao.setAttribute('aria-pressed', ativo ? 'true' : 'false');
+        const mapa = OPCOES_DO_SERVICO[nome];
+        if (!mapa) return;
+        const escolhida = ativo ? mapa.ligado : mapa.desligado;
+        document.querySelectorAll('.settings-servico-menu .mcp-menu-item[data-servico="' + nome + '"]').forEach((item) => {
+            item.classList.toggle('ativa', item.dataset.opcao === escolhida);
+        });
     }
 
     export function aplicarProvedorDeBusca(valor) {
@@ -1174,9 +1180,13 @@ Object.keys(SERVICOS).forEach((nome) => {
     const botao = document.getElementById('btn-servico-' + nome);
     if (!botao) return;
     if (SERVICOS_COM_MENU.has(nome)) {
-        botao.addEventListener('click', () => {
+        botao.addEventListener('click', (evento) => {
+            if (evento.target.closest('.mcp-menu-seta')) {
+                alternarMenuDoServico(nome);
+                return;
+            }
+            fecharMenus();
             mostrarCampoDoServico(nome);
-            alternarMenuDoServico(nome);
         });
         return;
     }

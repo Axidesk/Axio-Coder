@@ -1836,8 +1836,12 @@ body.inspect-mode * {
     transition: max-width var(--dur-7) var(--ease-fluid), opacity var(--dur-7) var(--ease-fluid);
 }
 .settings-swap-field.active {
-    max-width: 560px;
+    max-width: var(--cfg-campo-chave);
     opacity: 1;
+}
+
+#deepseek-field {
+    max-width: var(--cfg-campo-chave);
 }
 .settings-swap-field:not(.active) {
     margin-right: -8px;
@@ -1931,6 +1935,10 @@ body.inspect-mode * {
 }
 .settings-servico-menu {
     min-width: 200px;
+}
+.settings-servico-menu .mcp-menu-item.ativa {
+    color: var(--oliva);
+    font-weight: 600;
 }
 .mcp-menu-esq {
     right: auto;

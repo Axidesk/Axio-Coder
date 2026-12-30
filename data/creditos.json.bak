@@ -2,10 +2,10 @@
   "projetos": {
     "coder": {
       "nome": "coder",
-      "valor": 61.262377,
-      "entrada": 7830271970,
-      "saida": 22718963,
-      "atualizado": "2026-12-30 21:50",
+      "valor": 61.305167,
+      "entrada": 7833763582,
+      "saida": 22731574,
+      "atualizado": "2026-12-30 21:53",
       "caminho": "D:\\Dropbox\\2 - Startup\\CODER\\coder"
     },
     "vendas": {
