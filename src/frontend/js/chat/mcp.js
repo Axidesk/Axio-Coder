@@ -77,15 +77,20 @@ function montarFormulario(servidor) {
     const caixa = el('div', 'mcp-form hidden');
     caixa.dataset.form = servidor.nome;
 
-    caixa.appendChild(el('div', 'mcp-form-rotulo', 'Argumentos (um por linha, {projeto} = pasta do projeto aberto)'));
-    const linhaArgs = el('div', 'mcp-form-linha');
-    const campoArgs = el('textarea', 'settings-input mcp-form-area');
-    campoArgs.rows = 2;
-    campoArgs.dataset.campo = 'argumentos';
-    campoArgs.value = (servidor.argumentos || []).join('\n');
-    campoArgs.placeholder = 'ex.: C:\\projetos\\meu';
-    linhaArgs.appendChild(campoArgs);
-    caixa.appendChild(linhaArgs);
+    if (servidor.descricao) caixa.appendChild(el('div', 'mcp-form-desc', servidor.descricao));
+    caixa.appendChild(el('div', 'mcp-form-meta', resumoDoInstalado(servidor)));
+
+    if (!servidor.url) {
+        caixa.appendChild(el('div', 'mcp-form-rotulo', 'Argumentos (um por linha, {projeto} = pasta do projeto aberto)'));
+        const linhaArgs = el('div', 'mcp-form-linha');
+        const campoArgs = el('textarea', 'settings-input mcp-form-area');
+        campoArgs.rows = 2;
+        campoArgs.dataset.campo = 'argumentos';
+        campoArgs.value = (servidor.argumentos || []).join('\n');
+        campoArgs.placeholder = 'ex.: C:\\projetos\\meu';
+        linhaArgs.appendChild(campoArgs);
+        caixa.appendChild(linhaArgs);
+    }
 
     if (servidor.url) {
         caixa.appendChild(el('div', 'mcp-form-rotulo', 'Token de acesso'));
@@ -172,17 +177,7 @@ function cartaoInstalado(servidor) {
     topo.appendChild(seloDeItem(servidor.nome, servidor.icone));
     const texto = el('div', 'mcp-cartao-texto');
     texto.appendChild(el('div', 'mcp-cartao-titulo', servidor.titulo || servidor.nome));
-    if (servidor.descricao) texto.appendChild(el('div', 'mcp-cartao-desc', servidor.descricao));
-    const meta = [servidor.nome];
-    if ((servidor.projeto || '').trim()) meta.push(servidor.projeto.trim());
-    if (servidor.transporte) meta.push(servidor.transporte);
-    if (servidor.comando && servidor.comando.length) meta.push(servidor.comando[0]);
-    if (servidor.url) meta.push(servidor.url);
-    if (servidor.versao) meta.push('v' + servidor.versao);
-    const faltam = (servidor.ambiente || []).filter((v) => v.obrigatoria && !v.valor);
-    if (faltam.length) meta.push('falta ' + faltam.map((v) => v.nome).join(', '));
-    if (servidor.url && servidor.token) meta.push('conectado');
-    texto.appendChild(el('div', 'mcp-cartao-meta', meta.join(' · ')));
+    texto.appendChild(el('div', 'mcp-cartao-sub instalado', 'Instalado'));
     topo.appendChild(texto);
 
     const acoes = el('div', 'mcp-cartao-acoes');
@@ -202,6 +197,19 @@ function cartaoInstalado(servidor) {
     cartao.appendChild(topo);
     cartao.appendChild(montarFormulario(servidor));
     return cartao;
+}
+
+function resumoDoInstalado(servidor) {
+    const meta = [servidor.nome];
+    if ((servidor.projeto || '').trim()) meta.push(servidor.projeto.trim());
+    if (servidor.transporte) meta.push(servidor.transporte);
+    if (servidor.comando && servidor.comando.length) meta.push(servidor.comando[0]);
+    if (servidor.url) meta.push(servidor.url);
+    if (servidor.versao) meta.push('v' + servidor.versao);
+    const faltam = (servidor.ambiente || []).filter((v) => v.obrigatoria && !v.valor);
+    if (faltam.length) meta.push('falta ' + faltam.map((v) => v.nome).join(', '));
+    if (servidor.url && servidor.token) meta.push('conectado');
+    return meta.join(' · ');
 }
 
 const vigiarFim = criarVigiaDeFim({
@@ -438,7 +446,9 @@ async function guardarFormulario(nome) {
     const form = formularioDe(nome);
     if (!form) return;
     const campoArgs = form.querySelector('[data-campo="argumentos"]');
-    const argumentos = (campoArgs ? campoArgs.value : '').split('\n').map((linha) => linha.trim()).filter(Boolean);
+    const argumentos = campoArgs
+        ? campoArgs.value.split('\n').map((linha) => linha.trim()).filter(Boolean)
+        : null;
     const ambiente = {};
     form.querySelectorAll('[data-campo="ambiente"]').forEach((campo) => {
         ambiente[campo.dataset.variavel] = campo.value;
