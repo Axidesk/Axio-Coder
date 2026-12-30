@@ -55,16 +55,16 @@ def _post_formulario(url, campos, timeout=30):
         return None, str(erro)
 
 
-def _guardar_tokens(dados):
+def _guardar_tokens(dados, id_no_cofre=None, titulo=None, rotulo="YouTube"):
     escopo = dados.get("scope") or "youtube.upload youtube.readonly"
     cofre.definir({
-        "id": ID_NO_COFRE,
-        "titulo": "YouTube Data API (Axio Publicador)",
+        "id": id_no_cofre or ID_NO_COFRE,
+        "titulo": titulo or "YouTube Data API (Axio Publicador)",
         "categoria": "api",
         "campos": {
             "chave": dados.get("refresh_token") or "",
-            "notas": ("Refresh token do canal @Axidesk. Escopos concedidos: %s. "
-                      "Renovacao automatica pelo Axio a cada envio." % escopo),
+            "notas": ("Refresh token do conector %s. Escopos concedidos: %s. "
+                      "Renovacao automatica pelo Axio." % (rotulo, escopo)),
         },
     })
 
@@ -112,13 +112,13 @@ def _fazer_tratador(estado, caixa, resultado):
                 resultado["erro"] = erro or "o Google nao devolveu refresh_token"
             else:
                 try:
-                    _guardar_tokens(dados)
+                    _guardar_tokens(dados, caixa.get("id_no_cofre"), caixa.get("titulo"), caixa.get("rotulo", "YouTube"))
                     resultado["ok"] = True
                 except Exception as falha:
                     resultado["erro"] = str(falha)
             resultado["pronto"].set()
             if resultado["ok"]:
-                self._responder(200, "<h1>Pronto!</h1><p>O Axio foi autorizado no YouTube. Pode fechar esta aba.</p>")
+                self._responder(200, "<h1>Pronto!</h1><p>O Axio foi autorizado no %s. Pode fechar esta aba.</p>" % caixa.get("rotulo", "YouTube"))
             else:
                 self._responder(500, "<h1>Falhou</h1><p>%s</p>" % str(resultado["erro"])[:200])
 
@@ -138,8 +138,7 @@ def parar_oauth_youtube():
             pass
 
 
-def iniciar_oauth_youtube():
-    """Sobe o servidor local de retorno e devolve (dados_da_url, erro)."""
+def _iniciar_oauth_google(id_no_cofre, titulo, escopos, rotulo):
     cred = credenciais_youtube()
     if not cred["client_id"] or not cred["client_secret"]:
         return None, ("ERRO: faltam as credenciais do cliente OAuth no cofre '%s' "
@@ -147,13 +146,13 @@ def iniciar_oauth_youtube():
     parar_oauth_youtube()
     estado = secrets.token_urlsafe(18)
     resultado = {"pronto": threading.Event(), "ok": False, "erro": ""}
-    caixa = {"endereco": ""}
+    caixa = {"endereco": "", "id_no_cofre": id_no_cofre, "titulo": titulo, "rotulo": rotulo}
     try:
         servidor = ThreadingHTTPServer(("127.0.0.1", 0), _fazer_tratador(estado, caixa, resultado))
     except OSError as erro:
         return None, f"ERRO: nao consegui abrir a porta local: {erro}"
     caixa["endereco"] = f"http://127.0.0.1:{servidor.server_address[1]}/"
-    linha = threading.Thread(target=servidor.serve_forever, daemon=True, name="oauth-youtube")
+    linha = threading.Thread(target=servidor.serve_forever, daemon=True, name="oauth-google")
     linha.start()
     _oauth["servidor"] = servidor
     _oauth["resultado"] = resultado
@@ -162,7 +161,7 @@ def iniciar_oauth_youtube():
         "client_id": cred["client_id"],
         "redirect_uri": caixa["endereco"],
         "response_type": "code",
-        "scope": " ".join(ESCOPOS_YOUTUBE),
+        "scope": " ".join(escopos),
         "access_type": "offline",
         "prompt": "consent",
         "state": estado,
@@ -172,6 +171,14 @@ def iniciar_oauth_youtube():
         "porta": servidor.server_address[1],
         "redirect": caixa["endereco"],
     }, ""
+
+
+def iniciar_oauth_youtube():
+    return _iniciar_oauth_google(ID_NO_COFRE, "YouTube Data API (Axio Publicador)", ESCOPOS_YOUTUBE, "YouTube")
+
+
+def iniciar_oauth_google(id_no_cofre, titulo, escopos, rotulo):
+    return _iniciar_oauth_google(id_no_cofre, titulo, escopos, rotulo)
 
 
 def _servico_youtube():
@@ -204,6 +211,32 @@ def nome_do_canal():
     if not itens:
         return "", "a conta autorizada nao tem canal do YouTube"
     return itens[0]["snippet"]["title"], ""
+
+
+def conta_google(id_no_cofre):
+    """Devolve (email, erro) da conta Google autorizada num conector do cofre."""
+    chave = cofre.obter(id_no_cofre, revelar=True, campo="chave") or ""
+    if not chave:
+        return "", "sem autorizacao"
+    cred = credenciais_youtube()
+    dados, erro = _post_formulario(_URL_TOKEN, {
+        "client_id": cred["client_id"],
+        "client_secret": cred["client_secret"],
+        "refresh_token": chave,
+        "grant_type": "refresh_token",
+    })
+    if erro or not dados.get("access_token"):
+        return "", "o Google recusou o token: %s" % (erro or "sem access_token")
+    pedido = urllib.request.Request(
+        "https://www.googleapis.com/oauth2/v3/userinfo",
+        headers={"Authorization": "Bearer " + dados["access_token"], "User-Agent": "axio"},
+    )
+    try:
+        with urllib.request.urlopen(pedido, timeout=20) as resposta:
+            perfil = json.loads(resposta.read().decode("utf-8") or "{}")
+    except Exception as falha:
+        return "", str(falha)
+    return perfil.get("email") or perfil.get("name") or "", ""
 
 
 def estado_youtube():

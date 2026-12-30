@@ -1,4 +1,4 @@
-"""Estado das plataformas ligadas a publicacao (aba Conectores)."""
+"""Catalogo de conectores da aba Configuracoes -> Conectores."""
 
 import time
 
@@ -7,6 +7,38 @@ from src.backend.services import cofre, publicador
 ID_TIKTOK = "tiktok_app"
 _VALIDADE_EM_SEGUNDOS = 8.0
 _carimbo = {"quando": 0.0, "dados": None}
+_contas = {}
+
+_GOOGLE = {
+    "gmail": {
+        "cofre": "google_gmail",
+        "titulo": "Gmail (Axio Conectores)",
+        "rotulo": "Gmail",
+        "nome": "Gmail",
+        "categoria": "Google",
+        "descricao": "Encontre e leia os seus e-mails pelo login do Google.",
+        "escopo": "https://www.googleapis.com/auth/gmail.readonly",
+    },
+    "agenda": {
+        "cofre": "google_agenda",
+        "titulo": "Google Agenda (Axio Conectores)",
+        "rotulo": "Google Agenda",
+        "nome": "Google Agenda",
+        "categoria": "Google",
+        "descricao": "Consulte os seus compromissos e eventos.",
+        "escopo": "https://www.googleapis.com/auth/calendar.readonly",
+    },
+    "drive": {
+        "cofre": "google_drive",
+        "titulo": "Google Drive (Axio Conectores)",
+        "rotulo": "Google Drive",
+        "nome": "Google Drive",
+        "categoria": "Google",
+        "descricao": "Encontre e leia os seus ficheiros no Drive.",
+        "escopo": "https://www.googleapis.com/auth/drive.readonly",
+    },
+}
+ESCOPO_CONTA = "https://www.googleapis.com/auth/userinfo.email"
 
 
 def _youtube():
@@ -14,7 +46,7 @@ def _youtube():
     tem_cliente = bool(cred["client_id"] and cred["client_secret"])
     conectado = bool(tem_cliente and cred["refresh_token"])
     conta = ""
-    detalhe = "N\u00e3o conectado"
+    detalhe = "Canal n\u00e3o conectado"
     if conectado:
         try:
             titulo, erro = publicador.nome_do_canal()
@@ -28,6 +60,9 @@ def _youtube():
     return {
         "id": "youtube",
         "nome": "YouTube",
+        "categoria": "Publica\u00e7\u00e3o",
+        "descricao": "Publique Shorts no seu canal pelo login do Google.",
+        "destaque": True,
         "conectado": conectado,
         "conta": conta,
         "detalhe": detalhe,
@@ -40,7 +75,7 @@ def _instagram():
     cred = publicador.credenciais_instagram()
     conectado = False
     conta = ""
-    detalhe = "N\u00e3o conectado"
+    detalhe = "Conta n\u00e3o conectada"
     if cred["token"] and cred["ig_user_id"]:
         dados, erro = publicador.perfil_instagram()
         if dados and not erro:
@@ -53,6 +88,9 @@ def _instagram():
     return {
         "id": "instagram",
         "nome": "Instagram",
+        "categoria": "Publica\u00e7\u00e3o",
+        "descricao": "Publique Reels pelo login da conta profissional.",
+        "destaque": True,
         "conectado": conectado,
         "conta": conta,
         "detalhe": detalhe,
@@ -67,6 +105,9 @@ def _tiktok():
     return {
         "id": "tiktok",
         "nome": "TikTok",
+        "categoria": "Publica\u00e7\u00e3o",
+        "descricao": "Publique v\u00eddeos pela API oficial depois da auditoria do app.",
+        "destaque": True,
         "conectado": False,
         "conta": "",
         "detalhe": ("App Axidesk criado \u00b7 falta o v\u00eddeo demonstrativo e a auditoria"
@@ -77,12 +118,53 @@ def _tiktok():
     }
 
 
+def _conta_google(chave):
+    agora = time.time()
+    guardado = _contas.get(chave)
+    if guardado and (agora - guardado[0]) < 60:
+        return guardado[1]
+    resultado = publicador.conta_google(_GOOGLE[chave]["cofre"])
+    _contas[chave] = (agora, resultado)
+    return resultado
+
+
+def _conector_google(chave):
+    dados = _GOOGLE[chave]
+    token = cofre.obter(dados["cofre"], revelar=True, campo="chave") or ""
+    conectado = False
+    conta = ""
+    detalhe = "N\u00e3o conectado"
+    if token:
+        email, erro = _conta_google(chave)
+        if email:
+            conectado = True
+            conta = email
+            detalhe = "Conta Google conectada"
+        else:
+            detalhe = "Token guardado, o Google recusou: " + str(erro)[:140]
+    return {
+        "id": chave,
+        "nome": dados["nome"],
+        "categoria": dados["categoria"],
+        "descricao": dados["descricao"],
+        "destaque": False,
+        "conectado": conectado,
+        "conta": conta,
+        "detalhe": detalhe,
+        "pode_conectar": bool(publicador.credenciais_youtube()["client_id"]),
+        "nota": "",
+    }
+
+
 def retrato(forcar=False):
     agora = time.time()
     guardado = _carimbo["dados"]
     if not forcar and guardado is not None and (agora - _carimbo["quando"]) < _VALIDADE_EM_SEGUNDOS:
         return guardado
-    dados = {"ok": True, "conectores": [_youtube(), _instagram(), _tiktok()]}
+    lista = [_youtube(), _instagram(), _tiktok()]
+    for chave in _GOOGLE:
+        lista.append(_conector_google(chave))
+    dados = {"ok": True, "conectores": lista}
     _carimbo["quando"] = agora
     _carimbo["dados"] = dados
     return dados
@@ -94,3 +176,18 @@ def conectar_youtube():
         return {"ok": False, "erro": erro or "n\u00e3o consegui iniciar o OAuth do YouTube"}
     _carimbo["dados"] = None
     return {"ok": True, "url": dados.get("url", ""), "porta": dados.get("porta")}
+
+
+def conectar(conector_id):
+    if conector_id == "youtube":
+        return conectar_youtube()
+    dados = _GOOGLE.get(conector_id)
+    if not dados:
+        return {"ok": False, "erro": "conector desconhecido: %s" % conector_id}
+    escopos = [dados["escopo"], ESCOPO_CONTA]
+    url, erro = publicador.iniciar_oauth_google(dados["cofre"], dados["titulo"], escopos, dados["rotulo"])
+    if erro or not url:
+        return {"ok": False, "erro": erro or "n\u00e3o consegui iniciar o OAuth do Google"}
+    _contas.pop(conector_id, None)
+    _carimbo["dados"] = None
+    return {"ok": True, "url": url.get("url", ""), "porta": url.get("porta")}

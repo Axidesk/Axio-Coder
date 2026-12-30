@@ -6,21 +6,32 @@ let _ultimo = null;
 let _assinatura = '';
 let _vigia = null;
 let _abrindo = false;
+let _aba = 'disponivel';
 
 const SVG = {
     youtube: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="M10.5 9.6 15 12l-4.5 2.4z"/></svg>',
     instagram: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="3.6"/><circle cx="17.2" cy="6.8" r="0.9" fill="currentColor" stroke="none"/></svg>',
-    tiktok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4v10.4a3.6 3.6 0 1 1-3.6-3.6"/><path d="M14 4c.5 2.7 2.3 4.1 4.7 4.4"/></svg>'
+    tiktok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4v10.4a3.6 3.6 0 1 1-3.6-3.6"/><path d="M14 4c.5 2.7 2.3 4.1 4.7 4.4"/></svg>',
+    gmail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="3"/><path d="m4.5 7.5 7.5 5.4 7.5-5.4"/></svg>',
+    agenda: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3.2v3.4M16 3.2v3.4M3.5 10h17"/></svg>',
+    drive: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5 21 19.5H3z"/></svg>'
 };
 
-async function iniciarConexaoYouTube(botao) {
+function novo(tag, classe, texto) {
+    const el = document.createElement(tag);
+    if (classe) el.className = classe;
+    if (texto !== undefined && texto !== null) el.textContent = texto;
+    return el;
+}
+
+async function iniciarConexao(id, botao) {
     if (_abrindo) return;
     _abrindo = true;
     const rotulo = botao.textContent;
     botao.disabled = true;
-    botao.textContent = 'Abrindo…';
+    botao.textContent = 'Abrindo\u2026';
     try {
-        const resp = await fetch('/api/conectores/youtube/conectar', { method: 'POST' });
+        const resp = await fetch('/api/conectores/' + encodeURIComponent(id) + '/conectar', { method: 'POST' });
         const dados = await resp.json();
         if (!resp.ok || !dados.ok) throw new Error((dados && dados.erro) || 'falha ao iniciar o login');
         abrirAbaWeb(dados.url);
@@ -29,7 +40,7 @@ async function iniciarConexaoYouTube(botao) {
         }
         closeSettingsModal();
     } catch (erro) {
-        showAlert('Não consegui iniciar a conexão: ' + erro.message);
+        showAlert('N\u00e3o consegui iniciar a conex\u00e3o: ' + erro.message);
         botao.disabled = false;
         botao.textContent = rotulo;
     } finally {
@@ -37,73 +48,131 @@ async function iniciarConexaoYouTube(botao) {
     }
 }
 
-function seloDeEstado(c) {
-    const selo = document.createElement('span');
-    selo.className = 'conectores-selo' + (c.conectado ? '' : ' pendente');
-    selo.textContent = c.conectado ? 'Conectado' : 'Pendente';
-    if (!c.conectado && c.nota) selo.title = c.nota;
-    return selo;
+function iconeDe(id, classe) {
+    const caixa = novo('span', classe || 'conectores-icone');
+    caixa.dataset.rede = id;
+    caixa.innerHTML = SVG[id] || '';
+    return caixa;
 }
 
 function botaoDeConectar(c) {
-    const botao = document.createElement('button');
+    const botao = novo('button', 'conectores-botao', c.conectado ? 'Reconectar' : 'Conectar');
     botao.type = 'button';
-    botao.className = 'conectores-botao';
-    botao.textContent = c.conectado ? 'Reconectar' : 'Conectar';
-    botao.title = 'Abre o login do Google na aba de preview e guarda o token do canal no Axio';
-    botao.addEventListener('click', () => iniciarConexaoYouTube(botao));
+    botao.title = 'Abre o login do Google na aba de preview e guarda o token no Axio';
+    botao.addEventListener('click', () => iniciarConexao(c.id, botao));
     return botao;
 }
 
 function linhaDoConector(c) {
-    const linha = document.createElement('div');
-    linha.className = 'conectores-linha';
+    const linha = novo('div', 'conectores-linha');
     linha.dataset.conector = c.id;
-
-    const icone = document.createElement('span');
-    icone.className = 'conectores-icone';
-    icone.dataset.rede = c.id;
-    icone.innerHTML = SVG[c.id] || '';
-    linha.appendChild(icone);
-
-    const texto = document.createElement('div');
-    texto.className = 'skills-texto';
-    const nome = document.createElement('div');
-    nome.className = 'skills-nome';
-    nome.textContent = c.nome;
-    texto.appendChild(nome);
-    const detalhe = document.createElement('div');
-    detalhe.className = 'skills-descricao';
+    linha.appendChild(iconeDe(c.id));
+    const texto = novo('div', 'skills-texto');
+    texto.appendChild(novo('div', 'skills-nome', c.nome));
     const partes = [];
     if (c.conectado && c.conta) partes.push(c.conta);
     if (c.detalhe) partes.push(c.detalhe);
-    detalhe.textContent = partes.join(' · ');
-    texto.appendChild(detalhe);
+    texto.appendChild(novo('div', 'skills-descricao', partes.join(' \u00b7 ')));
     linha.appendChild(texto);
-
-    const lado = document.createElement('div');
-    lado.className = 'conectores-lado';
-    lado.appendChild(seloDeEstado(c));
+    const lado = novo('div', 'conectores-lado');
+    if (c.conectado) {
+        const selo = novo('span', 'conectores-selo', 'Conectado');
+        lado.appendChild(selo);
+    } else if (!c.pode_conectar) {
+        const pendente = novo('span', 'conectores-selo pendente', 'Pendente');
+        if (c.nota) pendente.title = c.nota;
+        lado.appendChild(pendente);
+    }
     if (c.pode_conectar) lado.appendChild(botaoDeConectar(c));
     linha.appendChild(lado);
     return linha;
 }
 
+function cartaoDeDestaque(c) {
+    const cartao = novo('button', 'conectores-cartao');
+    cartao.type = 'button';
+    cartao.dataset.conector = c.id;
+    cartao.appendChild(iconeDe(c.id, 'conectores-cartao-icone'));
+    cartao.appendChild(novo('span', 'conectores-cartao-nome', c.nome));
+    cartao.appendChild(novo('span', 'conectores-cartao-desc', c.descricao || ''));
+    if (c.pode_conectar) {
+        cartao.addEventListener('click', () => iniciarConexao(c.id, cartao));
+    } else {
+        cartao.disabled = true;
+        cartao.title = c.nota || c.detalhe || '';
+    }
+    return cartao;
+}
+
+function agruparPorCategoria(lista) {
+    const grupos = new Map();
+    for (const c of lista) {
+        const chave = c.categoria || 'Outros';
+        if (!grupos.has(chave)) grupos.set(chave, []);
+        grupos.get(chave).push(c);
+    }
+    return grupos;
+}
+
+function atualizarAbas() {
+    for (const b of document.querySelectorAll('.conectores-aba')) {
+        b.classList.toggle('ativa', (b.dataset.aba || 'disponivel') === _aba);
+    }
+}
+
+function secaoDeLinhas(alvo, titulo, itens) {
+    alvo.appendChild(novo('div', 'conectores-secao', titulo));
+    const lista = novo('div', 'conectores-lista');
+    for (const c of itens) lista.appendChild(linhaDoConector(c));
+    alvo.appendChild(lista);
+}
+
 function pintar(dados) {
-    const lista = document.getElementById('conectores-lista');
-    if (!lista) return;
-    _assinatura = JSON.stringify(dados);
-    _ultimo = dados;
-    lista.innerHTML = '';
+    const alvo = document.getElementById('conectores-conteudo');
+    if (!alvo) return;
+    alvo.innerHTML = '';
+    atualizarAbas();
     if (!dados || !dados.ok) {
-        const vazio = document.createElement('div');
-        vazio.className = 'dados-vazio';
-        vazio.textContent = 'Não consegui ler os conectores.';
-        lista.appendChild(vazio);
+        alvo.appendChild(novo('div', 'dados-vazio', 'N\u00e3o consegui ler os conectores.'));
         return;
     }
-    for (const c of (dados.conectores || [])) lista.appendChild(linhaDoConector(c));
+    const todos = dados.conectores || [];
+    if (_aba === 'conectado') {
+        const conectados = todos.filter((c) => c.conectado);
+        if (!conectados.length) {
+            alvo.appendChild(novo('div', 'dados-vazio', 'Nenhum conector conectado ainda.'));
+            return;
+        }
+        for (const [categoria, itens] of agruparPorCategoria(conectados)) {
+            secaoDeLinhas(alvo, categoria, itens);
+        }
+        return;
+    }
+    const disponiveis = todos.filter((c) => !c.conectado);
+    const destaques = disponiveis.filter((c) => c.destaque);
+    if (destaques.length) {
+        alvo.appendChild(novo('div', 'conectores-secao', 'Em destaque'));
+        const grade = novo('div', 'conectores-cartoes');
+        for (const c of destaques) grade.appendChild(cartaoDeDestaque(c));
+        alvo.appendChild(grade);
+    }
+    for (const [categoria, itens] of agruparPorCategoria(disponiveis.filter((c) => !c.destaque))) {
+        secaoDeLinhas(alvo, categoria, itens);
+    }
+    if (!disponiveis.length) {
+        alvo.appendChild(novo('div', 'dados-vazio', 'Todos os conectores do cat\u00e1logo est\u00e3o conectados.'));
+    }
 }
+
+document.addEventListener('click', (evento) => {
+    const botao = evento.target && evento.target.closest ? evento.target.closest('.conectores-aba') : null;
+    if (!botao) return;
+    const aba = botao.dataset.aba === 'conectado' ? 'conectado' : 'disponivel';
+    if (aba === _aba) return;
+    _aba = aba;
+    atualizarAbas();
+    if (_ultimo) pintar(_ultimo);
+});
 
 function painelVisivel() {
     const painel = document.querySelector('[data-settings-panel="conectores"]');
@@ -138,7 +207,10 @@ export async function carregarConectores(forcar = false) {
     try {
         const resp = await fetch('/api/conectores' + (forcar ? '?forcar=1' : ''));
         const dados = await resp.json();
-        if (!forcar && JSON.stringify(dados) === _assinatura) return;
+        const assinatura = JSON.stringify(dados);
+        if (!forcar && assinatura === _assinatura) return;
+        _assinatura = assinatura;
+        _ultimo = dados;
         pintar(dados);
     } catch (erro) {
         if (!_ultimo) pintar(null);
