@@ -77,7 +77,7 @@ CATEGORIAS = {
         "opcionais": ("url", "usuario", "senha", "conta", "notas"),
     },
     "site": {
-        "rotulo": "Contas de sites",
+        "rotulo": "Sites",
         "dica": "Login num site que NÃO tem API: fórum, painel de hospedagem, loja. O campo 'E-mail / usuário' aceita os dois - é o mesmo que o site pede na caixa de entrada. Serviço com chave de API vive na seção de APIs.",
         "campos": ("url", "usuario", "senha", "conta", "notas"),
         "rotulos": {"usuario": "E-mail / usuário", "conta": "ID da conta (Account ID)"},
