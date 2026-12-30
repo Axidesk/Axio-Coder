@@ -53,7 +53,7 @@ function cartaoDoCatalogo(servidor) {
     texto.appendChild(el('div', 'mcp-cartao-titulo', servidor.titulo || servidor.nome));
     const instalado = estado.instalados.some((s) => s.nome === servidor.nome);
     const ocupado = estado.ocupados.has(servidor.nome);
-    texto.appendChild(el('div', 'mcp-cartao-sub' + (instalado ? ' instalado' : ''), instalado ? 'Instalado' : 'Não instalado'));
+    texto.appendChild(el('div', 'mcp-cartao-sub', instalado ? 'Instalado' : 'Não instalado'));
     topo.appendChild(texto);
 
     const acoes = el('div', 'mcp-cartao-acoes');
@@ -177,7 +177,7 @@ function cartaoInstalado(servidor) {
     topo.appendChild(seloDeItem(servidor.nome, servidor.icone));
     const texto = el('div', 'mcp-cartao-texto');
     texto.appendChild(el('div', 'mcp-cartao-titulo', servidor.titulo || servidor.nome));
-    texto.appendChild(el('div', 'mcp-cartao-sub instalado', 'Instalado'));
+    texto.appendChild(el('div', 'mcp-cartao-sub', servidor.ligado ? 'Ligado' : 'Desligado'));
     topo.appendChild(texto);
 
     const acoes = el('div', 'mcp-cartao-acoes');

@@ -35,9 +35,12 @@ function congelar(alvo) {
     const caixa = alvo.getBoundingClientRect();
     if (!caixa.width || !caixa.height) return;
     const doPai = pai.getBoundingClientRect();
+    const estilo = getComputedStyle(alvo);
+    const margemTopo = parseFloat(estilo.marginTop) || 0;
+    const margemEsq = parseFloat(estilo.marginLeft) || 0;
     alvo.classList.add('vista-saindo');
-    alvo.style.left = (caixa.left - doPai.left - pai.clientLeft + pai.scrollLeft) + 'px';
-    alvo.style.top = (caixa.top - doPai.top - pai.clientTop + pai.scrollTop) + 'px';
+    alvo.style.left = (caixa.left - doPai.left - pai.clientLeft + pai.scrollLeft - margemEsq) + 'px';
+    alvo.style.top = (caixa.top - doPai.top - pai.clientTop + pai.scrollTop - margemTopo) + 'px';
     alvo.style.width = caixa.width + 'px';
     alvo.style.height = caixa.height + 'px';
 }

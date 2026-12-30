@@ -1026,13 +1026,9 @@ body.inspect-mode * {
 }
 
 .mcp-cartao-sub {
-    margin-top: 3px;
-    font-size: 0.72rem;
-    color: var(--text-mutado);
-}
-
-.mcp-cartao-sub.instalado {
-    color: var(--oliva);
+    margin-top: 2px;
+    font-size: 0.76rem;
+    color: var(--text-suave);
 }
 
 .lista-plana {
