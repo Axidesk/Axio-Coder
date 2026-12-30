@@ -68,6 +68,30 @@ def escrever(area, texto):
     return item
 
 
+def acrescentar(area, texto):
+    """Acrescenta um paragrafo ao texto de uma area, sem o redigitar."""
+    chave = _chave(area)
+    texto = (texto or "").strip()
+    if not chave:
+        raise ValueError("a preferencia precisa de uma 'area' curta (ex: 'bordas')")
+    if not texto:
+        raise ValueError("a preferencia precisa de 'texto'")
+    itens = carregar()["itens"]
+    agora = time.strftime("%Y-%m-%d %H:%M:%S")
+    item = next((i for i in itens if _chave(i.get("area")) == chave), None)
+    if item is None:
+        item = {"area": chave, "texto": texto, "atualizado": agora}
+        itens.append(item)
+    else:
+        atual = (item.get("texto") or "").rstrip()
+        if texto in atual:
+            return item
+        item["texto"] = (atual + "\n\n" + texto).strip() if atual else texto
+        item["atualizado"] = agora
+    _gravar(itens)
+    return item
+
+
 def remover(area):
     chave = _chave(area)
     itens = carregar()["itens"]

@@ -12,12 +12,12 @@ from src.backend.tools.registry import register
 
 @register(
     "tool_gerenciar_preferencias",
-    "Le, grava e remove as preferencias PERMANENTES de layout e estilo do utilizador (o bloco entra em todas as rodadas e vale em qualquer projeto). 'listar' mostra; 'escrever' grava (a 'area' e a chave - substitui, nao acumula); 'remover' apaga. Use 'escrever' SEMPRE que o utilizador corrigir um detalhe. LEIA O MANUAL: tool_manual('tool_gerenciar_preferencias').",
+    "Le, grava e remove as preferencias PERMANENTES de layout e estilo do utilizador (o bloco entra em todas as rodadas e vale em qualquer projeto). 'listar' mostra; 'escrever' grava (a 'area' e a chave - substitui, nao acumula); 'acrescentar' junta um paragrafo ao texto da area sem o redigitar; 'remover' apaga. Use 'escrever'/'acrescentar' SEMPRE que o utilizador corrigir um detalhe. LEIA O MANUAL: tool_manual('tool_gerenciar_preferencias').",
     {
         "acao": {
             "tipo": "STRING",
-            "desc": "listar | escrever | remover",
-            "enum": ["listar", "escrever", "remover"],
+            "desc": "listar | escrever | acrescentar | remover",
+            "enum": ["listar", "escrever", "acrescentar", "remover"],
             "obrig": True,
         },
         "area": {
@@ -42,11 +42,17 @@ def tool_gerenciar_preferencias(acao, area="", texto=""):
         except ValueError as e:
             return f"ERRO: {e}"
         return f"Preferencia registada: [{item['area']}] {item['texto']}"
+    if acao == "acrescentar":
+        try:
+            item = preferencias.acrescentar(area, texto)
+        except ValueError as e:
+            return f"ERRO: {e}"
+        return f"Preferencia [{item['area']}] acrescentada ({len(item['texto'])} chars no total)."
     if acao == "remover":
         if not preferencias.remover(area):
             return f"ERRO: nao ha preferencia na area '{area}'."
         return f"Preferencia '{area}' removida."
-    return f"ERRO: acao desconhecida '{acao}'. Use listar, escrever ou remover."
+    return f"ERRO: acao desconhecida '{acao}'. Use listar, escrever, acrescentar ou remover."
 
 
 def _listar_preferencias():
