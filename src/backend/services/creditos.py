@@ -35,6 +35,10 @@ from src.backend.state import estado
 
 NOME_ARQUIVO = "creditos.json"
 
+PROVEDORES = ("deepseek", "google")
+
+_CHAVE_DOS_PROJETOS = {"deepseek": "projetos", "google": "projetos_google"}
+
 SEM_PASTA = "sem-pasta"
 
 _TENTATIVAS_DE_LEITURA = 4
@@ -105,9 +109,13 @@ def _gravar(dados):
     gravar_json_atomico(caminho, dados or {})
 
 
-def _projetos(dados=None):
+def _chave_dos_projetos(provedor):
+    return _CHAVE_DOS_PROJETOS.get(str(provedor or "deepseek"), "projetos")
+
+
+def _projetos(dados=None, provedor="deepseek"):
     dados = dados if dados is not None else _ler()
-    projetos = dados.get("projetos")
+    projetos = dados.get(_chave_dos_projetos(provedor))
     return projetos if isinstance(projetos, dict) else {}
 
 
@@ -132,6 +140,32 @@ def custo(modelo, hit, miss, saida, instante=None):
     return round(total, 6)
 
 
+_FIM_DO_PRECO_PROMOCIONAL_GOOGLE = datetime(2027, 1, 1, tzinfo=timezone.utc)
+
+
+def _tabela_google(modelo, instante=None):
+    instante = instante or datetime.now(timezone.utc)
+    nome = str(modelo or "")
+    if nome.startswith("gemini-3.5-flash-lite"):
+        return {"entrada": 0.30, "cache": 0.30, "saida": 2.50}
+    if nome.startswith("gemini-3.1-pro"):
+        return {"entrada": 2.00, "cache": 2.00, "saida": 12.00}
+    if instante < _FIM_DO_PRECO_PROMOCIONAL_GOOGLE:
+        return {"entrada": 0.75, "cache": 0.075, "saida": 3.75}
+    return {"entrada": 1.50, "cache": 0.15, "saida": 7.50}
+
+
+def custo_google(modelo, entrada, cache, saida, instante=None):
+    """Dolares gastos por uma resposta do Gemini, pela tabela oficial do Google AI."""
+    tabela = _tabela_google(modelo, instante)
+    total = (
+        int(entrada or 0) * tabela["entrada"]
+        + int(cache or 0) * tabela["cache"]
+        + int(saida or 0) * tabela["saida"]
+    ) / 1_000_000
+    return round(total, 6)
+
+
 def _tokens_da_resposta(resposta):
     uso = getattr(resposta, "usage", None)
     if uso is None:
@@ -145,6 +179,19 @@ def _tokens_da_resposta(resposta):
     if hit + miss + saida <= 0:
         return None
     return hit, miss, saida
+
+
+def _tokens_do_google(resposta):
+    uso = getattr(resposta, "usage_metadata", None)
+    if uso is None:
+        return None
+    entrada = int(getattr(uso, "prompt_token_count", 0) or 0)
+    saida = (int(getattr(uso, "candidates_token_count", 0) or 0)
+             + int(getattr(uso, "thoughts_token_count", 0) or 0))
+    cache = min(int(getattr(uso, "cached_content_token_count", 0) or 0), entrada)
+    if entrada + cache + saida <= 0:
+        return None
+    return max(entrada - cache, 0), cache, saida
 
 
 def _chave_do_nome(nome):
@@ -221,7 +268,27 @@ def _migrar(projetos):
     return migrados, alterado
 
 
-def registar(resposta, modelo):
+def _somar_no_projeto(provedor, valor, entrada, saida):
+    chave, nome, caminho = _chave_do_projeto()
+    with _escrita_lock:
+        dados, legivel = _ler_com_estado()
+        if not legivel:
+            return None
+        projetos, _ = _migrar(_projetos(dados, provedor))
+        linha = projetos.get(chave) or {"nome": nome, "valor": 0.0, "entrada": 0, "saida": 0}
+        linha["nome"] = nome
+        linha["caminho"] = caminho
+        linha["valor"] = round(float(linha.get("valor") or 0) + valor, 6)
+        linha["entrada"] = int(linha.get("entrada") or 0) + entrada
+        linha["saida"] = int(linha.get("saida") or 0) + saida
+        linha["atualizado"] = agora_texto()
+        projetos[chave] = linha
+        dados[_chave_dos_projetos(provedor)] = projetos
+        _gravar(dados)
+    return linha
+
+
+def registar(resposta, modelo, provedor="deepseek"):
     """Soma o custo deste turno ao projeto aberto. Nunca levanta excecao."""
     try:
         tokens = _tokens_da_resposta(resposta)
@@ -231,30 +298,29 @@ def registar(resposta, modelo):
         valor = custo(modelo, hit, miss, saida)
         if valor <= 0:
             return None
-        chave, nome, caminho = _chave_do_projeto()
-        with _escrita_lock:
-            dados, legivel = _ler_com_estado()
-            if not legivel:
-                return None
-            projetos, _ = _migrar(_projetos(dados))
-            linha = projetos.get(chave) or {"nome": nome, "valor": 0.0, "entrada": 0, "saida": 0}
-            linha["nome"] = nome
-            linha["caminho"] = caminho
-            linha["valor"] = round(float(linha.get("valor") or 0) + valor, 6)
-            linha["entrada"] = int(linha.get("entrada") or 0) + hit + miss
-            linha["saida"] = int(linha.get("saida") or 0) + saida
-            linha["atualizado"] = agora_texto()
-            projetos[chave] = linha
-            dados["projetos"] = projetos
-            _gravar(dados)
-        return linha
+        return _somar_no_projeto(provedor, valor, hit + miss, saida)
     except Exception:
         return None
 
 
-def listar():
+def registar_google(resposta, modelo):
+    """Soma o custo de uma resposta do Gemini ao projeto aberto. Nunca levanta excecao."""
+    try:
+        tokens = _tokens_do_google(resposta)
+        if not tokens:
+            return None
+        entrada, cache, saida = tokens
+        valor = custo_google(modelo, entrada, cache, saida)
+        if valor <= 0:
+            return None
+        return _somar_no_projeto("google", valor, entrada + cache, saida)
+    except Exception:
+        return None
+
+
+def listar(provedor="deepseek"):
     """As linhas da planilha, da que mais gastou para a que menos gastou."""
-    projetos, _ = _migrar(_projetos())
+    projetos, _ = _migrar(_projetos(provedor=provedor))
     linhas = []
     for chave, linha in projetos.items():
         if not isinstance(linha, dict):
@@ -272,18 +338,18 @@ def listar():
     return linhas
 
 
-def total():
-    return round(sum(linha["valor"] for linha in listar()), 6)
+def total(provedor="deepseek"):
+    return round(sum(linha["valor"] for linha in listar(provedor)), 6)
 
 
-def apagar(chave):
+def apagar(chave, provedor="deepseek"):
     """Apaga a linha da planilha. O projeto no disco nao e tocado."""
     alvo = str(chave or "")
     with _escrita_lock:
         dados, legivel = _ler_com_estado()
         if not legivel:
             return {"ok": False, "erro": "A planilha de creditos nao se deixou ler; nada foi apagado."}
-        projetos, _ = _migrar(_projetos(dados))
+        projetos, _ = _migrar(_projetos(dados, provedor))
         removida = False
         for existente in list(projetos.keys()):
             linha = projetos[existente] if isinstance(projetos[existente], dict) else {}
@@ -292,6 +358,6 @@ def apagar(chave):
                 removida = True
         if not removida:
             return {"ok": False, "erro": f"Nao ha linha para '{alvo}'."}
-        dados["projetos"] = projetos
+        dados[_chave_dos_projetos(provedor)] = projetos
         _gravar(dados)
-    return {"ok": True, "chave": alvo}
+    return {"ok": True, "chave": alvo, "provedor": provedor}

@@ -544,6 +544,25 @@ body.inspect-mode * {
     line-height: 1.15;
 }
 
+.api-cartao .settings-saldo.carregar {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    padding: 7px 14px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.07);
+    color: var(--text-claro);
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.2;
+    text-decoration: none;
+    transition: background var(--dur-3) var(--ease-fluid);
+}
+
+.api-cartao .settings-saldo.carregar:hover {
+    background: var(--bg-hover-suave);
+}
+
 .skills-duas-colunas {
     flex: 1;
     min-height: 0;
@@ -1868,26 +1887,27 @@ body.inspect-mode * {
 }
 
 .settings-servicos {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+    align-items: end;
+}
+.settings-servico-coluna {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    margin-top: 12px;
-}
-.settings-servico-linha {
-    display: flex;
-    align-items: center;
-    gap: 10px;
+    min-width: 0;
 }
 .settings-servico-caixa {
     position: relative;
-    flex: 0 0 auto;
-    width: 112px;
+    width: 100%;
 }
 .settings-servico {
     width: 100%;
     display: inline-flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: center;
     gap: 6px;
 }
 .settings-servico.on {

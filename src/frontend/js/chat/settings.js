@@ -141,8 +141,14 @@ const inputVideoKey = document.getElementById('input-video-key');
     function _pintarDadosDeCredito(dados) {
         if (!dados || !dados.ok) return;
         _pintarSaldoDeCreditos(dados.saldo);
+        _pintarListasDeGastos(dados);
+    }
+
+    function _pintarListasDeGastos(dados) {
         document.querySelectorAll('.creditos-lista').forEach((lista) => {
-            _montarListaDeGastos(dados.lista || [], lista);
+            const google = lista.dataset.provedor === 'google';
+            const linhas = google ? (dados.lista_google || []) : (dados.lista || []);
+            _montarListaDeGastos(linhas, lista, google ? 'google' : 'deepseek');
         });
     }
 
@@ -161,7 +167,7 @@ const inputVideoKey = document.getElementById('input-video-key');
         const alvo = document.getElementById('creditos-saldo');
         if (!alvo) return;
         const caixa = document.getElementById('creditos-global');
-        alvo.classList.remove('alto', 'medio', 'baixo');
+        alvo.classList.remove('alto', 'medio', 'baixo', 'carregar');
         alvo.removeAttribute('href');
         alvo.removeAttribute('target');
         alvo.removeAttribute('rel');
@@ -176,12 +182,12 @@ const inputVideoKey = document.getElementById('input-video-key');
         const simbolo = moeda === 'USD' ? '$' : (moeda === 'EUR' ? '€' : '');
         if (caixa) caixa.classList.add('visivel');
         if (valor <= 0) {
-            alvo.textContent = 'Recarregar';
+            alvo.textContent = 'Carregar';
             alvo.href = 'https://platform.deepseek.com/top_up';
             alvo.target = '_blank';
             alvo.rel = 'noopener';
-            alvo.title = 'Sem saldo na API. Abre o painel da DeepSeek para comprar créditos.';
-            alvo.classList.add('baixo');
+            alvo.title = 'Sem saldo na API. Abre o painel da DeepSeek para carregar créditos.';
+            alvo.classList.add('carregar');
             return;
         }
         alvo.textContent = simbolo ? `${simbolo}${valor.toFixed(2)}` : `${valor.toFixed(2)} ${moeda}`;
@@ -200,7 +206,7 @@ const inputVideoKey = document.getElementById('input-video-key');
         return numero > 0 && numero < 0.01 ? numero.toFixed(4) : numero.toFixed(2);
     }
 
-    function _montarListaDeGastos(linhas, alvo) {
+    function _montarListaDeGastos(linhas, alvo, provedor) {
         alvo.innerHTML = '';
         if (!linhas.length) {
             const vazio = document.createElement('div');
@@ -227,7 +233,7 @@ const inputVideoKey = document.getElementById('input-video-key');
             apagar.className = 'creditos-lixeira';
             apagar.title = 'Apagar só esta linha do contador';
             apagar.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V5h6v2"/><path d="M6 7l1 13h10l1-13"/></svg>';
-            apagar.addEventListener('click', () => _pedirApagarLinha(linha));
+            apagar.addEventListener('click', () => _pedirApagarLinha(linha, provedor));
 
             const pasta = document.createElement('span');
             pasta.className = 'creditos-pasta';
@@ -238,26 +244,24 @@ const inputVideoKey = document.getElementById('input-video-key');
         });
     }
 
-    function _pedirApagarLinha(linha) {
+    function _pedirApagarLinha(linha, provedor) {
         const texto = `Apagar o contador de \\${linha.nome} ($${_formatarValorDeCredito(linha.valor)})? A pasta e os arquivos não são tocados.`;
-        showConfirm(texto, 'Apagar', () => _apagarLinhaDeCredito(linha));
+        showConfirm(texto, 'Apagar', () => _apagarLinhaDeCredito(linha, provedor));
     }
 
-    async function _apagarLinhaDeCredito(linha) {
+    async function _apagarLinhaDeCredito(linha, provedor) {
         try {
             const resp = await fetch('/api/creditos/apagar', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ projeto: linha.chave }),
+                body: JSON.stringify({ projeto: linha.chave, provedor: provedor || 'deepseek' }),
             });
             const dados = await resp.json();
             if (!dados || !dados.ok) {
                 showAlert((dados && dados.erro) || 'Não consegui apagar a linha.');
                 return;
             }
-            document.querySelectorAll('.creditos-lista').forEach((lista) => {
-                _montarListaDeGastos(dados.lista || [], lista);
-            });
+            _pintarListasDeGastos(dados);
             _cacheCreditos = null;
         } catch (e) {
             showAlert('A ligação ao servidor falhou.');
@@ -1138,9 +1142,20 @@ async function escolherOpcaoDoServico(nome, opcao) {
     await gravarPreferencia(servico.corpo(ligar), () => servico.por(!ligar));
 }
 
+const SERVICOS_COM_MENU = new Set(['busca', 'imagem']);
+
 Object.keys(SERVICOS).forEach((nome) => {
     const botao = document.getElementById('btn-servico-' + nome);
-    if (botao) botao.addEventListener('click', () => alternarMenuDoServico(nome));
+    if (!botao) return;
+    if (SERVICOS_COM_MENU.has(nome)) {
+        botao.addEventListener('click', () => alternarMenuDoServico(nome));
+        return;
+    }
+    botao.addEventListener('click', () => {
+        const servico = SERVICOS[nome];
+        const mapa = OPCOES_DO_SERVICO[nome] || {};
+        escolherOpcaoDoServico(nome, servico.estah() ? mapa.desligado : mapa.ligado);
+    });
 });
 
 document.querySelectorAll('.settings-servico-menu .mcp-menu-item').forEach((item) => {

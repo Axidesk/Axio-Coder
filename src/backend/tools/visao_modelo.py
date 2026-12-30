@@ -3,6 +3,7 @@ import base64
 import mimetypes
 import os
 
+from src.backend.services import creditos
 from src.backend.services.file_service import resolver_caminho
 from src.backend.state import emit_event
 from src.backend.tools import vision
@@ -74,6 +75,7 @@ def perguntar_ao_modelo(dados, tipo, pergunta, modelo):
             if "UNAVAILABLE" in str(falha) or "overloaded" in str(falha).lower():
                 continue
             return None, ultimo
+        creditos.registar_google(resposta, nome)
         texto = (getattr(resposta, "text", "") or "").strip()
         if texto:
             return f"[{nome}]\n{texto}", ""

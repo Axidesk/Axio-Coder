@@ -328,6 +328,7 @@ def chamar_gemini_com_rotacao(historico, config, ai_model, cancelavel):
                 try:
                     resposta = _chamar_ou_cancelar(lambda m=modelo: _pedido(m), cancelavel)
                     gemini.anotar_modelo_preferido(modelo)
+                    creditos.registar_google(resposta, modelo)
                     return resposta
                 except ErroCancelado:
                     raise

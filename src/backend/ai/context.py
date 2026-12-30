@@ -2,6 +2,7 @@ import hashlib
 import json
 import os
 
+from src.backend.services import creditos
 from src.backend.state import estado, emit_event
 from src.backend.ai.gemini import get_gemini_client
 from src.backend.ai.deepseek import get_deepseek_client
@@ -259,6 +260,7 @@ def resumir_com_llm(texto, use_deepseek=False):
                         automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
                     ),
                 )
+                creditos.registar_google(resp, modelo)
                 texto = (resp.text or "").strip()
                 if texto:
                     return texto

@@ -10,6 +10,7 @@ import time
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
+from src.backend.services import creditos
 from src.backend.services.file_service import resolver_caminho
 from src.backend.services.imagem import codificar_para_envio, registar_imagem_olhada
 from src.backend.state import caminho_estado_projeto, emit_event
@@ -419,6 +420,7 @@ def _gemini_video(caminho, pergunta):
             if "UNAVAILABLE" in str(falha) or "overloaded" in str(falha).lower():
                 continue
             return None, ultima
+        creditos.registar_google(resposta, modelo)
         texto = (getattr(resposta, "text", "") or "").strip()
         if texto:
             return texto, getattr(resposta, "usage_metadata", None)

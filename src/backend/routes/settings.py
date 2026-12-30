@@ -35,8 +35,10 @@ def ler_os_creditos():
             "ok": True,
             "provedor": "deepseek",
             "saldo": saldo,
-            "gasto_total": creditos.total(),
-            "lista": creditos.listar(),
+            "gasto_total": creditos.total("deepseek"),
+            "gasto_total_google": creditos.total("google"),
+            "lista": creditos.listar("deepseek"),
+            "lista_google": creditos.listar("google"),
         })
     except Exception as e:
         return jsonify({"ok": False, "erro": str(e)}), 500
@@ -45,11 +47,18 @@ def ler_os_creditos():
 @settings_bp.route('/api/creditos/apagar', methods=['POST'])
 def apagar_uma_linha_dos_creditos():
     dados = request.json or {}
+    provedor = dados.get("provedor") or "deepseek"
     try:
-        resultado = creditos.apagar(dados.get("projeto", ""))
+        resultado = creditos.apagar(dados.get("projeto", ""), provedor)
         if not resultado.get("ok"):
             return jsonify(resultado), 404
-        return jsonify({**resultado, "gasto_total": creditos.total(), "lista": creditos.listar()})
+        return jsonify({
+            **resultado,
+            "gasto_total": creditos.total("deepseek"),
+            "gasto_total_google": creditos.total("google"),
+            "lista": creditos.listar("deepseek"),
+            "lista_google": creditos.listar("google"),
+        })
     except Exception as e:
         return jsonify({"ok": False, "erro": str(e)}), 400
 
