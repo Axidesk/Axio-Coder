@@ -38,6 +38,8 @@ const inputVideoKey = document.getElementById('input-video-key');
         const ativa = document.querySelector('[data-settings-tab].active');
         const aba = ativa ? ativa.dataset.settingsTab : 'apis';
         if (btnRevealKeys) btnRevealKeys.classList.toggle('hidden', aba !== 'apis');
+        const olhoMcp = document.getElementById('btn-mcp-revelar');
+        if (olhoMcp) olhoMcp.classList.toggle('hidden', aba !== 'mcp');
         if (aba === 'cofre') carregarCofre();
         if (aba === 'conectores') carregarConectores();
     }
@@ -570,6 +572,8 @@ export function mostrarAbaSettings(nome) {
     trocarVista(paineis, escolhido);
     if (dom.btnCofreRevelar) dom.btnCofreRevelar.classList.toggle('hidden', nome !== 'cofre');
     if (btnRevealKeys) btnRevealKeys.classList.toggle('hidden', nome !== 'apis');
+    const olhoMcp = document.getElementById('btn-mcp-revelar');
+    if (olhoMcp) olhoMcp.classList.toggle('hidden', nome !== 'mcp');
     if (nome === 'cofre') carregarCofre();
     if (nome === 'skills') carregarSkills();
     if (nome === 'mcp') carregarMcp();

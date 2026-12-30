@@ -348,8 +348,7 @@ function pintarContagem() {
 function pintarRevelar() {
     const botao = document.getElementById('btn-mcp-revelar');
     if (!botao) return;
-    botao.classList.toggle('hidden', !estado.instalados.length);
-    botao.classList.toggle('aceso', estado.revelar);
+    botao.classList.toggle('on', estado.revelar);
     botao.setAttribute('aria-pressed', estado.revelar ? 'true' : 'false');
     botao.title = estado.revelar ? 'Ocultar valores' : 'Mostrar valores';
     botao.innerHTML = estado.revelar ? SVG_OLHO_RISCADO : SVG_OLHO;

@@ -19,8 +19,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 544,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -39,8 +39,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 603,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -58,8 +58,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 591,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -76,8 +76,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 590,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -95,8 +95,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 225,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -116,8 +116,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 262,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -135,8 +135,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 135,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -154,8 +154,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 482,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -175,8 +175,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 464,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -194,8 +194,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 654,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -221,8 +221,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 643,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -240,8 +240,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 291,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -260,10 +260,10 @@
       "descricao": "Item do menu nativo \"Ferramentas\" (barra superior do Electron) que liga/desliga o modo inspecionar. O botao da sidebar (#btn-inspect) foi REMOVIDO: o unico acesso e este menu. NAO e um item type:'checkbox': o estado aparece no proprio rotulo ('Modo Inspecionar' / 'Modo Inspecionar  ✓', montado em montarMenu, src/main.js:254). MOTIVO (nao reverter para checkbox): no Windows o popup que contem QUALQUER item marcavel reserva uma coluna a esquerda para o visto, e isso empurra os rotulos de TODOS os itens desse menu para a direita - era o que desalinhava 'Dev Tools' e 'Modo Inspecionar' em relacao ao menu 'Exibir' (que nao tem itens marcaveis no seu nivel). Manter o menu Ferramentas sem items checkbox/radio e o que garante o alinhamento. Estado sincronizado: pedirInspect guarda em main.js e avisa o renderer por 'menu:set-inspect'; o renderer (src/frontend/js/chat/inspect.js:definirInspect) e a unica autoridade e devolve por 'inspect:set' (o Esc tambem desmarca). Em modo inspecionar o clique colhe o elemento (conta-gotas); com SHIFT pressionado o clique INTERAGE normalmente (abre paineis, escolhe tarefas) e o painel do inspetor esconde-se - regra no handler de click/mousemove de src/frontend/js/chat/renderer.js.",
       "localizacao": {
         "arquivo": "src/main.js",
-        "linha": 1941,
+        "linha": 1988,
         "conferido": [
-          1798639441.97,
-          77916
+          1798640525.212,
+          79737
         ]
       }
     },
@@ -282,8 +282,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 577,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -303,8 +303,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 140,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -323,8 +323,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 474,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -346,8 +346,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 465,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -366,8 +366,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 884,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -386,8 +386,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 339,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -403,10 +403,10 @@
       "descricao": "Cards de texto informativo (icone \"i\") das chaves de API que expandem suavemente no modal de configuracoes. O toggle e setupInfoToggles em src/frontend/js/chat/renderer.js:652. Ficou em css/geral.css depois da divisao do antigo style.css.",
       "localizacao": {
         "arquivo": "src/frontend/css/geral.css",
-        "linha": 480,
+        "linha": 481,
         "conferido": [
-          1798639434.017,
-          45699
+          1798660792.104,
+          44660
         ]
       }
     },
@@ -424,8 +424,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 231,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -446,8 +446,8 @@
         "arquivo": "src/main.js",
         "linha": 495,
         "conferido": [
-          1798639441.97,
-          77916
+          1798640525.212,
+          79737
         ]
       }
     },
@@ -486,8 +486,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 329,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -507,8 +507,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 533,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -627,8 +627,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 588,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -666,8 +666,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 237,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -684,8 +684,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 251,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -723,8 +723,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 346,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -743,8 +743,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 315,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -762,8 +762,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 228,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -982,8 +982,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 300,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -1003,8 +1003,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 819,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -1377,8 +1377,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 574,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -1397,8 +1397,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 294,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -1417,8 +1417,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 336,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -1437,8 +1437,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 181,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -1459,8 +1459,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 203,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -1481,8 +1481,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 150,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -1542,10 +1542,10 @@
       "descricao": "Menu nativo da janela do Electron, montado por montarMenu em src/main.js - reconstruido sempre que o tema, o modo inspecionar ou o ASan mudam. Tem dois menus: \"Exibir\" (Tema do Dock, Recarregar, Recarregar ignorando cache, Reiniciar Backend) e \"Ferramentas\" (Dev Tools, Modo Inspecionar e o submenu \"C++\" com Compilar Debug/Release/ASan). A barra visual foi escondida - o menu nativo existe pelos aceleradores; o que se VE e o dropdown HTML #titulo-menu, montado por titulo.js:itensExibir/itensFerramentas.",
       "localizacao": {
         "arquivo": "src/main.js",
-        "linha": 1909,
+        "linha": 1956,
         "conferido": [
-          1798639441.97,
-          77916
+          1798640525.212,
+          79737
         ]
       }
     },
@@ -1773,8 +1773,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 637,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -1794,8 +1794,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 854,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -1815,8 +1815,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 839,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -1837,8 +1837,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 852,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -1857,8 +1857,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 848,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -1919,8 +1919,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 835,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -1939,8 +1939,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 759,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -2009,8 +2009,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 498,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -2052,8 +2052,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 494,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -2225,8 +2225,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 486,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -2463,8 +2463,8 @@
         "arquivo": "src/main.js",
         "linha": 742,
         "conferido": [
-          1798639441.97,
-          77916
+          1798640525.212,
+          79737
         ],
         "ausente": true
       }
@@ -2485,8 +2485,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 673,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -2505,8 +2505,8 @@
         "arquivo": "src/main.js",
         "linha": 742,
         "conferido": [
-          1798639441.97,
-          77916
+          1798640525.212,
+          79737
         ],
         "ausente": true
       }
@@ -2698,8 +2698,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 662,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -2868,8 +2868,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 555,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -3138,8 +3138,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 629,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -3239,8 +3239,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 30,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -3258,8 +3258,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 803,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -3299,8 +3299,8 @@
         "arquivo": "src/main.js",
         "linha": 60,
         "conferido": [
-          1798639441.97,
-          77916
+          1798640525.212,
+          79737
         ]
       }
     },
@@ -3378,10 +3378,10 @@
       "descricao": "Antes de uma navegacao que so muda o fragmento (mesma pagina), o main sonda a pagina com executeJavaScript('1') e um prazo de 1500ms. Sem resposta, a linha principal esta bloqueada: a vista e DESCARTADA e recriada, porque uma navegacao same-document ficaria em fila atras do bloqueio. Foi o que se MEDIU: a conversao de arvore_v4.ifc bloqueia a linha principal ~23s.",
       "localizacao": {
         "arquivo": "src/main.js",
-        "linha": 1665,
+        "linha": 1712,
         "conferido": [
-          1798639441.97,
-          77916
+          1798640525.212,
+          79737
         ]
       }
     },
@@ -3498,8 +3498,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 675,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -3538,10 +3538,10 @@
       "descricao": "Guarda que compara o endereco pedido com o que a view ja tem carregado: se for o mesmo, nao ha loadURL nenhum (devolve reutilizado:true) e a pagina - e o seu worker de conversao - fica como esta. E isto que faz voltar a aba do IFC nao reconverter. Ficheiros vivem no hash do endereco do viewer (enderecoDoViewer), por isso trocar de ficheiro mantem o documento e so muda o fragmento (o viewer escuta hashchange e reaproveita o leitor ja aberto).",
       "localizacao": {
         "arquivo": "src/main.js",
-        "linha": 1618,
+        "linha": 1665,
         "conferido": [
-          1798639441.97,
-          77916
+          1798640525.212,
+          79737
         ]
       }
     },
@@ -3710,10 +3710,10 @@
       "descricao": "Bloco de preferencias permanentes de layout e estilo do utilizador (bordas, transicoes, scrollbar, cards, pills, indentacao), guardado no DATA_DIR do Axio e injetado em TODAS as rodadas e em qualquer projeto. area e a chave: escrever na mesma area substitui.",
       "localizacao": {
         "arquivo": "src/backend/services/preferencias.py",
-        "linha": 126,
+        "linha": 150,
         "conferido": [
-          1798318596.207,
-          4736
+          1798655536.869,
+          5636
         ]
       }
     },
@@ -3873,8 +3873,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 873,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -3892,8 +3892,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 796,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -4090,10 +4090,10 @@
       "descricao": "View filha do contentView da janela principal (nao uma janela separada)",
       "localizacao": {
         "arquivo": "src/main.js",
-        "linha": 1332,
+        "linha": 1379,
         "conferido": [
-          1798639441.97,
-          77916
+          1798640525.212,
+          79737
         ]
       }
     },
@@ -4114,8 +4114,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 173,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -4267,8 +4267,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 145,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -4776,8 +4776,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 146,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -5227,8 +5227,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 649,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -5309,8 +5309,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 636,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -5518,8 +5518,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 859,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -5601,8 +5601,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 529,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -5718,8 +5718,8 @@
         "arquivo": "src/main.js",
         "linha": 277,
         "conferido": [
-          1798639441.97,
-          77916
+          1798640525.212,
+          79737
         ]
       }
     },
@@ -5980,8 +5980,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 599,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -6050,8 +6050,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 35,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -6107,10 +6107,10 @@
       "descricao": "O lápis no card da skill abre o corpo num textarea na coluna da prévia e vira ícone de salvar; salvar chama POST /api/skills/editar, que preserva a descrição e os campos extra do frontmatter (source, license).",
       "localizacao": {
         "arquivo": "src/frontend/js/chat/settings.js",
-        "linha": 672,
+        "linha": 767,
         "conferido": [
-          1798639434.375,
-          49834
+          1798660792.185,
+          52471
         ]
       }
     },
@@ -6130,9 +6130,10 @@
         "arquivo": "src/frontend/js/chat/icones.js",
         "linha": 49,
         "conferido": [
-          1795970180.313,
-          3741
-        ]
+          1798648943.379,
+          3575
+        ],
+        "ausente": true
       }
     },
     {
@@ -6149,10 +6150,10 @@
       "descricao": "Olho no cabecalho da janela de Skills. Ja NAO desliga todas: agora e um filtro de exibicao - aceso mostra so as skills ligadas, apagado mostra todas. Desligar uma skill passou a ser individual, pelo icone de energia de cada card.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 1068,
+        "linha": 1101,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -6212,8 +6213,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 355,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -6293,8 +6294,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 304,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ]
       }
     },
@@ -6426,8 +6427,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 882,
         "conferido": [
-          1798639428.362,
-          122466
+          1798656105.978,
+          123883
         ],
         "ausente": true
       }
