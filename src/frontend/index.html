@@ -1042,7 +1042,7 @@
                         <div id="creditos-lista" class="creditos-lista"></div>
                     </div>
                 </div>
-                <div data-settings-panel="cofre" class="settings-painel hidden overflow-y-auto settings-scroll">
+                <div data-settings-panel="cofre" class="settings-painel hidden flex flex-col">
                     <div class="settings-label-row">
                         <label class="settings-label">Cofre</label>
                         <span class="settings-info" data-info-target="info-cofre" title="O que é o cofre">i</span>
@@ -1061,7 +1061,17 @@
                             de escrever uma senha num site, refiro-a pelo nome - ela vai do cofre para o campo sem passar por mim.
                         </div>
                     </div>
-                    <div id="cofre-corpo"></div>
+                    <div class="mcp-topo">
+                        <div id="cofre-abas" class="conectores-abas cofre-abas"></div>
+                    </div>
+                    <div class="mcp-vista">
+                        <div class="settings-secao settings-secao-acoes">
+                            <span id="cofre-secao-nome"></span>
+                            <span id="cofre-contagem" class="settings-contagem"></span>
+                            <button type="button" id="btn-cofre-adicionar" class="skills-acao" title="Nova entrada" aria-label="Nova entrada"></button>
+                        </div>
+                        <div id="cofre-corpo" class="mcp-lista"></div>
+                    </div>
                 </div>
                 <div data-settings-panel="skills" class="settings-painel hidden flex flex-col">
                     <div class="settings-label-row">

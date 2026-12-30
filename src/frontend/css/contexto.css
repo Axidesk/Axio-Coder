@@ -137,8 +137,7 @@
     margin-bottom: 0;
 }
 .context-popup-info,
-.settings-info,
-.cofre-info {
+.settings-info {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -155,14 +154,12 @@
     transition: color var(--dur-1) ease, border-color var(--dur-1) ease, background var(--dur-1) ease;
 }
 .context-popup-info:hover,
-.settings-info:hover,
-.cofre-info:hover {
+.settings-info:hover {
     color: var(--text-branco);
     border-color: var(--text-suave);
 }
 .context-popup-info.active,
-.settings-info.active,
-.cofre-info.active {
+.settings-info.active {
     color: var(--text-branco);
     border-color: var(--azul-acao);
     background: var(--azul-acao);

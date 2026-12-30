@@ -3,15 +3,16 @@ import { esconderIconTooltip, iconTooltip, mostrarIconTooltip, showAlert, showCo
 import { copiarTexto } from './clipboard.js';
 import { SVG_OLHO, SVG_OLHO_RISCADO, svgDoLapis, svgDaLixeira, svgDoSalvar, svgDoMais } from './icones.js';
 import { tornarAbasArrastaveis } from '../editor/arrastar_abas.js';
+import { contar } from './texto.js';
 
 const ORDEM = ['identidade', 'bancaria', 'pagamento', 'email', 'senha', 'api', 'site', 'servidor'];
-const ID_DA_DICA = 'cofre-info-';
 
 let categorias = {};
 let entradas = [];
 let documentos = [];
 let revelar = localStorage.getItem('axio-cofre-revelar') === '1';
 let novaSeq = 0;
+let _categoriaAtiva = 'identidade';
 
 const EXTENSOES_DE_DOCUMENTO = '.pdf,.png,.jpg,.jpeg,.webp,.gif,.bmp,.tif,.tiff';
 
@@ -87,57 +88,52 @@ async function _buscarDoServidor() {
     }
 }
 
+function _chaves() {
+    return ORDEM.filter((chave) => categorias[chave]);
+}
+
 function _renderizar(anterior) {
     const corpo = dom.cofreCorpo;
     if (!corpo) return;
-    const fragmento = document.createDocumentFragment();
-    for (const chave of ORDEM) {
-        const meta = categorias[chave];
-        if (meta) fragmento.appendChild(_secao(chave, meta, anterior));
-    }
+    const chaves = _chaves();
+    if (!chaves.includes(_categoriaAtiva)) _categoriaAtiva = chaves[0] || '';
+    _pintarAbas();
+    const meta = categorias[_categoriaAtiva] || {};
+    if (dom.cofreSecaoNome) dom.cofreSecaoNome.textContent = meta.rotulo || _categoriaAtiva;
+    const daCategoria = entradas.filter((entrada) => entrada.categoria === _categoriaAtiva);
+    if (dom.cofreContagem) dom.cofreContagem.textContent = contar(daCategoria.length, 'entrada', 'entradas');
     corpo.textContent = '';
-    corpo.appendChild(fragmento);
+    if (!daCategoria.length) {
+        const vazio = document.createElement('div');
+        vazio.className = 'mcp-vazio';
+        vazio.textContent = 'Nada guardado aqui.';
+        corpo.appendChild(vazio);
+    }
+    for (const entrada of daCategoria) {
+        corpo.appendChild(_cartao(entrada, _categoriaAtiva, anterior.get(entrada.id) || _fechado()));
+    }
+    if (_categoriaAtiva === 'identidade') {
+        const bloco = _blocoDeDocumentos();
+        corpo.appendChild(bloco);
+        _pintarDocumentos(bloco);
+    }
     _ajustarAlturas(corpo);
 }
 
-function _secao(chave, meta, anterior) {
-    const secao = document.createElement('section');
-    secao.className = 'cofre-secao';
-    secao.dataset.categoria = chave;
-
-    const titulo = document.createElement('div');
-    titulo.className = 'cofre-secao-titulo';
-    const esquerda = document.createElement('div');
-    esquerda.className = 'cofre-secao-esquerda';
-    const rotulo = document.createElement('span');
-    rotulo.textContent = meta.rotulo || chave;
-    esquerda.appendChild(rotulo);
-
-    const daCategoria = entradas.filter((entrada) => entrada.categoria === chave);
-
-    if (meta.dica) esquerda.appendChild(_botaoDaDica(chave));
-
-    titulo.append(esquerda);
-    secao.appendChild(titulo);
-
-    if (meta.dica) secao.appendChild(_textoDaDica(chave, meta.dica));
-    if (!daCategoria.length) {
-        const vazio = document.createElement('div');
-        vazio.className = 'cofre-vazio';
-        vazio.textContent = 'nada guardado';
-        secao.appendChild(vazio);
+function _pintarAbas() {
+    const caixa = dom.cofreAbas;
+    if (!caixa) return;
+    caixa.textContent = '';
+    for (const chave of _chaves()) {
+        const meta = categorias[chave] || {};
+        const botao = document.createElement('button');
+        botao.type = 'button';
+        botao.className = 'conectores-aba' + (chave === _categoriaAtiva ? ' ativa' : '');
+        botao.dataset.cofreAba = chave;
+        botao.textContent = meta.rotulo || chave;
+        if (meta.dica) botao.title = meta.dica;
+        caixa.appendChild(botao);
     }
-    for (const entrada of daCategoria) {
-        secao.appendChild(_cartao(entrada, chave, anterior.get(entrada.id) || _fechado()));
-    }
-    secao.appendChild(_botaoCriar(chave));
-    tornarAbasArrastaveis(secao, (ordem) => reordenarEntradas(chave, ordem), {
-        seletor: '.cofre-entrada',
-        excluir: 'input, textarea, .cofre-campo, .cofre-acoes',
-        eixo: 'y',
-        ancora: '.cofre-nova-linha'
-    });
-    return secao;
 }
 
 function reordenarEntradas(categoria, ordem) {
@@ -162,42 +158,6 @@ function reordenarEntradas(categoria, ordem) {
             showAlert('Nao guardei a nova ordem: ' + ((dados && dados.error) || 'o servidor nao confirmou'));
         }
     }).catch((erro) => showAlert('Erro ao guardar a ordem do cofre: ' + erro.message));
-}
-
-function _botaoDaDica(chave) {
-    const botao = document.createElement('button');
-    botao.type = 'button';
-    botao.className = 'cofre-info';
-    botao.dataset.acao = 'dica';
-    botao.dataset.dica = chave;
-    botao.title = 'Sobre esta seccao';
-    botao.textContent = 'i';
-    return botao;
-}
-
-function _textoDaDica(chave, dica) {
-    const bloco = document.createElement('div');
-    bloco.className = 'settings-info-text';
-    bloco.id = ID_DA_DICA + chave;
-    const dentro = document.createElement('div');
-    dentro.className = 'settings-info-text-inner';
-    dentro.textContent = dica;
-    bloco.appendChild(dentro);
-    return bloco;
-}
-
-function _botaoCriar(chave) {
-    const botao = document.createElement('button');
-    botao.type = 'button';
-    botao.className = 'cofre-nova-linha';
-    botao.dataset.categoria = chave;
-    const mais = document.createElement('span');
-    mais.className = 'cofre-nova-mais';
-    mais.innerHTML = svgDoMais();
-    const texto = document.createElement('span');
-    texto.textContent = 'Criar nova entrada';
-    botao.append(mais, texto);
-    return botao;
 }
 
 const CAMPOS_LONGOS = new Set(['notas']);
@@ -297,8 +257,17 @@ function _apagarDocumento(nome) {
     });
 }
 
+function _legendaDosDocumentos() {
+    if (!documentos.length) return 'Nenhum documento anexado';
+    return contar(documentos.length, 'documento anexado', 'documentos anexados');
+}
+
 function _pintarDocumentos(raiz) {
-    const listas = (raiz || document).querySelectorAll('.cofre-documentos-lista');
+    const escopo = raiz || document;
+    escopo.querySelectorAll('.cofre-documentos-contagem').forEach((contagem) => {
+        contagem.textContent = _legendaDosDocumentos();
+    });
+    const listas = escopo.querySelectorAll('.cofre-documentos-lista');
     listas.forEach((lista) => {
         lista.textContent = '';
         if (!documentos.length) {
@@ -336,26 +305,27 @@ function _pintarDocumentos(raiz) {
 
 function _blocoDeDocumentos() {
     const bloco = document.createElement('div');
-    bloco.className = 'cofre-documentos';
+    bloco.className = 'mcp-cartao cofre-documentos';
+    bloco.dataset.aberto = '0';
 
     const cabeca = document.createElement('div');
-    cabeca.className = 'cofre-documentos-cabeca';
+    cabeca.className = 'mcp-cartao-topo mcp-abre';
+    cabeca.dataset.acao = 'documentos';
+    cabeca.title = 'Passaporte, cartão de identidade, comprovativo de morada. Ficam guardados no cofre e eu abro-os antes de anexar, para confirmar que é o documento certo.';
 
-    const alternar = document.createElement('button');
-    alternar.type = 'button';
-    alternar.className = 'cofre-documentos-alternar';
-    alternar.dataset.acao = 'documentos';
-    alternar.title = 'Passaporte, cartão de identidade, comprovativo de morada. Ficam guardados no cofre e eu abro-os antes de anexar, para confirmar que é o documento certo.';
-
-    const sinal = document.createElement('span');
-    sinal.className = 'cofre-documentos-sinal';
-    sinal.innerHTML = svgDoMais();
-
-    const titulo = document.createElement('span');
-    titulo.className = 'cofre-documentos-titulo';
+    const texto = document.createElement('div');
+    texto.className = 'mcp-cartao-texto';
+    const titulo = document.createElement('div');
+    titulo.className = 'mcp-cartao-titulo';
     titulo.textContent = 'Documentos';
+    const contagem = document.createElement('div');
+    contagem.className = 'mcp-cartao-sub cofre-documentos-contagem';
+    contagem.textContent = _legendaDosDocumentos();
+    texto.append(titulo, contagem);
+    cabeca.appendChild(texto);
 
-    alternar.append(sinal, titulo);
+    const acoes = document.createElement('div');
+    acoes.className = 'mcp-cartao-acoes cofre-documentos-acoes';
 
     const seletor = document.createElement('input');
     seletor.type = 'file';
@@ -378,12 +348,13 @@ function _blocoDeDocumentos() {
 
     const anexar = document.createElement('button');
     anexar.type = 'button';
-    anexar.className = 'cofre-documento-anexar';
+    anexar.className = 'conectores-botao cofre-documento-anexar';
     anexar.textContent = 'Anexar';
     anexar.title = 'Escolher documentos do computador (PDF, imagem)';
     anexar.addEventListener('click', () => seletor.click());
 
-    cabeca.append(alternar, anexar, seletor);
+    acoes.append(anexar, seletor);
+    cabeca.appendChild(acoes);
 
     const lista = document.createElement('div');
     lista.className = 'cofre-documentos-lista';
@@ -395,7 +366,6 @@ function _blocoDeDocumentos() {
     clip.appendChild(lista);
     corpo.appendChild(clip);
 
-    bloco.dataset.aberto = '0';
     bloco.append(cabeca, corpo);
     return bloco;
 }
@@ -410,7 +380,7 @@ function _cartao(entrada, categoria, estado) {
         : todos;
 
     const cartao = document.createElement('div');
-    cartao.className = 'cofre-entrada';
+    cartao.className = 'mcp-cartao cofre-entrada';
     cartao.dataset.id = entrada.id || '';
     cartao.dataset.chave = entrada.id || 'nova-' + (++novaSeq);
     cartao.dataset.categoria = categoria;
@@ -418,16 +388,15 @@ function _cartao(entrada, categoria, estado) {
     cartao.dataset.editando = estado.editando ? '1' : '0';
 
     const cabecalho = document.createElement('div');
-    cabecalho.className = 'cofre-cabecalho';
+    cabecalho.className = 'mcp-cartao-topo mcp-abre cofre-cabecalho';
+    cabecalho.dataset.acao = 'alternar';
 
-    const alternar = document.createElement('button');
-    alternar.type = 'button';
-    alternar.className = 'cofre-alternar';
-    alternar.dataset.acao = 'alternar';
-    const texto = document.createElement('span');
-    texto.className = 'cofre-titulo-texto';
-    texto.textContent = (entrada.titulo || '').trim() || 'nova entrada';
-    alternar.appendChild(texto);
+    const texto = document.createElement('div');
+    texto.className = 'mcp-cartao-texto';
+    const rotulo = document.createElement('div');
+    rotulo.className = 'mcp-cartao-titulo cofre-titulo-texto';
+    rotulo.textContent = (entrada.titulo || '').trim() || 'nova entrada';
+    texto.appendChild(rotulo);
 
     const titulo = document.createElement('input');
     titulo.className = 'cofre-titulo';
@@ -435,12 +404,16 @@ function _cartao(entrada, categoria, estado) {
     titulo.autocomplete = 'off';
     titulo.placeholder = 'nome da entrada';
     titulo.value = estado.titulo || entrada.titulo || '';
+    texto.appendChild(titulo);
 
     const faltando = entrada.faltando || [];
-    const falta = document.createElement('span');
-    falta.className = 'cofre-falta';
+    const falta = document.createElement('div');
+    falta.className = 'mcp-cartao-sub cofre-falta';
     falta.textContent = faltando.length ? 'falta: ' + faltando.join(', ') : '';
     if (!faltando.length) falta.classList.add('hidden');
+    texto.appendChild(falta);
+
+    cabecalho.appendChild(texto);
 
     const editar = document.createElement('button');
     editar.type = 'button';
@@ -459,10 +432,10 @@ function _cartao(entrada, categoria, estado) {
     apagar.innerHTML = svgDaLixeira();
 
     const acoes = document.createElement('div');
-    acoes.className = 'cofre-acoes';
+    acoes.className = 'mcp-cartao-acoes cofre-acoes';
     acoes.append(editar, apagar);
+    cabecalho.appendChild(acoes);
 
-    cabecalho.append(alternar, titulo, falta, acoes);
     cartao.appendChild(cabecalho);
 
     const corpo = document.createElement('div');
@@ -495,11 +468,6 @@ function _cartao(entrada, categoria, estado) {
     }
     corpo.appendChild(clip);
     cartao.appendChild(corpo);
-    if (categoria === 'identidade') {
-        const bloco = _blocoDeDocumentos();
-        cartao.appendChild(bloco);
-        _pintarDocumentos(bloco);
-    }
     _aplicarEstado(cartao);
     return cartao;
 }
@@ -544,10 +512,32 @@ function _estadoDoDom() {
 
 export function ligarEventosCofre() {
     const corpo = dom.cofreCorpo;
-    if (corpo) corpo.addEventListener('click', _aoClicar);
-    if (corpo) corpo.addEventListener('mousedown', _aoPressionar);
+    if (corpo) {
+        corpo.addEventListener('click', _aoClicar);
+        corpo.addEventListener('mousedown', _aoPressionar);
+        tornarAbasArrastaveis(corpo, (ordem) => reordenarEntradas(_categoriaAtiva, ordem), {
+            seletor: '.cofre-entrada',
+            excluir: 'input, textarea, .cofre-campo, .cofre-acoes',
+            eixo: 'y',
+            ancora: '.cofre-documentos'
+        });
+    }
+    if (dom.cofreAbas) dom.cofreAbas.addEventListener('click', _aoClicarAba);
+    if (dom.btnCofreAdicionar) {
+        dom.btnCofreAdicionar.innerHTML = svgDoMais();
+        dom.btnCofreAdicionar.addEventListener('click', () => criarEntrada(_categoriaAtiva));
+    }
     if (dom.btnCofreRevelar) dom.btnCofreRevelar.addEventListener('click', _alternarValores);
     _pintarOlhinho();
+}
+
+function _aoClicarAba(evento) {
+    const botao = evento.target.closest('[data-cofre-aba]');
+    if (!botao) return;
+    const chave = botao.dataset.cofreAba;
+    if (!chave || chave === _categoriaAtiva) return;
+    _categoriaAtiva = chave;
+    _renderizar(new Map());
 }
 
 function _pintarOlhinho() {
@@ -658,33 +648,28 @@ function _aoPressionar(evento) {
 }
 
 function _aoClicar(evento) {
-    const linhaDoCampo = evento.target.closest('.cofre-campo');
+    const alvo = evento.target;
+    if (!alvo || !alvo.closest) return;
+    const linhaDoCampo = alvo.closest('.cofre-campo');
     if (linhaDoCampo) {
         const cartao = linhaDoCampo.closest('.cofre-entrada');
         if (cartao && cartao.dataset.editando !== '1') {
-            const campo = evento.target.closest('[data-campo]') || linhaDoCampo.querySelector('[data-campo]');
+            const campo = alvo.closest('[data-campo]') || linhaDoCampo.querySelector('[data-campo]');
             if (campo) _copiarCampo(campo, { x: evento.clientX, y: evento.clientY });
-            return;
         }
-    }
-    const botao = evento.target.closest('button');
-    if (!botao) return;
-    if (botao.classList.contains('cofre-nova-linha')) {
-        criarEntrada(botao.dataset.categoria);
         return;
     }
-    if (botao.classList.contains('cofre-info')) {
-        _alternarDica(botao);
-        return;
-    }
-    if (botao.classList.contains('cofre-documentos-alternar')) {
-        const bloco = botao.closest('.cofre-documentos');
+    if (alvo.closest('input, textarea, .cofre-documentos-acoes')) return;
+    const marcado = alvo.closest('[data-acao]');
+    if (!marcado) return;
+    const acao = marcado.dataset.acao;
+    if (acao === 'documentos') {
+        const bloco = marcado.closest('.cofre-documentos');
         if (bloco) _alternarDocumentos(bloco);
         return;
     }
-    const cartao = botao.closest('.cofre-entrada');
+    const cartao = marcado.closest('.cofre-entrada');
     if (!cartao) return;
-    const acao = botao.dataset.acao;
     if (acao === 'alternar') {
         const abrir = cartao.dataset.aberto !== '1';
         if (abrir) _recolherOutros(cartao);
@@ -692,7 +677,6 @@ function _aoClicar(evento) {
         if (abrir) _ajustarAlturas(cartao);
         return;
     }
-
     if (acao === 'editar') {
         _recolherOutros(cartao);
         cartao.dataset.editando = '1';
@@ -717,19 +701,6 @@ function _recolherOutros(alvo) {
 }
 
 
-function _alternarDica(botao) {
-    const corpo = dom.cofreCorpo;
-    const alvo = document.getElementById(ID_DA_DICA + botao.dataset.dica);
-    if (!alvo || !corpo) return;
-    const abrir = !alvo.classList.contains('open');
-    corpo.querySelectorAll('.settings-info-text').forEach((bloco) => bloco.classList.remove('open'));
-    corpo.querySelectorAll('.cofre-info').forEach((outro) => outro.classList.remove('active'));
-    if (abrir) {
-        alvo.classList.add('open');
-        botao.classList.add('active');
-    }
-}
-
 function _alternarDocumentos(bloco) {
     const abrir = bloco.dataset.aberto !== '1';
     if (abrir) _recolherOutros(bloco);
@@ -739,9 +710,7 @@ function _alternarDocumentos(bloco) {
 function criarEntrada(categoria) {
     const corpo = dom.cofreCorpo;
     if (!corpo) return;
-    const secao = corpo.querySelector(`.cofre-secao[data-categoria="${categoria}"]`);
-    if (!secao) return;
-    const vazio = secao.querySelector('.cofre-vazio');
+    const vazio = corpo.querySelector('.mcp-vazio');
     if (vazio) vazio.remove();
     const cartao = _cartao({ id: '', titulo: '', campos: {} }, categoria, {
         aberto: true,
@@ -749,9 +718,7 @@ function criarEntrada(categoria) {
         valores: {},
         titulo: '',
     });
-    const criar = secao.querySelector('.cofre-nova-linha');
-    if (criar) secao.insertBefore(cartao, criar);
-    else secao.appendChild(cartao);
+    corpo.insertBefore(cartao, corpo.firstElementChild);
     _recolherOutros(cartao);
     _ajustarAlturas(cartao);
     const titulo = cartao.querySelector('.cofre-titulo');
@@ -759,6 +726,7 @@ function criarEntrada(categoria) {
 }
 
 async function guardarEntrada(cartao) {
+    const eraNova = !cartao.dataset.id;
     const campos = {};
     cartao.querySelectorAll('[data-campo]').forEach((campo) => {
         campos[campo.dataset.campo] = campo.value;
@@ -785,6 +753,13 @@ async function guardarEntrada(cartao) {
             const entrada = entradas.find((item) => item.id === ((dados.entrada || {}).id || ''));
             if (entrada) _refletirEntrada(cartao, entrada);
             else _recolherCartao(cartao);
+            if (eraNova && entrada) {
+                const categoria = entrada.categoria || corpo.categoria;
+                const outros = entradas
+                    .filter((item) => item.categoria === categoria && item.id !== entrada.id)
+                    .map((item) => item.id);
+                reordenarEntradas(categoria, [entrada.id, ...outros]);
+            }
         } else {
             _recolherCartao(cartao);
         }
