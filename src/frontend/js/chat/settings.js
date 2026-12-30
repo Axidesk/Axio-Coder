@@ -34,6 +34,7 @@ const inputVideoKey = document.getElementById('input-video-key');
             dom.settingsModalContent.classList.add('scale-100');
         }
         loadSettingsData();
+        mostrarPrevia(false);
         const ativa = document.querySelector('[data-settings-tab].active');
         const aba = ativa ? ativa.dataset.settingsTab : 'apis';
         if (btnRevealKeys) btnRevealKeys.classList.toggle('hidden', aba !== 'apis');
@@ -718,7 +719,16 @@ function mostrarPrevia(mostrar) {
     if (previa) previa.classList.toggle('hidden', !mostrar);
 }
 
+function previaEstaAberta(nome) {
+    const previa = document.getElementById('skills-previa');
+    return !!previa && !previa.classList.contains('hidden') && previa.dataset.mostrando === nome;
+}
+
 async function visualizarSkill(nome) {
+    if (previaEstaAberta(nome)) {
+        mostrarPrevia(false);
+        return;
+    }
     mostrarPrevia(true);
     await selecionarSkill(nome, true);
 }
@@ -958,6 +968,8 @@ if (skillsCorpo) {
             fecharMenus();
             menu.classList.toggle('hidden', !estavaFechado);
             menuBotao.classList.toggle('aberto', estavaFechado);
+            const itemVisualizar = menu.querySelector('[data-acao="visualizar"]');
+            if (itemVisualizar) itemVisualizar.textContent = previaEstaAberta(nome) ? 'Ocultar' : 'Visualizar';
             if (estavaFechado) {
                 menu.classList.remove('cima');
                 const area = document.getElementById('skills-corpo');

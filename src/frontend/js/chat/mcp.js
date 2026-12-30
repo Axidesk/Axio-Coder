@@ -262,6 +262,11 @@ const vigiarFim = criarVigiaDeFim({
     aoChegar: () => buscar(estado.termo, true),
 });
 
+function ordenarComIconePrimeiro(lista) {
+    const peso = (servidor) => (String(servidor.icone || '').trim() ? 0 : 1);
+    return lista.slice().sort((a, b) => peso(a) - peso(b));
+}
+
 function pintarCatalogo() {
     const lista = document.getElementById('mcp-resultados');
     if (!lista) return;
@@ -271,7 +276,7 @@ function pintarCatalogo() {
         pintarContagem();
         return;
     }
-    estado.catalogo.forEach((servidor) => lista.appendChild(cartaoDoCatalogo(servidor)));
+    ordenarComIconePrimeiro(estado.catalogo).forEach((servidor) => lista.appendChild(cartaoDoCatalogo(servidor)));
     vigiarFim(lista);
     pintarContagem();
 }
