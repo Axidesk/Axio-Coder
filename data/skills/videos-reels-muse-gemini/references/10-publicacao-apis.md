@@ -10,24 +10,41 @@
 - Prova: upload privado de 2 s em 4,1 s (`videos.insert` resumable) e `videos.list` a confirmar `privacyStatus: private`.
 - Enviar: `tool_publicar_video(acao='enviar', caminho=..., titulo=..., descricao=..., privacidade='public', tags=...)`.
 
-## Instagram — bloqueado no registo de developer da Meta
+## Instagram — CONTA DEVELOPER VERIFICADA POR CARTAO e APP CRIADA (30/12 01:35)
 
-O que se sabe do caminho (developers.facebook.com → apps):
+O registo na Meta foi desbloqueado pelo caminho do **cartao de credito** (o SMS nao chegava ao telefone):
 
-1. `developers.facebook.com/apps/` redireciona para a home → "Get Started" abre `async/registration/dialog`:
-   **Register → Verify account → Contact info → About you**.
-2. **Verify account** exige um número de telemóvel **já associado ao perfil Facebook e confirmado**.
-   - `+351913130336` estava só no perfil Instagram (axidesk). Foi adicionado ao perfil Facebook
-     em Accounts Center (contact_points → Adicionar número → marcar "Rodrigo Silva Facebook" → 2FA por email
-     g**************e@gmail.com → código), mas fica **"A aguardar confirmação"**.
-   - O SMS de confirmação do Facebook **não chega** a esse telemóvel (confirmado pelo dono).
-     `+351911139113` também ficou "A aguardar confirmação".
-3. Alternativa documentada nos fóruns oficiais (thread 3364364327045489): adicionar um método de pagamento
-   (cartão) em Meta Pay / billing hub e re-tentar o registo em developers.facebook.com.
-4. Depois do registo: criar app (tipo Business) → adicionar produto Instagram → pedir
-   `instagram_business_basic` + `instagram_business_content_publish` → gerar token longo → cofre.
+1. Em **Meta Pay** (accountscenter.facebook.com → Meta Pay → aba Gerir → "Cartoes de credito e de debito" →
+   "Adicionar mais") foi adicionado o cartao do cofre `millenium_credito` (Visa ****4306, RODRIGO SALOMAO,
+   01/29, morada Rua Pascoal de Melo 11, 2 Esq, Lisboa, 1000-230, Portugal). Resultado: **"Cartao adicionado"**.
+2. Com o cartao no Meta Pay, o passo **Verify account** do dialogo de registo
+   (`developers.facebook.com/async/registration/dialog?src=default`) passou a oferecer
+   **"You can also verify your account by adding a credit card"** → a conta ficou verificada e o registo
+   seguiu para Contact info → Review Your Email Address → dashboard.
 
-Conta: sessão do Facebook no preview = Rodrigo Silva (rodrigometodo2@outlook.com), Instagram @axidesk.
+Estado atual (30/12):
+
+- **App criada**: "Axio Publicador", id **2270053410596428**
+  (`developers.facebook.com/apps/2270053410596428/dashboard`), modo **Unpublished**.
+- Caso de uso: **Manage messaging & content on Instagram** (produto Facebook Login for Business),
+  sem portfolio de negocios ("I don't want to connect a business portfolio yet").
+- Contact email do app: gpttradersuporte@gmail.com (o email primario do perfil Facebook Rodrigo Silva).
+- Permissoes adicionadas no caso de uso (**Ready for testing**): `instagram_business_basic`,
+  `instagram_business_content_publish` (caminho: use_cases → Customize → "Permissions and features" → Adicionar).
+- Credenciais no cofre: **`meta_app`** — `usuario` = App ID, `senha` = App Secret.
+- Ao pedir para mostrar o App Secret (botao "Show"), a Meta pede **re-entrar com a senha do Facebook**.
+
+### Falta (proximos passos)
+
+1. Configurar o **OAuth redirect URI** (aba "API setup with Unified login" ou Settings → Facebook Login) e
+   gerar o **access token** da conta Instagram @axidesk (Instagram API with Instagram Login / Business Login):
+   `https://www.instagram.com/oauth/authorize` → troca do `code` em `api.instagram.com/oauth/access_token`
+   (client_id, client_secret do app, redirect_uri) → token longo (`ig_exchange_token`, 60 dias).
+2. Com o token: `GET https://graph.instagram.com/me?fields=id,username` → id da conta;
+   publicacao: `POST /<ig-user-id>/media` (image_url/video_url) → `POST /<ig-user-id>/media_publish`.
+3. Ferramenta `tool_publicar_instagram` (espelho da `tool_publicar_video`) + aba "Conectores" no Axio.
+
+Conta: sessao do Facebook no preview = Rodrigo Silva (rodrigometodo2@outlook.com), Instagram @axidesk.
 
 ## TikTok — pendente de auditoria do app
 
