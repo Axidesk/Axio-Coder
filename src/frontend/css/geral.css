@@ -511,6 +511,12 @@ body.inspect-mode * {
     display: none;
 }
 
+.api-topo {
+    display: flex;
+    flex-direction: column;
+    min-height: var(--cfg-api-topo);
+}
+
 .api-vista .settings-secao-acoes {
     margin-bottom: 12px;
 }
@@ -1675,7 +1681,7 @@ body.inspect-mode * {
 
 .settings-input {
     width: 100%;
-    background: var(--bg-panel-2);
+    background: var(--bg-input);
     border: none;
     border-radius: 16px;
     padding: 10px 14px;
@@ -1752,6 +1758,10 @@ body.inspect-mode * {
 }
 .settings-input[readonly]:focus {
     background: var(--bg-input);
+}
+.settings-input.desativado,
+.settings-input.desativado:focus {
+    background: var(--bg-panel-2);
 }
 #input-vertex-key:not(.locked) {
     background: var(--bg-panel-2);
@@ -1904,6 +1914,9 @@ body.inspect-mode * {
 .settings-servico-campo.hidden,
 .settings-servico-input.hidden {
     display: none;
+}
+.settings-servico-input {
+    max-width: var(--cfg-campo-chave);
 }
 .settings-servico-botoes {
     display: flex;

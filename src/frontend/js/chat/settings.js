@@ -317,7 +317,10 @@ const inputVideoKey = document.getElementById('input-video-key');
             dom.btnDeepseekToggle.setAttribute('aria-checked', state.settingsDeepseekEnabled ? 'true' : 'false');
             dom.btnDeepseekToggle.title = state.settingsDeepseekEnabled ? 'Desativar' : 'Ativar';
         }
-        if (dom.inputDeepseekKey) dom.inputDeepseekKey.readOnly = state.settingsDeepseekEnabled;
+        if (dom.inputDeepseekKey) {
+            dom.inputDeepseekKey.readOnly = state.settingsDeepseekEnabled;
+            dom.inputDeepseekKey.classList.toggle('desativado', !state.settingsDeepseekEnabled);
+        }
     }
     const OPCOES_DO_SERVICO = {
         busca: { ligado: 'auto', desligado: 'deepseek' },
@@ -439,6 +442,7 @@ const inputVideoKey = document.getElementById('input-video-key');
         if (dom.inputGeminiKey) {
             dom.inputGeminiKey.readOnly = state.settingsGeminiEnabled;
             dom.inputGeminiKey.classList.toggle('locked', state.settingsGeminiEnabled);
+            dom.inputGeminiKey.classList.toggle('desativado', !state.settingsGeminiEnabled);
         }
         if (dom.inputVertexKey) {
             dom.inputVertexKey.classList.toggle('locked', state.settingsGeminiEnabled);
