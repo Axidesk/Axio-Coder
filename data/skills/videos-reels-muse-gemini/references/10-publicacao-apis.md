@@ -25,10 +25,12 @@
 - **Desconectar e instantaneo**: apos o clique (JS no botao Conectado) a amostragem de 20 ms deu, aos
   **5 ms**, `0` botoes `.conectores-botao.conectado` (o painel ja numa aba Disponivel com o Instagram
   em "Conectar"); o POST corre depois. Confirmado por HTTP: `GET /api/conectores` instagram False.
-- **Botao Conectado/Desconectar**: largura fixa **95 px** no estado de repouso e no hover (rotulos
-  empilhados na mesma celula `inline-grid` + `visibility` em vez de `display:none`); o fundo em repouso
-  passou a ser o mesmo do botao Conectar da pagina Disponivel `rgba(255,255,255,0.07)` (texto `var(--oliva)`)
-  e no hover fundo OPACO `var(--vermelho-vivo)` (#ff5555) com texto `#141414`.
+- **Botao Conectado/Desconectar (final 30/12 14:55)**: largura NATURAL do rotulo "Conectado"
+  (86,6 px na sonda; 82 px na janela) - o rotulo "Desconectar" fica `display:none` ate ao hover (nao se
+  reserva o espaco dele); repouso com o MESMO fundo do botao Conectar `rgba(255,255,255,0.07)` e texto
+  `var(--oliva)` em **negrito (600)** nos dois rotulos; hover fundo OPACO `var(--vermelho-vivo)` (#ff5555)
+  com texto `#141414`. (A 14:52 chegou a ficar fundo `var(--oliva)` solido com texto claro - o dono
+  achou que parecia outra fonte e mandou voltar ao fundo translucido, so com negrito.)
 - `#settings-modal` nao fecha com Escape; fechar pelas classes (`opacity-100`->`opacity-0`,
   `pointer-events-auto`->`pointer-events-none`, `scale-100`->`scale-95`).
 
