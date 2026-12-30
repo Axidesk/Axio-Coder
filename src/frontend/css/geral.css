@@ -384,6 +384,9 @@ body.inspect-mode * {
     gap: 10px;
 }
 .settings-info-balao {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
     padding: var(--cfg-cartao-pad);
     border-radius: var(--cfg-cartao-raio);
     background: var(--cfg-cartao-fundo);
@@ -392,6 +395,19 @@ body.inspect-mode * {
 }
 .settings-info-balao .settings-info-titulo {
     margin-bottom: 4px;
+}
+.settings-balao-botao {
+    display: flex;
+    width: fit-content;
+    margin-top: auto;
+    text-decoration: none;
+}
+.settings-info-text a.settings-balao-botao {
+    color: var(--cfg-botao-cor);
+    text-decoration: none;
+}
+.settings-info-text a.settings-balao-botao:hover {
+    color: var(--cfg-botao-hover-cor);
 }
 .settings-info-text.open {
     grid-template-rows: 1fr;
@@ -1970,6 +1986,68 @@ body.inspect-mode * {
 }
 .settings-servico-menu .mcp-menu-item.ativa {
     color: var(--oliva);
+    font-weight: 600;
+}
+.settings-sub-caixa {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    max-width: var(--cfg-campo-chave);
+    background: var(--bg-input);
+    border-radius: 16px;
+    padding-right: 6px;
+    transition: background var(--dur-3) var(--ease-fluid);
+}
+.settings-sub-caixa:focus-within {
+    background: var(--bg-panel-2);
+}
+.settings-sub-caixa .settings-input {
+    background: transparent;
+    flex: 1 1 0;
+    min-width: 0;
+}
+.settings-sub-caixa .settings-input:focus {
+    background: transparent;
+}
+.settings-sub-vista {
+    display: flex;
+    align-items: center;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.settings-sub-vista.hidden {
+    display: none;
+}
+.settings-sub-vista .settings-input-wrap {
+    flex: 1 1 0;
+    min-width: 0;
+}
+.settings-sub-pills {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    flex: 0 0 auto;
+    padding: 4px 0;
+}
+.settings-sub-pill {
+    border: 0;
+    border-radius: 9999px;
+    padding: 5px 10px;
+    background: transparent;
+    color: var(--text-suave);
+    font-size: 0.72rem;
+    font-weight: 500;
+    line-height: 1;
+    cursor: pointer;
+    transition: background var(--dur-3) var(--ease-fluid), color var(--dur-3) var(--ease-fluid);
+}
+.settings-sub-pill:hover {
+    background: var(--bg-hover-suave);
+    color: var(--text-claro);
+}
+.settings-sub-pill.ativa {
+    background: var(--oliva);
+    color: #ffffff;
     font-weight: 600;
 }
 .mcp-menu-esq {

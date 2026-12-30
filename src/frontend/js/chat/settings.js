@@ -23,6 +23,8 @@ import { abaAtiva, criarFiltro } from './filtro_lista.js';
 const { btnRevealKeys, inputDeepseekKey, inputGeminiKey, inputTavilyKey } = dom;
 const inputNanoKey = document.getElementById('input-nano-key');
 const inputVideoKey = document.getElementById('input-video-key');
+const inputCloudConta = document.getElementById('input-cloud-conta');
+const inputCloudChave = document.getElementById('input-cloud-chave');
 
 
     export function openSettingsModal() {
@@ -57,7 +59,7 @@ const inputVideoKey = document.getElementById('input-video-key');
     let _cacheCreditos = null;
 
     export function loadSettingsData() {
-        _aCarregarSettings = _lerSettingsDoServidor();
+        _aCarregarSettings = Promise.all([_lerSettingsDoServidor(), _lerCloudflare()]);
         return _aCarregarSettings;
     }
 
@@ -362,6 +364,8 @@ const inputVideoKey = document.getElementById('input-video-key');
     export function aplicarImagensPremium(ativo) {
         state.settingsImagensPremium = !!ativo;
         aplicarServico('imagem', state.settingsImagensPremium);
+        subDoNano = state.settingsImagensPremium ? 'nano' : 'cloud';
+        if (servicoNoCampo === 'imagem') aplicarSubDoNano(subDoNano);
     }
 
     export function aplicarVideosAtivo(ativo) {
@@ -450,7 +454,7 @@ const inputVideoKey = document.getElementById('input-video-key');
     }
     function atualizarTipoInputs() {
         const revelar = state.settingsRevealKeys;
-        const campos = [inputDeepseekKey, inputTavilyKey, inputGeminiKey, inputNanoKey, inputVideoKey];
+        const campos = [inputDeepseekKey, inputTavilyKey, inputGeminiKey, inputNanoKey, inputVideoKey, inputCloudChave];
         campos.forEach((campo) => {
             if (campo) campo.type = revelar ? 'text' : 'password';
         });
@@ -466,7 +470,7 @@ const inputVideoKey = document.getElementById('input-video-key');
         state.settingsRevealKeys = !!ativo;
         localStorage.setItem('axio-reveal-keys', state.settingsRevealKeys ? '1' : '0');
         _pintarOlhinhoDasChaves();
-        const inputs = [inputDeepseekKey, inputTavilyKey, inputGeminiKey, inputNanoKey, inputVideoKey];
+        const inputs = [inputDeepseekKey, inputTavilyKey, inputGeminiKey, inputNanoKey, inputVideoKey, inputCloudChave];
         const elegiveis = inputs.filter(Boolean);
         const ghosts = [];
         elegiveis.forEach((inp) => {
@@ -1166,6 +1170,18 @@ async function escolherOpcaoDoServico(nome, opcao) {
 const SERVICOS_COM_MENU = new Set(['busca', 'imagem', 'video']);
 const SERVICOS_COM_CAMPO = new Set(['busca', 'imagem', 'video']);
 let servicoNoCampo = 'busca';
+let subDoNano = '';
+
+function aplicarSubDoNano(nome) {
+    subDoNano = nome === 'cloud' ? 'cloud' : 'nano';
+    const nano = document.getElementById('nano-sub-nano');
+    const cloud = document.getElementById('nano-sub-cloud');
+    if (nano) nano.classList.toggle('hidden', subDoNano !== 'nano');
+    if (cloud) cloud.classList.toggle('hidden', subDoNano !== 'cloud');
+    document.querySelectorAll('.settings-sub-pill').forEach((botao) => {
+        botao.classList.toggle('ativa', botao.dataset.subImagem === subDoNano);
+    });
+}
 
 function mostrarCampoDoServico(nome) {
     servicoNoCampo = SERVICOS_COM_CAMPO.has(nome) ? nome : '';
@@ -1174,6 +1190,9 @@ function mostrarCampoDoServico(nome) {
     document.querySelectorAll('.settings-servico-input').forEach((caixa) => {
         caixa.classList.toggle('hidden', caixa.dataset.servico !== servicoNoCampo);
     });
+    if (servicoNoCampo === 'imagem') {
+        aplicarSubDoNano(subDoNano || (state.settingsImagensPremium ? 'nano' : 'cloud'));
+    }
     Object.keys(SERVICOS).forEach((chave) => {
         const botao = document.getElementById('btn-servico-' + chave);
         if (botao) botao.classList.toggle('selecionado', chave === servicoNoCampo);
@@ -1210,6 +1229,49 @@ document.querySelectorAll('.settings-servico-menu .mcp-menu-item').forEach((item
     });
 });
 
+document.querySelectorAll('.settings-sub-pill').forEach((botao) => {
+    botao.addEventListener('click', () => aplicarSubDoNano(botao.dataset.subImagem));
+});
+
+async function salvarCloudflare() {
+    const corpo = {
+        id: 'cloudflare',
+        titulo: 'Cloudflare',
+        categoria: 'api',
+        campos: {
+            conta: inputCloudConta ? inputCloudConta.value.trim() : '',
+            chave: inputCloudChave ? inputCloudChave.value.trim() : '',
+        },
+    };
+    try {
+        const resp = await fetch('/api/cofre', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(corpo),
+        });
+        const dados = await resp.json();
+        if (!resp.ok || !dados.ok) {
+            showAlert('Nao guardei a conta do Cloudflare: ' + (dados.error || 'resposta invalida'));
+        }
+    } catch (erro) {
+        showAlert('Nao guardei a conta do Cloudflare: ' + erro.message);
+    }
+}
+
+async function _lerCloudflare() {
+    try {
+        const resp = await fetch('/api/cofre?revelar=1');
+        if (!resp.ok) return;
+        const dados = await resp.json();
+        const entrada = (dados.entradas || []).find((item) => item.id === 'cloudflare');
+        const campos = (entrada && entrada.campos) || {};
+        _preencherCampo(inputCloudConta, campos.conta || '');
+        _preencherCampo(inputCloudChave, campos.chave || '');
+    } catch (e) {
+        console.log('cloudflare: cofre indisponivel', e);
+    }
+}
+
 function espelharChave(origem, destino) {
     if (!origem || !destino) return;
     origem.addEventListener('input', () => {
@@ -1227,6 +1289,11 @@ espelharChave(inputNanoKey, dom.inputGeminiKey);
     campo.addEventListener('change', async () => {
         await salvarConfiguracoes({ alertar: false });
     });
+});
+
+[inputCloudConta, inputCloudChave].forEach((campo) => {
+    if (!campo) return;
+    campo.addEventListener('change', salvarCloudflare);
 });
 
 [dom.inputTavilyKey, inputNanoKey, inputVideoKey].forEach((campo) => {
