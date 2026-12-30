@@ -1,6 +1,33 @@
 # Publicação por API — estado e passo a passo (medido 30/12 01:25)
 
-## VERIFICADO AO VIVO 30/12 04:22-04:28 — modal de login OAuth do Instagram, ponta a ponta
+## VERIFICADO AO VIVO 30/12 14:06-14:14 — OAuth pelo PREVIEW (Instagram e YouTube), ponta a ponta
+
+- **Conectar (card) → o login abre no preview**: o modal de Configuracoes fecha, a vista vai para `preview` (disp `flex`)
+  e abre uma aba `paba-<n>` com a URL do OAuth. Ver com `window.__axioAbas.listar()` (devolve `[{id, alvo}]`).
+- **Instagram**: `facebook.com/v27.0/dialog/oauth?...config_id=3391118147943632` → "Seleciona os ativos do negocio"
+  (Portefolio Gpt Trader + Conta do Instagram axidesk ja preenchidos) → **Seguinte** → "Reve o que vais partilhar" →
+  **Confirmar** → (spinner ~3-5 s) → **Concluir** → redirect axidesk.com/oauth/instagram → 127.0.0.1:<porta>/cb.
+  Os botoes do Facebook sao DIVs `[role="button"]` sem id; achar pelo `textContent` e `.click()` via `avaliar` funciona.
+- **YouTube**: `accounts.google.com` → conta chooser (4 contas) → **Usar outra conta** (o `.click()` JS NAO navega;
+  precisou do clique real `tool_operar_preview(clicar, ponto='x,y')` no centro do LI) → email
+  **contatoaxidesk@gmail.com** → Enter → o Google MOSTRA a conta como **contato@axidesk.com** (mesmo login) →
+  consent com aviso "Esse app nao foi verificado pelo Google" → **Permitir** → callback 127.0.0.1:<porta>/.
+- **Ao concluir (medido por amostragem 100-150 ms)**: `#conectores-modal` abre com **"A ligar ao Axio…" +
+  "Concluindo a autorizacao do Instagram./YouTube."** (~0,7 s) e depois **"Instagram conectado" / "@axidesk · 2680
+  seguidores · 3 posts"** ou **"YouTube conectado" / "Axidesk · Canal conectado"** + **Fechar** (`#conectores-modal-ok`).
+  A aba do login fecha-se sozinha (abas do preview = 0). A vista fica em chat e as Configuracoes reabrem na aba Conectores.
+- **Desconectar (Instagram)**: o botao `.conectores-botao.conectado` chama `POST /api/conectores/instagram/desconectar`.
+  ATENCAO (medido 2x hoje): respondeu **500 intermitente** (o retrato continuava com Instagram true); o mesmo POST
+  feito a seguir por HTTP devolveu 200 e desconectou. Causa nao apurada — se acontecer, repetir e conferir o GET.
+- **Medicao da otimizacao** (janela do Axio, com cache): `fetch('/api/conectores')` **4 ms**; trocar de aba e
+  abrir Conectores ate os 3 cartoes no DOM **5 ms** (1a medicao sem cache quente: 20 ms). `?forcar=1` no backend
+  custa ~226 ms (chama Instagram+YouTube). Sonda AJAX no `avaliar`: `performance.getEntriesByType('resource')`
+  ENCHE (tampao 250) — usar `performance.now()` directamente.
+- **Armadilhas**: o 1o clique em "Conectar" nesta rodada nao gerou pedido nenhum (botao nem mudou para "Abrindo…");
+  o 2o clique funcionou. A janela chrome.exe "(sem titulo)" que apareceu ~5 s depois nao era do fluxo. Re-checar o
+  botao (texto 'Abrindo…') e a lista de abas antes de concluir que falhou.
+
+## VERIFICADO AO VIVO 30/12 04:22-04:28 — modal de login OAuth do Instagram, ponta a ponta (SUPERADO pelo bloco acima)
 
 - **Ler a view nativa**: `tool_observar_preview(print)` (renderer) NAO mostra a WebContentsView do login;
   o print que a mostra e `tool_operar_janela(acao='print', janela=<hwnd do Axio>, regiao='...')`.
