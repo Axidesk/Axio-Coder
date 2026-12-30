@@ -1,5 +1,20 @@
 # Publicação por API — estado e passo a passo (medido 30/12 01:25)
 
+## VERIFICADO AO VIVO 30/12 14:46-14:47 — o fluxo pelo BOTAO tambem volta ao modal no Google (Gmail)
+
+- Clicar **Conectar do Gmail** (o mesmo codigo do YouTube/Agenda/Drive: `conectores.conectar` -> `iniciar_oauth_google`)
+  -> aba `accounts.google.com` no preview (`redirect_uri=http://127.0.0.1:<porta>/`) -> escolher a conta ->
+  `Permitir` -> o `will-redirect` do main.js intercepta o callback -> as Configuracoes reabrem com
+  **"A ligar ao Axio…" / "Concluindo a autorizacao do Gmail."** e depois
+  **"Gmail conectado — contato@axidesk.com · Conta Google conectada"**. Logo tambem vale para o YouTube.
+- **POR QUE O YOUTUBE NAO MOSTROU O MODAL (30/12 14:40)**: o login tinha sido iniciado por FORA do botao
+  (`POST /api/conectores/youtube/conectar` por script + URL aberto a mao). O front so cria `_conexao` e o
+  polling (`acompanharConexao`) dentro de `iniciarConexao`, que e o handler do clique no botao — sem o clique
+  nao ha quem acompanhe o `/resultado`, logo nenhum modal. REGRA: para ter o retorno ao modal, iniciar SEMPRE
+  pelo botao. (O teste do Gmail foi desfeito: desconectado; o YouTube e o Instagram ficaram conectados.)
+- Detalhe do Google: quando o aviso "app nao verificado" aparece e preciso "Avancado -> Continuar"; nesta vez
+  ele nao apareceu (a conta ja tinha consentido antes) e foi direto ao ecra de permissoes.
+
 ## VERIFICADO AO VIVO 30/12 14:26-14:34 — interceptacao do retorno + desconectar imediato + botao
 
 - **O retorno nunca chega a carregar no preview (PROVADO por amostragem de 40 ms no `__axioAbas`)**:
