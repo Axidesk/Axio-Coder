@@ -87,6 +87,7 @@ from src.backend.tools import (
     process,
     projeto,
     publicacao,
+    publicador,
     py_imports,
     read,
     recentes,

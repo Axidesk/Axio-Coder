@@ -187,6 +187,13 @@ Comenta qual animal eu abro amanhã.
 
 ### YouTube Shorts — canal Axidesk (`UCpWDqzx0aRnc0PlajsauuNg`) — MEDIDO 29/12
 
+> **CAMINHO NOVO (30/12): API oficial.** Subir ao YouTube sem browser: `tool_publicar_video`
+> (acao='conectar' uma vez -> abrir a URL no preview; depois acao='enviar' com caminho, titulo,
+> descricao, privacidade (`private`/`unlisted`/`public`), tags; acao='estado' mostra o canal).
+> O fluxo pelo preview abaixo continua valendo para TikTok/Instagram e para o que é do Studio
+> (idioma, legenda automática, capa). Prova: upload privado de teste pela API = 4,1 s. Limite:
+> o escopo concedido (upload+readonly) não apaga — apagar é no Studio (Opções > Excluir).
+
 - URL: `https://www.youtube.com/upload` → cai no **YouTube Studio** (`studio.youtube.com/.../videos/upload`)
   com o diálogo de upload aberto (`ytcp-uploads-dialog`).
 - Ficheiro: `tool_operar_preview(acao='ficheiro', alvo=<mp4>)` → input em diálogo (índice 0 de 1).
