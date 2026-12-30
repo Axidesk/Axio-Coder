@@ -510,7 +510,14 @@ body.inspect-mode * {
     margin: 8px 0 14px;
 }
 
-.settings-label-row .settings-contagem {
+.settings-secao-acoes {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 17px;
+}
+
+.settings-secao-acoes .settings-contagem {
     margin-left: auto;
     font-size: 0.72rem;
     color: var(--text-mutado);
@@ -1011,6 +1018,7 @@ body.inspect-mode * {
     flex-direction: column;
     gap: 3px;
     margin-top: 7px;
+    margin-right: var(--recuo-acoes, 0px);
 }
 
 .mcp-form-resumo .mcp-form-desc,

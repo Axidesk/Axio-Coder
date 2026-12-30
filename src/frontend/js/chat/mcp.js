@@ -1,4 +1,4 @@
-import { SVG_CADEADO, SVG_CADEADO_ABERTO, SVG_SETA_MENU } from './icones.js';
+import { SVG_CADEADO, SVG_CADEADO_ABERTO, SVG_OLHO, SVG_OLHO_RISCADO, SVG_SETA_MENU } from './icones.js';
 import { abaAtiva, criarFiltro } from './filtro_lista.js';
 import { criarVigiaDeFim } from './rolagem_infinita.js';
 import { seloDeItem } from './selo.js';
@@ -18,6 +18,7 @@ const estado = {
     runtimes: {},
     pedindo: false,
     ocupados: new Set(),
+    revelar: localStorage.getItem('axio-mcp-revelar') === '1',
 };
 
 let _assinaturaInstalados = '';
@@ -97,8 +98,9 @@ function montarFormulario(servidor) {
         caixa.appendChild(el('div', 'mcp-form-rotulo', 'Token de acesso'));
         const linhaToken = el('div', 'mcp-form-linha');
         const campoToken = el('input', 'settings-input');
-        campoToken.type = 'password';
+        campoToken.type = estado.revelar ? 'text' : 'password';
         campoToken.dataset.campo = 'token';
+        campoToken.dataset.sensivel = '1';
         campoToken.value = servidor.token || '';
         campoToken.placeholder = 'ex.: ghp_xxxxxxxx';
         linhaToken.appendChild(campoToken);
@@ -109,7 +111,8 @@ function montarFormulario(servidor) {
         caixa.appendChild(el('div', 'mcp-form-rotulo', variavel.nome + (variavel.obrigatoria ? ' · obrigatória' : '')));
         const linha = el('div', 'mcp-form-linha');
         const campo = el('input', 'settings-input');
-        campo.type = variavel.secreta ? 'password' : 'text';
+        campo.type = variavel.secreta && !estado.revelar ? 'password' : 'text';
+        if (variavel.secreta) campo.dataset.sensivel = '1';
         campo.dataset.campo = 'ambiente';
         campo.dataset.variavel = variavel.nome;
         campo.value = variavel.valor || '';
@@ -213,9 +216,21 @@ function resumoDoInstalado(servidor) {
 }
 
 function legendaComTipo(rotulo, servidor) {
-    if (servidor.url) return rotulo + ' · MCP Remoto';
-    if ((servidor.comando || []).length) return rotulo + ' · MCP Local';
+    if (servidor.url) return rotulo + ' · Remoto';
+    if ((servidor.comando || []).length) return rotulo + ' · Local';
     return rotulo;
+}
+
+export function ajustarRecuoDasAcoes(cartao) {
+    const acoes = cartao.querySelector('.mcp-cartao-acoes');
+    if (!acoes) return;
+    const largura = acoes.offsetWidth;
+    if (largura) cartao.style.setProperty('--recuo-acoes', largura + 12 + 'px');
+}
+
+function ajustarRecuosDaLista(lista) {
+    if (!lista) return;
+    lista.querySelectorAll('.mcp-cartao').forEach(ajustarRecuoDasAcoes);
 }
 
 function juntarResumoDoServidor(caixa, servidor) {
@@ -276,7 +291,11 @@ function pintarCatalogo() {
         pintarContagem();
         return;
     }
-    ordenarComIconePrimeiro(estado.catalogo).forEach((servidor) => lista.appendChild(cartaoDoCatalogo(servidor)));
+    ordenarComIconePrimeiro(estado.catalogo).forEach((servidor) => {
+        const cartao = cartaoDoCatalogo(servidor);
+        lista.appendChild(cartao);
+        ajustarRecuoDasAcoes(cartao);
+    });
     vigiarFim(lista);
     pintarContagem();
 }
@@ -290,7 +309,11 @@ function pintarInstalados() {
         pintarContagem();
         return;
     }
-    estado.instalados.forEach((servidor) => lista.appendChild(cartaoInstalado(servidor)));
+    estado.instalados.forEach((servidor) => {
+        const cartao = cartaoInstalado(servidor);
+        lista.appendChild(cartao);
+        ajustarRecuoDasAcoes(cartao);
+    });
     filtroDeMcps.aplicar();
     pintarContagem();
 }
@@ -320,6 +343,25 @@ function pintarContagem() {
     }
     const quantos = estado.catalogo.length;
     contagem.textContent = `${quantos}${estado.cursor ? '+' : ''} ${quantos === 1 ? 'MCP' : 'MCPs'}`;
+}
+
+function pintarRevelar() {
+    const botao = document.getElementById('btn-mcp-revelar');
+    if (!botao) return;
+    botao.classList.toggle('hidden', !estado.instalados.length);
+    botao.classList.toggle('aceso', estado.revelar);
+    botao.setAttribute('aria-pressed', estado.revelar ? 'true' : 'false');
+    botao.title = estado.revelar ? 'Ocultar valores' : 'Mostrar valores';
+    botao.innerHTML = estado.revelar ? SVG_OLHO_RISCADO : SVG_OLHO;
+}
+
+function alternarRevelar() {
+    estado.revelar = !estado.revelar;
+    localStorage.setItem('axio-mcp-revelar', estado.revelar ? '1' : '0');
+    pintarRevelar();
+    document.querySelectorAll('#mcp-instalados-lista [data-sensivel="1"]').forEach((campo) => {
+        campo.type = estado.revelar ? 'text' : 'password';
+    });
 }
 
 function pintarCadeado() {
@@ -392,6 +434,7 @@ function _aplicarInstalados(dados) {
     estado.runtimes = dados.runtimes || {};
     _instaladosCarregados = true;
     pintarCadeado();
+    pintarRevelar();
     const botaoFiltro = document.getElementById('btn-mcp-todas');
     if (botaoFiltro) botaoFiltro.classList.toggle('hidden', !estado.instalados.length);
     const lista = document.getElementById('mcp-instalados-lista');
@@ -594,6 +637,7 @@ function mostrarAba(alvo) {
     const catalogo = document.getElementById('mcp-vista-catalogo');
     const instalados = document.getElementById('mcp-vista-instalados');
     trocarVista([catalogo, instalados], alvo === 'catalogo' ? catalogo : instalados);
+    ajustarRecuosDaLista(document.getElementById(alvo === 'catalogo' ? 'mcp-resultados' : 'mcp-instalados-lista'));
     pintarContagem();
 }
 
@@ -627,6 +671,9 @@ function ligarEventos() {
             filtroDeMcps.alternar();
         });
     }
+
+    const olho = document.getElementById('btn-mcp-revelar');
+    if (olho) olho.addEventListener('click', alternarRevelar);
 
     const cadeado = document.getElementById('btn-mcp-cadeado');
     if (cadeado) {
@@ -702,7 +749,9 @@ function ligarEventos() {
         }
         if (botao.dataset.acao === 'configurar') {
             if (evento.target.closest('.mcp-cartao-acoes')) return;
-            alternarFormulario(nome, undefined, botao.closest('.mcp-cartao'));
+            const cartao = botao.closest('.mcp-cartao');
+            ajustarRecuoDasAcoes(cartao);
+            alternarFormulario(nome, undefined, cartao);
             return;
         }
         if (botao.dataset.acao === 'cancelar') {
@@ -728,3 +777,4 @@ function ligarEventos() {
 }
 
 ligarEventos();
+pintarRevelar();

@@ -4,6 +4,7 @@ import { trocarVista } from './troca_suave.js';
 import { abaAtiva } from './filtro_lista.js';
 import { showAlert } from './ui.js';
 import { pedirEmCache } from './precarga.js';
+import { ajustarRecuoDasAcoes } from './mcp.js';
 
 const PAGINA = 30;
 
@@ -259,7 +260,10 @@ function mostrarAbaDeSkills(alvo) {
     const adicionado = document.getElementById('skills-vista-adicionado');
     trocarVista([disponivel, adicionado], alvo === 'disponivel' ? disponivel : adicionado);
     if (alvo === 'disponivel') carregarCatalogoSkills();
-    else document.dispatchEvent(new CustomEvent('axio-skills-aba', { detail: 'adicionado' }));
+    else {
+        document.querySelectorAll('#skills-corpo .mcp-cartao').forEach(ajustarRecuoDasAcoes);
+        document.dispatchEvent(new CustomEvent('axio-skills-aba', { detail: 'adicionado' }));
+    }
 }
 
 function ligarEventos() {

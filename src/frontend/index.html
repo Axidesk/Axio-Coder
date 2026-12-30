@@ -1064,11 +1064,6 @@
                     <div class="settings-label-row">
                         <label class="settings-label">Skills</label>
                         <span class="settings-info" data-info-target="info-skills" title="O que são skills">i</span>
-                        <span id="skills-contagem" class="settings-contagem"></span>
-                        <button type="button" id="btn-skills-todas" class="skills-acao hidden" aria-pressed="false"
-                            title="Mostrar apenas as skills ligadas"></button>
-                        <button type="button" id="btn-skills-cadeado" class="skills-acao hidden" aria-pressed="false"
-                            title="Cadeado aberto: eu posso criar, desligar e remover skills sozinho"></button>
                     </div>
                     <div class="settings-info-text" id="info-skills">
                         <div class="settings-info-text-inner">
@@ -1100,7 +1095,14 @@
                         <div id="skills-resultados" class="mcp-lista"></div>
                     </div>
                     <div id="skills-vista-adicionado" class="mcp-vista hidden">
-                        <div class="settings-secao">Adicionados</div>
+                        <div class="settings-secao settings-secao-acoes">
+                            <span>Adicionados</span>
+                            <span id="skills-contagem" class="settings-contagem"></span>
+                            <button type="button" id="btn-skills-todas" class="skills-acao hidden" aria-pressed="false"
+                                title="Mostrar apenas as skills ligadas"></button>
+                            <button type="button" id="btn-skills-cadeado" class="skills-acao hidden" aria-pressed="false"
+                                title="Cadeado aberto: eu posso criar, desligar e remover skills sozinho"></button>
+                        </div>
                         <div class="skills-duas-colunas">
                             <div id="skills-corpo" class="skills-coluna"></div>
                             <div id="skills-divisor" class="skills-divisor hidden"></div>
@@ -1112,11 +1114,6 @@
                     <div class="settings-label-row">
                         <label class="settings-label">MCP</label>
                         <span class="settings-info" data-info-target="info-mcp" title="O que são MCPs">i</span>
-                        <span id="mcp-contagem" class="settings-contagem"></span>
-                        <button type="button" id="btn-mcp-todas" class="skills-acao hidden" aria-pressed="false"
-                            title="Mostrar apenas os MCPs ligados"></button>
-                        <button type="button" id="btn-mcp-cadeado" class="skills-acao hidden" aria-pressed="false"
-                            title="Cadeado aberto: eu posso instalar e remover MCPs sozinho"></button>
                     </div>
                     <div class="settings-info-text" id="info-mcp">
                         <div class="settings-info-text-inner">
@@ -1141,7 +1138,16 @@
                         <div id="mcp-resultados" class="mcp-lista"></div>
                     </div>
                     <div id="mcp-vista-instalados" class="mcp-vista hidden">
-                        <div class="settings-secao">Instalados</div>
+                        <div class="settings-secao settings-secao-acoes">
+                            <span>Instalados</span>
+                            <span id="mcp-contagem" class="settings-contagem"></span>
+                            <button type="button" id="btn-mcp-todas" class="skills-acao hidden" aria-pressed="false"
+                                title="Mostrar apenas os MCPs ligados"></button>
+                            <button type="button" id="btn-mcp-revelar" class="skills-acao hidden" aria-pressed="false"
+                                title="Mostrar valores"></button>
+                            <button type="button" id="btn-mcp-cadeado" class="skills-acao hidden" aria-pressed="false"
+                                title="Cadeado aberto: eu posso instalar e remover MCPs sozinho"></button>
+                        </div>
                         <div id="mcp-instalados-lista" class="mcp-lista"></div>
                     </div>
                 </div>

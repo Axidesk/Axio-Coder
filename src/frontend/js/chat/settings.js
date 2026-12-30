@@ -4,7 +4,7 @@ import { showAlert, showConfirm } from './ui.js';
 import { surgirTexto, trocarVista } from './troca_suave.js';
 import { contar } from './texto.js';
 import { carregarCofre, ligarEventosCofre, precarregarCofre } from './cofre.js';
-import { carregarMcp, precarregarMcp, fecharMenus } from './mcp.js';
+import { carregarMcp, precarregarMcp, fecharMenus, ajustarRecuoDasAcoes } from './mcp.js';
 import { carregarUsoDados, precarregarUsoDados } from './uso_dados.js';
 import { carregarConectores, precarregarConectores } from './conectores.js';
 import { carregarCatalogoSkills, precarregarCatalogoSkills } from './skills_catalogo.js';
@@ -597,10 +597,9 @@ function cartaoDeSkill(skill) {
     titulo.className = 'mcp-cartao-titulo';
     titulo.textContent = skill.nome;
     texto.appendChild(titulo);
-    const onde = (skill.projeto || '').trim() || (skill.autor || '').trim();
     const sub = document.createElement('div');
     sub.className = 'mcp-cartao-sub';
-    sub.textContent = (skill.ligada ? 'Ligado' : 'Desligado') + (onde ? ' · ' + onde : '');
+    sub.textContent = skill.ligada ? 'Ligado' : 'Desligado';
     texto.appendChild(sub);
     topo.appendChild(texto);
 
@@ -887,7 +886,11 @@ function _pintarSkills(dados) {
         corpo.appendChild(vazio);
         return;
     }
-    skills.forEach((skill) => corpo.appendChild(cartaoDeSkill(skill)));
+    skills.forEach((skill) => {
+        const cartao = cartaoDeSkill(skill);
+        corpo.appendChild(cartao);
+        ajustarRecuoDasAcoes(cartao);
+    });
     aplicarFiltro();
 }
 
@@ -991,6 +994,7 @@ if (skillsCorpo) {
         }
         if (evento.target.closest('.mcp-cartao-acoes')) return;
         if (evento.target.closest('.mcp-cartao-topo')) {
+            ajustarRecuoDasAcoes(cartao);
             const resumo = cartao.querySelector('.mcp-form');
             if (resumo) resumo.classList.toggle('hidden');
         }
