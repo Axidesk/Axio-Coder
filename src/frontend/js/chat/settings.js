@@ -364,8 +364,7 @@ const inputCloudChave = document.getElementById('input-cloud-chave');
     export function aplicarImagensPremium(ativo) {
         state.settingsImagensPremium = !!ativo;
         aplicarServico('imagem', state.settingsImagensPremium);
-        subDoNano = state.settingsImagensPremium ? 'nano' : 'cloud';
-        if (servicoNoCampo === 'imagem') aplicarSubDoNano(subDoNano);
+        if (servicoNoCampo === 'imagem') aplicarSubDoNano();
     }
 
     export function aplicarVideosAtivo(ativo) {
@@ -1158,6 +1157,8 @@ async function escolherOpcaoDoServico(nome, opcao) {
     if (ligar) {
         const falta = servico.falta();
         if (falta) {
+            mostrarCampoDoServico(nome);
+            if (nome === 'imagem') aplicarSubDoNano(true);
             mostrarErroServico(servico.campo, falta);
             return;
         }
@@ -1170,17 +1171,13 @@ async function escolherOpcaoDoServico(nome, opcao) {
 const SERVICOS_COM_MENU = new Set(['busca', 'imagem', 'video']);
 const SERVICOS_COM_CAMPO = new Set(['busca', 'imagem', 'video']);
 let servicoNoCampo = 'busca';
-let subDoNano = '';
 
-function aplicarSubDoNano(nome) {
-    subDoNano = nome === 'cloud' ? 'cloud' : 'nano';
+function aplicarSubDoNano(forcarNano) {
+    const usarNano = typeof forcarNano === 'boolean' ? forcarNano : !!state.settingsImagensPremium;
     const nano = document.getElementById('nano-sub-nano');
     const cloud = document.getElementById('nano-sub-cloud');
-    if (nano) nano.classList.toggle('hidden', subDoNano !== 'nano');
-    if (cloud) cloud.classList.toggle('hidden', subDoNano !== 'cloud');
-    document.querySelectorAll('.settings-sub-pill').forEach((botao) => {
-        botao.classList.toggle('ativa', botao.dataset.subImagem === subDoNano);
-    });
+    if (nano) nano.classList.toggle('hidden', !usarNano);
+    if (cloud) cloud.classList.toggle('hidden', usarNano);
 }
 
 function mostrarCampoDoServico(nome) {
@@ -1190,9 +1187,7 @@ function mostrarCampoDoServico(nome) {
     document.querySelectorAll('.settings-servico-input').forEach((caixa) => {
         caixa.classList.toggle('hidden', caixa.dataset.servico !== servicoNoCampo);
     });
-    if (servicoNoCampo === 'imagem') {
-        aplicarSubDoNano(subDoNano || (state.settingsImagensPremium ? 'nano' : 'cloud'));
-    }
+    if (servicoNoCampo === 'imagem') aplicarSubDoNano();
     Object.keys(SERVICOS).forEach((chave) => {
         const botao = document.getElementById('btn-servico-' + chave);
         if (botao) botao.classList.toggle('selecionado', chave === servicoNoCampo);
@@ -1229,9 +1224,6 @@ document.querySelectorAll('.settings-servico-menu .mcp-menu-item').forEach((item
     });
 });
 
-document.querySelectorAll('.settings-sub-pill').forEach((botao) => {
-    botao.addEventListener('click', () => aplicarSubDoNano(botao.dataset.subImagem));
-});
 
 async function salvarCloudflare() {
     const corpo = {
