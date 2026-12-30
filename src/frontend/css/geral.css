@@ -593,6 +593,59 @@ a.mcp-menu-item,
     min-height: var(--cfg-api-topo);
 }
 
+.api-opcionais-clip {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows var(--dur-5) var(--ease-fluid);
+}
+
+.api-opcionais-clip.aberto {
+    grid-template-rows: 1fr;
+}
+
+.api-opcionais-inner {
+    overflow: hidden;
+    min-height: 0;
+}
+
+.api-opcionais-seta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text-suave);
+    cursor: pointer;
+    transition: background var(--dur-3) var(--ease-fluid), color var(--dur-3) var(--ease-fluid);
+}
+
+.api-opcionais-seta:hover {
+    background: var(--bg-hover-suave);
+    color: var(--text);
+}
+
+.api-opcionais-seta svg {
+    width: 14px;
+    height: 14px;
+    transition: transform var(--dur-3) var(--ease-fluid);
+}
+
+.api-opcionais-seta.aberto {
+    color: var(--oliva);
+}
+
+.api-opcionais-seta.aberto svg {
+    transform: rotate(180deg);
+}
+
+.api-gpu {
+    margin-left: auto;
+}
+
 .api-vista .settings-secao-acoes {
     margin-bottom: 12px;
 }
@@ -2005,10 +2058,6 @@ a.mcp-menu-item,
 .settings-servico-linha > .settings-sub-par {
     flex: 1 1 0;
     min-width: 0;
-}
-.settings-gpu-linha {
-    display: flex;
-    margin-top: 10px;
 }
 .settings-servico-botoes {
     display: flex;

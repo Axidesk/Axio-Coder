@@ -743,7 +743,9 @@ import './busca_chat.js';
                 const target = targetId ? document.getElementById(targetId) : null;
                 if (!target) return;
                 const abrir = !target.classList.contains('open');
-                document.querySelectorAll(textSelector).forEach(t => t.classList.remove('open'));
+                document.querySelectorAll(textSelector).forEach(t => {
+                    if (!t.hasAttribute('data-sempre-aberto')) t.classList.remove('open');
+                });
                 document.querySelectorAll(infoSelector).forEach(i => i.classList.remove('active'));
                 if (abrir) {
                     target.classList.add('open');

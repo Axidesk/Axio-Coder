@@ -941,6 +941,10 @@
                             <button type="button" class="conectores-aba ativa" data-api-aba="deepseek">DeepSeek</button>
                             <button type="button" class="conectores-aba" data-api-aba="google">Google</button>
                         </div>
+                        <button type="button" id="btn-opcionais-seta" class="api-opcionais-seta" aria-expanded="false" aria-controls="bloco-api-opcionais" title="Mostrar APIs opcionais">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+                        </button>
+                        <button type="button" id="btn-servico-gpu" class="conectores-botao settings-servico api-gpu" aria-pressed="false" title="Aceleração por GPU para OCR, visão e memória.">GPU</button>
                     </div>
                     <div id="api-vista-deepseek" class="api-vista">
                         <div class="api-topo">
@@ -960,20 +964,16 @@
                             </button>
                         </div>
                         <div id="deepseek-error" class="settings-input-error hidden">Digite uma chave API válida.</div>
-                        <div class="settings-gpu-linha">
-                            <button type="button" id="btn-servico-gpu" class="conectores-botao settings-servico" aria-pressed="false" title="Aceleração por GPU para OCR, visão e memória.">GPU</button>
-                        </div>
-                        <div class="settings-secao settings-secao-acoes">
-                            <span>API's opcionais</span>
-                            <span class="settings-info" data-info-target="info-opcionais" title="Para que servem as APIs opcionais">i</span>
-                        </div>
-                        <div class="settings-info-text" id="info-opcionais"><div class="settings-info-text-inner">
+                        <div id="bloco-api-opcionais" class="api-opcionais-clip">
+                        <div class="api-opcionais-inner">
+                        <div class="settings-secao">API's opcionais</div>
+                        <div class="settings-info-text open" id="info-opcionais" data-sempre-aberto><div class="settings-info-text-inner">
 <div class="settings-info-baloes">
 <div class="settings-info-balao"><span class="conectores-cartao-icone"><img src="/icons/tavily.png" alt=""></span><div class="settings-info-balao-corpo"><strong class="settings-info-balao-titulo">Tavily</strong><span class="settings-info-balao-texto">Pesquisa na web com o Tavily. Devolve o <strong>conteúdo completo das páginas</strong> e tem <strong>1.000 buscas grátis por mês</strong>; quando a cota acaba, a pesquisa passa a ser feita pela DeepSeek.</span><div class="settings-info-balao-pe"><a class="conectores-botao settings-balao-botao" href="https://app.tavily.com/home" target="_blank" rel="noopener">Obter chave da API</a></div></div></div>
 <div class="settings-info-balao"><span class="settings-info-balao-icones"><span class="conectores-cartao-icone"><img src="/icons/nano-banana.png" alt=""></span><span class="conectores-cartao-icone"><img src="/icons/cloudflare.png" alt=""></span></span><div class="settings-info-balao-corpo"><strong class="settings-info-balao-titulo">Cloudflare e Nano Banana</strong><span class="settings-info-balao-texto">Geração de imagens. O <strong>Nano Banana</strong> usa o Gemini Nano Banana 2.1 e mantém personagens e cenários entre edições; a chave é a mesma usada no Gemini. O <strong>Cloudflare</strong> Workers AI é gratuito, com limite diário, e usa a conta e o token do Cloudflare.</span><div class="settings-info-balao-pe"><button type="button" id="btn-opcoes-acessar" class="conectores-botao mcp-menu-botao settings-balao-botao" aria-haspopup="true" aria-expanded="false"><span>Obter chave da API</span><span class="mcp-menu-seta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button><div class="mcp-menu settings-balao-menu hidden" id="menu-opcoes-acessar" role="menu"><a class="mcp-menu-item" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Nano Banana</a><a class="mcp-menu-item" href="https://dash.cloudflare.com/profile/api-tokens" target="_blank" rel="noopener">Cloudflare</a></div></div></div></div>
 <div class="settings-info-balao"><span class="conectores-cartao-icone"><img src="/icons/fal.png" alt=""></span><div class="settings-info-balao-corpo"><strong class="settings-info-balao-titulo">Fal.ai</strong><span class="settings-info-balao-texto">Geração de vídeo pelo fal.ai. Cobrado por segundo gerado, sem assinatura; o saldo não expira. Adicione saldo e gere a chave no painel.</span><div class="settings-info-balao-pe"><a class="conectores-botao settings-balao-botao" href="https://fal.ai/dashboard/keys" target="_blank" rel="noopener">Obter chave da API</a></div></div></div>
 </div></div></div>
-                        <div class="settings-servicos hidden" role="group" aria-label="API's opcionais">
+                        <div class="settings-servicos" role="group" aria-label="API's opcionais">
                             <div id="servico-campo" class="settings-servico-campo">
                                 <div id="tavily-field" class="settings-servico-input" data-servico="busca">
                                     <div class="settings-servico-linha">
@@ -1029,6 +1029,8 @@
                             </div>
                         </div>
                         <div id="servico-erro" class="settings-input-error hidden"></div>
+                        </div>
+                        </div>
                         </div>
                         <div class="settings-secao">Saldos</div>
                         <div class="api-cartoes">

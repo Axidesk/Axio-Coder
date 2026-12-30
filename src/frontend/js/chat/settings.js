@@ -44,6 +44,7 @@ const inputCloudChave = document.getElementById('input-cloud-chave');
         if (olhoMcp) olhoMcp.classList.toggle('hidden', aba !== 'mcp');
         if (aba === 'cofre') carregarCofre();
         if (aba === 'conectores') carregarConectores();
+        if (aba === 'apis') ajustarAlturaDoTopoDasApis();
     }
     export function closeSettingsModal() {
         if (!dom.settingsModal) return;
@@ -538,7 +539,10 @@ export function mostrarAbaSettings(nome) {
     if (nome === 'mcp') carregarMcp();
     if (nome === 'conectores') carregarConectores();
     if (nome === 'dados') carregarUsoDados();
-    if (nome === 'apis') _pintarCreditos();
+    if (nome === 'apis') {
+        _pintarCreditos();
+        ajustarAlturaDoTopoDasApis();
+    }
 }
 
 let _abaDeApis = 'deepseek';
@@ -551,6 +555,47 @@ function mostrarAbaDeApis(alvo) {
     });
     const vistas = ['deepseek', 'google'].map((nome) => document.getElementById('api-vista-' + nome));
     trocarVista(vistas, document.getElementById('api-vista-' + escolhida));
+    const seta = document.getElementById('btn-opcionais-seta');
+    if (seta) seta.classList.toggle('hidden', escolhida !== 'deepseek');
+}
+
+function ajustarAlturaDoTopoDasApis() {
+    const painel = document.querySelector('[data-settings-panel="apis"]');
+    if (!painel) return;
+    const abertos = [];
+    painel.querySelectorAll('.settings-info-text.open:not([data-sempre-aberto]), .api-opcionais-clip.aberto').forEach((el) => {
+        abertos.push({ el, classe: el.classList.contains('settings-info-text') ? 'open' : 'aberto', transicao: el.style.transition });
+        el.style.transition = 'none';
+        if (el.classList.contains('settings-info-text')) el.classList.remove('open');
+        else el.classList.remove('aberto');
+    });
+    painel.offsetHeight;
+    let maior = 0;
+    ['deepseek', 'google'].forEach((nome) => {
+        const vista = document.getElementById('api-vista-' + nome);
+        if (!vista) return;
+        const eraEscondida = vista.classList.contains('hidden');
+        if (eraEscondida) {
+            vista.style.visibility = 'hidden';
+            vista.classList.remove('hidden');
+        }
+        const topo = vista.querySelector('.api-topo');
+        if (topo) {
+            const antes = topo.style.minHeight;
+            topo.style.minHeight = '0px';
+            maior = Math.max(maior, topo.offsetHeight);
+            topo.style.minHeight = antes;
+        }
+        if (eraEscondida) {
+            vista.classList.add('hidden');
+            vista.style.visibility = '';
+        }
+    });
+    abertos.forEach(({ el, classe, transicao }) => {
+        el.classList.add(classe);
+        el.style.transition = transicao;
+    });
+    if (maior > 0) document.documentElement.style.setProperty('--cfg-api-topo', maior + 'px');
 }
 
 function cartaoDeSkill(skill) {
@@ -1173,19 +1218,6 @@ if (btnGpu) btnGpu.addEventListener('click', () => alternarServico('gpu'));
 
 mostrarCampoDoServico('busca');
 
-const painelServicos = document.querySelector('.settings-servicos');
-const infoOpcionais = document.getElementById('info-opcionais');
-
-function sincronizarServicosOpcionais() {
-    if (!painelServicos || !infoOpcionais) return;
-    const aberto = infoOpcionais.classList.contains('open');
-    painelServicos.classList.toggle('hidden', !aberto);
-    if (!aberto) limparErroServico();
-}
-
-document.addEventListener('axio-info-mudou', sincronizarServicosOpcionais);
-sincronizarServicosOpcionais();
-
 const btnOpcoesAcessar = document.getElementById('btn-opcoes-acessar');
 const menuOpcoesAcessar = document.getElementById('menu-opcoes-acessar');
 
@@ -1213,6 +1245,21 @@ if (btnOpcoesAcessar && menuOpcoesAcessar) {
         alternarMenuOpcoesAcessar();
     });
 }
+
+const blocoOpcionais = document.getElementById('bloco-api-opcionais');
+const btnSetaOpcionais = document.getElementById('btn-opcionais-seta');
+
+function alternarOpcionais() {
+    if (!blocoOpcionais || !btnSetaOpcionais) return;
+    const aberto = !blocoOpcionais.classList.contains('aberto');
+    blocoOpcionais.classList.toggle('aberto', aberto);
+    btnSetaOpcionais.classList.toggle('aberto', aberto);
+    btnSetaOpcionais.setAttribute('aria-expanded', aberto ? 'true' : 'false');
+    btnSetaOpcionais.title = aberto ? 'Ocultar APIs opcionais' : 'Mostrar APIs opcionais';
+    if (!aberto) limparErroServico();
+}
+
+if (btnSetaOpcionais) btnSetaOpcionais.addEventListener('click', alternarOpcionais);
 
 
 async function salvarCloudflare() {
