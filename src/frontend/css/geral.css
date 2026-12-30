@@ -383,6 +383,9 @@ body.inspect-mode * {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 10px;
 }
+.settings-info-baloes.dois {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 .settings-info-balao {
     display: flex;
     align-items: stretch;
@@ -1991,16 +1994,27 @@ a.mcp-menu-item,
     display: none;
 }
 .settings-servico-input {
-    max-width: var(--cfg-campo-chave);
+    max-width: calc(var(--cfg-campo-chave) + 52px);
+}
+.settings-servico-linha {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.settings-servico-linha > .settings-input-wrap,
+.settings-servico-linha > .settings-sub-par {
+    flex: 1 1 0;
+    min-width: 0;
+}
+.settings-gpu-linha {
+    display: flex;
+    margin-top: 10px;
 }
 .settings-servico-botoes {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-}
-.settings-servico-caixa {
-    position: relative;
 }
 .settings-servico {
     display: inline-flex;
@@ -2020,13 +2034,6 @@ a.mcp-menu-item,
 .settings-servico.on:hover {
     background: var(--oliva);
     color: #ffffff;
-}
-.settings-servico-menu {
-    min-width: 200px;
-}
-.settings-servico-menu .mcp-menu-item.ativa {
-    color: var(--oliva);
-    font-weight: 600;
 }
 .settings-sub-par {
     display: flex;

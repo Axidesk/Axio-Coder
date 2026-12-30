@@ -86,7 +86,6 @@ const inputCloudChave = document.getElementById('input-cloud-chave');
         _preencherCampo(dom.inputTavilyKey, tv.api_key || '');
         _preencherCampo(inputNanoKey, state.settingsStudioApiKey || '');
         _preencherCampo(inputVideoKey, vd.api_key || '');
-        atualizarCardGemini();
         aplicarEstadoToggleVertex(state.settingsVertexMode);
         aplicarEstadoToggleDeepseek(state.settingsDeepseekEnabled);
         aplicarEstadoToggleGemini(state.settingsGeminiEnabled);
@@ -288,17 +287,8 @@ const inputCloudChave = document.getElementById('input-cloud-chave');
         }
     }
 
-    export function atualizarCardGemini() {
-        if (dom.infoGemini) {
-            const inner = dom.infoGemini.querySelector('.settings-info-text-inner');
-            const conteudo = GEMINI_INFO_STUDIO + GEMINI_INFO_VERTEX;
-            if (inner) inner.innerHTML = conteudo;
-            else dom.infoGemini.innerHTML = conteudo;
-        }
-    }
     export function aplicarEstadoToggleVertex(ativo) {
         state.settingsVertexMode = !!ativo;
-        atualizarCardGemini();
         document.querySelectorAll('#modelo-provedor .busca-pill').forEach((botao) => {
             const aceso = (botao.dataset.modelo === 'vertex') === state.settingsVertexMode;
             botao.classList.toggle('on', aceso);
@@ -330,10 +320,12 @@ const inputCloudChave = document.getElementById('input-cloud-chave');
             botao.classList.toggle('on', nome === 'gpu' && !!ativo);
             botao.setAttribute('aria-pressed', ativo ? 'true' : 'false');
         }
-        document.querySelectorAll('.settings-servico-menu .mcp-menu-item[data-servico="' + nome + '"]').forEach((item) => {
-            item.textContent = ativo ? 'Desligar' : 'Ligar';
-            item.classList.toggle('ativa', !!ativo);
-        });
+        const chave = document.getElementById('toggle-servico-' + nome);
+        if (chave) {
+            chave.classList.toggle('on', !!ativo);
+            chave.setAttribute('aria-checked', ativo ? 'true' : 'false');
+            chave.title = ativo ? 'Desativar' : 'Ativar';
+        }
     }
 
     export function aplicarProvedorDeBusca(valor) {
@@ -429,9 +421,6 @@ const inputCloudChave = document.getElementById('input-cloud-chave');
             return false;
         }
     }
-    
-    const GEMINI_INFO_STUDIO = 'Para obter a chave API do Gemini, acesse o <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">AI Studio</a>, insira os dados de faturamento, gere a chave, insira no campo abaixo e ative o botão. <em>O Gemini já usa grounding nativo. Não é necessário criar API para navegação web.</em>';
-    const GEMINI_INFO_VERTEX = '<div class="settings-info-sep"></div><strong class="settings-info-titulo">Vertex</strong>Para obter a chave API Vertex do Gemini, acesse o <a href="https://console.cloud.google.com" target="_blank" rel="noopener">Google Cloud Console</a>. Crie uma <a href="https://console.cloud.google.com/iam-admin/serviceaccounts" target="_blank" rel="noopener">conta de serviço</a>, ative a API buscando por <a href="https://console.cloud.google.com/apis/library" target="_blank" rel="noopener">Vertex AI API</a>. No painel lateral, acesse IAM e administrador → Contas de serviço → Criar conta de serviço → No papel busque por Usuário do Vertex AI → Gere o arquivo JSON → Selecione o arquivo → Ative o botão. Após o pagamento inicial você receberá $300 de crédito gratuitamente.';
     
     export function atualizarBloqueioGemini() {
         if (dom.inputGeminiKey) {
@@ -1081,7 +1070,7 @@ const SERVICOS = {
         corpo: (ligado) => ({ busca: { provedor: ligado ? 'auto' : 'deepseek' } }),
         falta: () => {
             const chave = dom.inputTavilyKey ? dom.inputTavilyKey.value.trim() : '';
-            return chave ? '' : 'Cole a chave do Tavily no campo ao lado antes de ligar a pesquisa.';
+            return chave ? '' : 'Cole a chave do Tavily no campo acima antes de ligar a pesquisa.';
         }
     },
     imagem: {
@@ -1093,7 +1082,7 @@ const SERVICOS = {
             const nano = inputNanoKey ? inputNanoKey.value.trim() : '';
             const studio = dom.inputGeminiKey ? dom.inputGeminiKey.value.trim() : '';
             if (nano || studio || state.settingsVertexJsonData) return '';
-            return 'Cole a chave do Nano Banana no campo ao lado antes de ligar o gerador de imagens.';
+            return 'Cole a chave do Nano Banana no campo acima antes de ligar o gerador de imagens.';
         }
     },
     cloudflare: {
@@ -1105,7 +1094,7 @@ const SERVICOS = {
             const conta = inputCloudConta ? inputCloudConta.value.trim() : '';
             const chave = inputCloudChave ? inputCloudChave.value.trim() : '';
             if (conta && chave) return '';
-            return 'Preencha a conta e o token do Cloudflare no campo ao lado antes de ligar o Cloudflare.';
+            return 'Preencha a conta e o token do Cloudflare no campo acima antes de ligar o Cloudflare.';
         }
     },
     video: {
@@ -1118,7 +1107,7 @@ const SERVICOS = {
         corpo: (ligado) => ({ videos: { ativo: ligado } }),
         falta: () => {
             const chave = inputVideoKey ? inputVideoKey.value.trim() : '';
-            return chave ? '' : 'Cole a chave do fal.ai no campo ao lado antes de ligar o gerador de vídeo.';
+            return chave ? '' : 'Cole a chave do fal.ai no campo acima antes de ligar o gerador de vídeo.';
         }
     },
     gpu: {
@@ -1129,28 +1118,6 @@ const SERVICOS = {
         falta: () => ''
     }
 };
-
-function menuDoServico(nome) {
-    const botao = document.getElementById('btn-servico-' + nome);
-    return botao && botao.parentElement ? botao.parentElement.querySelector('.settings-servico-menu') : null;
-}
-
-function alternarMenuDoServico(nome) {
-    const botao = document.getElementById('btn-servico-' + nome);
-    const menu = menuDoServico(nome);
-    if (!botao || !menu) return;
-    const estavaFechado = menu.classList.contains('hidden');
-    fecharMenus();
-    menu.classList.toggle('hidden', !estavaFechado);
-    botao.classList.toggle('aberto', estavaFechado);
-    botao.setAttribute('aria-expanded', estavaFechado ? 'true' : 'false');
-    if (!estavaFechado) return;
-    menu.classList.remove('cima');
-    const area = botao.closest('[data-settings-panel="apis"]');
-    if (area && menu.getBoundingClientRect().bottom > area.getBoundingClientRect().bottom) {
-        menu.classList.add('cima');
-    }
-}
 
 async function alternarServico(nome) {
     const servico = SERVICOS[nome];
@@ -1169,7 +1136,6 @@ async function alternarServico(nome) {
     await gravarPreferencia(servico.corpo(ligar), () => servico.por(!ligar));
 }
 
-const SERVICOS_COM_MENU = new Set(['busca', 'imagem', 'cloudflare', 'video']);
 const SERVICOS_COM_CAMPO = new Set(['busca', 'imagem', 'cloudflare', 'video']);
 let servicoNoCampo = 'busca';
 
@@ -1187,33 +1153,17 @@ function mostrarCampoDoServico(nome) {
 }
 
 Object.keys(SERVICOS).forEach((nome) => {
+    if (nome === 'gpu') return;
     const botao = document.getElementById('btn-servico-' + nome);
-    if (!botao) return;
-    if (SERVICOS_COM_MENU.has(nome)) {
-        botao.addEventListener('click', (evento) => {
-            if (evento.target.closest('.mcp-menu-seta')) {
-                alternarMenuDoServico(nome);
-                return;
-            }
-            fecharMenus();
-            mostrarCampoDoServico(nome);
-        });
-        return;
-    }
-    botao.addEventListener('click', () => {
-        mostrarCampoDoServico(nome);
-        alternarServico(nome);
-    });
+    if (botao) botao.addEventListener('click', () => mostrarCampoDoServico(nome));
+    const chave = document.getElementById('toggle-servico-' + nome);
+    if (chave) chave.addEventListener('click', () => alternarServico(nome));
 });
+
+const btnGpu = document.getElementById('btn-servico-gpu');
+if (btnGpu) btnGpu.addEventListener('click', () => alternarServico('gpu'));
 
 mostrarCampoDoServico('busca');
-
-document.querySelectorAll('.settings-servico-menu .mcp-menu-item').forEach((item) => {
-    item.addEventListener('click', () => {
-        fecharMenus();
-        alternarServico(item.dataset.servico);
-    });
-});
 
 const btnOpcoesAcessar = document.getElementById('btn-opcoes-acessar');
 const menuOpcoesAcessar = document.getElementById('menu-opcoes-acessar');
