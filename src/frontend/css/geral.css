@@ -391,6 +391,12 @@ body.inspect-mode * {
     border-radius: 18px;
     background: var(--cfg-cartao-fundo);
 }
+.settings-info-balao-icones {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
 .settings-info-balao-corpo {
     flex: 1;
     min-width: 0;
@@ -409,10 +415,27 @@ body.inspect-mode * {
     color: var(--text-mutado);
 }
 .settings-info-balao-pe {
+    position: relative;
     margin-top: auto;
     display: flex;
     justify-content: flex-end;
     padding-top: 6px;
+}
+.mcp-menu.settings-balao-menu {
+    position: fixed;
+    top: auto;
+    right: auto;
+    bottom: auto;
+    z-index: 40;
+}
+a.mcp-menu-item,
+.settings-info-text a.mcp-menu-item {
+    display: block;
+    text-decoration: none;
+    color: var(--text-claro);
+}
+.settings-info-text a.mcp-menu-item:hover {
+    color: var(--text-branco);
 }
 .settings-balao-botao {
     text-decoration: none;

@@ -932,7 +932,7 @@
                     <div class="settings-info-text" id="info-apis">
                         <div class="settings-info-text-inner">
                             As chaves que eu uso para falar com cada serviço. Com a chave preenchida eu chamo a API
-                            direto; as chaves opcionais (Pesquisa, Imagem e Vídeo) só valem quando a opção delas
+                            direto; as chaves opcionais (Tavily, Nano Banana, Cloudflare e Fal.ai) só valem quando a opção delas
                             está ligada no botão. O <strong>Saldo</strong> e o <strong>Gasto em Projetos</strong>
                             ficam nos cartões abaixo da chave de cada provedor.
                         </div>
@@ -949,13 +949,7 @@
                             <span>Chave da API</span>
                             <span class="settings-info" data-info-target="info-deepseek" title="Sobre a chave">i</span>
                         </div>
-                        <div class="settings-info-text" id="info-deepseek"><div class="settings-info-text-inner">Para obter a chave API do Deepseek, acesse o <a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener">site</a>, crie uma conta, insira os dados de faturamento e acesse a página <strong>API Keys</strong>, gere uma nova chave, copie a API Key, insira no campo abaixo e <strong>ative o botão</strong>. A busca na web já vem na própria DeepSeek: a mesma chave serve para pesquisar e para conversar.
-<strong class="settings-info-titulo settings-info-titulo-sep">APIs opcionais</strong>
-<div class="settings-info-baloes">
-<div class="settings-info-balao"><span class="conectores-cartao-icone"><img src="/icons/tavily.png" alt=""></span><div class="settings-info-balao-corpo"><strong class="settings-info-balao-titulo">Tavily</strong><span class="settings-info-balao-texto">Opcionalmente, você pode usar a pesquisa personalizada do Tavily. O ganho sobre a pesquisa da DeepSeek é duplo: a busca já devolve o <strong>conteúdo inteiro da página</strong>, sem precisar de uma segunda chamada para ir buscar o texto, e são <strong>1.000 buscas grátis por mês</strong>, sem cartão. Quando a cota acaba, a busca continua sozinha pela DeepSeek e volta ao Tavily quando a cota renova — não precisa fazer nada. No painel, crie uma conta e copie a chave que aparece lá.</span><div class="settings-info-balao-pe"><a class="conectores-botao settings-balao-botao" href="https://app.tavily.com/home" target="_blank" rel="noopener">Acessar</a></div></div></div>
-<div class="settings-info-balao"><span class="conectores-cartao-icone"><img src="/icons/nano-banana.png" alt=""></span><div class="settings-info-balao-corpo"><strong class="settings-info-balao-titulo">Nano Banana</strong><span class="settings-info-balao-texto">Com o gerador desligado, as imagens saem pelo Cloudflare, sem custo, mas com limite de <strong>10.000 neurons por dia</strong> — a conta e o token do Cloudflare ficam no campo abaixo. Com ele ligado, usa o Nano Banana 2.1 (<code>gemini-nano-banana-2.1</code>), que mantém a mesma pessoa e o mesmo cenário entre edições, a <strong>US$ 0,0336 por imagem</strong>. O Nano Banana antigo (Gemini 2.5 Flash Image) foi descontinuado pela Google e desliga a 15 de março de 2027. A chave do Nano Banana é a mesma do campo do Google, abaixo: no <strong>AI Studio</strong>, insira os dados de faturamento e gere a chave.</span><div class="settings-info-balao-pe"><a class="conectores-botao settings-balao-botao" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Acessar</a></div></div></div>
-<div class="settings-info-balao"><span class="conectores-cartao-icone"><img src="/icons/fal.png" alt=""></span><div class="settings-info-balao-corpo"><strong class="settings-info-balao-titulo">Fal.ai</strong><span class="settings-info-balao-texto">Cobrado por segundo gerado. O modelo padrão custa <strong>US$ 0,13 por segundo</strong> — medido na prática: um vídeo de 5 segundos saiu por <strong>US$ 0,65</strong>. Modelos mais leves começam em US$ 0,015/s e modelos premium passam de US$ 0,07/s: o id do modelo muda nas Configurações. Não há assinatura nem prazo de validade do saldo. No painel, crie uma conta, adicione saldo e gere a chave.</span><div class="settings-info-balao-pe"><a class="conectores-botao settings-balao-botao" href="https://fal.ai/dashboard/keys" target="_blank" rel="noopener">Acessar</a></div></div></div>
-</div></div></div>
+                        <div class="settings-info-text" id="info-deepseek"><div class="settings-info-text-inner">Para obter a chave API do Deepseek, acesse o <a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener">site</a>, crie uma conta, insira os dados de faturamento e acesse a página <strong>API Keys</strong>, gere uma nova chave, copie a API Key, insira no campo abaixo e <strong>ative o botão</strong>.</div></div>
                         <div class="flex items-center gap-2">
                             <div id="deepseek-field" class="flex-1">
                                 <div class="settings-input-wrap">
@@ -967,7 +961,17 @@
                             </button>
                         </div>
                         <div id="deepseek-error" class="settings-input-error hidden">Digite uma chave API válida.</div>
-                        <div class="settings-servicos" role="group" aria-label="Serviços opcionais">
+                        <div class="settings-secao settings-secao-acoes">
+                            <span>APIs opcionais</span>
+                            <span class="settings-info" data-info-target="info-opcionais" title="Para que servem as APIs opcionais">i</span>
+                        </div>
+                        <div class="settings-info-text" id="info-opcionais"><div class="settings-info-text-inner">
+<div class="settings-info-baloes">
+<div class="settings-info-balao"><span class="conectores-cartao-icone"><img src="/icons/tavily.png" alt=""></span><div class="settings-info-balao-corpo"><strong class="settings-info-balao-titulo">Tavily</strong><span class="settings-info-balao-texto">Opcionalmente, você pode usar a pesquisa personalizada do Tavily. O ganho sobre a pesquisa da DeepSeek é duplo: a busca já devolve o <strong>conteúdo inteiro da página</strong>, sem precisar de uma segunda chamada para ir buscar o texto, e são <strong>1.000 buscas grátis por mês</strong>, sem cartão. Quando a cota acaba, a busca continua sozinha pela DeepSeek e volta ao Tavily quando a cota renova — não precisa fazer nada. No painel, crie uma conta e copie a chave que aparece lá.</span><div class="settings-info-balao-pe"><a class="conectores-botao settings-balao-botao" href="https://app.tavily.com/home" target="_blank" rel="noopener">Acessar</a></div></div></div>
+<div class="settings-info-balao"><span class="settings-info-balao-icones"><span class="conectores-cartao-icone"><img src="/icons/nano-banana.png" alt=""></span><span class="conectores-cartao-icone"><img src="/icons/cloudflare.png" alt=""></span></span><div class="settings-info-balao-corpo"><strong class="settings-info-balao-titulo">Cloudflare e Nano Banana</strong><span class="settings-info-balao-texto">Com o gerador desligado, as imagens saem pelo Cloudflare, sem custo, mas com limite de <strong>10.000 neurons por dia</strong> — a conta e o token do Cloudflare ficam no campo abaixo. Com ele ligado, usa o Nano Banana 2.1 (<code>gemini-nano-banana-2.1</code>), que mantém a mesma pessoa e o mesmo cenário entre edições, a <strong>US$ 0,0336 por imagem</strong>. O Nano Banana antigo (Gemini 2.5 Flash Image) foi descontinuado pela Google e desliga a 15 de março de 2027. A chave do Nano Banana é a mesma do campo do Google, abaixo: no <strong>AI Studio</strong>, insira os dados de faturamento e gere a chave.</span><div class="settings-info-balao-pe"><button type="button" id="btn-opcoes-acessar" class="conectores-botao mcp-menu-botao settings-balao-botao" aria-haspopup="true" aria-expanded="false"><span>Acessar</span><span class="mcp-menu-seta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button><div class="mcp-menu settings-balao-menu hidden" id="menu-opcoes-acessar" role="menu"><a class="mcp-menu-item" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Nano Banana</a><a class="mcp-menu-item" href="https://dash.cloudflare.com/profile/api-tokens" target="_blank" rel="noopener">Cloudflare</a></div></div></div></div>
+<div class="settings-info-balao"><span class="conectores-cartao-icone"><img src="/icons/fal.png" alt=""></span><div class="settings-info-balao-corpo"><strong class="settings-info-balao-titulo">Fal.ai</strong><span class="settings-info-balao-texto">Cobrado por segundo gerado. O modelo padrão custa <strong>US$ 0,13 por segundo</strong> — medido na prática: um vídeo de 5 segundos saiu por <strong>US$ 0,65</strong>. Modelos mais leves começam em US$ 0,015/s e modelos premium passam de US$ 0,07/s: o id do modelo muda nas Configurações. Não há assinatura nem prazo de validade do saldo. No painel, crie uma conta, adicione saldo e gere a chave.</span><div class="settings-info-balao-pe"><a class="conectores-botao settings-balao-botao" href="https://fal.ai/dashboard/keys" target="_blank" rel="noopener">Acessar</a></div></div></div>
+</div></div></div>
+                        <div class="settings-servicos" role="group" aria-label="APIs opcionais">
                             <div id="servico-campo" class="settings-servico-campo">
                                 <div id="tavily-field" class="settings-servico-input" data-servico="busca">
                                     <div class="settings-input-wrap">
@@ -975,10 +979,12 @@
                                     </div>
                                 </div>
                                 <div id="nano-field" class="settings-servico-input hidden" data-servico="imagem">
-                                    <div id="nano-sub-nano" class="settings-input-wrap">
+                                    <div class="settings-input-wrap">
                                         <input id="input-nano-key" type="password" placeholder="AQ.Ab8..." autocomplete="off" class="settings-input" />
                                     </div>
-                                    <div id="nano-sub-cloud" class="settings-sub-par hidden">
+                                </div>
+                                <div id="cloud-field" class="settings-servico-input hidden" data-servico="cloudflare">
+                                    <div class="settings-sub-par">
                                         <div class="settings-input-wrap">
                                             <input id="input-cloud-conta" type="text" placeholder="Account ID" autocomplete="off" class="settings-input" />
                                         </div>
@@ -996,32 +1002,38 @@
                             <div class="settings-servico-botoes">
                                 <div class="settings-servico-caixa">
                                     <button type="button" id="btn-servico-busca" class="conectores-botao mcp-menu-botao settings-servico" aria-haspopup="true" aria-expanded="false" title="Pesquisa Tavily (opcional). Devolve páginas inteiras.">
-                                        <span class="settings-servico-nome">Pesquisa</span>
+                                        <span class="settings-servico-nome">Tavily</span>
                                         <span class="mcp-menu-seta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>
                                     </button>
                                     <div class="mcp-menu mcp-menu-esq hidden settings-servico-menu" role="menu">
-                                        <button type="button" class="mcp-menu-item" data-servico="busca" data-opcao="auto">Usar Tavily</button>
-                                        <button type="button" class="mcp-menu-item" data-servico="busca" data-opcao="deepseek">Desligar</button>
+                                        <button type="button" class="mcp-menu-item" data-servico="busca">Ligar</button>
                                     </div>
                                 </div>
                                 <div class="settings-servico-caixa">
                                     <button type="button" id="btn-servico-imagem" class="conectores-botao mcp-menu-botao settings-servico" aria-haspopup="true" aria-expanded="false" title="Gerador de imagens Nano Banana.">
-                                        <span class="settings-servico-nome">Imagem</span>
+                                        <span class="settings-servico-nome">Nano Banana</span>
                                         <span class="mcp-menu-seta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>
                                     </button>
                                     <div class="mcp-menu mcp-menu-esq hidden settings-servico-menu" role="menu">
-                                        <button type="button" class="mcp-menu-item" data-servico="imagem" data-opcao="premium">Usar Nano Banana</button>
-                                        <button type="button" class="mcp-menu-item" data-servico="imagem" data-opcao="cloudflare">Desligar</button>
+                                        <button type="button" class="mcp-menu-item" data-servico="imagem">Ligar</button>
+                                    </div>
+                                </div>
+                                <div class="settings-servico-caixa">
+                                    <button type="button" id="btn-servico-cloudflare" class="conectores-botao mcp-menu-botao settings-servico" aria-haspopup="true" aria-expanded="false" title="Gera as imagens pelo Cloudflare (grátis, com limite diário).">
+                                        <span class="settings-servico-nome">Cloudflare</span>
+                                        <span class="mcp-menu-seta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>
+                                    </button>
+                                    <div class="mcp-menu mcp-menu-esq hidden settings-servico-menu" role="menu">
+                                        <button type="button" class="mcp-menu-item" data-servico="cloudflare">Ligar</button>
                                     </div>
                                 </div>
                                 <div class="settings-servico-caixa">
                                     <button type="button" id="btn-servico-video" class="conectores-botao mcp-menu-botao settings-servico" aria-haspopup="true" aria-expanded="false" title="Gerador de vídeo (fal.ai).">
-                                        <span class="settings-servico-nome">Vídeo</span>
+                                        <span class="settings-servico-nome">Fal.ai</span>
                                         <span class="mcp-menu-seta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>
                                     </button>
                                     <div class="mcp-menu mcp-menu-esq hidden settings-servico-menu" role="menu">
-                                        <button type="button" class="mcp-menu-item" data-servico="video" data-opcao="ligado">Usar Fal.ai</button>
-                                        <button type="button" class="mcp-menu-item" data-servico="video" data-opcao="desligado">Desligar</button>
+                                        <button type="button" class="mcp-menu-item" data-servico="video">Ligar</button>
                                     </div>
                                 </div>
                                 <div class="settings-servico-caixa">

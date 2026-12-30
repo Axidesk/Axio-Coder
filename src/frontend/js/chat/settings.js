@@ -324,23 +324,15 @@ const inputCloudChave = document.getElementById('input-cloud-chave');
             dom.inputDeepseekKey.classList.toggle('desativado', !state.settingsDeepseekEnabled);
         }
     }
-    const OPCOES_DO_SERVICO = {
-        busca: { ligado: 'auto', desligado: 'deepseek' },
-        imagem: { ligado: 'premium', desligado: 'cloudflare' },
-        video: { ligado: 'ligado', desligado: 'desligado' },
-        gpu: { ligado: 'ligado', desligado: 'desligado' },
-    };
-
     export function aplicarServico(nome, ativo) {
         const botao = document.getElementById('btn-servico-' + nome);
-        if (!botao) return;
-        botao.classList.toggle('on', nome === 'gpu' && !!ativo);
-        botao.setAttribute('aria-pressed', ativo ? 'true' : 'false');
-        const mapa = OPCOES_DO_SERVICO[nome];
-        if (!mapa) return;
-        const escolhida = ativo ? mapa.ligado : mapa.desligado;
+        if (botao) {
+            botao.classList.toggle('on', nome === 'gpu' && !!ativo);
+            botao.setAttribute('aria-pressed', ativo ? 'true' : 'false');
+        }
         document.querySelectorAll('.settings-servico-menu .mcp-menu-item[data-servico="' + nome + '"]').forEach((item) => {
-            item.classList.toggle('ativa', item.dataset.opcao === escolhida);
+            item.textContent = ativo ? 'Desligar' : 'Ligar';
+            item.classList.toggle('ativa', !!ativo);
         });
     }
 
@@ -364,7 +356,7 @@ const inputCloudChave = document.getElementById('input-cloud-chave');
     export function aplicarImagensPremium(ativo) {
         state.settingsImagensPremium = !!ativo;
         aplicarServico('imagem', state.settingsImagensPremium);
-        if (servicoNoCampo === 'imagem') aplicarSubDoNano();
+        aplicarServico('cloudflare', !state.settingsImagensPremium);
     }
 
     export function aplicarVideosAtivo(ativo) {
@@ -1104,6 +1096,18 @@ const SERVICOS = {
             return 'Cole a chave do Nano Banana no campo ao lado antes de ligar o gerador de imagens.';
         }
     },
+    cloudflare: {
+        campo: 'cloud',
+        estah: () => !state.settingsImagensPremium,
+        por: (ligado) => aplicarImagensPremium(!ligado),
+        corpo: (ligado) => ({ imagens: { premium: !ligado } }),
+        falta: () => {
+            const conta = inputCloudConta ? inputCloudConta.value.trim() : '';
+            const chave = inputCloudChave ? inputCloudChave.value.trim() : '';
+            if (conta && chave) return '';
+            return 'Preencha a conta e o token do Cloudflare no campo ao lado antes de ligar o Cloudflare.';
+        }
+    },
     video: {
         campo: 'video',
         estah: () => state.settingsVideosAtivo,
@@ -1148,17 +1152,14 @@ function alternarMenuDoServico(nome) {
     }
 }
 
-async function escolherOpcaoDoServico(nome, opcao) {
+async function alternarServico(nome) {
     const servico = SERVICOS[nome];
-    const mapa = OPCOES_DO_SERVICO[nome] || {};
     if (!servico) return;
-    const ligar = opcao === mapa.ligado;
-    if (ligar === servico.estah()) return;
+    const ligar = !servico.estah();
     if (ligar) {
         const falta = servico.falta();
         if (falta) {
             mostrarCampoDoServico(nome);
-            if (nome === 'imagem') aplicarSubDoNano(true);
             mostrarErroServico(servico.campo, falta);
             return;
         }
@@ -1168,17 +1169,9 @@ async function escolherOpcaoDoServico(nome, opcao) {
     await gravarPreferencia(servico.corpo(ligar), () => servico.por(!ligar));
 }
 
-const SERVICOS_COM_MENU = new Set(['busca', 'imagem', 'video']);
-const SERVICOS_COM_CAMPO = new Set(['busca', 'imagem', 'video']);
+const SERVICOS_COM_MENU = new Set(['busca', 'imagem', 'cloudflare', 'video']);
+const SERVICOS_COM_CAMPO = new Set(['busca', 'imagem', 'cloudflare', 'video']);
 let servicoNoCampo = 'busca';
-
-function aplicarSubDoNano(forcarNano) {
-    const usarNano = typeof forcarNano === 'boolean' ? forcarNano : !!state.settingsImagensPremium;
-    const nano = document.getElementById('nano-sub-nano');
-    const cloud = document.getElementById('nano-sub-cloud');
-    if (nano) nano.classList.toggle('hidden', !usarNano);
-    if (cloud) cloud.classList.toggle('hidden', usarNano);
-}
 
 function mostrarCampoDoServico(nome) {
     servicoNoCampo = SERVICOS_COM_CAMPO.has(nome) ? nome : '';
@@ -1187,7 +1180,6 @@ function mostrarCampoDoServico(nome) {
     document.querySelectorAll('.settings-servico-input').forEach((caixa) => {
         caixa.classList.toggle('hidden', caixa.dataset.servico !== servicoNoCampo);
     });
-    if (servicoNoCampo === 'imagem') aplicarSubDoNano();
     Object.keys(SERVICOS).forEach((chave) => {
         const botao = document.getElementById('btn-servico-' + chave);
         if (botao) botao.classList.toggle('selecionado', chave === servicoNoCampo);
@@ -1210,9 +1202,7 @@ Object.keys(SERVICOS).forEach((nome) => {
     }
     botao.addEventListener('click', () => {
         mostrarCampoDoServico(nome);
-        const servico = SERVICOS[nome];
-        const mapa = OPCOES_DO_SERVICO[nome] || {};
-        escolherOpcaoDoServico(nome, servico.estah() ? mapa.desligado : mapa.ligado);
+        alternarServico(nome);
     });
 });
 
@@ -1220,9 +1210,38 @@ mostrarCampoDoServico('busca');
 
 document.querySelectorAll('.settings-servico-menu .mcp-menu-item').forEach((item) => {
     item.addEventListener('click', () => {
-        escolherOpcaoDoServico(item.dataset.servico, item.dataset.opcao);
+        fecharMenus();
+        alternarServico(item.dataset.servico);
     });
 });
+
+const btnOpcoesAcessar = document.getElementById('btn-opcoes-acessar');
+const menuOpcoesAcessar = document.getElementById('menu-opcoes-acessar');
+
+function alternarMenuOpcoesAcessar() {
+    if (!btnOpcoesAcessar || !menuOpcoesAcessar) return;
+    const abrir = menuOpcoesAcessar.classList.contains('hidden');
+    fecharMenus();
+    menuOpcoesAcessar.classList.toggle('hidden', !abrir);
+    btnOpcoesAcessar.classList.toggle('aberto', abrir);
+    btnOpcoesAcessar.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+    if (!abrir) return;
+    const caixa = btnOpcoesAcessar.getBoundingClientRect();
+    const menu = menuOpcoesAcessar.getBoundingClientRect();
+    const area = btnOpcoesAcessar.closest('#settings-modal-content') || document.body;
+    const origem = area.getBoundingClientRect();
+    const acima = caixa.top - menu.height - 6;
+    const topo = acima >= origem.top ? acima : caixa.bottom + 6;
+    menuOpcoesAcessar.style.left = Math.round(Math.max(origem.left, caixa.right - menu.width) - origem.left) + 'px';
+    menuOpcoesAcessar.style.top = Math.round(topo - origem.top) + 'px';
+}
+
+if (btnOpcoesAcessar && menuOpcoesAcessar) {
+    btnOpcoesAcessar.addEventListener('click', (evento) => {
+        evento.stopPropagation();
+        alternarMenuOpcoesAcessar();
+    });
+}
 
 
 async function salvarCloudflare() {
