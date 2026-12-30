@@ -1,5 +1,6 @@
 """Publicacao de videos nas plataformas pelas APIs oficiais, com as credenciais no cofre."""
 
+import html as _html
 import json
 import os
 import secrets
@@ -55,6 +56,30 @@ def _post_formulario(url, campos, timeout=30):
         return None, str(erro)
 
 
+def _pagina_do_oauth(titulo, texto, ok=True):
+    cor = "#a3b41c" if ok else "#e5484d"
+    sinal = "&#10003;" if ok else "&#10005;"
+    pagina = (
+        '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width,initial-scale=1"><title>Axio</title>'
+        '<style>html,body{height:100%}'
+        'body{margin:0;background:#141414;color:#c9c9c9;font-family:\'Segoe UI\',system-ui,sans-serif;'
+        'display:flex;align-items:center;justify-content:center}'
+        '.cartao{max-width:380px;padding:36px 32px;text-align:center;display:flex;flex-direction:column;'
+        'align-items:center;gap:14px}'
+        '.selo{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;'
+        'font-size:26px;font-weight:600;color:__COR__;background:rgba(255,255,255,.05)}'
+        'h1{font-size:1.05rem;font-weight:600;color:#f1f1f1;margin:0}'
+        'p{font-size:.85rem;line-height:1.5;color:#8c8c8c;margin:0}'
+        '</style></head><body><div class="cartao">'
+        '<div class="selo">__SINAL__</div><h1>__TITULO__</h1><p>__TEXTO__</p>'
+        '</div><script>setTimeout(function(){try{window.close();}catch(e){}},1400);</script>'
+        '</body></html>'
+    )
+    return (pagina.replace("__COR__", cor).replace("__SINAL__", sinal)
+            .replace("__TITULO__", _html.escape(titulo)).replace("__TEXTO__", _html.escape(texto)))
+
+
 def _guardar_tokens(dados, id_no_cofre=None, titulo=None, rotulo="YouTube"):
     escopo = dados.get("scope") or "youtube.upload youtube.readonly"
     cofre.definir({
@@ -98,14 +123,17 @@ def _fazer_tratador(estado, caixa, resultado):
             if consulta.get("error"):
                 resultado["erro"] = consulta["error"][0]
                 resultado["pronto"].set()
-                self._responder(400, "<h1>Autorizacao recusada</h1><p>Volte ao Axio e tente de novo.</p>")
+                self._responder(400, _pagina_do_oauth(
+                    "Autorização cancelada", "Volte ao Axio e tente de novo.", ok=False))
                 return
             if (consulta.get("state") or [""])[0] != estado:
-                self._responder(400, "<h1>Pedido invalido</h1>")
+                self._responder(400, _pagina_do_oauth(
+                    "Pedido inválido", "O pedido não partiu deste Axio. Volte ao Axio e tente de novo.", ok=False))
                 return
             codigo = (consulta.get("code") or [""])[0]
             if not codigo:
-                self._responder(400, "<h1>Faltou o codigo de autorizacao</h1>")
+                self._responder(400, _pagina_do_oauth(
+                    "Faltou o código de autorização", "Volte ao Axio e tente de novo.", ok=False))
                 return
             dados, erro = _trocar_codigo(caixa["endereco"], codigo)
             if erro or not dados or not dados.get("refresh_token"):
@@ -118,9 +146,12 @@ def _fazer_tratador(estado, caixa, resultado):
                     resultado["erro"] = str(falha)
             resultado["pronto"].set()
             if resultado["ok"]:
-                self._responder(200, "<h1>Pronto!</h1><p>O Axio foi autorizado no %s. Pode fechar esta aba.</p>" % caixa.get("rotulo", "YouTube"))
+                self._responder(200, _pagina_do_oauth(
+                    "Conectado ao Axio",
+                    "O Axio foi autorizado no %s. Esta janela fecha sozinha." % caixa.get("rotulo", "YouTube")))
             else:
-                self._responder(500, "<h1>Falhou</h1><p>%s</p>" % str(resultado["erro"])[:200])
+                self._responder(500, _pagina_do_oauth(
+                    "Não foi possível concluir", str(resultado["erro"])[:200], ok=False))
 
     return Tratador
 
@@ -477,27 +508,32 @@ def _fazer_tratador_instagram(estado, resultado):
                 resultado["erro"] = consulta["error"][0] + (
                     " - " + consulta["error_description"][0] if consulta.get("error_description") else "")
                 resultado["pronto"].set()
-                self._responder(400, "<h1>Autorizacao recusada</h1><p>Volte ao Axio e tente de novo.</p>")
+                self._responder(400, _pagina_do_oauth(
+                    "Autorização cancelada", "Volte ao Axio e tente de novo.", ok=False))
                 return
             if (consulta.get("state") or [""])[0] != estado["valor"]:
-                self._responder(400, "<h1>Pedido invalido</h1>")
+                self._responder(400, _pagina_do_oauth(
+                    "Pedido inválido", "O pedido não partiu deste Axio. Volte ao Axio e tente de novo.", ok=False))
                 return
             codigo = (consulta.get("code") or [""])[0]
             if not codigo:
-                self._responder(400, "<h1>Faltou o codigo de autorizacao</h1>")
+                self._responder(400, _pagina_do_oauth(
+                    "Faltou o código de autorização", "Volte ao Axio e tente de novo.", ok=False))
                 return
             dados, erro = _trocar_codigo_instagram(codigo)
             token = (dados or {}).get("access_token") or ""
             if erro or not token:
                 resultado["erro"] = erro or "a Meta nao devolveu o token"
                 resultado["pronto"].set()
-                self._responder(500, "<h1>Falhou</h1><p>%s</p>" % str(resultado["erro"])[:300])
+                self._responder(500, _pagina_do_oauth(
+                    "Não foi possível concluir", str(resultado["erro"])[:300], ok=False))
                 return
             contas, erro_conta = _contas_do_token_instagram(token)
             if erro_conta:
                 resultado["erro"] = "token recebido, mas a lista de contas falhou: " + erro_conta
                 resultado["pronto"].set()
-                self._responder(500, "<h1>Falhou</h1><p>%s</p>" % str(resultado["erro"])[:300])
+                self._responder(500, _pagina_do_oauth(
+                    "Não foi possível concluir", str(resultado["erro"])[:300], ok=False))
                 return
             conta = _escolher_conta_instagram(contas)
             if not conta:
@@ -512,11 +548,36 @@ def _fazer_tratador_instagram(estado, resultado):
                 resultado["erro"] = str(falha)
             resultado["pronto"].set()
             if resultado["ok"]:
-                self._responder(200, "<h1>Pronto!</h1><p>O Axio foi autorizado no Instagram (%s). Pode fechar esta aba.</p>" % resultado["conta"])
+                self._responder(200, _pagina_do_oauth(
+                    "Instagram conectado ao Axio",
+                    "A conta %s está ligada. Esta janela fecha sozinha." % (resultado["conta"] or "do Instagram")))
             else:
-                self._responder(500, "<h1>Falhou</h1><p>%s</p>" % str(resultado["erro"])[:300])
+                self._responder(500, _pagina_do_oauth(
+                    "Não foi possível concluir", str(resultado["erro"])[:300], ok=False))
 
     return Tratador
+
+
+def estado_oauth_google():
+    resultado = _oauth.get("resultado")
+    if not resultado:
+        return {"ok": False, "estado": "nenhum"}
+    if not resultado.get("pronto") or not resultado["pronto"].is_set():
+        return {"ok": False, "estado": "aguardando"}
+    if resultado.get("ok"):
+        return {"ok": True, "estado": "ok"}
+    return {"ok": False, "estado": "erro", "erro": resultado.get("erro") or "a autorização falhou"}
+
+
+def estado_oauth_instagram():
+    resultado = _oauth_instagram.get("resultado")
+    if not resultado:
+        return {"ok": False, "estado": "nenhum"}
+    if not resultado.get("pronto") or not resultado["pronto"].is_set():
+        return {"ok": False, "estado": "aguardando"}
+    if resultado.get("ok"):
+        return {"ok": True, "estado": "ok", "conta": resultado.get("conta") or ""}
+    return {"ok": False, "estado": "erro", "erro": resultado.get("erro") or "a autorização falhou"}
 
 
 def parar_oauth_instagram():

@@ -214,6 +214,25 @@ def _esquecer_campo(id_no_cofre, campo):
     })
 
 
+def resultado_oauth(conector_id):
+    if conector_id == "instagram":
+        return publicador.estado_oauth_instagram()
+    if conector_id == "youtube" or conector_id in _GOOGLE:
+        return publicador.estado_oauth_google()
+    return {"ok": False, "estado": "desconhecido", "erro": "conector desconhecido: %s" % conector_id}
+
+
+def cancelar(conector_id):
+    if conector_id == "instagram":
+        publicador.parar_oauth_instagram()
+    elif conector_id == "youtube" or conector_id in _GOOGLE:
+        publicador.parar_oauth_youtube()
+    else:
+        return {"ok": False, "erro": "conector desconhecido: %s" % conector_id}
+    _carimbo["dados"] = None
+    return {"ok": True, "conector": conector_id}
+
+
 def desconectar(conector_id):
     if conector_id == "youtube":
         _esquecer_campo(publicador.ID_NO_COFRE, "chave")

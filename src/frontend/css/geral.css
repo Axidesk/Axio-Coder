@@ -1353,70 +1353,260 @@ body.inspect-mode * {
 
 .conectores-cartao {
     display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-    padding: 16px 14px;
+    align-items: stretch;
+    gap: 12px;
+    min-height: 128px;
+    padding: 14px;
     border: 0;
-    border-radius: 16px;
+    border-radius: 18px;
     background: rgba(255, 255, 255, 0.05);
     text-align: left;
     color: var(--text);
-    cursor: pointer;
     transition: background var(--dur-3) var(--ease-fluid);
 }
 
 .conectores-cartao:hover {
-    background: rgba(255, 255, 255, 0.08);
-}
-
-.conectores-cartao:disabled {
-    cursor: default;
+    background: rgba(255, 255, 255, 0.07);
 }
 
 .conectores-cartao-icone {
+    flex: 0 0 auto;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 38px;
-    height: 38px;
-    border-radius: 12px;
-    background: rgba(255, 255, 255, 0.07);
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.06);
     color: var(--text-claro);
+    overflow: hidden;
 }
 
 .conectores-cartao-icone svg {
-    width: 22px;
-    height: 22px;
+    width: 34px;
+    height: 34px;
+    display: block;
+}
+
+.conectores-cartao-corpo {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
 }
 
 .conectores-cartao-nome {
-    font-size: 0.86rem;
+    font-size: 0.9rem;
     font-weight: 600;
+    color: var(--text-branco);
 }
 
 .conectores-cartao-desc {
     font-size: 0.72rem;
     line-height: 1.35;
     color: var(--text-mutado);
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
+}
+
+.conectores-cartao-pe {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    padding-top: 6px;
+}
+
+.conectores-cartao-conta {
+    font-size: 0.7rem;
+    color: var(--oliva);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.conectores-icone[data-rede="gmail"] { color: #ea8a7a; }
+
+.conectores-icone[data-rede="agenda"] { color: #6ea8ef; }
+
+.conectores-icone[data-rede="drive"] { color: #7ccb8a; }
+
+.conectores-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: var(--overlay, rgba(0, 0, 0, 0.55));
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-5, 220ms) ease;
+}
+
+.conectores-modal.aberto {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.conectores-modal-caixa {
+    width: min(480px, 100%);
+    height: min(620px, 82vh);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 20px;
+    background: #191919;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    transform: translateY(10px) scale(0.98);
+    transition: transform var(--dur-5, 220ms) ease;
+}
+
+.conectores-modal.aberto .conectores-modal-caixa {
+    transform: none;
+}
+
+.conectores-modal-topo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 18px 12px;
+}
+
+.conectores-modal-icone {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.conectores-modal-icone svg {
+    width: 24px;
+    height: 24px;
+    display: block;
+}
+
+.conectores-modal-titulos {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.conectores-modal-titulo {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text-branco);
+}
+
+.conectores-modal-sub {
+    font-size: 0.74rem;
+    color: var(--text-mutado);
+}
+
+.conectores-modal-x {
+    margin-left: auto;
+    flex: 0 0 auto;
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text-suave);
+    cursor: pointer;
+    transition: background var(--dur-3) var(--ease-fluid), color var(--dur-3) var(--ease-fluid);
+}
+
+.conectores-modal-x:hover {
+    background: var(--bg-hover-suave);
+    color: var(--text-branco);
+}
+
+.conectores-modal-x svg {
+    width: 16px;
+    height: 16px;
+}
+
+.conectores-modal-corpo {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    margin: 0 14px 14px;
+    border-radius: 14px;
+    background: #131313;
     overflow: hidden;
 }
 
-.conectores-icone[data-rede="gmail"],
-.conectores-cartao-icone[data-rede="gmail"] { color: #ea8a7a; }
+.conectores-oauth-area {
+    position: absolute;
+    inset: 0;
+}
 
-.conectores-icone[data-rede="agenda"],
-.conectores-cartao-icone[data-rede="agenda"] { color: #6ea8ef; }
+.conectores-modal-aviso {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.82rem;
+    color: var(--text-mutado);
+}
 
-.conectores-icone[data-rede="drive"],
-.conectores-cartao-icone[data-rede="drive"] { color: #7ccb8a; }
+.conectores-modal-feito {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 24px 28px 28px;
+    text-align: center;
+}
 
-.conectores-cartao-icone[data-rede="youtube"] { color: #ff5a5a; }
+.conectores-modal-check {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: rgba(144, 160, 21, 0.15);
+    color: var(--oliva);
+}
 
-.conectores-cartao-icone[data-rede="instagram"] { color: #e07bc8; }
+.conectores-modal-check.erro {
+    background: rgba(229, 72, 77, 0.15);
+    color: var(--vermelho-vivo, #e5484d);
+}
+
+.conectores-modal-check svg {
+    width: 30px;
+    height: 30px;
+}
+
+.conectores-modal-feito-titulo {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--text-branco);
+}
+
+.conectores-modal-feito-texto {
+    font-size: 0.8rem;
+    color: var(--text-suave);
+}
+
+.conectores-modal-ok {
+    margin-top: 10px;
+    padding: 9px 22px;
+}
 
 .dados-linha {
     display: flex;

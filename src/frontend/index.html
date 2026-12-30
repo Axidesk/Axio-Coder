@@ -93,6 +93,33 @@
         </div>
     </div>
 
+    <div id="conectores-modal" class="conectores-modal">
+        <div class="conectores-modal-caixa">
+            <div class="conectores-modal-topo">
+                <span id="conectores-modal-icone" class="conectores-modal-icone"></span>
+                <div class="conectores-modal-titulos">
+                    <div id="conectores-modal-titulo" class="conectores-modal-titulo">Conectar</div>
+                    <div id="conectores-modal-sub" class="conectores-modal-sub"></div>
+                </div>
+                <button type="button" id="conectores-modal-x" class="conectores-modal-x" title="Fechar">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                </button>
+            </div>
+            <div id="conectores-modal-corpo" class="conectores-modal-corpo">
+                <div id="conectores-oauth-area" class="conectores-oauth-area"></div>
+                <div id="conectores-modal-aviso" class="conectores-modal-aviso">A abrir o login…</div>
+            </div>
+            <div id="conectores-modal-feito" class="conectores-modal-feito hidden">
+                <div id="conectores-modal-check" class="conectores-modal-check">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+                </div>
+                <div id="conectores-modal-feito-titulo" class="conectores-modal-feito-titulo"></div>
+                <div id="conectores-modal-feito-texto" class="conectores-modal-feito-texto"></div>
+                <button type="button" id="conectores-modal-ok" class="conectores-botao conectores-modal-ok">Fechar</button>
+            </div>
+        </div>
+    </div>
+
     <div id="confirm-clear-context-popup" class="opacity-0 pointer-events-none transition-opacity duration-[var(--dur-7)] fixed inset-0 bg-[var(--overlay)] backdrop-blur-sm z-[72] flex justify-center items-center p-6">
         <div id="confirm-clear-context-content" class="modal-card p-6 max-w-md w-full text-center transform scale-95 transition-transform duration-[var(--dur-7)]">
             <p id="lbl-clear-context-message" class="text-[var(--text-claro)] mb-6 text-sm text-left">Apagar o histórico desta conversa? "Salvar e apagar" guarda antes o que for importante na memória de longo prazo; "Só apagar" esquece sem guardar.</p>

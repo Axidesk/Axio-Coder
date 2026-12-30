@@ -1,9 +1,9 @@
 """Recorte de saidas compridas: preserva as duas pontas e diz o que ficou de fora."""
 
-TETO_CABECA_LINHAS = 12
-TETO_CAUDA_LINHAS = 50
-TETO_CABECA_TEXTO = 2800
-TETO_CAUDA_TEXTO = 1200
+TETO_CABECA_LINHAS = 30
+TETO_CAUDA_LINHAS = 120
+TETO_CABECA_TEXTO = 12000
+TETO_CAUDA_TEXTO = 4000
 
 
 def recortar_linhas(linhas, teto_cabeca=TETO_CABECA_LINHAS, teto_cauda=TETO_CAUDA_LINHAS):
