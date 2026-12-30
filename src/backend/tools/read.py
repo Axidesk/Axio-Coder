@@ -266,12 +266,18 @@ def _ler_varios_trechos(caminho_relativo, linhas, trechos):
     {
         'caminho_relativo': {"tipo": "STRING", "obrig": True, "padrao": ""},
         'linha_inicio': {"tipo": "INTEGER", "padrao": 1},
-        'linha_fim': {"tipo": "INTEGER", "padrao": lambda a: int(a.get("linha_inicio", 1)) + 400},
+        'linha_fim': {"tipo": "INTEGER", "padrao": lambda a: int(a.get("linhas_inicio") or a.get("linha_inicio", 1)) + 400},
         'revisao': {"tipo": "STRING", "padrao": ""},
         'trechos': {"tipo": "STRING", "padrao": ""},
+        'linhas_inicio': {"tipo": "INTEGER", "padrao": 0},
+        'linhas_fim': {"tipo": "INTEGER", "padrao": 0},
     },
 )
-def tool_ler_trecho_arquivo(caminho_relativo: str, linha_inicio: int = 1, linha_fim: int = 0, revisao: str = "", trechos: str = ""):
+def tool_ler_trecho_arquivo(caminho_relativo: str, linha_inicio: int = 1, linha_fim: int = 0, revisao: str = "", trechos: str = "", linhas_inicio: int = 0, linhas_fim: int = 0):
+    if linhas_inicio:
+        linha_inicio = linhas_inicio
+    if linhas_fim:
+        linha_fim = linhas_fim
     emit_event("executing", function=f"Lendo trecho: {caminho_relativo}")
     pedidos = [linha.strip() for linha in str(caminho_relativo or "").splitlines() if linha.strip()]
     if len(pedidos) <= 1:
