@@ -591,6 +591,36 @@ function enviarEstadoDoPreview(view) {
   avisarPreview('preview:estado', estadoDoPreview(alvo));
 }
 
+const RETORNO_OAUTH_INSTAGRAM = /^https:\/\/(?:www\.)?axidesk\.com\/oauth\/instagram\/?(?:[?#]|$)/i;
+const RETORNO_OAUTH_LOCAL = /^http:\/\/127\.0\.0\.1:\d+\/(?:cb\/?)?\?/i;
+
+function enderecoDoCallbackOauth(url) {
+  try {
+    const endereco = new URL(url);
+    if (RETORNO_OAUTH_INSTAGRAM.test(url)) {
+      const porta = /^p(\d+)\./.exec(endereco.searchParams.get('state') || '');
+      if (!porta) return '';
+      return 'http://127.0.0.1:' + porta[1] + '/cb' + endereco.search;
+    }
+    if (!RETORNO_OAUTH_LOCAL.test(url)) return '';
+    if (!endereco.searchParams.get('code') && !endereco.searchParams.get('error')) return '';
+    return url;
+  } catch (e) {
+    return '';
+  }
+}
+
+function encaminharCallbackOauth(destino) {
+  try {
+    const pedido = http.get(destino, (resposta) => resposta.resume());
+    pedido.on('error', () => {});
+    pedido.setTimeout(20000, () => pedido.destroy());
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
 function ligarEventosDoPreview(view, precisaNode, area) {
   const dona = areaDaPreview(area);
   const avisarDaArea = (canal, dados) => {
@@ -607,6 +637,23 @@ function ligarEventosDoPreview(view, precisaNode, area) {
     }
     shell.openExternal(url);
     return { action: 'deny' };
+  });
+  const desviarRetornoOAuth = (evento, url, naPrincipal) => {
+    if (naPrincipal === false) return false;
+    const texto = typeof url === 'string' && url ? url : ((evento && evento.url) || '');
+    const destino = enderecoDoCallbackOauth(texto);
+    if (!destino) return false;
+    evento.preventDefault();
+    encaminharCallbackOauth(destino);
+    return true;
+  };
+  wc.on('will-navigate', (evento, url, emLugar, naPrincipal) => {
+    const principal = typeof naPrincipal === 'boolean' ? naPrincipal : (evento && evento.isMainFrame);
+    desviarRetornoOAuth(evento, url, principal);
+  });
+  wc.on('will-redirect', (evento, url, emLugar, naPrincipal) => {
+    const principal = typeof naPrincipal === 'boolean' ? naPrincipal : (evento && evento.isMainFrame);
+    desviarRetornoOAuth(evento, url, principal);
   });
   wc.on('focus', () => {
     if (vistasVisiveis.has(view)) focoLegitimo = wc;

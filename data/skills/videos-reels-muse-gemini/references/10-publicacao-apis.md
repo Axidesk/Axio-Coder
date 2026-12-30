@@ -1,5 +1,25 @@
 # Publicação por API — estado e passo a passo (medido 30/12 01:25)
 
+## CORRIGIDO 30/12 14:20 — retorno OAuth interceptado no main.js + desconectar instantaneo
+
+- **Retorno OAuth interceptado (sem pagina intermediaria no preview)**: `src/main.js` (`ligarEventosDoPreview`)
+  escuta `will-navigate` e `will-redirect` da view; quando a navegacao vai para
+  `https://axidesk.com/oauth/instagram?...` (o `state` traz a porta: `p<porta>.<nonce>`) ou para o callback
+  local `http://127.0.0.1:<porta>/?code=...|error=...` (Google), faz `event.preventDefault()`, chama o servidor
+  local de callback por `http.get` (o mesmo pedido que a pagina estatica fazia) e a aba NAO carrega a pagina
+  "A ligar ao Axio...". O polling (~0,5 s) ve `estado=ok` e o modal de Configuracoes mostra "A ligar ao Axio..." ->
+  "Instagram conectado". O `GET` corre no processo principal (`enderecoDoCallbackOauth` + `encaminharCallbackOauth`);
+  `error=access_denied` tambem e encaminhado (para a UI mostrar o erro).
+- **Desconectar instantaneo (optimistic UI)**: `conectores.js:desconectar` marca o conector como desconectado na lista
+  local e repinta (volta para a aba Disponivel) ANTES do POST; o POST `/api/conectores/<id>/desconectar` corre em
+  segundo plano e o backend (`conectores.py:_marcar_desconectado_no_cache`) atualiza o retrato em cache em vez de o
+  invalidar (o `?forcar=1` anterior chamava as APIs YouTube/Instagram e demorava segundos). Em erro a UI reverte
+  para o estado anterior + alerta. O POST devolve `dados` (retrato ja marcado) para evitar a segunda chamada.
+- **Polling do resultado**: `acompanharConexao` baixou de 800/900 ms para 400/500 ms (o modal reabre mais depressa
+  depois do Concluir).
+- Electron 44: `will-navigate`/`will-redirect` chegam com `details: Event<...>` (com `.url`, `.isMainFrame`,
+  `preventDefault()`); os argumentos legados (url, isInPlace, isMainFrame) continuam a ser passados.
+
 ## VERIFICADO AO VIVO 30/12 14:06-14:14 — OAuth pelo PREVIEW (Instagram e YouTube), ponta a ponta
 
 - **Conectar (card) → o login abre no preview**: o modal de Configuracoes fecha, a vista vai para `preview` (disp `flex`)

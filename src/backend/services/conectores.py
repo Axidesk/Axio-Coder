@@ -233,6 +233,25 @@ def cancelar(conector_id):
     return {"ok": True, "conector": conector_id}
 
 
+_DETALHE_DESCONECTADO = {
+    "youtube": "Canal não conectado",
+    "instagram": "Conta não conectada",
+}
+
+
+def _marcar_desconectado_no_cache(conector_id):
+    dados = _carimbo.get("dados")
+    if not dados:
+        return None
+    for conector in dados.get("conectores") or []:
+        if conector.get("id") == conector_id:
+            conector["conectado"] = False
+            conector["conta"] = ""
+            conector["detalhe"] = _DETALHE_DESCONECTADO.get(conector_id, "Não conectado")
+    _carimbo["quando"] = time.time()
+    return dados
+
+
 def desconectar(conector_id):
     if conector_id == "youtube":
         _esquecer_campo(publicador.ID_NO_COFRE, "chave")
@@ -243,5 +262,8 @@ def desconectar(conector_id):
         _contas.pop(conector_id, None)
     else:
         return {"ok": False, "erro": "conector desconhecido: %s" % conector_id}
-    _carimbo["dados"] = None
-    return {"ok": True, "conector": conector_id}
+    atual = _marcar_desconectado_no_cache(conector_id)
+    resposta = {"ok": True, "conector": conector_id}
+    if atual:
+        resposta["dados"] = atual
+    return resposta

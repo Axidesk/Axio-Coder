@@ -197,9 +197,9 @@ function acompanharConexao(id, c) {
             _conexao = null;
             return;
         }
-        conexao.timer = setTimeout(passo, 900);
+        conexao.timer = setTimeout(passo, 500);
     };
-    conexaoEmCurso().timer = setTimeout(passo, 800);
+    conexaoEmCurso().timer = setTimeout(passo, 400);
 }
 
 async function iniciarConexao(id, botao) {
@@ -231,19 +231,46 @@ async function iniciarConexao(id, botao) {
     }
 }
 
+const DETALHE_DESCONECTADO = {
+    youtube: 'Canal não conectado',
+    instagram: 'Conta não conectada'
+};
+
+function marcarDesconectadoNaLista(id) {
+    if (!_ultimo || !Array.isArray(_ultimo.conectores)) return;
+    const alvo = _ultimo.conectores.find((x) => x.id === id);
+    if (!alvo) return;
+    alvo.conectado = false;
+    alvo.conta = '';
+    alvo.detalhe = DETALHE_DESCONECTADO[id] || 'Não conectado';
+}
+
 async function desconectar(id, botao) {
     if (_abrindo) return;
     _abrindo = true;
-    botao.disabled = true;
+    if (botao) botao.disabled = true;
+    const antes = _ultimo ? JSON.parse(JSON.stringify(_ultimo)) : null;
+    marcarDesconectadoNaLista(id);
+    _aba = 'disponivel';
+    if (_ultimo) pintar(_ultimo);
     try {
         const resp = await fetch('/api/conectores/' + encodeURIComponent(id) + '/desconectar', { method: 'POST' });
         const dados = await resp.json();
         if (!resp.ok || !dados.ok) throw new Error((dados && dados.erro) || 'falha ao desconectar');
-        _aba = 'disponivel';
-        await carregarConectores(true);
+        if (dados.dados && dados.dados.ok) {
+            _assinatura = JSON.stringify(dados.dados);
+            _ultimo = dados.dados;
+            pintar(dados.dados);
+        } else {
+            await carregarConectores();
+        }
     } catch (erro) {
+        if (antes) {
+            _ultimo = antes;
+            _assinatura = JSON.stringify(antes);
+            pintar(antes);
+        }
         showAlert('Não consegui desconectar: ' + erro.message);
-        botao.disabled = false;
     } finally {
         _abrindo = false;
     }
