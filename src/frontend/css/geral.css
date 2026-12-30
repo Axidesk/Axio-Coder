@@ -899,7 +899,61 @@ body.inspect-mode * {
     display: none;
 }
 
-.mcp-busca,
+.mcp-vista {
+    margin-top: 12px;
+}
+
+.mcp-topo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 14px;
+}
+
+.mcp-topo .conectores-abas {
+    margin-top: 0;
+}
+
+.mcp-busca {
+    flex: 0 1 240px;
+    min-width: 150px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.07);
+    transition: background var(--dur-3) var(--ease-fluid);
+}
+
+.mcp-busca:focus-within {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.mcp-busca-lupa {
+    flex: 0 0 auto;
+    width: 15px;
+    height: 15px;
+    color: var(--text-mutado);
+}
+
+.mcp-busca-input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-claro);
+    font-family: inherit;
+    font-size: 0.78rem;
+    outline: none;
+}
+
+.mcp-busca-input::placeholder {
+    color: var(--text-mutado);
+}
+
 .item-busca {
     flex: 0 0 auto;
 }

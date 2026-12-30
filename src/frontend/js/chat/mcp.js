@@ -528,32 +528,37 @@ async function sair(nome) {
     }
 }
 
+function mostrarAba(alvo) {
+    document.querySelectorAll('[data-mcp-aba]').forEach((botao) => {
+        botao.classList.toggle('ativa', botao.dataset.mcpAba === alvo);
+    });
+    const catalogo = document.getElementById('mcp-vista-catalogo');
+    const instalados = document.getElementById('mcp-vista-instalados');
+    trocarVista([catalogo, instalados], alvo === 'catalogo' ? catalogo : instalados);
+    pintarContagem();
+}
+
 function ligarEventos() {
     document.querySelectorAll('[data-mcp-aba]').forEach((botao) => {
-        botao.addEventListener('click', () => {
-            document.querySelectorAll('[data-mcp-aba]').forEach((outro) => {
-                outro.classList.toggle('ativa', outro === botao);
-            });
-            const catalogo = document.getElementById('mcp-vista-catalogo');
-            const instalados = document.getElementById('mcp-vista-instalados');
-            const noCatalogo = botao.dataset.mcpAba === 'catalogo';
-            trocarVista([catalogo, instalados], noCatalogo ? catalogo : instalados);
-            pintarContagem();
-        });
+        botao.addEventListener('click', () => mostrarAba(botao.dataset.mcpAba));
     });
 
     const campo = document.getElementById('mcp-busca');
     if (campo) {
         let relogio = null;
+        const buscarDoCampo = () => {
+            if (abaAtiva('data-mcp-aba', 'catalogo') !== 'catalogo') mostrarAba('catalogo');
+            buscar(campo.value.trim(), false);
+        };
         campo.addEventListener('input', () => {
             clearTimeout(relogio);
-            relogio = setTimeout(() => buscar(campo.value.trim(), false), 400);
+            relogio = setTimeout(buscarDoCampo, 400);
         });
         campo.addEventListener('keydown', (evento) => {
             if (evento.key !== 'Enter') return;
             evento.preventDefault();
             clearTimeout(relogio);
-            buscar(campo.value.trim(), false);
+            buscarDoCampo();
         });
     }
 
