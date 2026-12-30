@@ -1932,12 +1932,6 @@ body.inspect-mode * {
 .settings-servico-menu {
     min-width: 200px;
 }
-.settings-servico-menu .mcp-menu-item.ativo {
-    color: var(--oliva);
-}
-.settings-servico-menu .mcp-menu-item.ativo::before {
-    content: "\2713  ";
-}
 .mcp-menu-esq {
     right: auto;
     left: 0;

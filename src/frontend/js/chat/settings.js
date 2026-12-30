@@ -329,15 +329,8 @@ const inputVideoKey = document.getElementById('input-video-key');
     export function aplicarServico(nome, ativo) {
         const botao = document.getElementById('btn-servico-' + nome);
         if (!botao) return;
-        botao.classList.toggle('on', !!ativo);
+        botao.classList.toggle('on', nome === 'gpu' && !!ativo);
         botao.setAttribute('aria-pressed', ativo ? 'true' : 'false');
-        const caixa = botao.closest('.settings-servico-caixa');
-        const opcoes = OPCOES_DO_SERVICO[nome] || {};
-        const escolhida = ativo ? opcoes.ligado : opcoes.desligado;
-        if (!caixa) return;
-        caixa.querySelectorAll('.settings-servico-menu .mcp-menu-item').forEach((item) => {
-            item.classList.toggle('ativo', item.dataset.opcao === escolhida);
-        });
     }
 
     export function aplicarProvedorDeBusca(valor) {
@@ -1160,7 +1153,7 @@ async function escolherOpcaoDoServico(nome, opcao) {
     await gravarPreferencia(servico.corpo(ligar), () => servico.por(!ligar));
 }
 
-const SERVICOS_COM_MENU = new Set(['busca', 'imagem']);
+const SERVICOS_COM_MENU = new Set(['busca', 'imagem', 'video']);
 const SERVICOS_COM_CAMPO = new Set(['busca', 'imagem', 'video']);
 let servicoNoCampo = 'busca';
 

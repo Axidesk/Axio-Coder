@@ -984,7 +984,7 @@
                             </div>
                             <div class="settings-servico-botoes">
                                 <div class="settings-servico-caixa">
-                                    <button type="button" id="btn-servico-busca" class="conectores-botao mcp-menu-botao settings-servico" aria-haspopup="true" aria-expanded="false" title="Pesquisa Tavily (opcional). Devolve páginas inteiras com custo de US$ 0,75 por mil buscas.">
+                                    <button type="button" id="btn-servico-busca" class="conectores-botao mcp-menu-botao settings-servico" aria-haspopup="true" aria-expanded="false" title="Pesquisa Tavily (opcional). Devolve páginas inteiras.">
                                         <span class="settings-servico-nome">Pesquisa</span>
                                         <span class="mcp-menu-seta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>
                                     </button>
@@ -994,19 +994,24 @@
                                     </div>
                                 </div>
                                 <div class="settings-servico-caixa">
-                                    <button type="button" id="btn-servico-imagem" class="conectores-botao mcp-menu-botao settings-servico" aria-haspopup="true" aria-expanded="false" title="Gerador de imagens Nano Banana. Custo de US$ 0,0336 por imagem.">
+                                    <button type="button" id="btn-servico-imagem" class="conectores-botao mcp-menu-botao settings-servico" aria-haspopup="true" aria-expanded="false" title="Gerador de imagens Nano Banana.">
                                         <span class="settings-servico-nome">Imagem</span>
                                         <span class="mcp-menu-seta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>
                                     </button>
                                     <div class="mcp-menu mcp-menu-esq hidden settings-servico-menu" role="menu">
-                                        <button type="button" class="mcp-menu-item" data-servico="imagem" data-opcao="premium">Usar Nano Banana (pago)</button>
-                                        <button type="button" class="mcp-menu-item" data-servico="imagem" data-opcao="cloudflare">Usar Cloudflare (grátis)</button>
+                                        <button type="button" class="mcp-menu-item" data-servico="imagem" data-opcao="premium">Usar Nano Banana</button>
+                                        <button type="button" class="mcp-menu-item" data-servico="imagem" data-opcao="cloudflare">Usar Cloudflare</button>
                                     </div>
                                 </div>
                                 <div class="settings-servico-caixa">
-                                    <button type="button" id="btn-servico-video" class="conectores-botao settings-servico" aria-pressed="false" title="Gerador de vídeo (fal.ai). Custo de US$ 0,65 por vídeo de 5 segundos (medido).">
+                                    <button type="button" id="btn-servico-video" class="conectores-botao mcp-menu-botao settings-servico" aria-haspopup="true" aria-expanded="false" title="Gerador de vídeo (fal.ai).">
                                         <span class="settings-servico-nome">Vídeo</span>
+                                        <span class="mcp-menu-seta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>
                                     </button>
+                                    <div class="mcp-menu mcp-menu-esq hidden settings-servico-menu" role="menu">
+                                        <button type="button" class="mcp-menu-item" data-servico="video" data-opcao="ligado">Usar Fal.ai</button>
+                                        <button type="button" class="mcp-menu-item" data-servico="video" data-opcao="desligado">Desligar</button>
+                                    </div>
                                 </div>
                                 <div class="settings-servico-caixa">
                                     <button type="button" id="btn-servico-gpu" class="conectores-botao settings-servico" aria-pressed="false" title="OCR, visão e memória na placa de vídeo. Ligado, são 3 a 5 vezes mais rápidos e seguram cerca de 3 GB de VRAM durante toda a sessão; desligado, correm na CPU e a placa fica livre.">
