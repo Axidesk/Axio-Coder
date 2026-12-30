@@ -2,6 +2,11 @@
 
 ## ESTADO 30/12 03:18 — YouTube LIGADO, Instagram LIGADO, TikTok app criada e em sandbox (falta a demo)
 
+- **Aba Conectores** (Configurações → Conectores, acima de Uso de dados; `src/backend/services/conectores.py`,
+  rota `GET /api/conectores` e `POST /api/conectores/youtube/conectar`): mostra o estado das 3 plataformas
+  e tem o botão **Conectar/Reconectar** do YouTube, que abre o login OAuth do Google numa aba do preview
+  (loopback 127.0.0.1) e guarda o refresh token no cofre sozinho. Instagram e TikTok aparecem como estado
+  (Instagram já ligado; TikTok Pendente até à auditoria).
 - **YouTube**: `tool_publicar_video` (refresh token em `youtube_api.chave`).
 - **Instagram**: **token SUAT gerado a 30/12 02:48 no Chrome normal** e guardado em `meta_app.chave`.
   `GET graph.facebook.com/v21.0/17841448481960056` respondeu `@axidesk` (2.681 seguidores, 3 posts).

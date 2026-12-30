@@ -361,6 +361,18 @@ def estado_instagram():
     )
 
 
+def perfil_instagram():
+    """Devolve (dados_da_conta, erro) da conta autorizada."""
+    cred = credenciais_instagram()
+    if not cred["token"] or not cred["ig_user_id"]:
+        return None, "falta o token (meta_app.chave) ou o ig_user_id no cofre meta_app"
+    query = urllib.parse.urlencode({
+        "fields": "username,name,followers_count,media_count",
+        "access_token": cred["token"],
+    })
+    return _grafo_json("GET", "%s/%s?%s" % (_RAIZ_INSTAGRAM, cred["ig_user_id"], query))
+
+
 def enviar_instagram(caminho, legenda="", publicar=True, espera_max=420):
     """Publica um Reels no Instagram pela API oficial; devolve (resultado, erro)."""
     cred = credenciais_instagram()

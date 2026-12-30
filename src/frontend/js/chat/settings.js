@@ -6,6 +6,7 @@ import { contar } from './texto.js';
 import { carregarCofre, ligarEventosCofre, precarregarCofre } from './cofre.js';
 import { carregarMcp, precarregarMcp } from './mcp.js';
 import { carregarUsoDados, precarregarUsoDados } from './uso_dados.js';
+import { carregarConectores, precarregarConectores } from './conectores.js';
 import { carregarCatalogoSkills, precarregarCatalogoSkills } from './skills_catalogo.js';
 import { lerDoCache, pedirEmCache, precarregar } from './precarga.js';
 import { AUTOR_DA_CASA, LOGO_DA_CASA, seloDeItem } from './selo.js';
@@ -40,6 +41,7 @@ const inputVideoKey = document.getElementById('input-video-key');
         const aba = ativa ? ativa.dataset.settingsTab : 'apis';
         if (btnRevealKeys) btnRevealKeys.classList.toggle('hidden', aba !== 'apis');
         if (aba === 'cofre') carregarCofre();
+        if (aba === 'conectores') carregarConectores(true);
     }
     export function closeSettingsModal() {
         if (!dom.settingsModal) return;
@@ -573,6 +575,7 @@ export function mostrarAbaSettings(nome) {
     if (nome === 'cofre') carregarCofre();
     if (nome === 'skills') carregarSkills();
     if (nome === 'mcp') carregarMcp();
+    if (nome === 'conectores') carregarConectores(true);
     if (nome === 'dados') carregarUsoDados();
     if (nome === 'apis') {
         requestAnimationFrame(_ajustarColunasDosCreditos);
@@ -1144,4 +1147,4 @@ ligarEventosCofre();
 _pintarOlhinhoDasChaves();
 atualizarTipoInputs();
 
-precarregar([precarregarSettings, precarregarCofre, precarregarSkills, precarregarCatalogoSkills, precarregarMcp, precarregarUsoDados]);
+precarregar([precarregarSettings, precarregarCofre, precarregarSkills, precarregarCatalogoSkills, precarregarMcp, precarregarConectores, precarregarUsoDados]);

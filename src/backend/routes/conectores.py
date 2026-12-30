@@ -1,0 +1,23 @@
+from flask import Blueprint, jsonify, request
+
+from src.backend.services import conectores
+
+conectores_bp = Blueprint("conectores", __name__)
+
+
+@conectores_bp.route('/api/conectores', methods=['GET'])
+def ver_conectores():
+    try:
+        forcar = (request.args.get("forcar") or "") in ("1", "true", "sim")
+        return jsonify(conectores.retrato(forcar=forcar))
+    except Exception as e:
+        return jsonify({"ok": False, "erro": str(e)}), 500
+
+
+@conectores_bp.route('/api/conectores/youtube/conectar', methods=['POST'])
+def conectar_youtube():
+    try:
+        resultado = conectores.conectar_youtube()
+        return jsonify(resultado), 200 if resultado.get("ok") else 400
+    except Exception as e:
+        return jsonify({"ok": False, "erro": str(e)}), 500

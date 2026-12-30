@@ -3684,8 +3684,8 @@
         "arquivo": "src/backend/tools/cofre.py",
         "linha": 56,
         "conferido": [
-          1798359367.483,
-          10826
+          1798599118.826,
+          10858
         ]
       }
     },
@@ -6409,6 +6409,22 @@
           1798586814.916,
           33694
         ]
+      }
+    },
+    {
+      "termo": "conectores",
+      "aliases": [
+        "aba conectores",
+        "conectar tiktok",
+        "conectar youtube",
+        "conectar instagram",
+        "login oauth"
+      ],
+      "identificador": "[data-settings-tab=\"conectores\"]",
+      "descricao": "Aba das Configurações com o estado das plataformas e o botão de login OAuth",
+      "localizacao": {
+        "arquivo": "src/frontend/index.html",
+        "linha": 882
       }
     }
   ]

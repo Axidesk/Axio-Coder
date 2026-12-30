@@ -1194,6 +1194,94 @@ body.inspect-mode * {
     margin-top: 12px;
 }
 
+.conectores-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 12px;
+}
+
+.conectores-linha {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 13px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.05);
+    transition: background var(--dur-3) var(--ease-fluid);
+}
+
+.conectores-linha:hover {
+    background: rgba(255, 255, 255, 0.075);
+}
+
+.conectores-icone {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text-claro);
+}
+
+.conectores-icone svg {
+    width: 20px;
+    height: 20px;
+}
+
+.conectores-icone[data-rede="youtube"] {
+    color: #ff5a5a;
+}
+
+.conectores-icone[data-rede="instagram"] {
+    color: #e07bc8;
+}
+
+.conectores-lado {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.conectores-selo {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--oliva);
+    white-space: nowrap;
+}
+
+.conectores-selo.pendente {
+    color: var(--text-mutado);
+    font-weight: 500;
+}
+
+.conectores-botao {
+    border: 0;
+    border-radius: 9999px;
+    padding: 7px 14px;
+    background: rgba(255, 255, 255, 0.07);
+    color: var(--text-claro);
+    font-size: 0.75rem;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background var(--dur-3) var(--ease-fluid), color var(--dur-3) var(--ease-fluid);
+}
+
+.conectores-botao:hover {
+    background: var(--oliva);
+    color: #141414;
+}
+
+.conectores-botao:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
 .dados-linha {
     display: flex;
     align-items: center;
