@@ -224,8 +224,12 @@ Comenta qual animal eu abro amanhã.
   você publicar agora, ele poderá ser limitado ou removido"* → clicar **"Publicar mesmo assim"**
   (botão do PRÓPRIO diálogo; "Ok" só fecha e o diálogo continua). Sai "Vídeo publicado" com o link
   `https://youtu.be/<id>` e o vídeo fica Público.
-- **VÍDEO HORIZONTAL (16:9) NÃO É SHORTS**: só vertical/quadrado vai para a aba Shorts; um 1920x1080
-  entra em Vídeos como vídeo normal (o EP02 polvo ficou assim, por pedido). Shorts = 9:16.
+- **FORMATO PADRÃO = VERTICAL 9:16 (1080x1920) EM TODAS AS PLATAFORMAS, YouTube = SHORTS.** Os 6 takes
+  do Muse são sempre verticais e o vídeo montado NUNCA muda para horizontal. Um 1920x1080 NÃO entra
+  em Shorts — o YouTube põe-no em Vídeos como vídeo normal; só vertical/quadrado vai para Shorts.
+  **EXCEÇÃO ÚNICA: o EP02 (polvo)** saiu horizontal porque já estava renderizado antes desta regra —
+  NUNCA repetir. Do EP03 em diante: vertical 9:16, título no vídeo em ffmpeg, Shorts no YouTube,
+  TikTok e Reels no Instagram (os três aceitam vertical).
 - **Conferir depois de publicar**: `https://www.youtube.com/watch?v=<id>` mostra título/descrição;
   as legendas automáticas conferem-se em Studio → **Idiomas** → "Editar legendas" (a transcrição
   automática em pt-BR já lá estava ~1 min depois de publicar; NÃO clicar Salvar/Publicar ali sem
