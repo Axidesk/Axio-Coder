@@ -749,6 +749,7 @@ import './busca_chat.js';
                     target.classList.add('open');
                     info.classList.add('active');
                 }
+                document.dispatchEvent(new CustomEvent('axio-info-mudou'));
             });
         });
     }

@@ -314,6 +314,12 @@ const inputCloudChave = document.getElementById('input-cloud-chave');
             dom.inputDeepseekKey.classList.toggle('desativado', !state.settingsDeepseekEnabled);
         }
     }
+    const CAMPOS_DO_SERVICO = {
+        busca: () => [inputTavilyKey],
+        imagem: () => [inputNanoKey],
+        cloudflare: () => [inputCloudConta, inputCloudChave],
+        video: () => [inputVideoKey]
+    };
     export function aplicarServico(nome, ativo) {
         const botao = document.getElementById('btn-servico-' + nome);
         if (botao) {
@@ -326,6 +332,8 @@ const inputCloudChave = document.getElementById('input-cloud-chave');
             chave.setAttribute('aria-checked', ativo ? 'true' : 'false');
             chave.title = ativo ? 'Desativar' : 'Ativar';
         }
+        const campos = CAMPOS_DO_SERVICO[nome];
+        if (campos) campos().filter(Boolean).forEach((campo) => { campo.readOnly = !!ativo; });
     }
 
     export function aplicarProvedorDeBusca(valor) {
@@ -1164,6 +1172,19 @@ const btnGpu = document.getElementById('btn-servico-gpu');
 if (btnGpu) btnGpu.addEventListener('click', () => alternarServico('gpu'));
 
 mostrarCampoDoServico('busca');
+
+const painelServicos = document.querySelector('.settings-servicos');
+const infoOpcionais = document.getElementById('info-opcionais');
+
+function sincronizarServicosOpcionais() {
+    if (!painelServicos || !infoOpcionais) return;
+    const aberto = infoOpcionais.classList.contains('open');
+    painelServicos.classList.toggle('hidden', !aberto);
+    if (!aberto) limparErroServico();
+}
+
+document.addEventListener('axio-info-mudou', sincronizarServicosOpcionais);
+sincronizarServicosOpcionais();
 
 const btnOpcoesAcessar = document.getElementById('btn-opcoes-acessar');
 const menuOpcoesAcessar = document.getElementById('menu-opcoes-acessar');
