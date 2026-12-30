@@ -157,6 +157,10 @@ body.inspect-mode * {
     width: auto;
     border-radius: 18px;
 }
+.cofre-adicionar {
+    flex: 0 0 auto;
+    margin-left: auto;
+}
 .cofre-entrada.aba-arrastando {
     opacity: 0.4;
 }

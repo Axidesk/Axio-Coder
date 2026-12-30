@@ -1,7 +1,7 @@
 import * as dom from './dom.js';
 import { esconderIconTooltip, iconTooltip, mostrarIconTooltip, showAlert, showConfirm } from './ui.js';
 import { copiarTexto } from './clipboard.js';
-import { SVG_OLHO, SVG_OLHO_RISCADO, svgDoLapis, svgDaLixeira, svgDoSalvar, svgDoMais } from './icones.js';
+import { SVG_OLHO, SVG_OLHO_RISCADO, svgDoLapis, svgDaLixeira, svgDoSalvar } from './icones.js';
 import { tornarAbasArrastaveis } from '../editor/arrastar_abas.js';
 import { contar } from './texto.js';
 
@@ -524,7 +524,6 @@ export function ligarEventosCofre() {
     }
     if (dom.cofreAbas) dom.cofreAbas.addEventListener('click', _aoClicarAba);
     if (dom.btnCofreAdicionar) {
-        dom.btnCofreAdicionar.innerHTML = svgDoMais();
         dom.btnCofreAdicionar.addEventListener('click', () => criarEntrada(_categoriaAtiva));
     }
     if (dom.btnCofreRevelar) dom.btnCofreRevelar.addEventListener('click', _alternarValores);

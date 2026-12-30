@@ -63,7 +63,7 @@ CATEGORIAS = {
         "opcionais": ("senha_imap",),
     },
     "senha": {
-        "rotulo": "Senhas padrão",
+        "rotulo": "Senhas",
         "dica": "A senha que eu uso quando crio uma conta nova. Com uma linha aqui, é esta que vai - nunca uma inventada. Sem nada aqui, crio uma e guardo-a no cartão dessa conta.",
         "campos": ("usuario", "senha", "notas"),
         "rotulos": {"usuario": "Usuário (quando o serviço pede)"},
