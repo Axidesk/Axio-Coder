@@ -28,6 +28,9 @@ description: Faz episódios verticais 9:16 "E se você fosse..." (mínimo 60 s =
 
 ## Ordem de ataque
 
+> **Publicação por API** (YouTube ligado; registo developer da Meta e auditoria do TikTok pendentes, com o
+> guião do vídeo demonstrativo): ler `references/10-publicacao-apis.md`.
+
 1. **Roteiro-esqueleto** (`conteudo/epNN/roteiros/NN_titulo.md`): 6 curiosidades/fatos (1 ideia
    por take), cada número com fonte oficial; bíblia visual do animal (para repetir nos prompts).
    Aqui ainda NÃO se fixa a duração da fala — isso escreve-se no passo 5.
