@@ -714,8 +714,10 @@ function pintarPrevia(previa, nome, corpo) {
 function mostrarPrevia(mostrar) {
     const divisor = document.getElementById('skills-divisor');
     const previa = document.getElementById('skills-previa');
+    const corpo = document.getElementById('skills-corpo');
     if (divisor) divisor.classList.toggle('hidden', !mostrar);
     if (previa) previa.classList.toggle('hidden', !mostrar);
+    if (corpo) corpo.classList.toggle('skills-corpo-cheia', !mostrar);
 }
 
 function previaEstaAberta(nome) {

@@ -661,6 +661,11 @@ body.inspect-mode * {
     padding-right: 16px;
 }
 
+#skills-corpo.skills-corpo-cheia {
+    margin-right: -24px;
+    padding-right: 24px;
+}
+
 .skills-divisor {
     flex: 0 0 1px;
     width: 1px;
@@ -850,7 +855,7 @@ body.inspect-mode * {
     align-items: center;
     gap: 12px;
     margin-top: 14px;
-    padding-right: 24px;
+    padding-right: 8px;
 }
 
 .mcp-topo .conectores-abas {
@@ -901,7 +906,8 @@ body.inspect-mode * {
     min-height: 0;
     overflow-y: auto;
     scrollbar-gutter: stable;
-    padding-right: 16px;
+    margin-right: -24px;
+    padding-right: 24px;
     padding-bottom: 6px;
     display: flex;
     flex-direction: column;
