@@ -1,6 +1,6 @@
 # Publicação por API — estado e passo a passo (medido 30/12 01:25)
 
-## ESTADO 30/12 02:50 — YouTube LIGADO, Instagram LIGADO, TikTok pendente
+## ESTADO 30/12 03:18 — YouTube LIGADO, Instagram LIGADO, TikTok app criada e em sandbox (falta a demo)
 
 - **YouTube**: `tool_publicar_video` (refresh token em `youtube_api.chave`).
 - **Instagram**: **token SUAT gerado a 30/12 02:48 no Chrome normal** e guardado em `meta_app.chave`.
@@ -8,7 +8,9 @@
   Ferramenta **`tool_publicar_instagram`** (`estado` | `preparar` | `enviar`): upload **resumable local**
   (nao precisa de URL publica). Provado com um mp4 de 3 s: contentor `FINISHED` em 23,5 s sem publicar
   (`acao='preparar'`). O `media_publish` (passo final) ainda NAO foi corrido em teste real.
-- **TikTok**: pendente de auditoria (ver abaixo).
+- **TikTok**: app **Axidesk** criada (id 7724918966514337799) com Login Kit + Content Posting API (Direct Post ON),
+  domínio axidesk.com verificado (TXT no GoDaddy), sandbox "Axidesk Sandbox" com target user @axidesk.
+  Falta o video demo e o Submit for review (coluna mais abaixo).
 - **Armadilha do token**: o botao **Generate token** so apareceu no **Chrome normal** — no Chromium do
   preview nao renderizava; o dono gerou por la. O codigo de exemplo do console mostrado na pagina e o
   token e exibido UMA vez (guardar logo em `meta_app.chave`).
@@ -111,22 +113,24 @@ Tentativa 30/12 02:43: servidor local de callback (`scripts/oauth_cb_local.py`, 
 
 Conta: sessao do Facebook no preview = Rodrigo Silva (rodrigometodo2@outlook.com), Instagram @axidesk (logado no preview: instagram.com/accounts/manage_access).
 
-## TikTok — pendente de auditoria do app
+## TikTok — app criada a 30/12 03:00-03:17 (falta a demo e o Submit for review)
 
-- Portal: developers.tiktok.com → app → "Submit for review" (grátis, 1 a 2 semanas).
-- Escopos: **Content Posting API (Direct Post)** + **Login Kit**.
-- Enquanto não auditado: só publica **SELF_ONLY** (privado) e só em conta privada
-  (`unaudited_client_can_only_post_to_private_accounts`); limite 5 utilizadores/24 h.
-- Pede: nome/ícone do app, descrição, **site com política de privacidade e termos** (axidesk.com),
-  e um **vídeo demonstrativo** (gravação de ecrã) do fluxo real.
-- Texto da submissão: apresentar como produto (Axio/Axidesk), nunca "script do meu canal".
+- Portal: developers.tiktok.com → conta developer criada com **arquitetorodrigosalomao@gmail.com** (senha = senha_padrao do cofre; codigo por email lido por IMAP).
+- Organização **Axidesk** id 7724913520411984914; **app id 7724918966514337799** (Production) e sandbox id 7724923371858872327.
+- Credenciais no cofre **`tiktok_app`**: `app_id`, `client_key` = awxy4bzgxafg910i, `client_secret`, `redirect_uri` = https://axidesk.com/oauth/tiktok, `sandbox_client_key` = sbawb32423p5zryuw2, `developer_id` = 7724926208300057608.
+- App details: icone 1024 (gerado do axidesk-avatar), categoria Photo & Video, descricao, Terms https://axidesk.com/termos.html, Privacy https://axidesk.com/privacidade.html, Website https://axidesk.com, Platforms Web+Desktop, Redirect URI Web e Desktop = https://axidesk.com/oauth/tiktok. App review text (380/1000) escrito.
+- Produtos: **Login Kit** + **Content Posting API** (Direct Post ON). Scopes: **user.info.basic, video.publish, video.upload**.
+- **Domínio verificado**: TXT `tiktok-developers-site-verification=8OEK1Qtr0JC4aO8nKvUZl1IuI2PbbrUG` em axidesk.com no **GoDaddy** (dns Google responde). O registo TXT fica la.
+- **Sandbox** "Axidesk Sandbox" criado; **target user @axidesk** adicionado (Connect TikTok account -> login -> Continuar; ele desloga e volta a pedir login do TikTok).
+- **Falta**: gravar o **video demo** (max 5 ficheiros mp4/mov ate 50 MB cada) e clicar **Submit for review** (Production). A demo tem de mostrar: app a abrir, Login Kit (login + consentimento), perfil do criador, e publicar com a Content Posting API.
+- Enquanto não auditado: só publica **SELF_ONLY** (privado) e só em conta privada (`unaudited_client_can_only_post_to_private_accounts`); limite 5 utilizadores/24 h.
 
 ### O que gravar para a demo do TikTok (salvar em `conteudo/publicacao/tiktok_demo.mp4`)
 
 1. Abrir o site/aba do Axio onde está o botão **Conectar TikTok**.
-2. Clicar → ecrã de login TikTok (Login Kit) → consentimento.
+2. Clicar → ecrã de login TikTok (Login Kit) → consentimento (mostrar os escopos user.info.basic, video.publish, video.upload).
 3. Voltar à app: mostrar o perfil do criador (@axidesk) com `open_id`/nickname.
 4. Escolher um vídeo curto, preencher título + descrição → **Publicar**.
 5. Mostrar a resposta (publish_id/status) ou o post na conta.
 
-Gravar o ecrã inteiro a 1080p, 1–3 min, sem cortes — a TikTok quer ver o fluxo real.
+Gravar o ecrã inteiro a 1080p, 1–3 min, sem cortes — a TikTok quer ver o fluxo real. O video tem de começar por mostrar a app a abrir.
