@@ -515,12 +515,13 @@ body.inspect-mode * {
     align-items: center;
     gap: 8px;
     height: 1.5em;
+    padding-right: var(--cfg-calha);
 }
 
 .settings-secao-acoes .settings-contagem {
     margin-left: auto;
-    font-size: 0.72rem;
-    color: var(--text-mutado);
+    font-size: var(--cfg-secao-fonte);
+    color: var(--cfg-secao-cor);
     font-variant-numeric: tabular-nums;
 }
 
@@ -662,8 +663,8 @@ body.inspect-mode * {
 }
 
 #skills-corpo.skills-corpo-cheia {
-    margin-right: -24px;
-    padding-right: 24px;
+    margin-right: calc(var(--cfg-lateral) * -1);
+    padding-right: var(--cfg-lateral);
 }
 
 .skills-divisor {
@@ -855,7 +856,7 @@ body.inspect-mode * {
     align-items: center;
     gap: 12px;
     margin-top: 14px;
-    padding-right: 8px;
+    padding-right: var(--cfg-calha);
 }
 
 .mcp-topo .conectores-abas {
@@ -906,8 +907,8 @@ body.inspect-mode * {
     min-height: 0;
     overflow-y: auto;
     scrollbar-gutter: stable;
-    margin-right: -24px;
-    padding-right: 24px;
+    margin-right: calc(var(--cfg-lateral) * -1);
+    padding-right: var(--cfg-lateral);
     padding-bottom: 6px;
     display: flex;
     flex-direction: column;
@@ -921,17 +922,22 @@ body.inspect-mode * {
     height: 1px;
 }
 
-.mcp-cartao {
-    display: flex;
-    flex-direction: column;
-    padding: 10px 13px;
-    border-radius: 14px;
-    background: rgba(255, 255, 255, 0.05);
+.mcp-cartao,
+.conectores-linha {
+    padding: var(--cfg-cartao-pad);
+    border-radius: var(--cfg-cartao-raio);
+    background: var(--cfg-cartao-fundo);
     transition: background var(--dur-3) var(--ease-fluid), opacity var(--dur-3) var(--ease-fluid);
 }
 
-.mcp-cartao:hover {
-    background: rgba(255, 255, 255, 0.075);
+.mcp-cartao:hover,
+.conectores-linha:hover {
+    background: var(--cfg-cartao-fundo-hover);
+}
+
+.mcp-cartao {
+    display: flex;
+    flex-direction: column;
 }
 
 .mcp-cartao.desligado {
@@ -1182,7 +1188,7 @@ body.inspect-mode * {
     position: relative;
     flex: 1;
     min-height: 0;
-    padding: 18px 24px 20px;
+    padding: 18px var(--cfg-lateral) 20px;
 }
 
 .dados-lista {
@@ -1203,14 +1209,6 @@ body.inspect-mode * {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 10px 13px;
-    border-radius: 14px;
-    background: rgba(255, 255, 255, 0.05);
-    transition: background var(--dur-3) var(--ease-fluid);
-}
-
-.conectores-linha:hover {
-    background: rgba(255, 255, 255, 0.075);
 }
 
 .conectores-icone {
@@ -1260,19 +1258,19 @@ body.inspect-mode * {
 .conectores-botao {
     border: 0;
     border-radius: 9999px;
-    padding: 7px 14px;
-    background: rgba(255, 255, 255, 0.07);
-    color: var(--text-claro);
-    font-size: 0.75rem;
-    font-weight: 500;
+    padding: var(--cfg-botao-pad);
+    background: var(--cfg-botao-fundo);
+    color: var(--cfg-botao-cor);
+    font-size: var(--cfg-botao-fonte);
+    font-weight: var(--cfg-botao-peso);
     white-space: nowrap;
     cursor: pointer;
     transition: background var(--dur-3) var(--ease-fluid), color var(--dur-3) var(--ease-fluid);
 }
 
 .conectores-botao:hover {
-    background: var(--oliva);
-    color: #141414;
+    background: var(--cfg-botao-hover-fundo);
+    color: var(--cfg-botao-hover-cor);
 }
 
 .conectores-botao:disabled {
@@ -1319,11 +1317,11 @@ body.inspect-mode * {
 
 .settings-secao {
     margin-top: 18px;
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
+    font-size: var(--cfg-secao-fonte);
+    font-weight: var(--cfg-secao-peso);
+    letter-spacing: var(--cfg-secao-espaco);
     text-transform: uppercase;
-    color: var(--text-mutado);
+    color: var(--cfg-secao-cor);
 }
 
 .conectores-cartoes {

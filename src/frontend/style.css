@@ -78,6 +78,24 @@
     --dur-12: 2.4s;
     --ease-fluid: cubic-bezier(0.4, 0, 0.2, 1);
 
+    --cfg-lateral: 24px;
+    --cfg-calha: 8px;
+    --cfg-cartao-fundo: rgba(255, 255, 255, 0.05);
+    --cfg-cartao-fundo-hover: rgba(255, 255, 255, 0.075);
+    --cfg-cartao-raio: 14px;
+    --cfg-cartao-pad: 10px 13px;
+    --cfg-botao-fundo: rgba(255, 255, 255, 0.07);
+    --cfg-botao-cor: var(--text-claro);
+    --cfg-botao-fonte: 0.75rem;
+    --cfg-botao-peso: 500;
+    --cfg-botao-pad: 7px 14px;
+    --cfg-botao-hover-fundo: var(--oliva);
+    --cfg-botao-hover-cor: #141414;
+    --cfg-secao-fonte: 0.72rem;
+    --cfg-secao-peso: 600;
+    --cfg-secao-espaco: 0.08em;
+    --cfg-secao-cor: var(--text-mutado);
+
     --altura-barra-titulo: env(titlebar-area-height, 2rem);
 }
 body.theme-espacial { --axio-sticky-bg: #1e1e1e; }
