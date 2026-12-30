@@ -1,5 +1,39 @@
 # Publicação por API — estado e passo a passo (medido 30/12 01:25)
 
+## VERIFICADO AO VIVO 30/12 04:22-04:28 — modal de login OAuth do Instagram, ponta a ponta
+
+- **Ler a view nativa**: `tool_observar_preview(print)` (renderer) NAO mostra a WebContentsView do login;
+  o print que a mostra e `tool_operar_janela(acao='print', janela=<hwnd do Axio>, regiao='...')`.
+- **Operar a view nativa**: nao esta no CDP/preview — usa-se clique real por coordenada:
+  `tool_operar_janela(acao='clicar', janela=<hwnd>, ponto='janela:x,y')` (x,y em px da janela, tirados do print).
+- **Rolar a view**: PageDown/`teclas` nao chegam a view -> roda do rato via win32 (`mouse_event MOUSEEVENTF_WHEEL`)
+  com o cursor posto dentro da view; horizontal = Shift premido + roda. A pagina do Facebook e mais larga que o modal
+  (452 px): sem rolar horizontal o botao "Seguinte" fica cortado.
+- **Dialogo (tudo dentro do modal, 30/12)**: "Seleciona os ativos do negocio" (Portefolio **Gpt Trader** e
+  Conta do Instagram **axidesk** ja preenchidos; "Conta de anuncios" pode ficar vazia) -> **Seguinte** ->
+  "Reve o que vais partilhar" -> **Confirmar** -> "Gpt Trader foi associado a Axio Publicador" -> **Concluir**
+  -> redirect para axidesk.com/oauth/instagram -> 127.0.0.1:<porta>/cb -> token SUAT gravado no cofre.
+- **Resultado**: o polling do renderer (`GET /api/conectores/instagram/resultado` -> `{"estado":"ok","conta":"axidesk"}`)
+  fecha a view e o modal mostra o check **"Instagram conectado"** + "@axidesk · 2680 seguidores · 3 posts" + **Fechar**.
+- **Fechar**: `#conectores-modal-ok` (nao cancela). O modal de Configuracoes **nao tem botao de fechar no DOM**:
+  fecha-se pelas classes (`opacity-100/pointer-events-auto` -> `opacity-0/pointer-events-none`, `scale-100` -> `scale-95`)
+  e a vista volta com `WorkspaceView.setView('chat')` (depois do fluxo a vista fica em 'preview').
+- Depois do fluxo: `GET /api/conectores` -> instagram **conectado true** (@axidesk, 2680 seguidores · 3 posts),
+  youtube conectado true (Axidesk).
+
+## ESTADO 30/12 04:19 — modal de login OAuth dentro do Axio (commit 50534f5)
+
+- **Configuracoes -> Conectores**: 3 cards EM DESTAQUE (YouTube, Instagram, TikTok) sempre visiveis — icone colorido
+  grande a esquerda, nome+descricao a direita, botao Conectar no canto inferior direito; conectado = sem botao (so a
+  conta) e continua no destaque. As linhas Conectado continuam com o botao Conectado/Desconectar.
+- **Conectar abre um MODAL no proprio Axio** (`#conectores-modal`): a view nativa do login (WebContentsView do
+  `main.js`: `oauth:abrir`/`oauth:limites`/`oauth:fechar`, sessao default = reaproveita os cookies do preview) fica
+  dentro da caixa do modal; o renderer faz polling a `GET /api/conectores/<id>/resultado` e, ao `ok`, fecha a view e
+  mostra "X conectado" no mesmo modal (estado de erro tb). Cancelar/X -> `POST /api/conectores/<id>/cancelar`.
+- Paginas do OAuth refeitas (eram um h1 "Pronto!"): `publicador._pagina_do_oauth` (servidor local) e
+  `axidesk.com/oauth/instagram` (AXIO/public/oauth/instagram/index.html, deploy firebase hosting).
+- O botao "Conectar" faz o OAuth com redirect HTTPS registado — nao ha mais nada a fazer para a conta @axidesk.
+
 ## ESTADO 30/12 03:55 — YouTube LIGADO, Instagram LIGADO (e com botao Conectar/Desconectar por OAuth), TikTok pendente da auditoria
 
 ### ATUALIZACAO 30/12 03:55 — Instagram: botao Conectar por OAuth funciona (redirect HTTPS em axidesk.com)
