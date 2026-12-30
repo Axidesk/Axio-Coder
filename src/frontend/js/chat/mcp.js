@@ -331,18 +331,16 @@ const filtroDeMcps = criarFiltro({
 
 
 function pintarContagem() {
-    const contagem = document.getElementById('mcp-contagem');
-    if (!contagem) return;
-    if (abaAtiva('data-mcp-aba', 'catalogo') === 'instalados') {
-        contagem.textContent = contar(estado.instalados.length, 'instalado', 'instalados');
-        return;
-    }
+    const instalados = document.getElementById('mcp-contagem');
+    if (instalados) instalados.textContent = contar(estado.instalados.length, 'instalado', 'instalados');
+    const disponivel = document.getElementById('mcp-contagem-disponivel');
+    if (!disponivel) return;
     if (!estado.catalogo.length) {
-        contagem.textContent = estado.pedindo ? 'a procurar...' : '';
+        disponivel.textContent = estado.pedindo ? 'a procurar...' : '';
         return;
     }
     const quantos = estado.catalogo.length;
-    contagem.textContent = `${quantos}${estado.cursor ? '+' : ''} ${quantos === 1 ? 'MCP' : 'MCPs'}`;
+    disponivel.textContent = `${quantos}${estado.cursor ? '+' : ''} ${quantos === 1 ? 'MCP' : 'MCPs'}`;
 }
 
 function pintarRevelar() {

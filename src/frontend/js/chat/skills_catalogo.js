@@ -139,8 +139,8 @@ function pintar() {
 }
 
 function pintarContagem() {
-    const alvo = document.getElementById('skills-contagem');
-    if (!alvo || abaAtiva('data-skills-aba', 'disponivel') !== 'disponivel') return;
+    const alvo = document.getElementById('skills-contagem-disponivel');
+    if (!alvo) return;
     if (!estado.itens.length) {
         alvo.textContent = estado.pedindo ? 'a procurar...' : '';
         return;

@@ -904,8 +904,7 @@ function _cabecalhoDasSkills(dados) {
     const contagem = document.getElementById('skills-contagem');
     const skills = dados.skills || [];
     const ligadas = skills.filter((s) => s.ligada).length;
-    const naDisponivel = abaAtiva('data-skills-aba', 'disponivel') === 'disponivel';
-    if (contagem && !naDisponivel) contagem.textContent = skills.length ? `${ligadas} de ${contar(skills.length, 'ligada', 'ligadas')}` : '';
+    if (contagem) contagem.textContent = skills.length ? `${ligadas} de ${contar(skills.length, 'ligada', 'ligadas')}` : '';
     const botaoFiltro = document.getElementById('btn-skills-todas');
     if (botaoFiltro) botaoFiltro.classList.toggle('hidden', !skills.length);
     pintarCadeado(!!dados.travada);
