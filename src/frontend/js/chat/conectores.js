@@ -366,7 +366,7 @@ function atualizarAbas() {
 }
 
 function secaoDeLinhas(alvo, titulo, itens) {
-    alvo.appendChild(novo('div', 'conectores-secao', titulo));
+    alvo.appendChild(novo('div', 'settings-secao', titulo));
     const lista = novo('div', 'conectores-lista');
     for (const c of itens) lista.appendChild(linhaDoConector(c));
     alvo.appendChild(lista);
@@ -396,7 +396,7 @@ function pintar(dados) {
     }
     const destaques = todos.filter((c) => c.destaque);
     if (destaques.length) {
-        alvo.appendChild(novo('div', 'conectores-secao', 'Em destaque'));
+        alvo.appendChild(novo('div', 'settings-secao', 'Em destaque'));
         const grade = novo('div', 'conectores-cartoes');
         for (const c of destaques) grade.appendChild(cartaoDeDestaque(c));
         alvo.appendChild(grade);

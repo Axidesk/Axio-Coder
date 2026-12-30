@@ -470,7 +470,8 @@ body.inspect-mode * {
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-bottom: 8px;
+    min-height: 26px;
+    margin-bottom: 1px;
 }
 .settings-label-row .settings-label {
     margin-bottom: 0;
@@ -900,7 +901,8 @@ body.inspect-mode * {
 }
 
 .mcp-vista {
-    margin-top: 12px;
+    margin-top: 0;
+    gap: 10px;
 }
 
 .mcp-topo {
@@ -1481,7 +1483,7 @@ body.inspect-mode * {
     color: var(--text-branco);
 }
 
-.conectores-secao {
+.settings-secao {
     margin-top: 18px;
     font-size: 0.72rem;
     font-weight: 600;
