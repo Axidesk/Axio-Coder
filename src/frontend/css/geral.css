@@ -1287,7 +1287,8 @@ body.inspect-mode * {
     justify-items: center;
     align-items: center;
     background: var(--oliva);
-    color: #141414;
+    color: var(--text-claro);
+    font-weight: 600;
 }
 
 .conectores-botao.conectado .conectores-rotulo {
@@ -1295,20 +1296,20 @@ body.inspect-mode * {
 }
 
 .conectores-botao.conectado .conectores-rotulo.desconectar {
-    visibility: hidden;
+    display: none;
 }
 
 .conectores-botao.conectado:hover {
     background: var(--vermelho-vivo, #e5484d);
-    color: #141414;
+    color: var(--text-claro);
 }
 
 .conectores-botao.conectado:hover .conectores-rotulo.conectado {
-    visibility: hidden;
+    display: none;
 }
 
 .conectores-botao.conectado:hover .conectores-rotulo.desconectar {
-    visibility: visible;
+    display: inline;
 }
 
 .conectores-abas {
