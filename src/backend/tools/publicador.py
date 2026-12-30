@@ -63,3 +63,42 @@ def tool_publicar_video(acao, caminho="", titulo="", descricao="", privacidade="
             return f"ERRO: {erro}"
         return f"Video {video_id.strip()} apagado do YouTube."
     return "ERRO: acao desconhecida. Use conectar, estado, enviar ou apagar."
+
+
+@register(
+    "tool_publicar_instagram",
+    "Publica Reels no Instagram pela API oficial (Content Publishing). acao='estado' mostra se a conta esta ligada; 'enviar' sobe o video (.mp4 vertical) com a legenda e publica; 'preparar' sobe e processa sem publicar (contentor valido 24h). LEIA O MANUAL: tool_manual('tool_publicar_instagram').",
+    {
+        "acao": {
+            "tipo": "STRING",
+            "desc": "estado | enviar | preparar",
+            "enum": ["estado", "enviar", "preparar"],
+            "obrig": True,
+        },
+        "caminho": {"tipo": "STRING", "desc": "Video .mp4 vertical (1080x1920) a subir", "padrao": ""},
+        "legenda": {"tipo": "STRING", "desc": "Legenda completa do post (caption, com hashtags)", "padrao": ""},
+    },
+)
+def tool_publicar_instagram(acao, caminho="", legenda=""):
+    acao = (acao or "").strip().lower()
+    if acao == "estado":
+        return publicador.estado_instagram()
+    if acao in ("enviar", "preparar"):
+        if not caminho.strip():
+            return "ERRO: indique 'caminho'."
+        publicar = acao == "enviar"
+        resultado, erro = publicador.enviar_instagram(caminho.strip(), legenda or "", publicar=publicar)
+        if erro:
+            return "ERRO: o Instagram recusou: " + erro
+        if not publicar:
+            return (
+                "Video subido e processado (contentor pronto), SEM publicar.\n"
+                f"  contentor: {resultado['contentor']} (estado {resultado['estado']}; vale 24h)"
+            )
+        return (
+            "Reels publicado no Instagram (API oficial).\n"
+            f"  id: {resultado['id']}\n"
+            f"  link: {resultado.get('permalink') or '(sem permalink)'}\n"
+            f"  tipo: {resultado.get('produto') or 'REELS'}"
+        )
+    return "ERRO: acao desconhecida. Use estado, enviar ou preparar."

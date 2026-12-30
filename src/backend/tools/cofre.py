@@ -94,7 +94,9 @@ def _campos_do_texto(texto):
             for nome, valor in dados.items()
             if str(nome).strip()
         }
-    pedacos = limpo.split("\n") if "\n" in limpo else re.split(r";\s*(?=[A-Za-z][A-Za-z0-9_]*\s*[:=])", limpo)
+    pedacos = limpo.split("\n") if "\n" in limpo else re.split(
+        r";\s*(?=[A-Za-z][A-Za-z0-9_]*\s*[:=]\s*\S+\s*(?:;|$))", limpo
+    )
     campos = {}
     atual = ""
     for pedaco in pedacos:

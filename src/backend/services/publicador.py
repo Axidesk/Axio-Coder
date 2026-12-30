@@ -4,6 +4,7 @@ import json
 import os
 import secrets
 import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -289,3 +290,148 @@ def apagar_youtube(video_id):
                 "Detalhes do video > Opcoes (3 pontinhos) > Excluir > marcar a caixa > Excluir para sempre."
             )
         return False, texto
+
+
+ID_INSTAGRAM = "meta_app"
+VERSAO_INSTAGRAM = "v21.0"
+_RAIZ_INSTAGRAM = "https://graph.facebook.com/" + VERSAO_INSTAGRAM
+_RUPLOAD_INSTAGRAM = "https://rupload.facebook.com/ig-api-upload/" + VERSAO_INSTAGRAM
+
+
+def credenciais_instagram():
+    """Le do cofre o token (chave), o ig_user_id e o app id do Instagram."""
+    return {
+        "token": cofre.obter(ID_INSTAGRAM, revelar=True, campo="chave") or "",
+        "ig_user_id": cofre.obter(ID_INSTAGRAM, revelar=True, campo="ig_user_id") or "",
+        "app_id": cofre.obter(ID_INSTAGRAM, revelar=True, campo="usuario") or "",
+    }
+
+
+def _grafo_json(metodo, url, campos=None, timeout=60):
+    corpo = None
+    cabecalhos = {"User-Agent": "axio"}
+    if campos is not None:
+        corpo = urllib.parse.urlencode(campos).encode("utf-8")
+        cabecalhos["Content-Type"] = "application/x-www-form-urlencoded"
+    pedido = urllib.request.Request(url, data=corpo, method=metodo, headers=cabecalhos)
+    try:
+        with urllib.request.urlopen(pedido, timeout=timeout) as resposta:
+            texto = resposta.read().decode("utf-8", "replace")
+            return json.loads(texto or "{}"), ""
+    except urllib.error.HTTPError as erro:
+        texto = erro.read().decode("utf-8", "replace")
+        try:
+            detalhe = json.loads(texto).get("error") or {}
+            return None, "%s (codigo %s, subcodigo %s)" % (
+                detalhe.get("message") or texto[:300],
+                detalhe.get("code"),
+                detalhe.get("error_subcode"),
+            )
+        except ValueError:
+            return None, texto[:300]
+    except Exception as erro:
+        return None, str(erro)
+
+
+def estado_instagram():
+    cred = credenciais_instagram()
+    if not cred["token"]:
+        return ("Instagram API: FALTA o token - o campo chave do cofre 'meta_app' esta vazio. "
+                "Gere o token no console (API setup with Unified login > Generate access tokens) "
+                "e guarde-o com tool_gerenciar_cofre.")
+    if not cred["ig_user_id"]:
+        return "Instagram API: falta o campo ig_user_id no cofre 'meta_app'."
+    query = urllib.parse.urlencode({
+        "fields": "username,name,followers_count,media_count",
+        "access_token": cred["token"],
+    })
+    dados, erro = _grafo_json("GET", "%s/%s?%s" % (_RAIZ_INSTAGRAM, cred["ig_user_id"], query))
+    if erro:
+        return "Instagram API: o token nao respondeu bem: " + erro
+    return (
+        "Instagram API ligada.\n"
+        "  conta: @%s (%s)\n"
+        "  ig_user_id: %s\n"
+        "  seguidores: %s | posts: %s\n"
+        "  token: guardado no cofre meta_app.chave"
+        % (
+            dados.get("username", "?"), dados.get("name", ""),
+            cred["ig_user_id"], dados.get("followers_count"), dados.get("media_count"),
+        )
+    )
+
+
+def enviar_instagram(caminho, legenda="", publicar=True, espera_max=420):
+    """Publica um Reels no Instagram pela API oficial; devolve (resultado, erro)."""
+    cred = credenciais_instagram()
+    if not cred["token"] or not cred["ig_user_id"]:
+        return None, "falta o token (meta_app.chave) ou o ig_user_id no cofre meta_app"
+    if not os.path.isfile(caminho):
+        return None, "o ficheiro nao existe: " + caminho
+    ig = cred["ig_user_id"]
+
+    dados, erro = _grafo_json("POST", "%s/%s/media" % (_RAIZ_INSTAGRAM, ig), {
+        "media_type": "REELS",
+        "upload_type": "resumable",
+        "caption": legenda or "",
+        "access_token": cred["token"],
+    })
+    if erro or not dados.get("id"):
+        return None, "criar o contentor falhou: " + (erro or str(dados))
+    contentor = dados["id"]
+
+    with open(caminho, "rb") as ficheiro:
+        conteudo = ficheiro.read()
+    pedido = urllib.request.Request(
+        "%s/%s" % (_RUPLOAD_INSTAGRAM, contentor),
+        data=conteudo,
+        method="POST",
+        headers={
+            "Authorization": "OAuth " + cred["token"],
+            "offset": "0",
+            "file_size": str(len(conteudo)),
+            "Content-Type": "application/octet-stream",
+            "User-Agent": "axio",
+        },
+    )
+    try:
+        with urllib.request.urlopen(pedido, timeout=600) as resposta:
+            enviado = json.loads(resposta.read().decode("utf-8", "replace") or "{}")
+    except urllib.error.HTTPError as erro:
+        return None, "o upload para rupload.facebook.com falhou: " + erro.read().decode("utf-8", "replace")[:400]
+    except Exception as erro:
+        return None, "o upload para rupload.facebook.com falhou: " + str(erro)
+    if not enviado.get("success"):
+        return None, "o upload nao confirmou: " + json.dumps(enviado)[:300]
+
+    inicio = time.time()
+    status = ""
+    while time.time() - inicio < espera_max:
+        query = urllib.parse.urlencode({"fields": "status_code", "access_token": cred["token"]})
+        d, _ = _grafo_json("GET", "%s/%s?%s" % (_RAIZ_INSTAGRAM, contentor, query))
+        status = (d or {}).get("status_code", "")
+        if status == "FINISHED":
+            break
+        if status in ("ERROR", "EXPIRED"):
+            return None, "o contentor %s terminou em %s" % (contentor, status)
+        time.sleep(4)
+    else:
+        return None, "tempo esgotado a esperar o processamento do video (estado: %s)" % status
+
+    if not publicar:
+        return {"contentor": contentor, "estado": status}, ""
+
+    publicado, erro = _grafo_json("POST", "%s/%s/media_publish" % (_RAIZ_INSTAGRAM, ig), {
+        "creation_id": contentor,
+        "access_token": cred["token"],
+    })
+    if erro or not publicado.get("id"):
+        return None, "media_publish falhou: " + (erro or str(publicado))
+    media_id = publicado["id"]
+    query = urllib.parse.urlencode({"fields": "permalink,media_product_type", "access_token": cred["token"]})
+    info, _ = _grafo_json("GET", "%s/%s?%s" % (_RAIZ_INSTAGRAM, media_id, query))
+    return {
+        "id": media_id,
+        "permalink": (info or {}).get("permalink", ""),
+        "produto": (info or {}).get("media_product_type", ""),
+    }, ""

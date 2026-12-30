@@ -1,5 +1,18 @@
 # Publicação por API — estado e passo a passo (medido 30/12 01:25)
 
+## ESTADO 30/12 02:50 — YouTube LIGADO, Instagram LIGADO, TikTok pendente
+
+- **YouTube**: `tool_publicar_video` (refresh token em `youtube_api.chave`).
+- **Instagram**: **token SUAT gerado a 30/12 02:48 no Chrome normal** e guardado em `meta_app.chave`.
+  `GET graph.facebook.com/v21.0/17841448481960056` respondeu `@axidesk` (2.681 seguidores, 3 posts).
+  Ferramenta **`tool_publicar_instagram`** (`estado` | `preparar` | `enviar`): upload **resumable local**
+  (nao precisa de URL publica). Provado com um mp4 de 3 s: contentor `FINISHED` em 23,5 s sem publicar
+  (`acao='preparar'`). O `media_publish` (passo final) ainda NAO foi corrido em teste real.
+- **TikTok**: pendente de auditoria (ver abaixo).
+- **Armadilha do token**: o botao **Generate token** so apareceu no **Chrome normal** — no Chromium do
+  preview nao renderizava; o dono gerou por la. O codigo de exemplo do console mostrado na pagina e o
+  token e exibido UMA vez (guardar logo em `meta_app.chave`).
+
 ## YouTube — LIGADO e a funcionar
 
 - Ferramenta: `tool_publicar_video` (`acao='conectar' | 'estado' | 'enviar' | 'apagar'`).
@@ -82,7 +95,14 @@ Tentativa 30/12 02:43: servidor local de callback (`scripts/oauth_cb_local.py`, 
 
 **API (quando houver o token SUAT, guardar em `cofre.meta_app.chave`)** — host `graph.facebook.com` (Unified Login):
 - `GET https://graph.facebook.com/v27.0/me/assigned_instagram_accounts?access_token=<SUAT>` → ids das contas IG (no Unified Login o `/me` NAO e a conta IG).
-- Reel: `POST https://graph.facebook.com/v27.0/<IG_ID>/media?media_type=REELS&video_url=<URL_PUBLICA>&caption=...` → `POST .../<IG_ID>/media_publish?creation_id=<id>` → `GET /<container>?fields=status_code` ate `FINISHED`. A Meta faz cURL do video: **tem de estar numa URL publica** (nao ha upload local nesta via).
+- Reel (MEDIDO 30/12 02:51, funciona com o SUAT): criar o contentor com
+  `POST https://graph.facebook.com/v21.0/<IG_ID>/media` campos `media_type=REELS`, `upload_type=resumable`,
+  `caption=...`, `access_token=<SUAT>` → devolve `id` (contentor). Subir o ficheiro LOCAL direto para
+  `POST https://rupload.facebook.com/ig-api-upload/v21.0/<contentor>` com cabecalhos
+  `Authorization: OAuth <SUAT>`, `offset: 0`, `file_size: <bytes>` e o mp4 como corpo →
+  `{"success":true}`. Consultar `GET /<contentor>?fields=status_code` a cada 4 s ate `FINISHED`
+  (teto ~7 min; em teste 23,5 s) e so entao `POST /<IG_ID>/media_publish` com `creation_id=<contentor>`.
+  (`video_url=<URL publica>` tambem existe, mas o upload local resumable dispensa servidor publico.)
 - Limite: 100 posts/24 h por conta.
 
 **Outras armadilhas medidas**: nome de app com "IG"/"Insta"/"Gram" e recusado ("Certain terms like ig are not allowed"). Foi criado no meio um app classico (Other → Business → produto Instagram): "Axio Publicador Reels" id **1498846712337771** — o produto Instagram na experiencia antiga tambem nao mostra "Instagram login" e a pagina do produto nao renderiza conteudo; ficou sem uso. No App Dashboard classico a barra lateral sao DIVs React (clique por JS nao navega; o clique real e por vezes tapado por overlay) — o caminho que funciona e a app por use case.

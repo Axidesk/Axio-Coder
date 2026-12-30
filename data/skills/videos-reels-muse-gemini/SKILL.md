@@ -28,10 +28,9 @@ description: Faz episódios verticais 9:16 "E se você fosse..." (mínimo 60 s =
 
 ## Ordem de ataque
 
-> **Publicação por API** (YouTube ligado; Instagram = Unified Login: app ligada ao portfolio **Gpt Trader**,
-> config `3391118147943632` e Instagram Tester **aceite** — falta a conta @axidesk entrar no portfolio para o
-> *Generate token*; TikTok = auditoria pendente, guião do vídeo demonstrativo na referência): ler
-> `references/10-publicacao-apis.md`.
+> **Publicação por API** (YouTube **ligado**; **Instagram ligado** — token SUAT em `meta_app.chave`,
+> ferramenta `tool_publicar_instagram`; TikTok = auditoria pendente, guião do vídeo demonstrativo na
+> referência): ler `references/10-publicacao-apis.md`.
 
 1. **Roteiro-esqueleto** (`conteudo/epNN/roteiros/NN_titulo.md`): 6 curiosidades/fatos (1 ideia
    por take), cada número com fonte oficial; bíblia visual do animal (para repetir nos prompts).
