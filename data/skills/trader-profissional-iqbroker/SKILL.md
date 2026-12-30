@@ -34,7 +34,7 @@ description: Rotina de trader profissional no IQ Broker (demo): varre 4-6 ativos
 ## Regras de ouro
 
 - Na primeira rodada de cada vigilia, olhar os 4-6 ativos; se o par da vez nao deu gatilho em 2 rodadas, procurar em outro.
-- Vigilia adaptativa: <=25 pips de qualquer zona -> 1h; >30 pips -> 2-3h; evento marcado -> acordar ate 30 min antes.
+- **DESPERTAR SO NO MELHOR MOMENTO, NUNCA DE HORA EM HORA A TOA** (regra do utilizador, 30/12 - vale sempre): o alarme segue a SESSAO, nao o relogio. Fora do pico (22:00-07:50 UTC) NAO se acorda. Armar para ~07:50 UTC (abertura de Londres), ~12:50 UTC (inicio do overlap Londres-NY, 13:00-17:00 UTC = pico maximo) ou 20-30 min antes de um evento marcado (FOMC, CPI, payrolls, MoF). Sobrou preco longe das zonas e sem novidade -> rearmar mais longe (2h, fim de dia, proximo pico). Vigilia curta (15-20 min) SO com posicao aberta ou preco a poucos pips do gatilho, e nao mais de 1-2 seguidas: se 2 despertares seguidos derem o mesmo preco, afastar o alarme.
 - Print e a verdade (o estado as vezes diz sem posicoes com posicao aberta).
 - Dia sem setup = dizer com honestidade e nao forcar entrada.
 

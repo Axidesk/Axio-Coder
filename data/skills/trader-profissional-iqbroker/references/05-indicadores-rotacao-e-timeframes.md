@@ -83,6 +83,19 @@ Fontes: academy.ftmo.com/lesson/forex-trading-hours-and-sessions, newyorkcityser
 - Melhores dias: terca a quinta (qua/qui maior range). Evitar sexta a tarde (depois do fecho de Londres), domingo a noite e feriados. Fim de dezembro e inicio de janeiro: liquidez fina (fontes FTMO).
 - Regra pratica da missao: armar o despertar as 07:50 UTC (abertura de Londres) e as 12:50 UTC (inicio do overlap). O despertador so aceita UM alarme por area - o segundo SOBRESCREVE o primeiro; conferir com acao='estado' depois de armar.
 
+### Quando acordar: pelo PICO, nunca de hora em hora (regra do utilizador, 30/12 00:25 UTC)
+
+O utilizador cortou a vigilia de 1h em hora: "n precisa ficar acordando de hora em hora, PRINCIPALMENTE qd esta em horario q n eh pico comercial... marcar so pra acordar no outro dia no horario de pico, ou pouco antes pra sondar o mercado ... se perceber q so ta gastando chamada sempre reajusta o alarme pra sempre tentar pegar os melhores momentos".
+
+Ordem para escolher a hora do alarme (sempre nesta ordem):
+1. POSICAO ABERTA -> acompanha de perto: 15-20 min perto do gatilho do SL (lucro >= +$80 / nivel), 1h no maximo; H1 fecha e decide a saida ou o aperto do stop.
+2. SEM POSICAO, dentro do pico -> 1h, so enquanto o preco estiver a <=25 pips de uma zona de entrada (a H1 muda o quadro).
+3. SEM POSICAO, preco longe das zonas ou sessao morta (22:00-07:50 UTC, fim de tarde de sexta) -> NAO acordar. Armar para o proximo pico: 07:50 UTC (Londres) ou 12:50 UTC (overlap Londres-NY).
+4. EVENTO marcado (FOMC, CPI, payrolls, MoF, fecho de mes) -> 20-30 min antes do horario do evento, mesmo fora do pico.
+5. FEIRA FECHADA / feriado / vespera (Natal, Ano Novo): 1 despertar por dia no maximo, ou nenhum - liquidez fina e spread largo nao pagam a chamada.
+
+Regra do desgaste: **2 despertares seguidos com o preco praticamente igual = rearmar mais longe** (2h, proximo pico, ou amanha). Acordar, ver o mesmo numero e dormir de novo e o pior gasto de chamada que existe. O dia normal (sem posicao) tem 2-3 despertares: 07:50, 12:50 e um no meio da tarde (15:30/16:30 nas horas dos dados dos EUA), nunca 24.
+
 ## Abrir o painel de analise QUEBRA o vender/comprar do tool_iqbroker (medido 29/12 12:53 UTC)
 
 - Abrir o "Chart analysis" (badge `timeframeIndicator` -> /traderoom/chart-analysis) muda a ROTA. Chamar `tool_iqbroker(acao='vender'|'comprar')` com o preview nessa rota devolve `ERRO: o dialogo de confirmacao nao apareceu - nada foi confirmado.` MESMO ASSIM o bilhete avancado ficou preenchido (Investimento, alavancagem, TP/SL) e o dialogo "Open this trade?" existe na pagina, com o botao `[data-testid="confirmButton"]`.

@@ -67,6 +67,19 @@ A pagina "API setup with Instagram login" diz: "API setup with Instagram login *
      criar/obter acesso ao portefolio antigo, ou esperar/publicar pelo preview.
    - Efeito colateral do reset: categoria passou a "Artes e entretenimento" e o contacto publico ficou "Nao usar minhas informacoes de contato" (repõe-se no app se quiseres).
 
+### ATUALIZAÇÃO 30/12 02:31 — @axidesk VINCULADA ao portfólio (pelo celular)
+
+O bloqueio do portefólio caiu: **o dono vinculou a conta @axidesk ao portfólio Gpt Trader pelo celular**.
+Confirmado em business.facebook.com → Definições → Contas → Perfis do Instagram: **@axidesk, ID 17841448481960056, De: Gpt Trader**, acesso total para Rodrigo Silva.
+
+O botão **Generate token** (API setup → 2. Generate access tokens → See more) já mostra a conta e abre o diálogo OAuth:
+1. "Continuar com Rodrigo Silva" → **Seleciona os ativos**: Portefólio Gpt Trader + Conta do Instagram **axidesk** (a conta de anúncios Gpt Trader foi criada no primeiro passe) → Seguinte.
+2. No 1.º passe apareceu **"Informações da empresa"** (introduzir para ativos novos): País **Portugal**, Moeda **EUR**, Fuso **Europe/Lisbon**, Site https://axidesk.com → Seguinte → **Revisar** (Negócio Gpt Trader, Conta IG axidesk, permissões de publicação) → **Confirmar** → **"Gpt Trader foi associado a Axio Publicador"** → **Concluir**.
+3. **NÃO devolveu token visível**: o callback fecha a aba e a página do API setup continua com o botão "Generate token" (nenhum token EAA… no DOM; o endpoint de callback do Explorer fica em `developers.facebook.com/tools/explorer/callback/?#` vazio). Tentado 2x, igual.
+
+**Caminho documentado (doc oficial "Instagram API with Unified Login")**: o login URL da configuração (client_id + config_id) redireciona para o **redirect URL com ?code=…** e o **servidor troca o code por um Business Integration System User Access Token** em `graph.facebook.com`; a API usa `graph.facebook.com` + IG ID. Para o redirect URL: a página exige **HTTPS** ("Enter a valid HTTPS URL") — `http://localhost:8765/cb` é recusado.
+Tentativa 30/12 02:43: servidor local de callback (`scripts/oauth_cb_local.py`, grava code/state em `data/_oauth_code.txt`) + **cloudflared quick tunnel** (`cloudflared.exe tunnel --url http://localhost:8765` → `https://programming-len-shareholders-communication.trycloudflare.com`): túnel criado mas **o DNS não resolve nesta máquina** (getaddrinfo falhou) → processos parados. Para repetir: usar um redirect HTTPS estável (axidesk.com ou túnel que resolva), registá-lo no campo Redirect URL → Save → login URL → code → troca por token → guardar em `cofre.meta_app.chave`.
+
 **API (quando houver o token SUAT, guardar em `cofre.meta_app.chave`)** — host `graph.facebook.com` (Unified Login):
 - `GET https://graph.facebook.com/v27.0/me/assigned_instagram_accounts?access_token=<SUAT>` → ids das contas IG (no Unified Login o `/me` NAO e a conta IG).
 - Reel: `POST https://graph.facebook.com/v27.0/<IG_ID>/media?media_type=REELS&video_url=<URL_PUBLICA>&caption=...` → `POST .../<IG_ID>/media_publish?creation_id=<id>` → `GET /<container>?fields=status_code` ate `FINISHED`. A Meta faz cURL do video: **tem de estar numa URL publica** (nao ha upload local nesta via).

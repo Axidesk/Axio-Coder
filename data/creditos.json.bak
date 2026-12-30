@@ -2,10 +2,10 @@
   "projetos": {
     "coder": {
       "nome": "coder",
-      "valor": 53.683373,
-      "entrada": 6983996723,
-      "saida": 20726806,
-      "atualizado": "2026-12-29 23:52",
+      "valor": 56.678713,
+      "entrada": 7338636357,
+      "saida": 21260629,
+      "atualizado": "2026-12-30 02:44",
       "caminho": "D:\\Dropbox\\2 - Startup\\CODER\\coder"
     },
     "vendas": {
@@ -26,11 +26,11 @@
     },
     "trader": {
       "nome": "TRADER",
-      "valor": 3.518656,
-      "entrada": 191503508,
-      "saida": 841837,
+      "valor": 3.577876,
+      "entrada": 193474937,
+      "saida": 857273,
       "caminho": "D:\\Dropbox\\2 - Startup\\TRADER",
-      "atualizado": "2026-12-29 23:05"
+      "atualizado": "2026-12-30 00:25"
     }
   }
 }
