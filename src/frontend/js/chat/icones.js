@@ -32,8 +32,6 @@ const CAMINHOS_DA_LIXEIRA = '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H
 const CAMINHOS_DO_SALVAR = '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>';
 const CAMINHOS_DO_MAIS = '<path d="M12 5v14"/><path d="M5 12h14"/>';
 
-const CAMINHOS_DO_TESTE = '<path d="M7 4.5 19 12 7 19.5Z"/>';
-
 export function svgDoLapis(classe) {
     return icone(CAMINHOS_DO_LAPIS, classe || 'h-3.5 w-3.5');
 }
@@ -52,9 +50,4 @@ export function svgDaEnergia(classe) {
 
 export function svgDoMais(classe) {
     return icone(CAMINHOS_DO_MAIS, classe || 'h-3.5 w-3.5');
-}
-
-
-export function svgDoTeste(classe) {
-    return icone(CAMINHOS_DO_TESTE, classe || 'h-3.5 w-3.5');
 }

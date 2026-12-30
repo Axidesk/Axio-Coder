@@ -1,7 +1,7 @@
 import { SVG_OLHO, SVG_OLHO_RISCADO } from './icones.js';
 
 export function abaAtiva(atributo, padrao) {
-    const ativa = document.querySelector('[' + atributo + '].active');
+    const ativa = document.querySelector('[' + atributo + '].active, [' + atributo + '].ativa');
     return ativa ? ativa.getAttribute(atributo) : padrao;
 }
 

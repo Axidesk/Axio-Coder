@@ -1,4 +1,4 @@
-import { SVG_CADEADO, SVG_CADEADO_ABERTO, svgDaEnergia, svgDaLixeira, svgDoLapis, svgDoTeste } from './icones.js';
+import { SVG_CADEADO, SVG_CADEADO_ABERTO } from './icones.js';
 import { abaAtiva, criarFiltro } from './filtro_lista.js';
 import { criarVigiaDeFim } from './rolagem_infinita.js';
 import { seloDeItem } from './selo.js';
@@ -47,38 +47,29 @@ function correr(acao, corpo) {
 
 function cartaoDoCatalogo(servidor) {
     const cartao = el('div', 'mcp-cartao');
-    cartao.appendChild(seloDeItem(servidor.nome, servidor.icone));
+    const topo = el('div', 'mcp-cartao-topo');
+    topo.appendChild(seloDeItem(servidor.nome, servidor.icone));
     const texto = el('div', 'mcp-cartao-texto');
     texto.appendChild(el('div', 'mcp-cartao-titulo', servidor.titulo || servidor.nome));
-    if (servidor.descricao) texto.appendChild(el('div', 'mcp-cartao-desc', servidor.descricao));
-    const meta = [];
-    if (servidor.manual) meta.push('adicionado à mão');
-    meta.push(servidor.nome);
-    if (servidor.transporte) meta.push(servidor.transporte);
-    if (servidor.runtime) meta.push(servidor.runtime);
-    if (servidor.versao) meta.push('v' + servidor.versao);
-    texto.appendChild(el('div', 'mcp-cartao-meta', meta.join(' · ')));
-    cartao.appendChild(texto);
+    const instalado = estado.instalados.some((s) => s.nome === servidor.nome);
+    const ocupado = estado.ocupados.has(servidor.nome);
+    texto.appendChild(el('div', 'mcp-cartao-sub' + (instalado ? ' instalado' : ''), instalado ? 'Instalado' : 'Não instalado'));
+    topo.appendChild(texto);
 
     const acoes = el('div', 'mcp-cartao-acoes');
     if (!servidor.instalavel) {
-        acoes.appendChild(el('span', 'mcp-cartao-meta', 'sem instalador'));
-    } else {
-        const instalado = estado.instalados.some((s) => s.nome === servidor.nome);
-        const ocupado = estado.ocupados.has(servidor.nome);
-        if (instalado) {
-            acoes.appendChild(el('span', 'mcp-botao aceso', ocupado ? 'a remover...' : 'Instalado'));
-        } else {
-            const botao = el('button', 'mcp-botao');
-            botao.type = 'button';
-            botao.dataset.acao = 'instalar';
-            botao.dataset.nome = servidor.nome;
-            botao.textContent = ocupado ? 'a instalar...' : 'Instalar';
-            botao.disabled = ocupado;
-            acoes.appendChild(botao);
-        }
+        acoes.appendChild(el('span', 'conectores-selo pendente', 'Sem instalador'));
+    } else if (!instalado) {
+        const botao = el('button', 'conectores-botao');
+        botao.type = 'button';
+        botao.dataset.acao = 'instalar';
+        botao.dataset.nome = servidor.nome;
+        botao.textContent = ocupado ? 'A instalar…' : 'Instalar';
+        botao.disabled = ocupado;
+        acoes.appendChild(botao);
     }
-    cartao.appendChild(acoes);
+    topo.appendChild(acoes);
+    cartao.appendChild(topo);
     return cartao;
 }
 
@@ -121,14 +112,31 @@ function montarFormulario(servidor) {
         caixa.appendChild(linha);
     });
 
-    const acoes = el('div', 'mcp-form-linha');
-    const guardar = el('button', 'mcp-botao');
+    const acoes = el('div', 'mcp-form-linha mcp-form-botoes');
+    const guardar = el('button', 'conectores-botao');
     guardar.type = 'button';
     guardar.dataset.acao = 'guardar';
     guardar.dataset.nome = servidor.nome;
     guardar.textContent = 'Guardar';
     acoes.appendChild(guardar);
-    const cancelar = el('button', 'mcp-botao');
+
+    const testar = el('button', 'conectores-botao');
+    testar.type = 'button';
+    testar.dataset.acao = 'testar';
+    testar.dataset.nome = servidor.nome;
+    testar.textContent = 'Testar a ligação';
+    acoes.appendChild(testar);
+
+    if (servidor.url) {
+        const sessao = el('button', 'conectores-botao');
+        sessao.type = 'button';
+        sessao.dataset.acao = servidor.token ? 'sair' : 'entrar';
+        sessao.dataset.nome = servidor.nome;
+        sessao.textContent = servidor.token ? 'Sair' : 'Entrar';
+        acoes.appendChild(sessao);
+    }
+
+    const cancelar = el('button', 'conectores-botao');
     cancelar.type = 'button';
     cancelar.dataset.acao = 'cancelar';
     cancelar.dataset.nome = servidor.nome;
@@ -138,9 +146,30 @@ function montarFormulario(servidor) {
     return caixa;
 }
 
+const SETA_MENU = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+
+function montarMenu(servidor) {
+    const menu = el('div', 'mcp-menu hidden');
+    const opcao = el('button', 'mcp-menu-item');
+    opcao.type = 'button';
+    opcao.dataset.acao = 'ligar';
+    opcao.dataset.nome = servidor.nome;
+    opcao.textContent = servidor.ligado ? 'Desligar' : 'Ligar';
+    const remover = el('button', 'mcp-menu-item perigo');
+    remover.type = 'button';
+    remover.dataset.acao = 'desinstalar';
+    remover.dataset.nome = servidor.nome;
+    remover.textContent = 'Desinstalar';
+    menu.append(opcao, remover);
+    return menu;
+}
+
 function cartaoInstalado(servidor) {
     const cartao = el('div', 'mcp-cartao' + (servidor.ligado ? '' : ' desligado'));
-    cartao.appendChild(seloDeItem(servidor.nome, servidor.icone));
+    const topo = el('div', 'mcp-cartao-topo mcp-abre');
+    topo.dataset.acao = 'configurar';
+    topo.dataset.nome = servidor.nome;
+    topo.appendChild(seloDeItem(servidor.nome, servidor.icone));
     const texto = el('div', 'mcp-cartao-texto');
     texto.appendChild(el('div', 'mcp-cartao-titulo', servidor.titulo || servidor.nome));
     if (servidor.descricao) texto.appendChild(el('div', 'mcp-cartao-desc', servidor.descricao));
@@ -149,58 +178,28 @@ function cartaoInstalado(servidor) {
     if (servidor.transporte) meta.push(servidor.transporte);
     if (servidor.comando && servidor.comando.length) meta.push(servidor.comando[0]);
     if (servidor.url) meta.push(servidor.url);
+    if (servidor.versao) meta.push('v' + servidor.versao);
     const faltam = (servidor.ambiente || []).filter((v) => v.obrigatoria && !v.valor);
     if (faltam.length) meta.push('falta ' + faltam.map((v) => v.nome).join(', '));
     if (servidor.url && servidor.token) meta.push('conectado');
     texto.appendChild(el('div', 'mcp-cartao-meta', meta.join(' · ')));
-    cartao.appendChild(texto);
+    topo.appendChild(texto);
 
     const acoes = el('div', 'mcp-cartao-acoes');
+    const botao = el('button', 'conectores-botao mcp-menu-botao');
+    botao.type = 'button';
+    botao.dataset.acao = 'menu';
+    botao.dataset.nome = servidor.nome;
+    botao.title = 'Opções';
+    botao.appendChild(el('span', 'conectores-rotulo', servidor.ligado ? 'Instalado' : 'Desligado'));
+    const seta = el('span', 'mcp-menu-seta');
+    seta.innerHTML = SETA_MENU;
+    botao.appendChild(seta);
+    acoes.appendChild(botao);
+    acoes.appendChild(montarMenu(servidor));
+    topo.appendChild(acoes);
 
-    if (servidor.url) {
-        const sessao = el('button', 'mcp-botao' + (servidor.token ? '' : ' aceso'));
-        sessao.type = 'button';
-        sessao.dataset.acao = servidor.token ? 'sair' : 'entrar';
-        sessao.dataset.nome = servidor.nome;
-        sessao.textContent = servidor.token ? 'Sair' : 'Entrar';
-        acoes.appendChild(sessao);
-    }
-
-    const configurar = el('button', 'skills-acao');
-    configurar.type = 'button';
-    configurar.dataset.acao = 'configurar';
-    configurar.dataset.nome = servidor.nome;
-    configurar.title = 'Configurar';
-    configurar.setAttribute('aria-label', 'Configurar');
-    configurar.innerHTML = svgDoLapis();
-
-    const testar = el('button', 'skills-acao');
-    testar.type = 'button';
-    testar.dataset.acao = 'testar';
-    testar.dataset.nome = servidor.nome;
-    testar.title = 'Testar a ligação';
-    testar.setAttribute('aria-label', 'Testar a ligação');
-    testar.innerHTML = svgDoTeste();
-
-    const olho = el('button', 'skills-acao');
-    olho.type = 'button';
-    olho.dataset.acao = 'ligar';
-    olho.dataset.nome = servidor.nome;
-    olho.title = servidor.ligado ? 'Desligar' : 'Ligar';
-    olho.setAttribute('aria-pressed', servidor.ligado ? 'true' : 'false');
-    olho.innerHTML = svgDaEnergia();
-
-    const remover = el('button', 'skills-acao skills-remover');
-    remover.type = 'button';
-    remover.dataset.acao = 'desinstalar';
-    remover.dataset.nome = servidor.nome;
-    remover.title = 'Desinstalar';
-    remover.setAttribute('aria-label', 'Desinstalar');
-    remover.innerHTML = svgDaLixeira();
-
-    acoes.append(testar, olho, configurar, remover);
-
-    cartao.appendChild(acoes);
+    cartao.appendChild(topo);
     cartao.appendChild(montarFormulario(servidor));
     return cartao;
 }
@@ -233,7 +232,7 @@ function pintarInstalados() {
     if (!lista) return;
     lista.innerHTML = '';
     if (!estado.instalados.length) {
-        lista.appendChild(el('div', 'mcp-vazio', 'Nenhum MCP instalado. Use a aba Buscar e clique em Instalar.'));
+        lista.appendChild(el('div', 'mcp-vazio', 'Nenhum MCP instalado. Use a aba Disponível e clique em Instalar.'));
         pintarContagem();
         return;
     }
@@ -427,6 +426,14 @@ function alternarFormulario(nome, abrir) {
     form.classList.toggle('hidden', !mostrar);
 }
 
+function fecharMenus() {
+    document.querySelectorAll('.mcp-menu').forEach((menu) => {
+        menu.classList.add('hidden');
+        const botao = menu.parentElement ? menu.parentElement.querySelector('.mcp-menu-botao') : null;
+        if (botao) botao.classList.remove('aberto');
+    });
+}
+
 async function guardarFormulario(nome) {
     const form = formularioDe(nome);
     if (!form) return;
@@ -525,7 +532,7 @@ function ligarEventos() {
     document.querySelectorAll('[data-mcp-aba]').forEach((botao) => {
         botao.addEventListener('click', () => {
             document.querySelectorAll('[data-mcp-aba]').forEach((outro) => {
-                outro.classList.toggle('active', outro === botao);
+                outro.classList.toggle('ativa', outro === botao);
             });
             const catalogo = document.getElementById('mcp-vista-catalogo');
             const instalados = document.getElementById('mcp-vista-instalados');
@@ -570,11 +577,33 @@ function ligarEventos() {
         });
     }
 
+    document.addEventListener('click', (evento) => {
+        if (evento.target.closest('.mcp-menu-botao')) return;
+        fecharMenus();
+    });
+
     document.addEventListener('click', async (evento) => {
         const botao = evento.target.closest('#mcp-resultados [data-acao], #mcp-instalados-lista [data-acao]');
         if (!botao) return;
         const nome = botao.dataset.nome;
         const titulo = (servidorDoCatalogo(nome) || {}).titulo;
+        if (botao.dataset.acao === 'menu') {
+            const caixa = botao.parentElement;
+            const menu = caixa ? caixa.querySelector('.mcp-menu') : null;
+            if (!menu) return;
+            const estavaFechado = menu.classList.contains('hidden');
+            fecharMenus();
+            menu.classList.toggle('hidden', !estavaFechado);
+            botao.classList.toggle('aberto', estavaFechado);
+            if (estavaFechado) {
+                menu.classList.remove('cima');
+                const area = botao.closest('.mcp-lista');
+                if (area && menu.getBoundingClientRect().bottom > area.getBoundingClientRect().bottom) {
+                    menu.classList.add('cima');
+                }
+            }
+            return;
+        }
         if (botao.dataset.acao === 'instalar') {
             const servidor = servidorDoCatalogo(nome);
             if (servidor) await instalar(servidor);

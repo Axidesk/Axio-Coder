@@ -348,7 +348,7 @@ function agruparPorCategoria(lista) {
 }
 
 function atualizarAbas() {
-    for (const b of document.querySelectorAll('.conectores-aba')) {
+    for (const b of document.querySelectorAll('.conectores-aba[data-aba]')) {
         b.classList.toggle('ativa', (b.dataset.aba || 'disponivel') === _aba);
     }
 }
@@ -398,7 +398,7 @@ function pintar(dados) {
 document.addEventListener('click', (evento) => {
     const alvo = evento.target;
     if (!alvo || !alvo.closest) return;
-    const botao = alvo.closest('.conectores-aba');
+    const botao = alvo.closest('.conectores-aba[data-aba]');
     if (botao) {
         const aba = botao.dataset.aba === 'conectado' ? 'conectado' : 'disponivel';
         if (aba === _aba) return;
