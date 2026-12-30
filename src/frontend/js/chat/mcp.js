@@ -47,13 +47,15 @@ function correr(acao, corpo) {
 
 function cartaoDoCatalogo(servidor) {
     const cartao = el('div', 'mcp-cartao');
-    const topo = el('div', 'mcp-cartao-topo');
+    const topo = el('div', 'mcp-cartao-topo mcp-abre');
+    topo.dataset.acao = 'configurar';
+    topo.dataset.nome = servidor.nome;
     topo.appendChild(seloDeItem(servidor.nome, servidor.icone));
     const texto = el('div', 'mcp-cartao-texto');
     texto.appendChild(el('div', 'mcp-cartao-titulo', servidor.titulo || servidor.nome));
     const instalado = estado.instalados.some((s) => s.nome === servidor.nome);
     const ocupado = estado.ocupados.has(servidor.nome);
-    texto.appendChild(el('div', 'mcp-cartao-sub', instalado ? 'Instalado' : 'Não instalado'));
+    texto.appendChild(el('div', 'mcp-cartao-sub', legendaComTipo(instalado ? 'Instalado' : 'Não instalado', servidor)));
     topo.appendChild(texto);
 
     const acoes = el('div', 'mcp-cartao-acoes');
@@ -70,15 +72,14 @@ function cartaoDoCatalogo(servidor) {
     }
     topo.appendChild(acoes);
     cartao.appendChild(topo);
+    cartao.appendChild(montarResumo(servidor));
     return cartao;
 }
 
 function montarFormulario(servidor) {
     const caixa = el('div', 'mcp-form hidden');
     caixa.dataset.form = servidor.nome;
-
-    if (servidor.descricao) caixa.appendChild(el('div', 'mcp-form-desc', servidor.descricao));
-    caixa.appendChild(el('div', 'mcp-form-meta', resumoDoInstalado(servidor)));
+    juntarResumoDoServidor(caixa, servidor);
 
     if (!servidor.url) {
         caixa.appendChild(el('div', 'mcp-form-rotulo', 'Argumentos (um por linha, {projeto} = pasta do projeto aberto)'));
@@ -118,13 +119,6 @@ function montarFormulario(servidor) {
     });
 
     const acoes = el('div', 'mcp-form-linha mcp-form-botoes');
-    const guardar = el('button', 'conectores-botao');
-    guardar.type = 'button';
-    guardar.dataset.acao = 'guardar';
-    guardar.dataset.nome = servidor.nome;
-    guardar.textContent = 'Guardar';
-    acoes.appendChild(guardar);
-
     const testar = el('button', 'conectores-botao');
     testar.type = 'button';
     testar.dataset.acao = 'testar';
@@ -141,13 +135,21 @@ function montarFormulario(servidor) {
         acoes.appendChild(sessao);
     }
 
-    const cancelar = el('button', 'conectores-botao');
+    const guardar = el('button', 'conectores-botao hidden');
+    guardar.type = 'button';
+    guardar.dataset.acao = 'guardar';
+    guardar.dataset.nome = servidor.nome;
+    guardar.textContent = 'Guardar';
+    acoes.appendChild(guardar);
+
+    const cancelar = el('button', 'conectores-botao hidden');
     cancelar.type = 'button';
     cancelar.dataset.acao = 'cancelar';
     cancelar.dataset.nome = servidor.nome;
     cancelar.textContent = 'Cancelar';
     acoes.appendChild(cancelar);
     caixa.appendChild(acoes);
+    caixa.dataset.inicial = JSON.stringify(valoresDoFormulario(caixa));
     return caixa;
 }
 
@@ -177,7 +179,7 @@ function cartaoInstalado(servidor) {
     topo.appendChild(seloDeItem(servidor.nome, servidor.icone));
     const texto = el('div', 'mcp-cartao-texto');
     texto.appendChild(el('div', 'mcp-cartao-titulo', servidor.titulo || servidor.nome));
-    texto.appendChild(el('div', 'mcp-cartao-sub', servidor.ligado ? 'Ligado' : 'Desligado'));
+    texto.appendChild(el('div', 'mcp-cartao-sub', legendaComTipo(servidor.ligado ? 'Ligado' : 'Desligado', servidor)));
     topo.appendChild(texto);
 
     const acoes = el('div', 'mcp-cartao-acoes');
@@ -210,6 +212,45 @@ function resumoDoInstalado(servidor) {
     if (faltam.length) meta.push('falta ' + faltam.map((v) => v.nome).join(', '));
     if (servidor.url && servidor.token) meta.push('conectado');
     return meta.join(' · ');
+}
+
+function legendaComTipo(rotulo, servidor) {
+    if (servidor.url) return rotulo + ' · MCP Remoto';
+    if ((servidor.comando || []).length) return rotulo + ' · MCP Local';
+    return rotulo;
+}
+
+function juntarResumoDoServidor(caixa, servidor) {
+    if (servidor.descricao) caixa.appendChild(el('div', 'mcp-form-desc', servidor.descricao));
+    caixa.appendChild(el('div', 'mcp-form-meta', resumoDoInstalado(servidor)));
+}
+
+function montarResumo(servidor) {
+    const caixa = el('div', 'mcp-form hidden');
+    caixa.dataset.form = servidor.nome;
+    juntarResumoDoServidor(caixa, servidor);
+    return caixa;
+}
+
+function valoresDoFormulario(form) {
+    const valores = {};
+    form.querySelectorAll('[data-campo]').forEach((campo) => {
+        const chave = campo.dataset.campo === 'ambiente'
+            ? 'ambiente.' + campo.dataset.variavel
+            : campo.dataset.campo;
+        valores[chave] = campo.value;
+    });
+    return valores;
+}
+
+function marcarAlteracoes(form, mudou) {
+    form.querySelectorAll('[data-acao="guardar"], [data-acao="cancelar"]').forEach((botao) => {
+        botao.classList.toggle('hidden', !mudou);
+    });
+}
+
+function temAlteracoes(form) {
+    return JSON.stringify(valoresDoFormulario(form)) !== (form.dataset.inicial || '{}');
 }
 
 const vigiarFim = criarVigiaDeFim({
@@ -423,12 +464,13 @@ async function testar(nome, botao) {
     }
 }
 
-function formularioDe(nome) {
-    return Array.from(document.querySelectorAll('.mcp-form')).find((form) => form.dataset.form === nome) || null;
+function formularioDe(nome, raiz) {
+    const onde = raiz || document;
+    return Array.from(onde.querySelectorAll('.mcp-form')).find((form) => form.dataset.form === nome) || null;
 }
 
-function alternarFormulario(nome, abrir) {
-    const form = formularioDe(nome);
+function alternarFormulario(nome, abrir, raiz) {
+    const form = formularioDe(nome, raiz);
     if (!form) return;
     const mostrar = abrir === undefined ? form.classList.contains('hidden') : abrir;
     form.classList.toggle('hidden', !mostrar);
@@ -442,8 +484,8 @@ function fecharMenus() {
     });
 }
 
-async function guardarFormulario(nome) {
-    const form = formularioDe(nome);
+async function guardarFormulario(nome, formDado) {
+    const form = formDado || formularioDe(nome);
     if (!form) return;
     const campoArgs = form.querySelector('[data-campo="argumentos"]');
     const argumentos = campoArgs
@@ -457,6 +499,8 @@ async function guardarFormulario(nome) {
     try {
         await correr('/api/mcp/configurar', { nome, argumentos, ambiente });
         if (campToken) await correr('/api/mcp/token', { nome, token: campToken.value.trim() });
+        form.dataset.inicial = JSON.stringify(valoresDoFormulario(form));
+        marcarAlteracoes(form, false);
         await carregarMcp();
     } catch (e) {
         showAlert('Não consegui guardar: ' + e.message);
@@ -592,6 +636,12 @@ function ligarEventos() {
         });
     }
 
+    document.addEventListener('input', (evento) => {
+        const form = evento.target.closest('.mcp-form');
+        if (!form || form.dataset.inicial === undefined) return;
+        marcarAlteracoes(form, temAlteracoes(form));
+    });
+
     document.addEventListener('click', (evento) => {
         if (evento.target.closest('.mcp-menu-botao')) return;
         fecharMenus();
@@ -646,15 +696,28 @@ function ligarEventos() {
             return;
         }
         if (botao.dataset.acao === 'configurar') {
-            alternarFormulario(nome);
+            if (evento.target.closest('.mcp-cartao-acoes')) return;
+            alternarFormulario(nome, undefined, botao.closest('.mcp-cartao'));
             return;
         }
         if (botao.dataset.acao === 'cancelar') {
-            alternarFormulario(nome, false);
+            const cartao = botao.closest('.mcp-cartao');
+            const form = cartao ? cartao.querySelector('.mcp-form') : null;
+            if (form) {
+                const inicial = JSON.parse(form.dataset.inicial || '{}');
+                form.querySelectorAll('[data-campo]').forEach((campo) => {
+                    const chave = campo.dataset.campo === 'ambiente'
+                        ? 'ambiente.' + campo.dataset.variavel
+                        : campo.dataset.campo;
+                    if (inicial[chave] !== undefined) campo.value = inicial[chave];
+                });
+                marcarAlteracoes(form, false);
+            }
+            alternarFormulario(nome, false, cartao);
             return;
         }
         if (botao.dataset.acao === 'guardar') {
-            await guardarFormulario(nome);
+            await guardarFormulario(nome, botao.closest('.mcp-form'));
         }
     });
 }

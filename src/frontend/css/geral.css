@@ -1235,6 +1235,10 @@ body.inspect-mode * {
     margin-top: 4px;
 }
 
+.mcp-form-botoes .conectores-botao.hidden {
+    display: none;
+}
+
 .mcp-menu-botao {
     display: inline-flex;
     align-items: center;
