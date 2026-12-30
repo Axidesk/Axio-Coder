@@ -443,7 +443,7 @@ document.addEventListener('click', (evento) => {
         desconectar(opcaoDesconectar.dataset.desconectar, null);
         return;
     }
-    if (!alvo.closest('.conectores-acoes')) fecharMenus();
+    if (!alvo.closest('.conectores-acoes') && !alvo.closest('.mcp-menu-botao') && !alvo.closest('.mcp-menu')) fecharMenus();
     if (alvo.closest('#conectores-modal-x') || alvo.closest('#conectores-modal-ok')) {
         fecharModalDeConexao();
         return;

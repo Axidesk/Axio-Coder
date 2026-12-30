@@ -4,7 +4,7 @@ import { showAlert, showConfirm } from './ui.js';
 import { surgirTexto, trocarVista } from './troca_suave.js';
 import { contar } from './texto.js';
 import { carregarCofre, ligarEventosCofre, precarregarCofre } from './cofre.js';
-import { carregarMcp, precarregarMcp } from './mcp.js';
+import { carregarMcp, precarregarMcp, fecharMenus } from './mcp.js';
 import { carregarUsoDados, precarregarUsoDados } from './uso_dados.js';
 import { carregarConectores, precarregarConectores } from './conectores.js';
 import { carregarCatalogoSkills, precarregarCatalogoSkills } from './skills_catalogo.js';
@@ -15,10 +15,7 @@ import {
     SVG_CADEADO_ABERTO,
     SVG_OLHO,
     SVG_OLHO_RISCADO,
-    svgDaEnergia,
-    svgDaLixeira,
-    svgDoLapis,
-    svgDoSalvar,
+    SVG_SETA_MENU,
 } from './icones.js';
 import { formatMessage } from './markdown.js';
 import { abaAtiva, criarFiltro } from './filtro_lista.js';
@@ -583,66 +580,87 @@ export function mostrarAbaSettings(nome) {
     }
 }
 
-function linhaDeSkill(skill, escolhida) {
-    const linha = document.createElement('div');
-    linha.className = 'skills-linha' + (skill.ligada ? '' : ' desligada') + (escolhida ? ' escolhida' : '');
-    linha.dataset.skill = skill.nome;
+function cartaoDeSkill(skill) {
+    const cartao = document.createElement('div');
+    cartao.className = 'mcp-cartao skills-cartao' + (skill.ligada ? '' : ' desligado');
+    cartao.dataset.skill = skill.nome;
+
+    const daCasa = (skill.autor || '').trim().toLowerCase() === AUTOR_DA_CASA.toLowerCase();
+    const topo = document.createElement('div');
+    topo.className = 'mcp-cartao-topo mcp-abre';
+    topo.appendChild(seloDeItem(skill.nome, daCasa ? LOGO_DA_CASA : '', daCasa));
 
     const texto = document.createElement('div');
-    texto.className = 'skills-texto';
+    texto.className = 'mcp-cartao-texto';
+    const titulo = document.createElement('div');
+    titulo.className = 'mcp-cartao-titulo';
+    titulo.textContent = skill.nome;
+    texto.appendChild(titulo);
+    const onde = (skill.projeto || '').trim() || (skill.autor || '').trim();
+    const sub = document.createElement('div');
+    sub.className = 'mcp-cartao-sub';
+    sub.textContent = (skill.ligada ? 'Ligado' : 'Desligado') + (onde ? ' · ' + onde : '');
+    texto.appendChild(sub);
+    topo.appendChild(texto);
 
-    const nome = document.createElement('div');
-    nome.className = 'skills-nome';
-    nome.textContent = skill.nome;
-    texto.appendChild(nome);
+    const acoes = document.createElement('div');
+    acoes.className = 'mcp-cartao-acoes';
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.className = 'conectores-botao mcp-menu-botao';
+    botao.dataset.acao = 'menu';
+    botao.title = 'Opções';
+    const rotulo = document.createElement('span');
+    rotulo.className = 'conectores-rotulo';
+    rotulo.textContent = 'Adicionado';
+    botao.appendChild(rotulo);
+    const seta = document.createElement('span');
+    seta.className = 'mcp-menu-seta';
+    seta.innerHTML = SVG_SETA_MENU;
+    botao.appendChild(seta);
+    acoes.appendChild(botao);
 
+    const menu = document.createElement('div');
+    menu.className = 'mcp-menu hidden';
+    const visualizar = document.createElement('button');
+    visualizar.type = 'button';
+    visualizar.className = 'mcp-menu-item';
+    visualizar.dataset.acao = 'visualizar';
+    visualizar.textContent = 'Visualizar';
+    const energia = document.createElement('button');
+    energia.type = 'button';
+    energia.className = 'mcp-menu-item';
+    energia.dataset.acao = 'alternar';
+    energia.textContent = skill.ligada ? 'Desativar' : 'Ativar';
+    const remover = document.createElement('button');
+    remover.type = 'button';
+    remover.className = 'mcp-menu-item perigo';
+    remover.dataset.acao = 'remover';
+    remover.textContent = 'Remover';
+    menu.append(visualizar, energia, remover);
+    acoes.appendChild(menu);
+    topo.appendChild(acoes);
+    cartao.appendChild(topo);
+
+    const resumo = document.createElement('div');
+    resumo.className = 'mcp-form hidden';
+    const caixa = document.createElement('div');
+    caixa.className = 'mcp-form-resumo';
     const descricao = document.createElement('div');
-    descricao.className = 'skills-descricao';
+    descricao.className = 'mcp-form-desc';
     descricao.textContent = skill.descricao || '(sem descrição)';
-    texto.appendChild(descricao);
-
+    caixa.appendChild(descricao);
     const meta = document.createElement('div');
-    meta.className = 'skills-meta';
+    meta.className = 'mcp-form-meta';
     const partes = [`${skill.kb} KB`];
     if ((skill.autor || '').trim()) partes.push(skill.autor.trim());
     if ((skill.projeto || '').trim()) partes.push(skill.projeto.trim());
     if (skill.extras && skill.extras.length) partes.push(skill.extras.join(', '));
-    meta.textContent = partes.join(' | ');
-    texto.appendChild(meta);
-
-    const daCasa = (skill.autor || '').trim().toLowerCase() === AUTOR_DA_CASA.toLowerCase();
-    linha.appendChild(seloDeItem(skill.nome, daCasa ? LOGO_DA_CASA : '', daCasa));
-    linha.appendChild(texto);
-
-    const acoes = document.createElement('div');
-    acoes.className = 'skills-acoes';
-
-    const energia = document.createElement('button');
-    energia.type = 'button';
-    energia.className = 'skills-acao';
-    energia.dataset.acao = 'alternar';
-    energia.title = skill.ligada ? 'Desligar esta skill' : 'Ligar esta skill';
-    energia.setAttribute('aria-pressed', skill.ligada ? 'true' : 'false');
-    energia.innerHTML = svgDaEnergia();
-
-    const lapis = document.createElement('button');
-    lapis.type = 'button';
-    lapis.className = 'skills-acao';
-    lapis.dataset.acao = 'editar';
-    lapis.title = 'Editar o texto da skill';
-    lapis.innerHTML = svgDoLapis();
-
-    const remover = document.createElement('button');
-    remover.type = 'button';
-    remover.className = 'skills-acao skills-remover';
-    remover.dataset.acao = 'remover';
-    remover.title = 'Remover a skill';
-    remover.innerHTML = svgDaLixeira();
-
-    acoes.append(energia, lapis, remover);
-
-    linha.appendChild(acoes);
-    return linha;
+    meta.textContent = partes.join(' · ');
+    caixa.appendChild(meta);
+    resumo.appendChild(caixa);
+    cartao.appendChild(resumo);
+    return cartao;
 }
 
 const corpoDaSkill = {};
@@ -654,49 +672,120 @@ async function dadosDaSkill(nome) {
     return dados;
 }
 
-function marcarEdicao(nome) {
-    const corpo = document.getElementById('skills-corpo');
-    if (!corpo) return;
-    const editando = !!nome;
-    corpo.dataset.editando = editando ? nome : '';
-    corpo.querySelectorAll('.skills-linha').forEach((linha) => {
-        const botao = linha.querySelector('[data-acao="editar"], [data-acao="guardar"]');
-        if (!botao) return;
-        const desta = editando && linha.dataset.skill === nome;
-        botao.dataset.acao = desta ? 'guardar' : 'editar';
-        botao.title = desta ? 'Salvar as alterações' : 'Editar o texto da skill';
-        botao.innerHTML = desta ? svgDoSalvar() : svgDoLapis();
-    });
+function mostrarMensagemPrevia(texto) {
+    const previa = document.getElementById('skills-previa');
+    if (!previa) return;
+    previa.innerHTML = '';
+    const aviso = document.createElement('div');
+    aviso.className = 'skills-previa-vazio';
+    aviso.textContent = texto;
+    previa.appendChild(aviso);
+}
+
+function acoesDaPrevia() {
+    const acoes = document.createElement('div');
+    acoes.className = 'skills-previa-acoes hidden';
+    const guardar = document.createElement('button');
+    guardar.type = 'button';
+    guardar.className = 'conectores-botao';
+    guardar.dataset.acao = 'guardar-skill';
+    guardar.textContent = 'Guardar';
+    const cancelar = document.createElement('button');
+    cancelar.type = 'button';
+    cancelar.className = 'conectores-botao';
+    cancelar.dataset.acao = 'cancelar-skill';
+    cancelar.textContent = 'Cancelar';
+    acoes.append(guardar, cancelar);
+    return acoes;
+}
+
+function pintarPrevia(previa, nome, corpo) {
+    previa.dataset.mostrando = nome;
+    previa.dataset.editando = '';
+    previa.innerHTML = '';
+    const conteudo = document.createElement('div');
+    conteudo.className = 'skills-previa-conteudo';
+    conteudo.innerHTML = formatMessage(corpo || '', true);
+    previa.appendChild(conteudo);
+    previa.appendChild(acoesDaPrevia());
+    surgirTexto(previa);
+}
+
+function mostrarPrevia(mostrar) {
+    const divisor = document.getElementById('skills-divisor');
+    const previa = document.getElementById('skills-previa');
+    if (divisor) divisor.classList.toggle('hidden', !mostrar);
+    if (previa) previa.classList.toggle('hidden', !mostrar);
+}
+
+async function visualizarSkill(nome) {
+    mostrarPrevia(true);
+    await selecionarSkill(nome, true);
+}
+
+async function selecionarSkill(nome, forcar) {
+    const previa = document.getElementById('skills-previa');
+    if (!previa || !nome) return;
+    if (!forcar && previa.dataset.mostrando === nome && !previa.dataset.editando) return;
+    if (previa.dataset.editando && previa.dataset.editando !== nome) {
+        const area = document.querySelector('#skills-previa .skills-editor');
+        const original = corpoDaSkill[previa.dataset.editando];
+        if (area && original && area.value !== original.corpo) {
+            if (!confirm('Descartar as alterações que não foram salvas?')) return;
+        }
+    }
+    previa.dataset.mostrando = nome;
+    previa.dataset.editando = '';
+    mostrarMensagemPrevia('A carregar...');
+    const guardada = corpoDaSkill[nome];
+    if (guardada) {
+        pintarPrevia(previa, nome, guardada.corpo);
+        return;
+    }
+    try {
+        const dados = await dadosDaSkill(nome);
+        corpoDaSkill[nome] = dados;
+        if (previa.dataset.mostrando !== nome) return;
+        pintarPrevia(previa, nome, dados.corpo);
+    } catch (e) {
+        if (previa.dataset.mostrando !== nome) return;
+        mostrarMensagemPrevia(`Não consegui abrir esta skill: ${e.message}`);
+    }
 }
 
 async function entrarEmEdicao(nome) {
     const previa = document.getElementById('skills-previa');
-    const corpo = document.getElementById('skills-corpo');
-    if (!previa || !corpo) return;
-    corpo.dataset.selecionada = nome;
-    corpo.querySelectorAll('.skills-linha').forEach((linha) => {
-        linha.classList.toggle('escolhida', linha.dataset.skill === nome);
-    });
-    mensagemNaPrevia('A carregar...');
+    if (!previa || !nome) return;
+    if (previa.dataset.editando === nome) return;
     let dados = corpoDaSkill[nome];
     if (!dados) {
         try {
             dados = await dadosDaSkill(nome);
             corpoDaSkill[nome] = dados;
         } catch (e) {
-            mensagemNaPrevia(`Não consegui abrir esta skill: ${e.message}`);
+            showAlert('Não consegui abrir esta skill: ' + e.message);
             return;
         }
     }
-    if (corpo.dataset.selecionada !== nome) return;
+    if (previa.dataset.mostrando !== nome) return;
+    previa.dataset.editando = nome;
     previa.innerHTML = '';
     const area = document.createElement('textarea');
     area.className = 'skills-editor';
     area.spellcheck = false;
     area.value = dados.corpo || '';
     previa.appendChild(area);
+    const acoes = acoesDaPrevia();
+    acoes.classList.remove('hidden');
+    previa.appendChild(acoes);
     area.focus();
-    marcarEdicao(nome);
+}
+
+function cancelarEdicao(nome) {
+    const previa = document.getElementById('skills-previa');
+    if (!previa) return;
+    const dados = corpoDaSkill[nome];
+    pintarPrevia(previa, nome, dados ? dados.corpo : '');
 }
 
 async function guardarEdicao(nome) {
@@ -711,60 +800,9 @@ async function guardarEdicao(nome) {
     const resposta = await resp.json();
     if (!resposta.ok) throw new Error(resposta.error || 'falha ao salvar');
     corpoDaSkill[nome] = { ...dados, corpo: area.value };
-    marcarEdicao('');
+    const previa = document.getElementById('skills-previa');
+    if (previa && previa.dataset.mostrando === nome) pintarPrevia(previa, nome, area.value);
     await carregarSkills();
-}
-
-function mensagemNaPrevia(texto) {
-    const previa = document.getElementById('skills-previa');
-    if (!previa) return;
-    previa.dataset.mostrando = '';
-    previa.innerHTML = '';
-    const aviso = document.createElement('div');
-    aviso.className = 'skills-previa-vazio';
-    aviso.textContent = texto;
-    previa.appendChild(aviso);
-}
-
-function pintarPrevia(previa, nome, corpo) {
-    previa.dataset.mostrando = nome;
-    previa.innerHTML = formatMessage(corpo || '', true);
-    surgirTexto(previa);
-}
-
-async function selecionarSkill(nome, forcar) {
-    const corpo = document.getElementById('skills-corpo');
-    if (!corpo || !nome) return;
-    const emEdicao = corpo.dataset.editando;
-    if (emEdicao && emEdicao !== nome) {
-        const area = document.querySelector('#skills-previa .skills-editor');
-        const original = corpoDaSkill[emEdicao];
-        if (area && original && area.value !== original.corpo) {
-            if (!confirm('Descartar as alterações que não foram salvas?')) return;
-        }
-    }
-    const previa = document.getElementById('skills-previa');
-    if (!previa) return;
-    if (!forcar && !emEdicao && previa.dataset.mostrando === nome) return;
-    corpo.dataset.selecionada = nome;
-    corpo.querySelectorAll('.skills-linha').forEach((linha) => {
-        linha.classList.toggle('escolhida', linha.dataset.skill === nome);
-    });
-    marcarEdicao('');
-    const guardada = corpoDaSkill[nome];
-    if (guardada) {
-        pintarPrevia(previa, nome, guardada.corpo);
-        return;
-    }
-    if (!previa.textContent.trim()) mensagemNaPrevia('A carregar...');
-    try {
-        const dados = await dadosDaSkill(nome);
-        corpoDaSkill[nome] = dados;
-        if (corpo.dataset.selecionada !== nome) return;
-        pintarPrevia(previa, nome, dados.corpo);
-    } catch (e) {
-        mensagemNaPrevia(`Não consegui abrir esta skill: ${e.message}`);
-    }
 }
 
 function pintarCadeado(travada) {
@@ -783,40 +821,26 @@ const filtroDeSkills = criarFiltro({
     chave: 'axio.skills.soLigadas',
     idBotao: 'btn-skills-todas',
     idLista: 'skills-corpo',
-    seletorItem: '.skills-linha',
-    classeOculta: 'desligada',
+    seletorItem: '.skills-cartao',
+    classeOculta: 'desligado',
     tituloLigado: 'Mostrar todas as skills',
     tituloDesligado: 'Mostrar apenas as skills ligadas',
 });
 
-function marcarUltimaSemFio() {
-    const corpo = document.getElementById('skills-corpo');
-    if (!corpo) return;
-    corpo.querySelectorAll('.sem-fio').forEach((linha) => linha.classList.remove('sem-fio'));
-    const visiveis = [...corpo.querySelectorAll('.skills-linha')].filter((linha) => !linha.classList.contains('filtrada'));
-    const ultima = visiveis[visiveis.length - 1];
-    if (ultima) ultima.classList.add('sem-fio');
-}
-
 function aplicarFiltro() {
     filtroDeSkills.aplicar();
-    marcarUltimaSemFio();
 }
 
 export async function carregarSkills() {
     const corpo = document.getElementById('skills-corpo');
     if (!corpo) return;
-    if (abaAtiva('data-skills-aba', 'buscar') === 'buscar') carregarCatalogoSkills().catch(() => {});
+    if (abaAtiva('data-skills-aba', 'disponivel') === 'disponivel') carregarCatalogoSkills().catch(() => {});
     const guardado = lerDoCache('/api/skills');
-    if (guardado) {
-        const escolhida = _mostrarSkills(guardado);
-        if (escolhida) selecionarSkill(escolhida).catch(() => {});
-    }
+    if (guardado) _mostrarSkills(guardado);
     try {
         const dados = await pedirEmCache('/api/skills');
         if (!dados.ok) throw new Error(dados.error || 'falha ao ler as skills');
-        const escolhida = _mostrarSkills(dados);
-        if (escolhida) await selecionarSkill(escolhida);
+        _mostrarSkills(dados);
     } catch (e) {
         if (corpo.childElementCount) return;
         corpo.innerHTML = '';
@@ -829,53 +853,40 @@ export async function carregarSkills() {
 
 function _mostrarSkills(dados) {
     const corpo = document.getElementById('skills-corpo');
-    if (!corpo) return '';
+    if (!corpo) return;
     _cabecalhoDasSkills(dados);
     const assinatura = JSON.stringify(dados);
     if (assinatura === _desenhoDasSkills && corpo.childElementCount) {
         aplicarFiltro();
-        return corpo.dataset.selecionada || _escolhidaDasSkills(dados.skills || []);
+        return;
     }
     _desenhoDasSkills = assinatura;
-    return _pintarSkills(dados);
+    _pintarSkills(dados);
 }
 
 function _pintarSkills(dados) {
     const corpo = document.getElementById('skills-corpo');
-    if (!corpo) return '';
+    if (!corpo) return;
     const skills = dados.skills || [];
     filtroDeSkills.pintar();
     corpo.innerHTML = '';
     if (!skills.length) {
         const vazio = document.createElement('div');
-        vazio.className = 'skills-vazio';
+        vazio.className = 'mcp-vazio';
         vazio.textContent = 'Nenhuma skill ainda. A pasta é data/skills (global, serve em qualquer projeto) - cada skill é uma pasta com um SKILL.md.';
         corpo.appendChild(vazio);
-        mensagemNaPrevia('');
-        return '';
+        return;
     }
-    const escolhida = _escolhidaDasSkills(skills);
-    skills.forEach((skill) => corpo.appendChild(linhaDeSkill(skill, skill.nome === escolhida)));
+    skills.forEach((skill) => corpo.appendChild(cartaoDeSkill(skill)));
     aplicarFiltro();
-    return escolhida;
-}
-
-function _escolhidaDasSkills(skills) {
-    const corpo = document.getElementById('skills-corpo');
-    const candidatas = filtroDeSkills.estaLigado() && skills.some((s) => s.ligada)
-        ? skills.filter((s) => s.ligada)
-        : skills;
-    const atual = corpo ? corpo.dataset.selecionada : '';
-    if (candidatas.some((s) => s.nome === atual)) return atual;
-    return candidatas[0] ? candidatas[0].nome : '';
 }
 
 function _cabecalhoDasSkills(dados) {
     const contagem = document.getElementById('skills-contagem');
     const skills = dados.skills || [];
     const ligadas = skills.filter((s) => s.ligada).length;
-    const naBusca = abaAtiva('data-skills-aba', 'buscar') === 'buscar';
-    if (contagem && !naBusca) contagem.textContent = skills.length ? `${ligadas} de ${contar(skills.length, 'ligada', 'ligadas')}` : '';
+    const naDisponivel = abaAtiva('data-skills-aba', 'disponivel') === 'disponivel';
+    if (contagem && !naDisponivel) contagem.textContent = skills.length ? `${ligadas} de ${contar(skills.length, 'ligada', 'ligadas')}` : '';
     const botaoFiltro = document.getElementById('btn-skills-todas');
     if (botaoFiltro) botaoFiltro.classList.toggle('hidden', !skills.length);
     pintarCadeado(!!dados.travada);
@@ -923,6 +934,8 @@ function removerSkill(nome) {
             });
             const dados = await resp.json();
             if (!dados.ok) throw new Error(dados.error || 'falha ao remover');
+            const previa = document.getElementById('skills-previa');
+            if (previa && previa.dataset.mostrando === nome) mostrarPrevia(false);
             document.dispatchEvent(new CustomEvent('axio-skills-mudaram'));
         } catch (e) {
             showAlert(e.message);
@@ -933,28 +946,63 @@ function removerSkill(nome) {
 const skillsCorpo = document.getElementById('skills-corpo');
 if (skillsCorpo) {
     skillsCorpo.addEventListener('click', async (evento) => {
-        const linha = evento.target.closest('.skills-linha');
-        const botao = evento.target.closest('.skills-acao');
-        if (botao) {
-            if (!linha) return;
-            const nome = linha.dataset.skill;
+        const cartao = evento.target.closest('.skills-cartao');
+        if (!cartao) return;
+        const nome = cartao.dataset.skill;
+        const menuBotao = evento.target.closest('[data-acao="menu"]');
+        if (menuBotao) {
+            const caixa = menuBotao.parentElement;
+            const menu = caixa ? caixa.querySelector('.mcp-menu') : null;
+            if (!menu) return;
+            const estavaFechado = menu.classList.contains('hidden');
+            fecharMenus();
+            menu.classList.toggle('hidden', !estavaFechado);
+            menuBotao.classList.toggle('aberto', estavaFechado);
+            if (estavaFechado) {
+                menu.classList.remove('cima');
+                const area = document.getElementById('skills-corpo');
+                if (area && menu.getBoundingClientRect().bottom > area.getBoundingClientRect().bottom) menu.classList.add('cima');
+            }
+            return;
+        }
+        const acao = evento.target.closest('.mcp-menu [data-acao]');
+        if (acao) {
+            fecharMenus();
             try {
-                if (botao.dataset.acao === 'alternar') {
-                    const estavaLigada = !linha.classList.contains('desligada');
-                    await alternarSkill(nome, !estavaLigada);
-                } else if (botao.dataset.acao === 'remover') {
-                    await removerSkill(nome);
-                } else if (botao.dataset.acao === 'editar') {
-                    await entrarEmEdicao(nome);
-                } else if (botao.dataset.acao === 'guardar') {
-                    await guardarEdicao(nome);
-                }
+                if (acao.dataset.acao === 'visualizar') await visualizarSkill(nome);
+                else if (acao.dataset.acao === 'alternar') await alternarSkill(nome, cartao.classList.contains('desligado'));
+                else if (acao.dataset.acao === 'remover') removerSkill(nome);
             } catch (e) {
                 showAlert(e.message);
             }
             return;
         }
-        if (linha) selecionarSkill(linha.dataset.skill);
+        if (evento.target.closest('.mcp-cartao-acoes')) return;
+        if (evento.target.closest('.mcp-cartao-topo')) {
+            const resumo = cartao.querySelector('.mcp-form');
+            if (resumo) resumo.classList.toggle('hidden');
+        }
+    });
+}
+
+const skillsPrevia = document.getElementById('skills-previa');
+if (skillsPrevia) {
+    skillsPrevia.addEventListener('click', async (evento) => {
+        const botao = evento.target.closest('.skills-previa-acoes [data-acao]');
+        if (botao) {
+            const nome = skillsPrevia.dataset.mostrando;
+            try {
+                if (botao.dataset.acao === 'guardar-skill') await guardarEdicao(nome);
+                else if (botao.dataset.acao === 'cancelar-skill') cancelarEdicao(nome);
+            } catch (e) {
+                showAlert(e.message);
+            }
+            return;
+        }
+        if (evento.target.closest('.skills-editor')) return;
+        if (skillsPrevia.dataset.editando) return;
+        const nome = skillsPrevia.dataset.mostrando;
+        if (nome) await entrarEmEdicao(nome);
     });
 }
 
@@ -963,11 +1011,6 @@ if (btnSkillsTodas) {
     btnSkillsTodas.addEventListener('click', () => {
         filtroDeSkills.alternar();
         aplicarFiltro();
-        const corpo = document.getElementById('skills-corpo');
-        const visivel = corpo && corpo.querySelector('.skills-linha:not(.filtrada)');
-        if (visivel && corpo.dataset.selecionada !== visivel.dataset.skill) {
-            selecionarSkill(visivel.dataset.skill);
-        }
     });
 }
 
@@ -976,7 +1019,7 @@ document.addEventListener('axio-skills-mudaram', () => {
 });
 
 document.addEventListener('axio-skills-aba', (evento) => {
-    if (evento.detail === 'adicionadas') carregarSkills();
+    if (evento.detail === 'adicionado') carregarSkills();
 });
 
 const btnSkillsCadeado = document.getElementById('btn-skills-cadeado');

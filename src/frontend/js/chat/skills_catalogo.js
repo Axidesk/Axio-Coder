@@ -67,33 +67,46 @@ function cartaoManual(link) {
 }
 
 function cartaoDaSkill(skill) {
-    const cartao = el('div', 'item-cartao');
-    cartao.appendChild(seloDeItem(skill.nome));
-    const texto = el('div', 'item-texto');
-    texto.appendChild(el('div', 'item-titulo', skill.titulo || skill.nome));
-    if (skill.descricao) texto.appendChild(el('div', 'item-desc', skill.descricao));
+    const cartao = el('div', 'mcp-cartao');
+    const topo = el('div', 'mcp-cartao-topo mcp-abre');
+    topo.dataset.acao = 'ver';
+    topo.dataset.id = String(skill.id);
+    topo.appendChild(seloDeItem(skill.nome));
+    const texto = el('div', 'mcp-cartao-texto');
+    texto.appendChild(el('div', 'mcp-cartao-titulo', skill.titulo || skill.nome));
+    const instalada = estaInstalada(skill);
+    texto.appendChild(el('div', 'mcp-cartao-sub', instalada ? 'Adicionado' : 'Não adicionado'));
+    topo.appendChild(texto);
+
+    const acoes = el('div', 'mcp-cartao-acoes');
+    if (!instalada) {
+        const ocupado = estado.ocupados.has(skill.id);
+        const botao = el('button', 'conectores-botao');
+        botao.type = 'button';
+        botao.dataset.acao = 'instalar';
+        botao.dataset.id = String(skill.id);
+        botao.textContent = ocupado ? 'A adicionar…' : 'Adicionar';
+        botao.disabled = ocupado;
+        acoes.appendChild(botao);
+    }
+    topo.appendChild(acoes);
+    cartao.appendChild(topo);
+    cartao.appendChild(resumoDaSkill(skill));
+    return cartao;
+}
+
+function resumoDaSkill(skill) {
+    const caixa = el('div', 'mcp-form hidden');
+    caixa.dataset.form = 'skill:' + skill.id;
+    const resumo = el('div', 'mcp-form-resumo');
+    if (skill.descricao) resumo.appendChild(el('div', 'mcp-form-desc', skill.descricao));
     const meta = [];
     if (skill.autor) meta.push(skill.autor);
     if (skill.categoria) meta.push(skill.categoria);
     if (skill.instalacoes) meta.push(skill.instalacoes + ' instalações');
-    if (meta.length) texto.appendChild(el('div', 'item-meta', meta.join(' · ')));
-    cartao.appendChild(texto);
-
-    const acoes = el('div', 'item-acoes');
-    const instalada = estaInstalada(skill);
-    if (instalada) {
-        acoes.appendChild(el('span', 'item-botao aceso', 'Adicionada'));
-    } else {
-        const ocupado = estado.ocupados.has(skill.id);
-        const botao = el('button', 'item-botao', ocupado ? 'a adicionar...' : 'Adicionar');
-        botao.type = 'button';
-        botao.dataset.acao = 'instalar';
-        botao.dataset.id = String(skill.id);
-        botao.disabled = ocupado;
-        acoes.appendChild(botao);
-    }
-    cartao.appendChild(acoes);
-    return cartao;
+    if (meta.length) resumo.appendChild(el('div', 'mcp-form-meta', meta.join(' · ')));
+    caixa.appendChild(resumo);
+    return caixa;
 }
 
 function estaInstalada(skill) {
@@ -115,7 +128,7 @@ function pintar() {
     if (!lista) return;
     lista.innerHTML = '';
     if (!estado.itens.length) {
-        lista.appendChild(el('div', 'item-vazio', estado.pedindo ? 'A procurar...' : 'Nenhuma skill encontrada.'));
+        lista.appendChild(el('div', 'mcp-vazio', estado.pedindo ? 'A procurar...' : 'Nenhuma skill encontrada.'));
         pintarContagem();
         return;
     }
@@ -126,7 +139,7 @@ function pintar() {
 
 function pintarContagem() {
     const alvo = document.getElementById('skills-contagem');
-    if (!alvo || abaAtiva('data-skills-aba', 'buscar') !== 'buscar') return;
+    if (!alvo || abaAtiva('data-skills-aba', 'disponivel') !== 'disponivel') return;
     if (!estado.itens.length) {
         alvo.textContent = estado.pedindo ? 'a procurar...' : '';
         return;
@@ -150,7 +163,7 @@ async function buscar(termo, acrescentar) {
     const lista = document.getElementById('skills-resultados');
     if (lista && !acrescentar) {
         lista.innerHTML = '';
-        lista.appendChild(el('div', 'item-vazio', 'A procurar...'));
+        lista.appendChild(el('div', 'mcp-vazio', 'A procurar...'));
     }
     try {
         const parametros = new URLSearchParams({ q: termo || '', limite: String(PAGINA) });
@@ -166,7 +179,7 @@ async function buscar(termo, acrescentar) {
         estado.pedindo = false;
         if (lista) {
             lista.innerHTML = '';
-            lista.appendChild(el('div', 'item-vazio', 'Não consegui consultar o catálogo: ' + e.message));
+            lista.appendChild(el('div', 'mcp-vazio', 'Não consegui consultar o catálogo: ' + e.message));
         }
         pintarContagem();
         return;
@@ -238,43 +251,57 @@ document.addEventListener('axio-skills-mudaram', async () => {
     if (estado.itens.length) pintar();
 });
 
+function mostrarAbaDeSkills(alvo) {
+    document.querySelectorAll('[data-skills-aba]').forEach((botao) => {
+        botao.classList.toggle('ativa', botao.dataset.skillsAba === alvo);
+    });
+    const disponivel = document.getElementById('skills-vista-disponivel');
+    const adicionado = document.getElementById('skills-vista-adicionado');
+    trocarVista([disponivel, adicionado], alvo === 'disponivel' ? disponivel : adicionado);
+    if (alvo === 'disponivel') carregarCatalogoSkills();
+    else document.dispatchEvent(new CustomEvent('axio-skills-aba', { detail: 'adicionado' }));
+}
+
 function ligarEventos() {
     document.querySelectorAll('[data-skills-aba]').forEach((botao) => {
-        botao.addEventListener('click', () => {
-            document.querySelectorAll('[data-skills-aba]').forEach((outro) => {
-                outro.classList.toggle('active', outro === botao);
-            });
-            const adicionadas = document.getElementById('skills-vista-adicionadas');
-            const buscarVista = document.getElementById('skills-vista-buscar');
-            const naBusca = botao.dataset.skillsAba === 'buscar';
-            trocarVista([adicionadas, buscarVista], naBusca ? buscarVista : adicionadas);
-            if (naBusca) carregarCatalogoSkills();
-            else document.dispatchEvent(new CustomEvent('axio-skills-aba', { detail: 'adicionadas' }));
-        });
+        botao.addEventListener('click', () => mostrarAbaDeSkills(botao.dataset.skillsAba));
     });
 
     const campo = document.getElementById('skills-busca');
     if (campo) {
         let relogio = null;
+        const buscarDoCampo = () => {
+            if (abaAtiva('data-skills-aba', 'disponivel') !== 'disponivel') mostrarAbaDeSkills('disponivel');
+            buscar(campo.value.trim(), false);
+        };
         campo.addEventListener('input', () => {
             clearTimeout(relogio);
-            relogio = setTimeout(() => buscar(campo.value.trim(), false), 400);
+            relogio = setTimeout(buscarDoCampo, 400);
         });
         campo.addEventListener('keydown', (evento) => {
             if (evento.key !== 'Enter') return;
             evento.preventDefault();
             clearTimeout(relogio);
-            buscar(campo.value.trim(), false);
+            buscarDoCampo();
         });
     }
 
     const resultados = document.getElementById('skills-resultados');
     if (resultados) {
         resultados.addEventListener('click', async (evento) => {
-            const botao = evento.target.closest('[data-acao="instalar"]');
+            const botao = evento.target.closest('[data-acao]');
             if (!botao) return;
-            const skill = estado.itens.find((s) => String(s.id) === botao.dataset.id);
-            if (skill) await instalar(skill);
+            if (botao.dataset.acao === 'ver') {
+                if (evento.target.closest('.mcp-cartao-acoes')) return;
+                const cartao = botao.closest('.mcp-cartao');
+                const resumo = cartao ? cartao.querySelector('.mcp-form') : null;
+                if (resumo) resumo.classList.toggle('hidden');
+                return;
+            }
+            if (botao.dataset.acao === 'instalar') {
+                const skill = estado.itens.find((s) => String(s.id) === botao.dataset.id);
+                if (skill) await instalar(skill);
+            }
         });
     }
 }

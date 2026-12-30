@@ -1078,29 +1078,34 @@
                             entram no meu contexto em toda rodada (só o nome e a descrição - o corpo eu leio quando
                             o assunto pede); as desligadas não existem para mim. É o formato aberto das skills do
                             Claude e do Cursor, por isso uma pasta de fora entra e funciona. Na aba
-                            <strong>Buscar</strong> eu consulto um catálogo público com milhares de skills
+                            <strong>Disponível</strong> eu consulto um catálogo público com milhares de skills
                             (agentskills.codes) e instalo com um clique. No mesmo campo aceito um
                             <strong>link</strong>: um <code>SKILL.md</code> solto, um <code>.zip</code> ou um repositório
                             do GitHub. O que chega de fora entra <strong>ligado</strong> e a usar de imediato - se
                             não quiser no seu contexto, desliga na lista.
                         </div>
                     </div>
-                    <div class="item-abas">
-                        <button type="button" class="item-aba active" data-skills-aba="buscar">Buscar</button>
-                        <button type="button" class="item-aba" data-skills-aba="adicionadas">Adicionadas</button>
+                    <div class="mcp-topo">
+                        <div class="conectores-abas">
+                            <button type="button" class="conectores-aba ativa" data-skills-aba="disponivel">Disponível</button>
+                            <button type="button" class="conectores-aba" data-skills-aba="adicionado">Adicionado</button>
+                        </div>
+                        <div class="mcp-busca">
+                            <svg class="mcp-busca-lupa" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+                            <input id="skills-busca" type="text" class="mcp-busca-input" placeholder="Pesquisar" autocomplete="off" />
+                        </div>
                     </div>
-                    <div id="skills-vista-adicionadas" class="item-vista hidden">
+                    <div id="skills-vista-disponivel" class="mcp-vista">
+                        <div class="settings-secao">Disponíveis</div>
+                        <div id="skills-resultados" class="mcp-lista"></div>
+                    </div>
+                    <div id="skills-vista-adicionado" class="mcp-vista hidden">
+                        <div class="settings-secao">Adicionados</div>
                         <div class="skills-duas-colunas">
-                            <div id="skills-corpo" class="skills-coluna lista-plana"></div>
-                            <div class="skills-divisor"></div>
-                            <div id="skills-previa" class="skills-coluna skills-previa"></div>
+                            <div id="skills-corpo" class="skills-coluna"></div>
+                            <div id="skills-divisor" class="skills-divisor hidden"></div>
+                            <div id="skills-previa" class="skills-coluna skills-previa hidden"></div>
                         </div>
-                    </div>
-                    <div id="skills-vista-buscar" class="item-vista">
-                        <div class="item-busca">
-                            <input id="skills-busca" type="text" class="settings-input" placeholder="ex.: fastapi, docker, unreal — ou cole um link" autocomplete="off" />
-                        </div>
-                        <div id="skills-resultados" class="item-lista lista-plana"></div>
                     </div>
                 </div>
                 <div data-settings-panel="mcp" class="settings-painel hidden flex flex-col">
