@@ -1,4 +1,4 @@
-import { SVG_CADEADO, SVG_CADEADO_ABERTO } from './icones.js';
+import { SVG_CADEADO, SVG_CADEADO_ABERTO, SVG_SETA_MENU } from './icones.js';
 import { abaAtiva, criarFiltro } from './filtro_lista.js';
 import { criarVigiaDeFim } from './rolagem_infinita.js';
 import { seloDeItem } from './selo.js';
@@ -55,7 +55,7 @@ function cartaoDoCatalogo(servidor) {
     texto.appendChild(el('div', 'mcp-cartao-titulo', servidor.titulo || servidor.nome));
     const instalado = estado.instalados.some((s) => s.nome === servidor.nome);
     const ocupado = estado.ocupados.has(servidor.nome);
-    texto.appendChild(el('div', 'mcp-cartao-sub', legendaComTipo(instalado ? 'Instalado' : 'Não instalado', servidor)));
+    texto.appendChild(el('div', 'mcp-cartao-sub', instalado ? 'Instalado' : 'Não instalado'));
     topo.appendChild(texto);
 
     const acoes = el('div', 'mcp-cartao-acoes');
@@ -153,8 +153,6 @@ function montarFormulario(servidor) {
     return caixa;
 }
 
-const SETA_MENU = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
-
 function montarMenu(servidor) {
     const menu = el('div', 'mcp-menu hidden');
     const opcao = el('button', 'mcp-menu-item');
@@ -190,7 +188,7 @@ function cartaoInstalado(servidor) {
     botao.title = 'Opções';
     botao.appendChild(el('span', 'conectores-rotulo', servidor.ligado ? 'Instalado' : 'Desligado'));
     const seta = el('span', 'mcp-menu-seta');
-    seta.innerHTML = SETA_MENU;
+    seta.innerHTML = SVG_SETA_MENU;
     botao.appendChild(seta);
     acoes.appendChild(botao);
     acoes.appendChild(montarMenu(servidor));
@@ -221,8 +219,10 @@ function legendaComTipo(rotulo, servidor) {
 }
 
 function juntarResumoDoServidor(caixa, servidor) {
-    if (servidor.descricao) caixa.appendChild(el('div', 'mcp-form-desc', servidor.descricao));
-    caixa.appendChild(el('div', 'mcp-form-meta', resumoDoInstalado(servidor)));
+    const resumo = el('div', 'mcp-form-resumo');
+    if (servidor.descricao) resumo.appendChild(el('div', 'mcp-form-desc', servidor.descricao));
+    resumo.appendChild(el('div', 'mcp-form-meta', resumoDoInstalado(servidor)));
+    caixa.appendChild(resumo);
 }
 
 function montarResumo(servidor) {
@@ -476,7 +476,7 @@ function alternarFormulario(nome, abrir, raiz) {
     form.classList.toggle('hidden', !mostrar);
 }
 
-function fecharMenus() {
+export function fecharMenus() {
     document.querySelectorAll('.mcp-menu').forEach((menu) => {
         menu.classList.add('hidden');
         const botao = menu.parentElement ? menu.parentElement.querySelector('.mcp-menu-botao') : null;

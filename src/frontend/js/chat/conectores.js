@@ -2,6 +2,8 @@ import { showAlert } from './ui.js';
 import { closeSettingsModal, mostrarAbaSettings, openSettingsModal } from './settings.js';
 import { abrirAbaWeb, fecharAba, listarAbasDoPreview } from '../editor/preview_abas.js';
 import { pedirEmCache } from './precarga.js';
+import { SVG_SETA_MENU } from './icones.js';
+import { fecharMenus } from './mcp.js';
 
 let _ultimo = null;
 let _assinatura = '';
@@ -278,13 +280,23 @@ async function desconectar(id, botao) {
 
 function botaoDeConectar(c) {
     if (c.conectado) {
-        const botao = novo('button', 'conectores-botao conectado');
+        const caixa = novo('div', 'conectores-acoes');
+        const botao = novo('button', 'conectores-botao mcp-menu-botao');
         botao.type = 'button';
-        botao.title = 'Clique para desconectar a conta';
-        botao.appendChild(novo('span', 'conectores-rotulo conectado', 'Conectado'));
-        botao.appendChild(novo('span', 'conectores-rotulo desconectar', 'Desconectar'));
-        botao.addEventListener('click', () => desconectar(c.id, botao));
-        return botao;
+        botao.title = 'Opções da conexão';
+        botao.dataset.menu = c.id;
+        botao.appendChild(novo('span', 'conectores-rotulo', 'Conectado'));
+        const seta = novo('span', 'mcp-menu-seta');
+        seta.innerHTML = SVG_SETA_MENU;
+        botao.appendChild(seta);
+        const menu = novo('div', 'mcp-menu hidden');
+        const opcao = novo('button', 'mcp-menu-item perigo', 'Desconectar');
+        opcao.type = 'button';
+        opcao.dataset.desconectar = c.id;
+        menu.appendChild(opcao);
+        caixa.appendChild(botao);
+        caixa.appendChild(menu);
+        return caixa;
     }
     const botao = novo('button', 'conectores-botao', 'Conectar');
     botao.type = 'button';
@@ -407,6 +419,31 @@ document.addEventListener('click', (evento) => {
         if (_ultimo) pintar(_ultimo);
         return;
     }
+    const botaoMenu = alvo.closest('[data-menu]');
+    if (botaoMenu) {
+        const caixa = botaoMenu.parentElement;
+        const menu = caixa ? caixa.querySelector('.mcp-menu') : null;
+        if (!menu) return;
+        const estavaFechado = menu.classList.contains('hidden');
+        fecharMenus();
+        menu.classList.toggle('hidden', !estavaFechado);
+        botaoMenu.classList.toggle('aberto', estavaFechado);
+        if (estavaFechado) {
+            menu.classList.remove('cima');
+            const area = document.querySelector('[data-settings-panel="conectores"]');
+            if (area && menu.getBoundingClientRect().bottom > area.getBoundingClientRect().bottom) {
+                menu.classList.add('cima');
+            }
+        }
+        return;
+    }
+    const opcaoDesconectar = alvo.closest('[data-desconectar]');
+    if (opcaoDesconectar) {
+        fecharMenus();
+        desconectar(opcaoDesconectar.dataset.desconectar, null);
+        return;
+    }
+    if (!alvo.closest('.conectores-acoes')) fecharMenus();
     if (alvo.closest('#conectores-modal-x') || alvo.closest('#conectores-modal-ok')) {
         fecharModalDeConexao();
         return;
