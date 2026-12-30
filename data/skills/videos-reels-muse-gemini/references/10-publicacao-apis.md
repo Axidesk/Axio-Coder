@@ -1,5 +1,22 @@
 # Publicação por API — estado e passo a passo (medido 30/12 01:25)
 
+## VERIFICADO AO VIVO 30/12 14:26-14:34 — interceptacao do retorno + desconectar imediato + botao
+
+- **O retorno nunca chega a carregar no preview (PROVADO por amostragem de 40 ms no `__axioAbas`)**:
+  depois de clicar Concluir, o `alvo` da aba foi `facebook.com/v27.0/dialog/oauth?...` (0 ms) ->
+  `facebook.com/dialog/oauth/business/cancel/?app_id=...` (400 ms) -> **"" (aba fechada, 2493 ms)**.
+  Em nenhum instante apareceu `axidesk.com/oauth/instagram`. O modal das Configuracoes reabre com
+  "A ligar ao Axio…" e a seguir "Instagram conectado @axidesk · 2680 seguidores · 3 posts".
+- **Desconectar e instantaneo**: apos o clique (JS no botao Conectado) a amostragem de 20 ms deu, aos
+  **5 ms**, `0` botoes `.conectores-botao.conectado` (o painel ja numa aba Disponivel com o Instagram
+  em "Conectar"); o POST corre depois. Confirmado por HTTP: `GET /api/conectores` instagram False.
+- **Botao Conectado/Desconectar**: largura fixa **95 px** no estado de repouso e no hover (rotulos
+  empilhados na mesma celula `inline-grid` + `visibility` em vez de `display:none`); o fundo em repouso
+  passou a ser o mesmo do botao Conectar da pagina Disponivel `rgba(255,255,255,0.07)` (texto `var(--oliva)`)
+  e no hover fundo OPACO `var(--vermelho-vivo)` (#ff5555) com texto `#141414`.
+- `#settings-modal` nao fecha com Escape; fechar pelas classes (`opacity-100`->`opacity-0`,
+  `pointer-events-auto`->`pointer-events-none`, `scale-100`->`scale-95`).
+
 ## CORRIGIDO 30/12 14:20 — retorno OAuth interceptado no main.js + desconectar instantaneo
 
 - **Retorno OAuth interceptado (sem pagina intermediaria no preview)**: `src/main.js` (`ligarEventosDoPreview`)
