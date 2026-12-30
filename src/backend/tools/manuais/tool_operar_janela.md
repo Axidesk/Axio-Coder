@@ -30,3 +30,15 @@ DEIXAR A MESA COMO ESTAVA: programa que abri e ja nao estou a usar sai da frente
 'ficheiro' - So em acao='colar_ficheiro': o caminho, no disco desta maquina, do ficheiro a levar para a outra sessao.
 
 'ampliar' - Em acao='print': amplia a imagem N vezes por pixels intactos (sem inventar detalhe), para ler de perto um recorte pequeno - um slot de inventario, uma cota, um icone. Rende com 'regiao' pequena; ampliar a janela toda gasta o mesmo e nao acrescenta nada.
+
+=== CHROME EM JANELA NATIVA (medido 30/12) ===
+
+- O UI Automation do Chrome nao expoe os controlos da pagina (nem os botoes: 'clicar' com 'alvo'='Adicionar'
+  devolve 'nenhum elemento'). O caminho e o 'ponto' em coordenadas 'janela:x,y', lidas com
+  acao='print', grelha=50/100.
+- As teclas (acao='teclas' com 'janela') podem nao chegar a barra de endereco: um 'ctrl+l' seguido de
+  'escrever' nao mudou o endereco do Chrome (o foco ficou na pagina). O que funcionou: garantir o
+  primeiro plano (win32gui.SetForegroundWindow(hwnd) por tool_executar_python), CLICAR na barra de
+  endereco ('ponto' 'janela:300,65') e so entao 'ctrl+a' + 'escrever' + '{ENTER}'.
+- O 'print' com uma janela WebView2/Chrome tapada pode mostrar o que esta POR CIMA; se a imagem nao
+  bater com a janela, tras a janela para a frente e repete.

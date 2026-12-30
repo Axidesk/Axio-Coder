@@ -45,7 +45,26 @@ A pagina "API setup with Instagram login" diz: "API setup with Instagram login *
 5. **BLOQUEIO (medido 30/12 02:12-02:22)**: ao adicionar a conta o Instagram respondeu: **"Este perfil do Instagram está noutro portefólio de negócios que tem uma restrição"**. O percurso de adicionar (business.facebook.com → Definições → Contas → **Perfis do Instagram** → Adicionar → "Adicionar perfil do Instagram" → Instagram OIDC "Entrar como axidesk") termina sempre em `business.facebook.com/page/instagram/oidclink/` → **"Infelizmente, este conteúdo não está disponível neste momento"** → o portfólio fica "Nenhuma conta do Instagram adicionada". O state do OAuth traz `create_business_manager:true`, `disclosure_type:"ig_claim"`, `product_type:"CASD_BL_BLOCKING_DISCLOSURE"`.
    - **Reset tentado (nao resolveu)**: Instagram → Configurações → Controles e ferramentas comerciais → "Trocar para a conta pessoal" (o aviso diz que cancela Meta Verified e corta o acesso a Business Suite) → depois "Trocar para conta profissional" → Comercial → categoria "Artes e entretenimento" → "Não usar minhas informações de contato" → "Sua conta comercial do Instagram está pronta". Depois do reset o mesmo fluxo falha igual no oidclink.
    - Só existe UM portefólio na conta (Gpt Trader, sem problemas em business-support-home); o "Trocar de conta" (business.facebook.com) lista só Gpt Trader. A restrição está noutro portefólio que a conta do Rodrigo nao ve.
-   - Faltam opcoes: abrir o mesmo fluxo num Chrome normal (fora do preview), pedir revisao na Pagina de Apoio para Negocios, ou usar outra via (Page → Claim Page and Instagram).
+   - **As 3 vias tentadas a 30/12 02:24-02:30 (todas falharam, tudo medido)**:
+     (a) **Chrome normal** (fora do preview, janela "Meta Business Suite", hwnd 5440612): o mesmo dialogo
+         "Adicionar um perfil do Instagram" → popup Instagram OIDC → "Iniciar sessão como axidesk"
+         → **"Não é possivel adicionar a conta do Instagram"** (imagem "?", botões Cancelar/Concluido).
+         O erro é igual ao do preview → **não é limitação do browser do Axio**. A mensagem mudou de
+         "noutro portefolio com restricao" para este generico depois do reset pessoal→profissional.
+         (Clicar num botao do Chrome normal por coordenada exige `SetForegroundWindow` antes do
+         Ctrl+L/teclas: o teclado do sistema vai para a janela em foco, não para a janela alvo.)
+     (b) **Pagina de Apoio para Negocios** (business-support-home/1153174114552493): só mostra
+         "Restricoes de publicidade" vazio, "Ad accounts: não tem", Paginas: Gpt Trader, Fontes de
+         dados: Axio Publicador "Sem problemas". **Não há conta restrita listada nem opção
+         "Solicitar revisão"** (a doc oficial diz que "Solicitar revisão" só aparece para contas
+         restritas listadas ali — help 422289316306981). Logo não há o que pedir nesta conta.
+     (c) **Pela Página**: a conta Facebook só gere UMA Página (Gpt Trader, facebook.com/pages/?category=your_pages);
+         o @axidesk não está ligado a ela (Definicoes → Perfis do Instagram = "Nenhuma conta do
+         Instagram adicionada") e não existe fluxo de "claim" disponivel.
+   - **Conclusão**: o bloqueio é da Meta — a conta IG continua presa a um portefolio restrito que
+     não aparece na conta do Facebook (nem no trocar de portfolio). Alternativas: falar com o suporte
+     pelo "Assistente de negócios da Meta AI" (botão "Ajuda" → chat, sem caso automatico), ou
+     criar/obter acesso ao portefolio antigo, ou esperar/publicar pelo preview.
    - Efeito colateral do reset: categoria passou a "Artes e entretenimento" e o contacto publico ficou "Nao usar minhas informacoes de contato" (repõe-se no app se quiseres).
 
 **API (quando houver o token SUAT, guardar em `cofre.meta_app.chave`)** — host `graph.facebook.com` (Unified Login):
