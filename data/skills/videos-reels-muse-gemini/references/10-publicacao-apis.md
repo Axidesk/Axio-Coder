@@ -34,17 +34,26 @@ Estado atual (30/12):
 - Credenciais no cofre: **`meta_app`** — `usuario` = App ID, `senha` = App Secret.
 - Ao pedir para mostrar o App Secret (botao "Show"), a Meta pede **re-entrar com a senha do Facebook**.
 
-### Falta (proximos passos)
+### Caminho real (MEDIDO 30/12 01:45-01:55): Unified Login — o "Instagram login" acabou para apps novos
 
-1. Configurar o **OAuth redirect URI** (aba "API setup with Unified login" ou Settings → Facebook Login) e
-   gerar o **access token** da conta Instagram @axidesk (Instagram API with Instagram Login / Business Login):
-   `https://www.instagram.com/oauth/authorize` → troca do `code` em `api.instagram.com/oauth/access_token`
-   (client_id, client_secret do app, redirect_uri) → token longo (`ig_exchange_token`, 60 dias).
-2. Com o token: `GET https://graph.instagram.com/me?fields=id,username` → id da conta;
-   publicacao: `POST /<ig-user-id>/media` (image_url/video_url) → `POST /<ig-user-id>/media_publish`.
-3. Ferramenta `tool_publicar_instagram` (espelho da `tool_publicar_video`) + aba "Conectores" no Axio.
+A pagina "API setup with Instagram login" diz: "API setup with Instagram login **is not available for newer apps** — Your app uses API setup with Unified login instead." (desde ~out/2026; confirma o guia github.com/marcorieser/statamic-instagram). O caminho e o **Instagram API with Unified Login** (Facebook Login for Business):
 
-Conta: sessao do Facebook no preview = Rodrigo Silva (rodrigometodo2@outlook.com), Instagram @axidesk.
+1. **Business portfolio** (gratis; o do dono ja existe: **Gpt Trader**, business_id **1153174114552493**). Ligar a app: use case → API setup with Unified login → botao **Business portfolio** → escolher Gpt Trader → Connect → Done. Sem portfolio o Unified login nem abre.
+2. **Configuration**: Create new configuration → "Create from template" → **"API do Instagram (Início de sessão unificado)"**, id **3391118147943632** (System-user access token/SUAT, **Never expires**; perms instagram_basic, instagram_content_publish, instagram_manage_comments, instagram_manage_messages, ads_read, ads_management). No cofre: `meta_app.config_id`.
+3. **Instagram Tester**: App roles → Papéis → Add People → role **Instagram Tester** → username `axidesk` → Add (fica Pending). Aceitar no Instagram: instagram.com/accounts/manage_access/ → **Convites do testador** → Aceitar ("Autorizado para você em 30 de dezembro de 2026"). Sem aceitar, o token nao gera. No cofre: `meta_app.ig_user_id` = **17841448481960056**.
+4. **2. Generate access tokens** (abrir o "See more" da secção) lista a conta **axidesk** (ID 17841448481960056) com o link **Generate token** → abre o dialogo "Seleciona os ativos do negocio para partilhar com o Axio Publicador" (login: "Continuar com Rodrigo Silva").
+5. **BLOQUEIO ATUAL**: nesse dialogo o dropdown **Conta do Instagram** diz "Sem resultados correspondentes" — a conta @axidesk ainda **nao esta no portfolio Gpt Trader**. Para adicionar: business.facebook.com → Definições → Contas → **Perfis do Instagram** → Adicionar → "Adicionar perfil do Instagram" → Instagram OIDC ("Entrar como axidesk") → volta a `business.facebook.com/page/instagram/oidclink/`, que deu **"Infelizmente, este conteúdo não está disponível neste momento"** (o link flow espera janela popup/opener; feito na mesma aba, perde o contexto). Falta repetir em popup ou adicionar pelo Meta Business Suite.
+
+**API (quando houver o token SUAT, guardar em `cofre.meta_app.chave`)** — host `graph.facebook.com` (Unified Login):
+- `GET https://graph.facebook.com/v27.0/me/assigned_instagram_accounts?access_token=<SUAT>` → ids das contas IG (no Unified Login o `/me` NAO e a conta IG).
+- Reel: `POST https://graph.facebook.com/v27.0/<IG_ID>/media?media_type=REELS&video_url=<URL_PUBLICA>&caption=...` → `POST .../<IG_ID>/media_publish?creation_id=<id>` → `GET /<container>?fields=status_code` ate `FINISHED`. A Meta faz cURL do video: **tem de estar numa URL publica** (nao ha upload local nesta via).
+- Limite: 100 posts/24 h por conta.
+
+**Outras armadilhas medidas**: nome de app com "IG"/"Insta"/"Gram" e recusado ("Certain terms like ig are not allowed"). Foi criado no meio um app classico (Other → Business → produto Instagram): "Axio Publicador Reels" id **1498846712337771** — o produto Instagram na experiencia antiga tambem nao mostra "Instagram login" e a pagina do produto nao renderiza conteudo; ficou sem uso. No App Dashboard classico a barra lateral sao DIVs React (clique por JS nao navega; o clique real e por vezes tapado por overlay) — o caminho que funciona e a app por use case.
+
+- Credenciais no cofre: **`meta_app`** — `usuario` = App ID (2270053410596428), `senha` = App Secret, `config_id`, `business_id`, `ig_user_id`, `chave` (vazio ate o Generate token).
+
+Conta: sessao do Facebook no preview = Rodrigo Silva (rodrigometodo2@outlook.com), Instagram @axidesk (logado no preview: instagram.com/accounts/manage_access).
 
 ## TikTok — pendente de auditoria do app
 
