@@ -31,6 +31,9 @@
   `var(--oliva)` em **negrito (600)** nos dois rotulos; hover fundo OPACO `var(--vermelho-vivo)` (#ff5555)
   com texto `#141414`. (A 14:52 chegou a ficar fundo `var(--oliva)` solido com texto claro - o dono
   achou que parecia outra fonte e mandou voltar ao fundo translucido, so com negrito.)
+  **Final 30/12 15:05**: o dono pediu o botao "Conectado" com fundo `var(--oliva)` solido e texto
+  **branco `#ffffff`** (negrito 600) - o verde de volta com letra branca; "Desconectar" no hover
+  continua branco sobre vermelho.
 - `#settings-modal` nao fecha com Escape; fechar pelas classes (`opacity-100`->`opacity-0`,
   `pointer-events-auto`->`pointer-events-none`, `scale-100`->`scale-95`).
 

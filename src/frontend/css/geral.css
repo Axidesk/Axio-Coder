@@ -1286,8 +1286,8 @@ body.inspect-mode * {
     display: inline-grid;
     justify-items: center;
     align-items: center;
-    background: rgba(255, 255, 255, 0.07);
-    color: var(--oliva);
+    background: var(--oliva);
+    color: #ffffff;
     font-weight: 600;
 }
 
@@ -1301,7 +1301,7 @@ body.inspect-mode * {
 
 .conectores-botao.conectado:hover {
     background: var(--vermelho-vivo, #e5484d);
-    color: #141414;
+    color: #ffffff;
 }
 
 .conectores-botao.conectado:hover .conectores-rotulo.conectado {
