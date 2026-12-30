@@ -374,6 +374,25 @@ body.inspect-mode * {
     font-weight: 600;
     color: var(--text-claro);
 }
+.settings-info-titulo-sep {
+    margin-top: 14px;
+    margin-bottom: 6px;
+}
+.settings-info-baloes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+.settings-info-balao {
+    padding: var(--cfg-cartao-pad);
+    border-radius: var(--cfg-cartao-raio);
+    background: var(--cfg-cartao-fundo);
+    font-size: 0.72rem;
+    line-height: 1.5;
+}
+.settings-info-balao .settings-info-titulo {
+    margin-bottom: 4px;
+}
 .settings-info-text.open {
     grid-template-rows: 1fr;
     opacity: 1;
