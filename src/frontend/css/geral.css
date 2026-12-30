@@ -431,25 +431,19 @@ body.inspect-mode * {
 }
 
 .creditos-lista {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: var(--creditos-coluna, max-content);
-    grid-template-rows: repeat(var(--creditos-linhas, 8), auto);
-    column-gap: 18px;
-    row-gap: 2px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
     margin-top: 0;
 }
 .creditos-linha {
     display: flex;
     align-items: center;
     gap: 6px;
-    width: var(--creditos-coluna, max-content);
-    margin-left: -7px;
     padding: 2px 7px;
     line-height: 1.2;
     border-radius: 10px;
     font-size: 0.78rem;
-    break-inside: avoid;
     transition: background var(--dur-3) var(--ease-fluid);
 }
 .creditos-pasta {
@@ -466,7 +460,6 @@ body.inspect-mode * {
 }
 .creditos-nome {
     flex: none;
-    width: var(--creditos-nome, max-content);
     color: var(--text-suave);
     white-space: nowrap;
 }
@@ -521,6 +514,7 @@ body.inspect-mode * {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
+    margin-top: 12px;
 }
 
 .api-cartao {
@@ -542,17 +536,6 @@ body.inspect-mode * {
 .api-cartao-desc {
     font-size: 0.72rem;
     color: var(--text-mutado);
-}
-
-.api-cartao .creditos-lista {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-}
-
-.api-cartao .creditos-linha {
-    width: auto;
-    margin-left: 0;
 }
 
 .api-cartao .settings-saldo {
@@ -1886,61 +1869,54 @@ body.inspect-mode * {
 
 .settings-servicos {
     display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 12px;
+}
+.settings-servico-linha {
+    display: flex;
     align-items: center;
-    gap: 6px;
-    margin-top: 8px;
-    flex-wrap: wrap;
+    gap: 10px;
+}
+.settings-servico-caixa {
+    position: relative;
+    flex: 0 0 auto;
+    width: 112px;
 }
 .settings-servico {
+    width: 100%;
     display: inline-flex;
     align-items: center;
-    gap: 9px;
-    height: 30px;
-    padding: 0 6px 0 12px;
-    border: none;
-    border-radius: 9999px;
-    background: transparent;
-    color: var(--text-suave);
-    font-size: 0.78rem;
-    cursor: pointer;
-    outline: none;
-    transition: background var(--dur-3) var(--ease-fluid), color var(--dur-3) var(--ease-fluid);
+    justify-content: space-between;
+    gap: 6px;
 }
-.settings-servico:hover {
-    background: var(--bg-hover-suave);
-    color: var(--text-claro);
+.settings-servico.on {
+    background: var(--oliva);
+    color: #ffffff;
+    font-weight: 600;
 }
-.settings-servico:focus-visible {
-    background: var(--bg-selecao);
+.settings-servico.on:hover {
+    background: var(--oliva);
+    color: #ffffff;
 }
-.settings-servico.selecionado {
-    background: var(--bg-selecao);
-    color: var(--text-branco);
+.settings-servico-menu {
+    min-width: 200px;
 }
-.settings-servico-energia {
-    flex: 0 0 auto;
-    width: 22px;
-    height: 22px;
-    display: grid;
-    place-items: center;
-    border-radius: 9999px;
-    color: var(--text-mutado, var(--text-suave));
-    outline: none;
-    transition: background var(--dur-3) var(--ease-fluid), color var(--dur-3) var(--ease-fluid);
-}
-.settings-servico-energia svg {
-    width: 13px;
-    height: 13px;
-}
-.settings-servico-energia:hover {
-    background: rgba(255, 255, 255, 0.08);
-    color: var(--text);
-}
-.settings-servico-energia:focus-visible {
-    background: var(--bg-selecao);
-}
-.settings-servico.on .settings-servico-energia {
+.settings-servico-menu .mcp-menu-item.ativo {
     color: var(--oliva);
+}
+.settings-servico-menu .mcp-menu-item.ativo::before {
+    content: "\2713  ";
+}
+.mcp-menu-esq {
+    right: auto;
+    left: 0;
+}
+.api-cartao-link {
+    display: inline-block;
+    margin-top: auto;
+    align-self: flex-start;
+    text-decoration: none;
 }
 .settings-toggle-mini.on .settings-toggle-knob {
     background: var(--text-branco);

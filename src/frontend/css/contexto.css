@@ -149,6 +149,7 @@
     font-size: 11px;
     font-style: italic;
     font-family: Georgia, serif;
+    text-transform: none;
     cursor: pointer;
     flex-shrink: 0;
     transition: color var(--dur-1) ease, border-color var(--dur-1) ease, background var(--dur-1) ease;

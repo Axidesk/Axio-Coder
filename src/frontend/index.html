@@ -932,15 +932,15 @@
                     <div class="settings-info-text" id="info-apis">
                         <div class="settings-info-text-inner">
                             As chaves que eu uso para falar com cada serviço. Com a chave preenchida eu chamo a API
-                            direto; as chaves opcionais só entram quando o botão delas está ligado. O saldo e o gasto
-                            ficam na aba Saldos.
+                            direto; as chaves opcionais (Pesquisa, Imagem e Vídeo) só valem quando a opção delas
+                            está ligada no botão. O <strong>Saldo</strong> e o <strong>Gasto em Projetos</strong>
+                            ficam nos cartões abaixo da chave de cada provedor.
                         </div>
                     </div>
                     <div class="mcp-topo">
                         <div class="conectores-abas" id="api-abas">
                             <button type="button" class="conectores-aba ativa" data-api-aba="deepseek">DeepSeek</button>
                             <button type="button" class="conectores-aba" data-api-aba="google">Google</button>
-                            <button type="button" class="conectores-aba" data-api-aba="saldos">Saldos</button>
                         </div>
                     </div>
                     <div id="api-vista-deepseek" class="api-vista">
@@ -954,58 +954,96 @@
 <div class="settings-info-sep"></div><strong class="settings-info-titulo">Gerador de imagens Nano Banana</strong>Com o gerador desligado, as imagens saem pelo Cloudflare, sem custo, mas com limite de <strong>10.000 neurons por dia</strong> — dá para algumas imagens diárias e nunca gera conta. Com ele ligado, usa o Nano Banana 2.1 (<code>gemini-nano-banana-2.1</code>), que mantém a mesma pessoa e o mesmo cenário entre edições, a <strong>US$ 0,0336 por imagem</strong>. O Nano Banana antigo (Gemini 2.5 Flash Image) foi descontinuado pela Google e desliga a 15 de março de 2027. Para obter a chave API do Nano Banana, acesse o <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">AI Studio</a>, insira os dados de faturamento e gere a chave. É a mesma chave do campo do Google, abaixo.
 <div class="settings-info-sep"></div><strong class="settings-info-titulo">Gerador de vídeo (fal.ai)</strong>Cobrado por segundo gerado. O modelo padrão custa <strong>US$ 0,13 por segundo</strong> — medido na prática: um vídeo de 5 segundos saiu por <strong>US$ 0,65</strong>. Modelos mais leves começam em US$ 0,015/s e modelos premium passam de US$ 0,07/s: o id do modelo muda nas Configurações. Não há assinatura nem prazo de validade do saldo. Para obter a chave API do fal.ai, acesse o <a href="https://fal.ai/dashboard/keys" target="_blank" rel="noopener">painel do fal.ai</a>, crie uma conta, adicione saldo e gere a chave.</div></div>
                         <div class="flex items-center gap-2">
-                            <div id="deepseek-field" class="settings-swap-field flex-1 active">
+                            <div id="deepseek-field" class="flex-1">
                                 <div class="settings-input-wrap">
                                     <input id="input-deepseek-key" type="password" placeholder="sk-..." autocomplete="off" class="settings-input" />
-                                </div>
-                            </div>
-                            <div id="tavily-field" class="settings-swap-field flex-1">
-                                <div class="settings-input-wrap">
-                                    <input id="input-tavily-key" type="password" placeholder="tvly-..." autocomplete="off" class="settings-input" />
-                                </div>
-                            </div>
-                            <div id="nano-field" class="settings-swap-field flex-1">
-                                <div class="settings-input-wrap">
-                                    <input id="input-nano-key" type="password" placeholder="AQ.Ab8..." autocomplete="off" class="settings-input" />
-                                </div>
-                            </div>
-                            <div id="video-field" class="settings-swap-field flex-1">
-                                <div class="settings-input-wrap">
-                                    <input id="input-video-key" type="password" placeholder="fal-..." autocomplete="off" class="settings-input" />
                                 </div>
                             </div>
                             <button id="btn-deepseek-toggle" class="settings-toggle" role="switch" aria-checked="false" title="Ativar">
                                 <span class="settings-toggle-knob"></span>
                             </button>
                         </div>
-                        <div class="settings-servicos" role="group" aria-label="Servi&ccedil;os opcionais">
-                            <button type="button" id="btn-servico-busca" class="settings-servico" data-campo="tavily" aria-pressed="false" title="Pesquisa Tavily (opcional). Devolve p&aacute;ginas inteiras com custo de US$ 0,75 por mil buscas.">
-                                <span class="settings-servico-nome">Pesquisa</span>
-                                <span class="settings-servico-energia" role="switch" aria-checked="false" tabindex="0" aria-label="Ligar ou desligar a pesquisa">
-                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v9"/><path d="M18.36 7.64a9 9 0 1 1-12.73 0"/></svg>
-                                </span>
-                            </button>
-                            <button type="button" id="btn-servico-imagem" class="settings-servico" data-campo="nano" aria-pressed="false" title="Gerador de imagens Nano Banana. Custo de US$ 0,0336 por imagem.">
-                                <span class="settings-servico-nome">Imagem</span>
-                                <span class="settings-servico-energia" role="switch" aria-checked="false" tabindex="0" aria-label="Ligar ou desligar o gerador de imagens">
-                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v9"/><path d="M18.36 7.64a9 9 0 1 1-12.73 0"/></svg>
-                                </span>
-                            </button>
-                            <button type="button" id="btn-servico-video" class="settings-servico" data-campo="video" aria-pressed="false" title="Gerador de v&iacute;deo (fal.ai). Custo de US$ 0,65 por v&iacute;deo de 5 segundos (medido).">
-                                <span class="settings-servico-nome">V&iacute;deo</span>
-                                <span class="settings-servico-energia" role="switch" aria-checked="false" tabindex="0" aria-label="Ligar ou desligar o gerador de v&iacute;deo">
-                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v9"/><path d="M18.36 7.64a9 9 0 1 1-12.73 0"/></svg>
-                                </span>
-                            </button>
-                            <button type="button" id="btn-servico-gpu" class="settings-servico" data-campo="gpu" aria-pressed="false" title="OCR, vis&atilde;o e mem&oacute;ria na placa de v&iacute;deo. Ligado, s&atilde;o 3 a 5 vezes mais r&aacute;pidos e seguram cerca de 3 GB de VRAM durante toda a sess&atilde;o; desligado, correm na CPU e a placa fica livre.">
-                                <span class="settings-servico-nome">GPU</span>
-                                <span class="settings-servico-energia" role="switch" aria-checked="false" tabindex="0" aria-label="Ligar ou desligar a placa de v&iacute;deo">
-                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v9"/><path d="M18.36 7.64a9 9 0 1 1-12.73 0"/></svg>
-                                </span>
-                            </button>
+                        <div id="deepseek-error" class="settings-input-error hidden">Digite uma chave API válida.</div>
+                        <div class="settings-servicos" role="group" aria-label="Serviços opcionais">
+                            <div class="settings-servico-linha">
+                                <div class="settings-servico-caixa">
+                                    <button type="button" id="btn-servico-busca" class="conectores-botao mcp-menu-botao settings-servico" aria-haspopup="true" aria-expanded="false" title="Pesquisa Tavily (opcional). Devolve páginas inteiras com custo de US$ 0,75 por mil buscas.">
+                                        <span class="settings-servico-nome">Pesquisa</span>
+                                        <span class="mcp-menu-seta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>
+                                    </button>
+                                    <div class="mcp-menu mcp-menu-esq hidden settings-servico-menu" role="menu">
+                                        <button type="button" class="mcp-menu-item" data-servico="busca" data-opcao="auto">Usar o Tavily (automática)</button>
+                                        <button type="button" class="mcp-menu-item" data-servico="busca" data-opcao="deepseek">Só DeepSeek</button>
+                                    </div>
+                                </div>
+                                <div id="tavily-field" class="flex-1">
+                                    <div class="settings-input-wrap">
+                                        <input id="input-tavily-key" type="password" placeholder="tvly-..." autocomplete="off" class="settings-input" />
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="settings-servico-linha">
+                                <div class="settings-servico-caixa">
+                                    <button type="button" id="btn-servico-imagem" class="conectores-botao mcp-menu-botao settings-servico" aria-haspopup="true" aria-expanded="false" title="Gerador de imagens Nano Banana. Custo de US$ 0,0336 por imagem.">
+                                        <span class="settings-servico-nome">Imagem</span>
+                                        <span class="mcp-menu-seta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>
+                                    </button>
+                                    <div class="mcp-menu mcp-menu-esq hidden settings-servico-menu" role="menu">
+                                        <button type="button" class="mcp-menu-item" data-servico="imagem" data-opcao="premium">Usar o Nano Banana (pago)</button>
+                                        <button type="button" class="mcp-menu-item" data-servico="imagem" data-opcao="cloudflare">Cloudflare (grátis)</button>
+                                    </div>
+                                </div>
+                                <div id="nano-field" class="flex-1">
+                                    <div class="settings-input-wrap">
+                                        <input id="input-nano-key" type="password" placeholder="AQ.Ab8..." autocomplete="off" class="settings-input" />
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="settings-servico-linha">
+                                <div class="settings-servico-caixa">
+                                    <button type="button" id="btn-servico-video" class="conectores-botao mcp-menu-botao settings-servico" aria-haspopup="true" aria-expanded="false" title="Gerador de vídeo (fal.ai). Custo de US$ 0,65 por vídeo de 5 segundos (medido).">
+                                        <span class="settings-servico-nome">Vídeo</span>
+                                        <span class="mcp-menu-seta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>
+                                    </button>
+                                    <div class="mcp-menu mcp-menu-esq hidden settings-servico-menu" role="menu">
+                                        <button type="button" class="mcp-menu-item" data-servico="video" data-opcao="ligado">Ligar (fal.ai)</button>
+                                        <button type="button" class="mcp-menu-item" data-servico="video" data-opcao="desligado">Desligar</button>
+                                    </div>
+                                </div>
+                                <div id="video-field" class="flex-1">
+                                    <div class="settings-input-wrap">
+                                        <input id="input-video-key" type="password" placeholder="fal-..." autocomplete="off" class="settings-input" />
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="settings-servico-linha">
+                                <div class="settings-servico-caixa">
+                                    <button type="button" id="btn-servico-gpu" class="conectores-botao mcp-menu-botao settings-servico" aria-haspopup="true" aria-expanded="false" title="OCR, visão e memória na placa de vídeo. Ligado, são 3 a 5 vezes mais rápidos e seguram cerca de 3 GB de VRAM durante toda a sessão; desligado, correm na CPU e a placa fica livre.">
+                                        <span class="settings-servico-nome">GPU</span>
+                                        <span class="mcp-menu-seta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>
+                                    </button>
+                                    <div class="mcp-menu mcp-menu-esq hidden settings-servico-menu" role="menu">
+                                        <button type="button" class="mcp-menu-item" data-servico="gpu" data-opcao="ligado">Ligar (GPU)</button>
+                                        <button type="button" class="mcp-menu-item" data-servico="gpu" data-opcao="desligado">Desligar (CPU)</button>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                         <div id="servico-erro" class="settings-input-error hidden"></div>
-                        <div id="deepseek-error" class="settings-input-error hidden">Digite uma chave API válida.</div>
+                        <div class="settings-secao">Saldos</div>
+                        <div class="api-cartoes">
+                            <div class="api-cartao">
+                                <div class="api-cartao-titulo">Saldo</div>
+                                <div class="api-cartao-desc">DeepSeek · global, vale para todos os projetos</div>
+                                <div id="creditos-global" class="creditos-global">
+                                    <a id="creditos-saldo" class="settings-saldo" title="Saldo global da DeepSeek"></a>
+                                </div>
+                            </div>
+                            <div class="api-cartao">
+                                <div class="api-cartao-titulo">Gasto em Projetos</div>
+                                <div id="creditos-lista" class="creditos-lista"></div>
+                            </div>
+                        </div>
                     </div>
                     <div id="api-vista-google" class="api-vista hidden">
                         <div class="settings-secao settings-secao-acoes">
@@ -1037,32 +1075,16 @@
                             <button type="button" class="busca-pill" data-modelo="vertex" role="radio" aria-checked="false" title="Usa o ficheiro JSON da conta de serviço do Google Cloud">Vertex</button>
                         </div>
                         <input type="file" id="vertex-json-input" accept=".json,application/json" class="hidden" />
-                    </div>
-                    <div id="api-vista-saldos" class="api-vista hidden">
-                        <div class="settings-secao settings-secao-acoes">
-                            <span>Saldos</span>
-                            <span class="settings-info" data-info-target="info-creditos" title="O que estes valores são">i</span>
-                        </div>
-                        <div class="settings-info-text" id="info-creditos">
-                            <div class="settings-info-text-inner">
-                                O <strong>Saldo</strong> é o da API da DeepSeek, lido do próprio serviço cada vez
-                                que esta janela abre - é global, vale para todos os projetos. A lista
-                                &quot;Gasto em Projetos&quot; soma o quanto cada pasta já gastou, pelos tokens que a API devolve a cada rodada e pela
-                                tabela oficial de preços deles. O saldo do Gemini não é medido aqui: para o ver,
-                                <a href="https://console.cloud.google.com/billing" target="_blank" rel="noopener">acesse o painel do Gemini</a>.
-                            </div>
-                        </div>
+                        <div class="settings-secao">Saldos</div>
                         <div class="api-cartoes">
                             <div class="api-cartao">
                                 <div class="api-cartao-titulo">Saldo</div>
-                                <div class="api-cartao-desc">DeepSeek · global, vale para todos os projetos</div>
-                                <div id="creditos-global" class="creditos-global">
-                                    <a id="creditos-saldo" class="settings-saldo" title="Saldo global da DeepSeek"></a>
-                                </div>
+                                <div class="api-cartao-desc">Google · não é medido aqui</div>
+                                <a class="conectores-botao api-cartao-link" href="https://console.cloud.google.com/billing" target="_blank" rel="noopener">Abrir o painel do Google</a>
                             </div>
                             <div class="api-cartao">
                                 <div class="api-cartao-titulo">Gasto em Projetos</div>
-                                <div id="creditos-lista" class="creditos-lista"></div>
+                                <div class="creditos-lista"></div>
                             </div>
                         </div>
                     </div>

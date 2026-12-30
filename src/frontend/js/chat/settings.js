@@ -123,9 +123,8 @@ const inputVideoKey = document.getElementById('input-video-key');
     }
 
     async function _pintarCreditos() {
-        const lista = document.getElementById('creditos-lista');
-        if (!lista) return;
-        if (_cacheCreditos) _pintarDadosDeCredito(_cacheCreditos.dados, lista);
+        if (!document.querySelector('.creditos-lista')) return;
+        if (_cacheCreditos) _pintarDadosDeCredito(_cacheCreditos.dados);
         try {
             const resp = await fetch('/api/creditos');
             const dados = await resp.json();
@@ -133,16 +132,18 @@ const inputVideoKey = document.getElementById('input-video-key');
             const assinatura = JSON.stringify(dados);
             if (_cacheCreditos && assinatura === _cacheCreditos.assinatura) return;
             _cacheCreditos = { dados, assinatura };
-            _pintarDadosDeCredito(dados, lista);
+            _pintarDadosDeCredito(dados);
         } catch (e) {
             console.log('settings: creditos indisponiveis', e);
         }
     }
 
-    function _pintarDadosDeCredito(dados, lista) {
+    function _pintarDadosDeCredito(dados) {
         if (!dados || !dados.ok) return;
         _pintarSaldoDeCreditos(dados.saldo);
-        _montarListaDeGastos(dados.lista || [], lista);
+        document.querySelectorAll('.creditos-lista').forEach((lista) => {
+            _montarListaDeGastos(dados.lista || [], lista);
+        });
     }
 
     export function precarregarSettings() {
@@ -235,60 +236,6 @@ const inputVideoKey = document.getElementById('input-video-key');
             item.append(pasta, nome, valor, apagar);
             alvo.appendChild(item);
         });
-        requestAnimationFrame(_ajustarColunasDosCreditos);
-        _ligarResizeDosCreditos();
-    }
-
-    function _ajustarColunasDosCreditos() {
-        const lista = document.getElementById('creditos-lista');
-        if (!lista) return;
-        const item = lista.firstElementChild;
-        const painel = lista.closest('.settings-painel');
-        if (!item || !painel) return;
-        const caixa = painel.getBoundingClientRect();
-        const passo = item.getBoundingClientRect().height + 2;
-        if (caixa.height < 40 || passo <= 0) return;
-        const rodape = parseFloat(getComputedStyle(painel).paddingBottom) || 0;
-        const util = Math.max(0, caixa.height - rodape);
-        const linhas = Math.max(1, Math.min(15, Math.floor(util / passo)));
-        lista.style.setProperty('--creditos-linhas', String(linhas));
-        _larguraUnicaDasColunas(lista);
-    }
-
-    function _larguraUnicaDasColunas(lista) {
-        lista.style.removeProperty('--creditos-coluna');
-        lista.style.removeProperty('--creditos-nome');
-        void lista.offsetHeight;
-        if (lista.getBoundingClientRect().width <= 0) return;
-        const partes = ['.creditos-pasta', '.creditos-valor', '.creditos-lixeira'];
-        let maiorFixo = 0;
-        let maiorNome = 0;
-        for (const linha of lista.children) {
-            const nome = linha.querySelector('.creditos-nome');
-            if (!nome) continue;
-            const estilo = getComputedStyle(linha);
-            const espaco = (parseFloat(estilo.columnGap) || 0) * Math.max(0, linha.children.length - 1);
-            const fixas = partes.reduce((soma, classe) => {
-                const el = linha.querySelector(classe);
-                return soma + (el ? el.getBoundingClientRect().width : 0);
-            }, espaco + (parseFloat(estilo.paddingLeft) || 0) + (parseFloat(estilo.paddingRight) || 0));
-            maiorFixo = Math.max(maiorFixo, fixas);
-            maiorNome = Math.max(maiorNome, nome.getBoundingClientRect().width);
-        }
-        if (maiorNome <= 0) return;
-        lista.style.setProperty('--creditos-nome', `${Math.ceil(maiorNome)}px`);
-        lista.style.setProperty('--creditos-coluna', `${Math.ceil(maiorFixo + maiorNome) + 2}px`);
-    }
-
-    let _resizeDosCreditos = false;
-    function _ligarResizeDosCreditos() {
-        if (_resizeDosCreditos) return;
-        _resizeDosCreditos = true;
-        let relogio = 0;
-        window.addEventListener('resize', () => {
-            clearTimeout(relogio);
-            relogio = setTimeout(_ajustarColunasDosCreditos, 120);
-        });
     }
 
     function _pedirApagarLinha(linha) {
@@ -308,8 +255,9 @@ const inputVideoKey = document.getElementById('input-video-key');
                 showAlert((dados && dados.erro) || 'Não consegui apagar a linha.');
                 return;
             }
-            const lista = document.getElementById('creditos-lista');
-            if (lista) _montarListaDeGastos(dados.lista || [], lista);
+            document.querySelectorAll('.creditos-lista').forEach((lista) => {
+                _montarListaDeGastos(dados.lista || [], lista);
+            });
             _cacheCreditos = null;
         } catch (e) {
             showAlert('A ligação ao servidor falhou.');
@@ -340,22 +288,6 @@ const inputVideoKey = document.getElementById('input-video-key');
         }
         atualizarBloqueioGemini();
     }
-    const CAMPOS_DA_CHAVE = ['deepseek', 'tavily', 'nano', 'video'];
-
-    function mostrarCampoDaChave(qual) {
-        const ativo = CAMPOS_DA_CHAVE.includes(qual) ? qual : 'deepseek';
-        CAMPOS_DA_CHAVE.forEach((nome) => {
-            const campo = document.getElementById(nome + '-field');
-            if (campo) campo.classList.toggle('active', nome === ativo);
-        });
-        document.querySelectorAll('.settings-servico').forEach((botao) => {
-            const aceso = botao.dataset.campo === ativo;
-            botao.classList.toggle('selecionado', aceso);
-            botao.setAttribute('aria-pressed', aceso ? 'true' : 'false');
-        });
-        if (ativo === 'deepseek') limparErroDeepseek();
-        limparErroServico();
-    }
     export function aplicarEstadoToggleDeepseek(ativo) {
         state.settingsDeepseekEnabled = !!ativo;
         if (dom.btnDeepseekToggle) {
@@ -365,12 +297,25 @@ const inputVideoKey = document.getElementById('input-video-key');
         }
         if (dom.inputDeepseekKey) dom.inputDeepseekKey.readOnly = state.settingsDeepseekEnabled;
     }
+    const OPCOES_DO_SERVICO = {
+        busca: { ligado: 'auto', desligado: 'deepseek' },
+        imagem: { ligado: 'premium', desligado: 'cloudflare' },
+        video: { ligado: 'ligado', desligado: 'desligado' },
+        gpu: { ligado: 'ligado', desligado: 'desligado' },
+    };
+
     export function aplicarServico(nome, ativo) {
         const botao = document.getElementById('btn-servico-' + nome);
         if (!botao) return;
         botao.classList.toggle('on', !!ativo);
-        const energia = botao.querySelector('.settings-servico-energia');
-        if (energia) energia.setAttribute('aria-checked', ativo ? 'true' : 'false');
+        botao.setAttribute('aria-pressed', ativo ? 'true' : 'false');
+        const caixa = botao.closest('.settings-servico-caixa');
+        const opcoes = OPCOES_DO_SERVICO[nome] || {};
+        const escolhida = ativo ? opcoes.ligado : opcoes.desligado;
+        if (!caixa) return;
+        caixa.querySelectorAll('.settings-servico-menu .mcp-menu-item').forEach((item) => {
+            item.classList.toggle('ativo', item.dataset.opcao === escolhida);
+        });
     }
 
     export function aplicarProvedorDeBusca(valor) {
@@ -576,27 +521,19 @@ export function mostrarAbaSettings(nome) {
     if (nome === 'mcp') carregarMcp();
     if (nome === 'conectores') carregarConectores();
     if (nome === 'dados') carregarUsoDados();
-    if (nome === 'apis') {
-        _pintarCreditos();
-        requestAnimationFrame(_ajustarColunasDosCreditos);
-        setTimeout(_ajustarColunasDosCreditos, 260);
-    }
+    if (nome === 'apis') _pintarCreditos();
 }
 
 let _abaDeApis = 'deepseek';
 
 function mostrarAbaDeApis(alvo) {
-    const escolhida = ['deepseek', 'google', 'saldos'].includes(alvo) ? alvo : 'deepseek';
+    const escolhida = ['deepseek', 'google'].includes(alvo) ? alvo : 'deepseek';
     _abaDeApis = escolhida;
     document.querySelectorAll('[data-api-aba]').forEach((botao) => {
         botao.classList.toggle('ativa', botao.dataset.apiAba === escolhida);
     });
-    const vistas = ['deepseek', 'google', 'saldos'].map((nome) => document.getElementById('api-vista-' + nome));
+    const vistas = ['deepseek', 'google'].map((nome) => document.getElementById('api-vista-' + nome));
     trocarVista(vistas, document.getElementById('api-vista-' + escolhida));
-    if (escolhida === 'saldos') {
-        _pintarCreditos();
-        requestAnimationFrame(_ajustarColunasDosCreditos);
-    }
 }
 
 function cartaoDeSkill(skill) {
@@ -1104,7 +1041,7 @@ function mostrarErroServico(nomeCampo, texto) {
 }
 
 function limparErroServico() {
-    document.querySelectorAll('.settings-swap-field input.error').forEach((campo) => {
+    document.querySelectorAll('.settings-input.error').forEach((campo) => {
         campo.classList.remove('error');
     });
     const alvo = document.getElementById('servico-erro');
@@ -1124,7 +1061,7 @@ const SERVICOS = {
         corpo: (ligado) => ({ busca: { provedor: ligado ? 'auto' : 'deepseek' } }),
         falta: () => {
             const chave = dom.inputTavilyKey ? dom.inputTavilyKey.value.trim() : '';
-            return chave ? '' : 'Cole a chave do Tavily no campo acima antes de ligar a pesquisa.';
+            return chave ? '' : 'Cole a chave do Tavily no campo ao lado antes de ligar a pesquisa.';
         }
     },
     imagem: {
@@ -1136,7 +1073,7 @@ const SERVICOS = {
             const nano = inputNanoKey ? inputNanoKey.value.trim() : '';
             const studio = dom.inputGeminiKey ? dom.inputGeminiKey.value.trim() : '';
             if (nano || studio || state.settingsVertexJsonData) return '';
-            return 'Cole a chave do Nano Banana no campo acima antes de ligar o gerador de imagens.';
+            return 'Cole a chave do Nano Banana no campo ao lado antes de ligar o gerador de imagens.';
         }
     },
     video: {
@@ -1149,7 +1086,7 @@ const SERVICOS = {
         corpo: (ligado) => ({ videos: { ativo: ligado } }),
         falta: () => {
             const chave = inputVideoKey ? inputVideoKey.value.trim() : '';
-            return chave ? '' : 'Cole a chave do fal.ai no campo acima antes de ligar o gerador de vídeo.';
+            return chave ? '' : 'Cole a chave do fal.ai no campo ao lado antes de ligar o gerador de vídeo.';
         }
     },
     gpu: {
@@ -1161,43 +1098,54 @@ const SERVICOS = {
     }
 };
 
-function campoDeChaveAberto() {
-    const aberto = document.querySelector('#deepseek-field.active, #tavily-field.active, #nano-field.active, #video-field.active');
-    return aberto ? aberto.id.replace('-field', '') : 'deepseek';
+function menuDoServico(nome) {
+    const botao = document.getElementById('btn-servico-' + nome);
+    return botao && botao.parentElement ? botao.parentElement.querySelector('.settings-servico-menu') : null;
 }
 
-Object.entries(SERVICOS).forEach(([nome, servico]) => {
+function alternarMenuDoServico(nome) {
     const botao = document.getElementById('btn-servico-' + nome);
-    if (!botao) return;
-    const energia = botao.querySelector('.settings-servico-energia');
-    botao.addEventListener('click', (evento) => {
-        if (energia && energia.contains(evento.target)) return;
-        limparErroServico();
-        const voltar = campoDeChaveAberto() === servico.campo;
-        mostrarCampoDaChave(voltar ? 'deepseek' : servico.campo);
-    });
-    if (!energia) return;
-    const alternar = async (evento) => {
-        evento.stopPropagation();
-        const antes = servico.estah();
-        if (!antes) {
-            const falta = servico.falta();
-            if (falta) {
-                mostrarCampoDaChave(servico.campo);
-                mostrarErroServico(servico.campo, falta);
-                return;
-            }
+    const menu = menuDoServico(nome);
+    if (!botao || !menu) return;
+    const estavaFechado = menu.classList.contains('hidden');
+    fecharMenus();
+    menu.classList.toggle('hidden', !estavaFechado);
+    botao.classList.toggle('aberto', estavaFechado);
+    botao.setAttribute('aria-expanded', estavaFechado ? 'true' : 'false');
+    if (!estavaFechado) return;
+    menu.classList.remove('cima');
+    const area = botao.closest('[data-settings-panel="apis"]');
+    if (area && menu.getBoundingClientRect().bottom > area.getBoundingClientRect().bottom) {
+        menu.classList.add('cima');
+    }
+}
+
+async function escolherOpcaoDoServico(nome, opcao) {
+    const servico = SERVICOS[nome];
+    const mapa = OPCOES_DO_SERVICO[nome] || {};
+    if (!servico) return;
+    const ligar = opcao === mapa.ligado;
+    if (ligar === servico.estah()) return;
+    if (ligar) {
+        const falta = servico.falta();
+        if (falta) {
+            mostrarErroServico(servico.campo, falta);
+            return;
         }
-        limparErroServico();
-        const agora = !antes;
-        servico.por(agora);
-        await gravarPreferencia(servico.corpo(agora), () => servico.por(antes));
-    };
-    energia.addEventListener('click', alternar);
-    energia.addEventListener('keydown', (evento) => {
-        if (evento.key !== 'Enter' && evento.key !== ' ') return;
-        evento.preventDefault();
-        alternar(evento);
+    }
+    limparErroServico();
+    servico.por(ligar);
+    await gravarPreferencia(servico.corpo(ligar), () => servico.por(!ligar));
+}
+
+Object.keys(SERVICOS).forEach((nome) => {
+    const botao = document.getElementById('btn-servico-' + nome);
+    if (botao) botao.addEventListener('click', () => alternarMenuDoServico(nome));
+});
+
+document.querySelectorAll('.settings-servico-menu .mcp-menu-item').forEach((item) => {
+    item.addEventListener('click', () => {
+        escolherOpcaoDoServico(item.dataset.servico, item.dataset.opcao);
     });
 });
 
