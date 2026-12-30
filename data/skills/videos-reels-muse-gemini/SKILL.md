@@ -105,6 +105,13 @@ description: Faz episódios verticais 9:16 "E se você fosse..." (mínimo 60 s =
 - Frase a frase: tempos do teste em `conteudo/teste/roteiros/roteiro_beija_flor_teste.md`.
   Conferir depois com whisper (transcrição) e com o envelope RMS (onde começa cada fala).
 
+- **QUEM MONTA O VÍDEO FINAL: o código (ffmpeg), NÃO o Muse** (decidido a 30/12). O Muse se oferece
+  para "gerar em partes e juntar depois", mas: (a) a montagem dele gastaria mais um take do dia
+  (7 em vez de 6; o orçamento é ~18 takes de 10 s/semana por conta); (b) não dá controle do tempo
+  exato de cada fala, do xfade nem do loudnorm; (c) o pipeline ffmpeg já está validado (66,5 s,
+  −14,5 LUFS, pausa antes da ação). Os takes continuam a vir das 2 contas Muse (3+3) e a junção
+  fica no código.
+
 ## Publicação e crescimento (o objetivo é público, não só views)
 
 MEDIDO A 29/12 num treino real nas 3 plataformas, SEM publicar (upload feito e descartado nas 3).
@@ -128,9 +135,20 @@ Comenta qual animal eu abro amanhã.
 - 4–6 hashtags, pesquisadas em alta antes de postar (`tool_buscar_web`); nunca um bloco de 15-20.
 - **NUNCA fontes, links nem "fontes:" na descrição pública** — as fontes vivem só no roteiro interno;
   a descrição fala de curiosidades/anatomia, não de bibliografia.
-- **YouTube Shorts**: o TÍTULO leva "Ep. N — E se você fosse um [bicho]? #shorts" e a **descrição
-  NÃO repete o Ep./título** (começa logo no parágrafo factual + CTA + hashtags) — no YouTube o
-  "Ep. N…" é o título, não a 1ª linha da descrição. É a ÚNICA diferença entre as 3 plataformas.
+- **YouTube**: o TÍTULO é "Ep. N — E se você fosse um [bicho]?" (medido no EP01 e no EP02: SEM
+  "#shorts") e a **descrição NÃO repete o Ep./título** (começa logo no parágrafo factual + CTA +
+  hashtags) — no YouTube o "Ep. N…" é o título, não a 1ª linha da descrição. É a ÚNICA diferença
+  entre as 3 plataformas.
+- Exemplo publicado no YouTube (EP02 polvo, 30/12; a descrição do TikTok/Insta leva o "Ep. 2 — E se
+  você fosse um polvo?" como 1ª linha e o resto igual):
+```
+Três corações, sangue azul e dois terços dos neurônios nos braços — um braço cortado ainda agarra comida sozinho. Sem concha e sem ossos, você passaria por frestas onde parecia não caber ninguém. E cada ventosa sentiria o gosto do que toca.
+
+Comenta qual animal eu abro amanhã.
+#ciência #fatos #natureza #polvo #curiosidades
+```
+- 2–3 frases factuais (~300–350 chars) bastam: os números mais fortes do episódio, nada de lista
+  longa nem bibliografia.
 
 ### TikTok @axidesk — MEDIDO 29/12
 
@@ -200,6 +218,27 @@ Comenta qual animal eu abro amanhã.
   problema foi encontrado".
 - Passo "Visibilidade" (`#step-badge-3`): Privado / Não listado / Público / Programar + "Há crianças
   neste vídeo?". Botão final = `#done-button` — com Privado diz **"Salvar"**; com Público diz **"Publicar"**.
+- **PUBLICAR — medido a 30/12 no EP02 (polvo)**: escolher Público (`tp-yt-paper-radio-button[name="PUBLIC"]`,
+  fica `iron-selected`; o `aria-checked` continua false, é a classe que conta) e clicar `#done-button`
+  ("Publicar") abre o `ytcp-prechecks-warning-dialog` — *"Ainda estamos verificando seu conteúdo… Se
+  você publicar agora, ele poderá ser limitado ou removido"* → clicar **"Publicar mesmo assim"**
+  (botão do PRÓPRIO diálogo; "Ok" só fecha e o diálogo continua). Sai "Vídeo publicado" com o link
+  `https://youtu.be/<id>` e o vídeo fica Público.
+- **VÍDEO HORIZONTAL (16:9) NÃO É SHORTS**: só vertical/quadrado vai para a aba Shorts; um 1920x1080
+  entra em Vídeos como vídeo normal (o EP02 polvo ficou assim, por pedido). Shorts = 9:16.
+- **Conferir depois de publicar**: `https://www.youtube.com/watch?v=<id>` mostra título/descrição;
+  as legendas automáticas conferem-se em Studio → **Idiomas** → "Editar legendas" (a transcrição
+  automática em pt-BR já lá estava ~1 min depois de publicar; NÃO clicar Salvar/Publicar ali sem
+  mudar nada).
+- **CAPA (miniatura) — SEMPRE OLHAR**: baixar `https://i.ytimg.com/vi/<id>/maxresdefault.jpg` (16:9;
+  o `hqdefault.jpg` é 4:3 com barras pretas) e ver com tool_ver_imagem. Se a automática não servir:
+  "Miniatura" → "Enviar arquivo" (imagem própria) ou "Selecionar no vídeo". No EP02 a automática
+  (ventosa agarrando um caranguejo) ficou ótima → mantida.
+- **TÍTULO NO VÍDEO pela plataforma — o YouTube NÃO tem**: o Editor do Studio só oferece Cortar,
+  Desfocar, Áudio, Tela final, Cards de informações, Testes, Vídeo e Shorts (recorte automático) —
+  não existe ferramenta de texto. No TikTok Studio há "Texto" (editor tiptap). Ou seja: no YouTube o
+  título inicial sai no vídeo (ffmpeg, Archivo Bold) — a ideia de "inserir pela plataforma nas 3"
+  só vale onde ELA tiver ferramenta de texto.
 - **Fechar sem publicar**: X do diálogo = `#ytcp-uploads-dialog-close-button` ("Salvar e fechar");
   fechado ANTES de clicar "Salvar"/"Publicar" **descarta o envio** (medido: não aparece na lista do
   canal). Os erros "Mn" na consola do Studio são ruído interno do próprio Studio.
