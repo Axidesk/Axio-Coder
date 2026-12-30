@@ -41,7 +41,7 @@ const inputVideoKey = document.getElementById('input-video-key');
         const aba = ativa ? ativa.dataset.settingsTab : 'apis';
         if (btnRevealKeys) btnRevealKeys.classList.toggle('hidden', aba !== 'apis');
         if (aba === 'cofre') carregarCofre();
-        if (aba === 'conectores') carregarConectores(true);
+        if (aba === 'conectores') carregarConectores();
     }
     export function closeSettingsModal() {
         if (!dom.settingsModal) return;
@@ -575,7 +575,7 @@ export function mostrarAbaSettings(nome) {
     if (nome === 'cofre') carregarCofre();
     if (nome === 'skills') carregarSkills();
     if (nome === 'mcp') carregarMcp();
-    if (nome === 'conectores') carregarConectores(true);
+    if (nome === 'conectores') carregarConectores();
     if (nome === 'dados') carregarUsoDados();
     if (nome === 'apis') {
         requestAnimationFrame(_ajustarColunasDosCreditos);

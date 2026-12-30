@@ -907,53 +907,6 @@ function criarViewDaAba(abaId, tipo, area, anon) {
   return view;
 }
 
-let oauthView = null;
-
-function fecharViewOAuth() {
-  if (!oauthView) return;
-  const view = oauthView;
-  oauthView = null;
-  try {
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      try { mainWindow.contentView.removeChildView(view); } catch (e) {}
-    }
-  } catch (e) {}
-  try {
-    if (webContentsVivo(view)) view.webContents.close();
-  } catch (e) {}
-}
-
-function abrirViewOAuth(dados) {
-  const url = String((dados && dados.url) || '');
-  const caixa = escalarLimites(dados && dados.limites, zoomDaJanela());
-  if (!url || !caixa || !mainWindow || mainWindow.isDestroyed()) return { ok: false };
-  fecharViewOAuth();
-  const view = new WebContentsView({
-    webPreferences: {
-      nodeIntegration: false,
-      contextIsolation: true,
-      sandbox: true,
-      backgroundThrottling: false
-    }
-  });
-  view.setBackgroundColor('#1e1e1e');
-  view.setBounds(caixa);
-  view.webContents.on('did-finish-load', () => {
-    try { view.webContents.setZoomFactor(1); } catch (e) {}
-  });
-  view.webContents.loadURL(url).catch(() => {});
-  mainWindow.contentView.addChildView(view);
-  garantirRaciocinioNoTopo();
-  oauthView = view;
-  return { ok: true };
-}
-
-function ajustarViewOAuth(limites) {
-  if (!oauthView || !webContentsVivo(oauthView)) return;
-  const caixa = escalarLimites(limites, zoomDaJanela());
-  if (caixa) oauthView.setBounds(caixa);
-}
-
 function aplicarVisibilidadeDaView(view, visivel) {
   if (!webContentsVivo(view)) return;
   const quero = !!visivel;
@@ -1930,15 +1883,6 @@ app.on('ready', () => {
   });
   ipcMain.on('preview:limites', (e, limites) => {
     if (veioDaJanelaPrincipal(e)) aplicarLimitesDoPreview(limites);
-  });
-  ipcMain.on('oauth:abrir', (e, dados) => {
-    if (veioDaJanelaPrincipal(e)) abrirViewOAuth(dados);
-  });
-  ipcMain.on('oauth:limites', (e, limites) => {
-    if (veioDaJanelaPrincipal(e)) ajustarViewOAuth(limites);
-  });
-  ipcMain.on('oauth:fechar', (e) => {
-    if (veioDaJanelaPrincipal(e)) fecharViewOAuth();
   });
   ipcMain.on('preview:visivel', (e, visivel) => {
     if (veioDaJanelaPrincipal(e)) definirVisibilidadeDoPreview(!!visivel);

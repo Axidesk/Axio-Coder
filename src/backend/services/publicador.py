@@ -73,8 +73,7 @@ def _pagina_do_oauth(titulo, texto, ok=True):
         'p{font-size:.85rem;line-height:1.5;color:#8c8c8c;margin:0}'
         '</style></head><body><div class="cartao">'
         '<div class="selo">__SINAL__</div><h1>__TITULO__</h1><p>__TEXTO__</p>'
-        '</div><script>setTimeout(function(){try{window.close();}catch(e){}},1400);</script>'
-        '</body></html>'
+        '</div></body></html>'
     )
     return (pagina.replace("__COR__", cor).replace("__SINAL__", sinal)
             .replace("__TITULO__", _html.escape(titulo)).replace("__TEXTO__", _html.escape(texto)))

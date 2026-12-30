@@ -21,7 +21,27 @@
 - Depois do fluxo: `GET /api/conectores` -> instagram **conectado true** (@axidesk, 2680 seguidores · 3 posts),
   youtube conectado true (Axidesk).
 
-## ESTADO 30/12 04:19 — modal de login OAuth dentro do Axio (commit 50534f5)
+## ESTADO 30/12 14:05 — OAuth volta ao PREVIEW + popup de conclusao nas Configuracoes (substitui o modal de 04:19)
+
+- **Conectar abre o login no PREVIEW**: `abrirAbaWeb(url)` + `WorkspaceView.setView('preview')` + `closeSettingsModal()`.
+  A view nativa dentro do modal (`oauth:abrir`/`oauth:limites`/`oauth:fechar`, `abrirViewOAuth`/`fecharViewOAuth`/
+  `ajustarViewOAuth` no `main.js`) foi REMOVIDA a pedido do dono ("faz com que continue abrindo no preview mesmo").
+- **Ao concluir** (polling `GET /api/conectores/<id>/resultado` a ~0,9 s no renderer): `concluirConexao` fecha a aba do
+  login (`fecharAba` se o alvo tiver 127.0.0.1 / `/oauth/` / facebook.com / accounts.google.com), `setView('chat')`,
+  reabre Configuracoes na aba Conectores e mostra `#conectores-modal` com **"A ligar ao Axio…" + "Concluindo a
+  autorizacao do Instagram."** (min. 700 ms) e depois o estado feito **"Instagram conectado" / "@axidesk · 2680
+  seguidores · 3 posts"** (conta + detalhe do retrato). Erro -> mesmo modal com o check vermelho.
+- Fechar a aba do login sem autorizar: o passo do polling ve a aba desaparecer -> `POST /conectores/<id>/cancelar`
+  e limpa a conexao (sem modal). Teto de 5 min.
+- `_pagina_do_oauth` (servidor local 127.0.0.1) ja NAO tem `window.close()` — e o Axio que fecha a aba pelo renderer.
+- **Otimizacao da aba (30/12 14:05)**: `precarregarConectores` usa `pedirEmCache('/api/conectores')` (precarga.js) e
+  guarda `_assinatura`; `carregarConectores` pinta primeiro o cache (`_pintada !== _assinatura`) e so repinta quando a
+  assinatura muda (fim do redesenho a cada 3 s do vigia); `openSettingsModal`/`mostrarAbaSettings` chamam
+  `carregarConectores()` sem `true` (abre com o cache em vez de ecra vazio).
+- Os cards de destaque (icone colorido grande a esquerda, botao no canto inferior direito) e o botao
+  Conectado/Desconectar (hover vermelho) mantem-se.
+
+## ESTADO 30/12 04:19 — modal de login OAuth dentro do Axio (SUPERADO pela entrada acima)
 
 - **Configuracoes -> Conectores**: 3 cards EM DESTAQUE (YouTube, Instagram, TikTok) sempre visiveis — icone colorido
   grande a esquerda, nome+descricao a direita, botao Conectar no canto inferior direito; conectado = sem botao (so a
