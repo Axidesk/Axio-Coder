@@ -471,7 +471,7 @@ function cartaoDoMapa(mapa) {
     const totalGeral = Number(mapa.total) || categorias.reduce((a, c) => a + (Number(c.tokens) || 0), 0) || 1;
 
     const legenda = document.createElement('div');
-    legenda.className = 'dados-mapa-legenda';
+    legenda.className = 'dados-mapa-legenda principal';
     const detalhe = document.createElement('div');
     detalhe.className = 'dados-mapa-detalhe';
     detalhe.hidden = true;
@@ -519,7 +519,7 @@ function cartaoDoMapa(mapa) {
         const corpoDetalhe = document.createElement('div');
         corpoDetalhe.className = 'dados-mapa-detalhe-corpo';
         corpoDetalhe.appendChild(_fita(partes, totalCat, {
-            dica: (i) => i.nome + ': ' + formatarNumero(i.tokens) + ' tokens (' + _pctDe(i.tokens, totalCat) + ')',
+            dica: (i) => formatarTokens(i.tokens),
         }));
         const legendaDetalhe = document.createElement('div');
         legendaDetalhe.className = 'dados-mapa-legenda';
@@ -536,8 +536,7 @@ function cartaoDoMapa(mapa) {
             valor.className = 'dados-mapa-valor';
             valor.textContent = emMil(parte.tokens) + ' · ' + _pctDe(parte.tokens, totalCat);
             item.append(ponto, rotulo, valor);
-            item.addEventListener('mouseenter', () => mostrarIconTooltip(
-                item, parte.nome + ': ' + formatarNumero(parte.tokens) + ' tokens', true));
+            item.addEventListener('mouseenter', () => mostrarIconTooltip(item, formatarTokens(parte.tokens), true));
             item.addEventListener('mouseleave', esconderIconTooltip);
             legendaDetalhe.appendChild(item);
         });
@@ -563,7 +562,7 @@ function cartaoDoMapa(mapa) {
         tamanho: 240,
         rotulos: true,
         aoClicar: abrirDetalhe,
-        dica: (c) => c.nome + ': ' + formatarNumero(c.tokens) + ' tokens (' + numeroComVirgula(c.pct) + '%)',
+        dica: (c) => formatarTokens(c.tokens),
     }));
 
     categorias.forEach((c) => {
@@ -577,13 +576,9 @@ function cartaoDoMapa(mapa) {
         const nome = document.createElement('span');
         nome.className = 'dados-mapa-nome';
         nome.textContent = c.nome;
-        const valor = document.createElement('span');
-        valor.className = 'dados-mapa-valor';
-        valor.textContent = emMil(c.tokens) + ' · ' + numeroComVirgula(c.pct) + '%';
-        item.append(ponto, nome, valor);
+        item.append(ponto, nome);
         item.addEventListener('click', () => abrirDetalhe(c));
-        item.addEventListener('mouseenter', () => mostrarIconTooltip(
-            item, c.nome + ': ' + formatarNumero(c.tokens) + ' tokens (' + numeroComVirgula(c.pct) + '%)', true));
+        item.addEventListener('mouseenter', () => mostrarIconTooltip(item, formatarTokens(c.tokens), true));
         item.addEventListener('mouseleave', esconderIconTooltip);
         legenda.appendChild(item);
     });

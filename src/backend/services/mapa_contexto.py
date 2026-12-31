@@ -1,5 +1,6 @@
 """Mapa do contexto: quanto cada memoria e bloco de instrucoes custa por chamada."""
 
+import json
 import os
 import re
 import threading
@@ -41,7 +42,59 @@ _FAMILIAS = (
 
 _VALIDADE = 180.0
 _TRAVA = threading.Lock()
-_CACHE = {"chave": None, "valores": None, "quando": 0.0, "em_curso": None}
+_CACHE = {"chave": None, "valores": None, "quando": 0.0, "em_curso": None, "area": "", "raiz": ""}
+_TOKENS = {}
+_DISCO = {"entradas": None}
+
+
+def _tokens(texto):
+    if not texto:
+        return 0
+    achado = _TOKENS.get(texto)
+    if achado is not None:
+        return achado
+    from src.backend.ai.context import contar_tokens
+    valor = contar_tokens(texto)
+    if len(_TOKENS) > 6000:
+        _TOKENS.clear()
+    _TOKENS[texto] = valor
+    return valor
+
+
+def _caminho_do_disco():
+    from src.backend.config import APP_ROOT
+    return os.path.join(APP_ROOT, ".axio", "mapa_contexto_cache.json")
+
+
+def _entradas_do_disco():
+    if _DISCO["entradas"] is not None:
+        return _DISCO["entradas"]
+    try:
+        with open(_caminho_do_disco(), "r", encoding="utf-8") as fh:
+            dados = json.load(fh)
+        entradas = (dados or {}).get("entradas")
+        _DISCO["entradas"] = entradas if isinstance(entradas, dict) else {}
+    except (OSError, ValueError):
+        _DISCO["entradas"] = {}
+    return _DISCO["entradas"]
+
+
+def _gravar_no_disco(area, raiz, chave_txt, medido):
+    entradas = dict(_entradas_do_disco())
+    entradas[f"{area}|{raiz}"] = {"chave": chave_txt, "quando": time.time(), "medido": medido}
+    if len(entradas) > 6:
+        por_data = sorted(entradas.items(), key=lambda par: -float((par[1] or {}).get("quando") or 0))
+        entradas = dict(por_data[:6])
+    _DISCO["entradas"] = entradas
+    caminho = _caminho_do_disco()
+    try:
+        os.makedirs(os.path.dirname(caminho), exist_ok=True)
+        temporario = caminho + ".tmp"
+        with open(temporario, "w", encoding="utf-8") as fh:
+            json.dump({"entradas": entradas}, fh, ensure_ascii=False)
+        os.replace(temporario, caminho)
+    except OSError:
+        return
 
 
 def _categoria(titulo):
@@ -141,11 +194,10 @@ def _titulo_de_lista(linha):
 
 
 def _repartir(pares, total, sobra_nome="Cabeçalho e orientações"):
-    from src.backend.ai.context import contar_tokens
     itens = []
     soma = 0
     for nome, texto in pares:
-        tokens = contar_tokens(texto) if isinstance(texto, str) else int(texto or 0)
+        tokens = _tokens(texto) if isinstance(texto, str) else int(texto or 0)
         if tokens > 0 and nome:
             itens.append({"nome": nome, "tokens": tokens})
             soma += tokens
@@ -220,35 +272,34 @@ def _pares_do_bloco(chave, segmentos):
 
 
 def _detalhes_das_ferramentas(ferramentas, texto_ferramentas):
-    from src.backend.ai.context import contar_tokens, texto_de_ferramentas
+    from src.backend.ai.context import texto_de_ferramentas
     pares = []
     for f in ferramentas or []:
         nome = getattr(f, "name", "") or ""
         if not nome and isinstance(f, dict):
             nome = str(f.get("name") or "")
         pares.append((str(nome or "ferramenta")[:60], texto_de_ferramentas([f])))
-    return _repartir(pares, contar_tokens(texto_ferramentas), "Outras definições")
+    return _repartir(pares, _tokens(texto_ferramentas), "Outras definições")
 
 
 def _contar(instrucao, texto_ferramentas, ferramentas=None):
-    from src.backend.ai.context import contar_tokens
     valores = {}
     brutos = {}
     for titulo, texto in _partir_em_segmentos(instrucao):
         chave = _categoria(titulo)
         pedacos = _separar_listas(titulo, texto) if chave == "instrucoes" else [(titulo, texto)]
         for nome, corpo in pedacos:
-            tokens = contar_tokens(corpo)
+            tokens = _tokens(corpo)
             valores[chave] = valores.get(chave, 0) + tokens
             brutos.setdefault(chave, []).append((nome, corpo, tokens))
-    sobra = contar_tokens(instrucao) - sum(valores.values())
+    sobra = _tokens(instrucao) - sum(valores.values())
     if sobra:
         valores["instrucoes"] = valores.get("instrucoes", 0) + sobra
     detalhes = {}
     for chave, segmentos in brutos.items():
         pares = _pares_do_bloco(chave, segmentos)
         detalhes[chave] = _repartir(pares, valores.get(chave, 0))
-    valores["ferramentas"] = contar_tokens(texto_ferramentas)
+    valores["ferramentas"] = _tokens(texto_ferramentas)
     detalhes["ferramentas"] = _detalhes_das_ferramentas(ferramentas, texto_ferramentas)
     return valores, detalhes
 
@@ -277,19 +328,24 @@ def _texto_base_do_prompt(use_deepseek, ai_model):
     return instrucao, texto_de_ferramentas(ferramentas), ferramentas
 
 
-def _recalcular(chave, use_deepseek, ai_model):
+def _recalcular(chave, use_deepseek, ai_model, area, raiz, chave_txt):
     medido = None
     try:
+        from src.backend.state import ligar_area_da_thread
+        ligar_area_da_thread(area)
         instrucao, texto_ferramentas, ferramentas = _texto_base_do_prompt(use_deepseek, ai_model)
         valores, detalhes = _contar(instrucao, texto_ferramentas, ferramentas)
         medido = {"valores": valores, "detalhes": detalhes}
     except Exception:
         medido = None
+    if medido is not None:
+        _gravar_no_disco(area, raiz, chave_txt, medido)
     with _TRAVA:
-        if _CACHE["chave"] == chave:
-            _CACHE["valores"] = medido
-            _CACHE["quando"] = time.time()
-        _CACHE["em_curso"] = None
+        if medido is not None:
+            _CACHE.update({"chave": chave, "valores": medido, "quando": time.time(),
+                           "area": area, "raiz": raiz})
+        if _CACHE.get("em_curso") == chave:
+            _CACHE["em_curso"] = None
 
 
 def _marca_de_caminho(caminho):
@@ -355,27 +411,71 @@ def _chave_de(use_deepseek, ai_model, cfg, fontes=""):
     )
 
 
-def mapa_do_contexto(chave_modelo=None):
+def _contexto_do_calculo():
     from src.backend.services import uso_dados
+    from src.backend.state import chave_do_workspace
 
     cfg = uso_dados.opcoes()
     ultimo = estado.get("ultimo_modelo") or {}
     use_deepseek = bool(ultimo.get("use_deepseek", True))
     ai_model = str(ultimo.get("ai_model") or ("deepseek-flash" if use_deepseek else "gemini-3.1-pro-preview-customtools"))
+    area = chave_do_workspace()
+    raiz = str(estado.get("pasta_raiz") or "")
+    chave = _chave_de(use_deepseek, ai_model, cfg, _assinatura_das_fontes())
+    chave_txt = json.dumps(list(chave), ensure_ascii=False)
+    return cfg, use_deepseek, ai_model, area, raiz, chave, chave_txt
+
+
+def aquecer():
+    cfg, use_deepseek, ai_model, area, raiz, chave, chave_txt = _contexto_do_calculo()
+    limite = time.time() + 60
+    while time.time() < limite:
+        with _TRAVA:
+            fresco = (_CACHE.get("chave") == chave and _CACHE.get("valores") is not None
+                      and (time.time() - (_CACHE.get("quando") or 0)) <= _VALIDADE)
+            em_curso = _CACHE.get("em_curso") == chave
+            minha_vez = not fresco and not em_curso
+            if minha_vez:
+                _CACHE["em_curso"] = chave
+        if fresco:
+            return chave_txt
+        if minha_vez:
+            _recalcular(chave, use_deepseek, ai_model, area, raiz, chave_txt)
+            return chave_txt
+        time.sleep(0.2)
+    return chave_txt
+
+
+def mapa_do_contexto(chave_modelo=None):
+    from src.backend.services import uso_dados
+
+    cfg, use_deepseek, ai_model, area, raiz, chave, chave_txt = _contexto_do_calculo()
     if chave_modelo is None:
         chave_modelo = "deepseek" if use_deepseek else "gemini"
-    chave = _chave_de(use_deepseek, ai_model, cfg, _assinatura_das_fontes())
 
+    agora = time.time()
     arrancar = False
     with _TRAVA:
-        medido = _CACHE["valores"] if _CACHE["chave"] == chave else None
-        vencido = (time.time() - (_CACHE["quando"] or 0)) > _VALIDADE
-        if (medido is None or vencido) and _CACHE["em_curso"] != chave:
-            _CACHE["chave"] = chave
+        fresco = (_CACHE.get("chave") == chave and _CACHE.get("valores") is not None
+                  and (agora - (_CACHE.get("quando") or 0)) <= _VALIDADE)
+        medido = None
+        if (_CACHE.get("valores") is not None
+                and _CACHE.get("area") == area and _CACHE.get("raiz") == raiz):
+            medido = _CACHE["valores"]
+        if not fresco and medido is None:
+            do_disco = _entradas_do_disco().get(f"{area}|{raiz}") or {}
+            if do_disco.get("medido"):
+                medido = do_disco["medido"]
+                if (do_disco.get("chave") == chave_txt
+                        and (agora - float(do_disco.get("quando") or 0)) <= _VALIDADE):
+                    fresco = True
+        if not fresco and _CACHE.get("em_curso") != chave:
             _CACHE["em_curso"] = chave
             arrancar = True
     if arrancar:
-        threading.Thread(target=_recalcular, args=(chave, use_deepseek, ai_model), daemon=True).start()
+        threading.Thread(target=_recalcular,
+                         args=(chave, use_deepseek, ai_model, area, raiz, chave_txt),
+                         daemon=True).start()
     valores = (medido or {}).get("valores")
     detalhes = (medido or {}).get("detalhes") or {}
 

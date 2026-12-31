@@ -116,5 +116,7 @@ if __name__ == '__main__':
     _aquecer_a_cena(PORTA_DO_SERVIDOR)
     from src.backend.services.unreal_log import marcar as _marcar_log_do_unreal
     _marcar_log_do_unreal()
+    from src.backend.services.uso_dados import aquecer_em_segundo_plano as _aquecer_uso_de_dados
+    _aquecer_uso_de_dados(PORTA_DO_SERVIDOR)
     _aquecer_cudnn(PORTA_DO_SERVIDOR)
     socketio.run(app, port=PORTA_DO_SERVIDOR, debug=False, allow_unsafe_werkzeug=True)

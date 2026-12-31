@@ -347,6 +347,23 @@ def retrato():
     }
 
 
+def aquecer():
+    try:
+        retrato()
+    except Exception:
+        pass
+    from src.backend.services.mapa_contexto import aquecer as aquecer_mapa
+    try:
+        aquecer_mapa()
+    except Exception:
+        pass
+
+
+def aquecer_em_segundo_plano(porta=0, espera=1.0):
+    from src.backend.services.aquecimento import depois_do_arranque
+    return depois_do_arranque(porta, aquecer, espera=espera, nome="uso-de-dados")
+
+
 def definir(chave, valor, chave_area=None):
     if chave not in PADRAO:
         raise ValueError("chave desconhecida")
