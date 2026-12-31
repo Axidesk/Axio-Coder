@@ -700,6 +700,7 @@ a.mcp-menu-item.hidden,
 
 .api-acoes {
     margin-left: auto;
+    margin-right: calc(var(--cfg-calha) * -1);
     display: flex;
     align-items: center;
     gap: 8px;
@@ -2007,6 +2008,70 @@ a.mcp-menu-item.hidden,
     align-items: stretch;
 }
 
+.dados-coluna {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.dados-editor-clip {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows var(--dur-5) var(--ease-fluid);
+}
+
+.dados-editor-clip.aberto {
+    grid-template-rows: 1fr;
+}
+
+.dados-editor-inner {
+    overflow: hidden;
+    min-height: 0;
+}
+
+.dados-editor-caixa {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 10px;
+}
+
+.dados-editor {
+    width: 100%;
+    height: 320px;
+    resize: vertical;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--bg-input);
+    color: var(--text-suave);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.7rem;
+    line-height: 1.45;
+    scrollbar-gutter: stable;
+    transition: background var(--dur-3) var(--ease-fluid);
+}
+
+.dados-editor:focus {
+    background: var(--bg-panel-2);
+    outline: none;
+}
+
+.dados-editor-acoes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.dados-editor-dica {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.68rem;
+    line-height: 1.3;
+    color: var(--text-mutado);
+}
+
 .dados-cartao {
     padding: 10px 13px;
     border-radius: 14px;
@@ -2129,6 +2194,10 @@ a.mcp-menu-item.hidden,
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--text-mutado);
+}
+
+.dados-secao-inicio {
+    margin-top: 18px;
 }
 
 .dados-vazio {

@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import shutil
 import threading
 import time
@@ -332,3 +333,178 @@ def limpar(chave):
             f, b = _limpar_pasta(caminho_fn())
             return {"ok": True, "ficheiros": f, "mb": round(b / (1024 * 1024), 2)}
     raise ValueError("pasta desconhecida")
+
+
+CAMPOS_DO_GLOSSARIO = ("termo", "identificador", "arquivo", "aliases", "descricao")
+
+
+def texto_das_preferencias():
+    """Texto editavel das preferencias: uma area por bloco, comecada por '## nome'."""
+    blocos = []
+    for item in preferencias.carregar()["itens"]:
+        area = (item.get("area") or "").strip()
+        corpo = (item.get("texto") or "").strip()
+        blocos.append(f"## {area}\n{corpo}")
+    return "\n\n".join(blocos)
+
+
+def _ler_preferencias_do_texto(texto):
+    itens = []
+    area = None
+    linhas = []
+
+    def fechar():
+        if area is None:
+            return
+        corpo = "\n".join(linhas).strip()
+        if not corpo:
+            raise ValueError(f"a area '{area}' esta sem texto")
+        itens.append((area.strip().lower(), corpo))
+
+    for bruta in (texto or "").replace("\r\n", "\n").replace("\r", "\n").split("\n"):
+        achado = re.match(r"^##\s+(.*\S)\s*$", bruta)
+        if achado:
+            fechar()
+            area = achado.group(1)
+            linhas = []
+            continue
+        if area is None:
+            if bruta.strip():
+                raise ValueError("cada area comeca por uma linha '## nome' (ex: '## bordas')")
+            continue
+        linhas.append(bruta)
+    fechar()
+    if not itens:
+        raise ValueError("nenhuma area encontrada: cada area comeca por uma linha '## nome' (ex: '## bordas')")
+    vistas = set()
+    for nome, _corpo in itens:
+        if nome in vistas:
+            raise ValueError(f"a area '{nome}' aparece duas vezes")
+        vistas.add(nome)
+    return itens
+
+
+def gravar_preferencias_do_texto(texto):
+    novos = _ler_preferencias_do_texto(texto)
+    anteriores = {}
+    for item in preferencias.carregar()["itens"]:
+        anteriores[(item.get("area") or "").strip().lower()] = item
+    agora = time.strftime("%Y-%m-%d %H:%M:%S")
+    saida = []
+    for area, corpo in novos:
+        antigo = anteriores.get(area)
+        if antigo and (antigo.get("texto") or "").strip() == corpo:
+            saida.append(antigo)
+            continue
+        saida.append({"area": area, "texto": corpo, "atualizado": agora})
+    preferencias.substituir(saida)
+    return len(saida)
+
+
+def texto_do_glossario(chave_area=None):
+    """Texto editavel do glossario: um bloco por termo, campos 'campo: valor'."""
+    from src.backend.memory.glossary import load_glossary
+    blocos = []
+    for entrada in load_glossary(chave_area).get("termos", []):
+        local = entrada.get("localizacao")
+        arquivo = local.get("arquivo") if isinstance(local, dict) else ""
+        linhas = [f"termo: {entrada.get('termo') or ''}",
+                  f"identificador: {entrada.get('identificador') or ''}"]
+        if arquivo:
+            linhas.append(f"arquivo: {arquivo}")
+        aliases = entrada.get("aliases") or []
+        if aliases:
+            linhas.append("aliases: " + ", ".join(str(a) for a in aliases))
+        descricao = " ".join(str(entrada.get("descricao") or "").split())
+        if descricao:
+            linhas.append(f"descricao: {descricao}")
+        blocos.append("\n".join(linhas))
+    return "\n\n".join(blocos)
+
+
+def _ler_glossario_do_texto(texto):
+    registos = []
+    atual = {}
+    ultimo = None
+    for bruta in (texto or "").replace("\r\n", "\n").replace("\r", "\n").split("\n"):
+        if not bruta.strip():
+            if atual:
+                registos.append(atual)
+                atual = {}
+                ultimo = None
+            continue
+        par = re.match(r"^([A-Za-z_]+)\s*:\s*(.*)$", bruta)
+        if par and par.group(1).lower() in CAMPOS_DO_GLOSSARIO:
+            campo = par.group(1).lower()
+            if campo in atual:
+                raise ValueError(f"o campo '{campo}' repete-se num termo")
+            atual[campo] = par.group(2).strip()
+            ultimo = campo
+            continue
+        if ultimo is None:
+            raise ValueError(f"linha fora de um campo: '{bruta.strip()[:60]}' (use 'termo: ...')")
+        atual[ultimo] = (atual[ultimo] + " " + bruta.strip()).strip()
+    if atual:
+        registos.append(atual)
+    vistas = set()
+    saida = []
+    for registo in registos:
+        termo = (registo.get("termo") or "").strip()
+        ident = (registo.get("identificador") or "").strip()
+        if not termo:
+            raise ValueError("ha um termo sem a linha 'termo: ...'")
+        if not ident:
+            raise ValueError(f"o termo '{termo}' esta sem identificador")
+        chave = termo.lower()
+        if chave in vistas:
+            raise ValueError(f"o termo '{termo}' aparece duas vezes")
+        vistas.add(chave)
+        aliases = [a.strip() for a in (registo.get("aliases") or "").split(",") if a.strip()]
+        entrada = {"termo": termo, "aliases": aliases, "identificador": ident,
+                   "descricao": (registo.get("descricao") or "").strip()}
+        arquivo = (registo.get("arquivo") or "").strip()
+        if arquivo:
+            entrada["localizacao"] = {"arquivo": arquivo}
+        saida.append(entrada)
+    return saida
+
+
+def gravar_glossario_do_texto(texto, chave_area=None):
+    from src.backend.memory.glossary import load_glossary, save_glossary
+    novos = _ler_glossario_do_texto(texto)
+    atual = load_glossary(chave_area)
+    anteriores = {}
+    for entrada in atual.get("termos", []):
+        anteriores[(entrada.get("termo") or "").strip().lower()] = entrada
+    saida = []
+    for entrada in novos:
+        antigo = anteriores.get(entrada["termo"].lower())
+        if antigo and antigo.get("identificador") == entrada["identificador"]:
+            local = antigo.get("localizacao")
+            if isinstance(local, dict):
+                novo_arquivo = (entrada.get("localizacao") or {}).get("arquivo")
+                if novo_arquivo and local.get("arquivo") != novo_arquivo:
+                    entrada["localizacao"] = {"arquivo": novo_arquivo}
+                else:
+                    entrada["localizacao"] = local
+        saida.append(entrada)
+    dados = dict(atual) if isinstance(atual, dict) else {}
+    dados["termos"] = saida
+    save_glossary(dados, chave_area)
+    return len(saida)
+
+
+def texto_editavel(qual):
+    if qual == "preferencias":
+        return texto_das_preferencias()
+    if qual == "glossario":
+        return texto_do_glossario()
+    raise ValueError("texto desconhecido")
+
+
+def gravar_texto_editavel(qual, texto):
+    if qual == "preferencias":
+        return gravar_preferencias_do_texto(texto)
+    if qual == "glossario":
+        return gravar_glossario_do_texto(texto)
+    raise ValueError("texto desconhecido")

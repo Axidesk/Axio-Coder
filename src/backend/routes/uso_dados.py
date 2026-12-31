@@ -31,4 +31,23 @@ def limpar_dados_temporarios():
         return jsonify({"ok": False, "erro": str(e)}), 400
 
 
+@uso_dados_bp.route('/api/uso_dados/texto', methods=['GET'])
+def ver_texto_editavel():
+    try:
+        qual = request.args.get("qual", "")
+        return jsonify({"ok": True, "qual": qual, "texto": uso_dados.texto_editavel(qual)})
+    except Exception as e:
+        return jsonify({"ok": False, "erro": str(e)}), 400
+
+
+@uso_dados_bp.route('/api/uso_dados/texto', methods=['POST'])
+def salvar_texto_editavel():
+    dados = request.json or {}
+    try:
+        total = uso_dados.gravar_texto_editavel(dados.get("qual", ""), dados.get("texto", ""))
+        return jsonify({"ok": True, "total": total})
+    except Exception as e:
+        return jsonify({"ok": False, "erro": str(e)}), 400
+
+
 

@@ -11,6 +11,7 @@ const ICONE_DO_MODELO = {
 let _assinatura = '';
 let _ultimo = null;
 let _vigia = null;
+let _editorAberto = null;
 
 function linhaBase(classe) {
     const linha = document.createElement('div');
@@ -90,8 +91,8 @@ function linhaDeOpcao(dados, chave, nome) {
     const detalhe = chave === 'usar_preferencias'
         ? `${contar(dados.areas, 'área', 'áreas')} · ${formatarTokens(dados.tokens)}`
         : `${contar(dados.termos, 'termo', 'termos')} · ${formatarTokens(dados.tokens)}`;
-    const detalheEl = textoSemCaixa(linha, nome, detalhe);
-    clicavel(detalheEl, dados.caminho, dados.selecionar, dados.descricao);
+    textoSemCaixa(linha, nome, detalhe);
+    if (dados.descricao) linha.title = dados.descricao;
     const botao = document.createElement('button');
     botao.type = 'button';
     botao.className = 'settings-toggle';
@@ -109,7 +110,7 @@ function linhaDeOpcao(dados, chave, nome) {
         const valor = !botao.classList.contains('on');
         pintarBotao(valor);
         try {
-            pintar(await gravarOpcaoDeUsoDados(chave, valor));
+            aplicarDados(await gravarOpcaoDeUsoDados(chave, valor));
         } catch (e) {
             pintarBotao(!valor);
             showAlert('Não consegui gravar: ' + e.message);
@@ -117,6 +118,126 @@ function linhaDeOpcao(dados, chave, nome) {
     });
     linha.appendChild(botao);
     return linha;
+}
+
+function aplicarDados(dados) {
+    _ultimo = dados;
+    if (_editorAberto) return;
+    pintar(dados);
+}
+
+function colunaDeOpcao(dados, chave, nome) {
+    const qual = chave === 'usar_preferencias' ? 'preferencias' : 'glossario';
+    const coluna = document.createElement('div');
+    coluna.className = 'dados-coluna';
+    const linha = linhaDeOpcao(dados, chave, nome);
+    const corpo = linha.querySelector('.skills-texto');
+    if (corpo) {
+        corpo.classList.add('dados-clicavel');
+        corpo.addEventListener('click', () => alternarEditor(qual));
+    }
+    coluna.appendChild(linha);
+
+    const clip = document.createElement('div');
+    clip.className = 'dados-editor-clip';
+    clip.id = 'dados-editor-' + qual;
+    const interno = document.createElement('div');
+    interno.className = 'dados-editor-inner';
+    const caixa = document.createElement('div');
+    caixa.className = 'dados-editor-caixa';
+    const area = document.createElement('textarea');
+    area.className = 'dados-editor';
+    area.spellcheck = false;
+    area.setAttribute('autocomplete', 'off');
+    area.setAttribute('autocapitalize', 'off');
+    area.setAttribute('aria-label', nome);
+    const acoes = document.createElement('div');
+    acoes.className = 'dados-editor-acoes';
+    const dica = document.createElement('span');
+    dica.className = 'dados-editor-dica';
+    dica.textContent = qual === 'preferencias'
+        ? "Cada área começa por '## nome' e o texto vem por baixo."
+        : 'Cada termo tem as linhas termo:, identificador:, arquivo:, aliases: e descricao:.';
+    const cancelar = document.createElement('button');
+    cancelar.type = 'button';
+    cancelar.className = 'conectores-botao';
+    cancelar.textContent = 'Cancelar';
+    cancelar.addEventListener('click', () => fecharEditor());
+    const salvar = document.createElement('button');
+    salvar.type = 'button';
+    salvar.className = 'conectores-botao';
+    salvar.textContent = 'Guardar';
+    salvar.addEventListener('click', () => salvarEditor(qual));
+    acoes.append(dica, cancelar, salvar);
+    caixa.append(area, acoes);
+    interno.appendChild(caixa);
+    clip.appendChild(interno);
+    coluna.appendChild(clip);
+    return coluna;
+}
+
+async function alternarEditor(qual) {
+    if (_editorAberto === qual) {
+        fecharEditor();
+        return;
+    }
+    const clip = document.getElementById('dados-editor-' + qual);
+    const area = clip && clip.querySelector('textarea');
+    if (!clip || !area) return;
+    fecharEditor(false);
+    _editorAberto = qual;
+    clip.classList.add('aberto');
+    const coluna = clip.closest('.dados-coluna');
+    if (coluna) coluna.classList.add('editando');
+    try {
+        const resp = await fetch('/api/uso_dados/texto?qual=' + encodeURIComponent(qual));
+        const r = await resp.json();
+        if (!resp.ok || !r.ok) throw new Error((r && r.erro) || 'falha ao ler');
+        if (_editorAberto !== qual) return;
+        area.value = r.texto || '';
+    } catch (e) {
+        showAlert('Não consegui ler: ' + e.message);
+        clip.classList.remove('aberto');
+        if (coluna) coluna.classList.remove('editando');
+        _editorAberto = null;
+        return;
+    }
+    area.focus();
+    area.setSelectionRange(0, 0);
+    area.scrollTop = 0;
+}
+
+function fecharEditor(recarregar = true) {
+    const qual = _editorAberto;
+    if (!qual) return;
+    _editorAberto = null;
+    const clip = document.getElementById('dados-editor-' + qual);
+    if (clip) {
+        clip.classList.remove('aberto');
+        const coluna = clip.closest('.dados-coluna');
+        if (coluna) coluna.classList.remove('editando');
+        const area = clip.querySelector('textarea');
+        if (area) setTimeout(() => { if (!clip.classList.contains('aberto')) area.value = ''; }, 320);
+    }
+    if (recarregar) carregarUsoDados(true);
+}
+
+async function salvarEditor(qual) {
+    const clip = document.getElementById('dados-editor-' + qual);
+    const area = clip && clip.querySelector('textarea');
+    if (!area) return;
+    try {
+        const resp = await fetch('/api/uso_dados/texto', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ qual, texto: area.value }),
+        });
+        const r = await resp.json();
+        if (!resp.ok || !r.ok) throw new Error((r && r.erro) || 'falha ao gravar');
+        fecharEditor();
+    } catch (e) {
+        showAlert('Não consegui gravar: ' + e.message);
+    }
 }
 
 function linhaDoModelo(m, hist) {
@@ -188,7 +309,7 @@ function linhaDoModelo(m, hist) {
     slide.addEventListener('change', async () => {
         const alvo = Number(slide.value);
         try {
-            pintar(await gravarOpcaoDeUsoDados(m.chave, alvo));
+            aplicarDados(await gravarOpcaoDeUsoDados(m.chave, alvo));
         } catch (e) {
             slide.value = String(m.teto);
             pintarPreenchimento();
@@ -300,8 +421,8 @@ function pintar(dados) {
         return;
     }
     if (globais) {
-        globais.appendChild(linhaDeOpcao(dados.preferencias, 'usar_preferencias', 'Preferências de layout'));
-        globais.appendChild(linhaDeOpcao(dados.glossario, 'usar_glossario', 'Glossário de termos'));
+        globais.appendChild(colunaDeOpcao(dados.preferencias, 'usar_preferencias', 'Preferências de layout'));
+        globais.appendChild(colunaDeOpcao(dados.glossario, 'usar_glossario', 'Glossário de termos'));
     }
     contexto.appendChild(cartaoDoHistorico(dados.historico, dados.modelos));
     for (const p of (dados.pastas || [])) {
@@ -362,11 +483,12 @@ document.addEventListener('visibilitychange', () => {
 
 export async function carregarUsoDados(forcar = false) {
     vigiarUsoDados();
-    if (!forcar && _ultimo && JSON.stringify(_ultimo) !== _assinatura) pintar(_ultimo);
+    if (!_editorAberto && !forcar && _ultimo && JSON.stringify(_ultimo) !== _assinatura) pintar(_ultimo);
     try {
         const resp = await fetch('/api/uso_dados');
         const dados = await resp.json();
         _ultimo = dados;
+        if (_editorAberto) return;
         const assinatura = JSON.stringify(dados);
         if (!forcar && assinatura === _assinatura) return;
         pintar(dados);

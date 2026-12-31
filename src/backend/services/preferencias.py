@@ -102,6 +102,11 @@ def remover(area):
     return True
 
 
+def substituir(itens):
+    """Substitui a lista inteira de preferencias (edicao manual na aba Uso de dados)."""
+    return _gravar(itens)
+
+
 RESUMO_TETO = 420
 
 
