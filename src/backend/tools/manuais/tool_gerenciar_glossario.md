@@ -11,8 +11,8 @@ prova, o mecanismo e as armadilhas ficam aqui.
 - Os termos sao agrupados por AREA do codigo (EDITOR, PAINEL, ESTILO, TELA, VISUALIZADOR,
   FERRAMENTAS, SERVICOS, MEMORIA, IA, ROTAS, GEOMETRIA, BACKEND, JANELA, GERADOS, DADOS,
   OUTROS — derivada do `arquivo` quando o termo nao traz `categoria`).
-- No editor (Uso de dados → Global) cada area abre com `#### AREA ####` e a numeração
-  REINICIA em cada area: `TERMO 1: nome - dd/mm/aaaa`. A data (`atualizado`) é gravada sozinha.
+- No editor (Uso de dados → Global) cada area abre com `## AREA` e a numeração
+  REINICIA em cada area: `### TERMO 1: nome - dd/mm/aaaa`. A data (`atualizado`) é gravada sozinha.
 - No prompt entra só o INDICE por area (os nomes dos termos); o identificador, o arquivo e a
   descricao entram em DETALHE quando a mensagem menciona o termo, ou por
   `acao='listar', termo=...`.

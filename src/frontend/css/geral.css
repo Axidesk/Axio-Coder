@@ -1992,6 +1992,12 @@ a.mcp-menu-item.hidden,
     background: rgba(255, 255, 255, 0.075);
 }
 
+.dados-editar-topo {
+    flex: 0 0 auto;
+    margin-left: auto;
+    margin-right: calc(var(--cfg-calha) * -1);
+}
+
 .dados-vista {
     display: flex;
     flex-direction: column;
@@ -2092,8 +2098,7 @@ a.mcp-menu-item.hidden,
     color: var(--text-mutado);
 }
 
-.dados-coluna.editando .dados-md,
-.dados-coluna.editando .dados-editar {
+.dados-coluna.editando .dados-md {
     display: none;
 }
 
@@ -2120,18 +2125,18 @@ a.mcp-menu-item.hidden,
 
 .md-area {
     display: inline-block;
-    font-size: 0.67rem;
+    font-size: 0.82rem;
     font-weight: 600;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--text-mutado);
+    color: var(--text);
     cursor: pointer;
     user-select: none;
     transition: color var(--dur-3) var(--ease-fluid);
 }
 
 .md-area:hover {
-    color: var(--text);
+    color: var(--text-branco, #fff);
 }
 
 .md-corpo-clip {
@@ -2156,16 +2161,15 @@ a.mcp-menu-item.hidden,
 .md-titulo {
     display: flex;
     align-items: baseline;
-    justify-content: space-between;
-    gap: 10px;
-    font-size: 0.8rem;
+    gap: 8px;
+    font-size: 0.75rem;
     font-weight: 600;
     color: var(--text-claro);
 }
 
 .md-data {
     flex: 0 0 auto;
-    font-size: 0.68rem;
+    font-size: 0.67rem;
     font-weight: 400;
     color: var(--text-mutado);
     font-variant-numeric: tabular-nums;
@@ -2183,7 +2187,7 @@ a.mcp-menu-item.hidden,
 .md-topicos li {
     position: relative;
     padding-left: 13px;
-    font-size: 0.76rem;
+    font-size: 0.73rem;
     line-height: 1.45;
     color: var(--text-suave);
 }
@@ -2210,7 +2214,7 @@ a.mcp-menu-item.hidden,
     display: flex;
     align-items: baseline;
     gap: 8px;
-    font-size: 0.8rem;
+    font-size: 0.75rem;
     font-weight: 600;
     color: var(--text-claro);
 }
@@ -2227,14 +2231,11 @@ a.mcp-menu-item.hidden,
     min-width: 0;
 }
 
-.md-termo-cabeca .md-data {
-    margin-left: auto;
-}
-
 .md-campo {
-    display: flex;
-    gap: 6px;
-    font-size: 0.74rem;
+    display: grid;
+    grid-template-columns: 76px minmax(0, 1fr);
+    column-gap: 6px;
+    font-size: 0.71rem;
     line-height: 1.4;
 }
 
@@ -2251,7 +2252,7 @@ a.mcp-menu-item.hidden,
 
 .md-campo-valor.md-codigo {
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 0.7rem;
+    font-size: 0.68rem;
     color: var(--text-claro);
 }
 
@@ -2271,6 +2272,21 @@ a.mcp-menu-item.hidden,
     padding: 0;
     border-radius: 0;
     background: transparent;
+}
+
+#dados-contexto .skills-acao,
+#dados-caches .skills-acao {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-3) var(--ease-fluid), background var(--dur-3) var(--ease-fluid), color var(--dur-3) var(--ease-fluid);
+}
+
+#dados-contexto .dados-cartao:hover .skills-acao,
+#dados-caches .dados-linha:hover .skills-acao,
+#dados-contexto .skills-acao:focus-visible,
+#dados-caches .skills-acao:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
 }
 
 .dados-modelos {

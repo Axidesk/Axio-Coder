@@ -12,7 +12,7 @@ let _assinatura = '';
 let _ultimo = null;
 let _vigia = null;
 let _aberto = null;
-let _modo = null;
+let _editando = false;
 
 function linhaBase(classe) {
     const linha = document.createElement('div');
@@ -123,7 +123,7 @@ function linhaDeOpcao(dados, chave, nome) {
 
 function aplicarDados(dados) {
     _ultimo = dados;
-    if (_aberto) return;
+    if (_aberto || _editando) return;
     pintar(dados);
 }
 
@@ -131,6 +131,7 @@ function colunaDeOpcao(dados, chave, nome) {
     const qual = chave === 'usar_preferencias' ? 'preferencias' : 'glossario';
     const coluna = document.createElement('div');
     coluna.className = 'dados-coluna';
+    coluna.dataset.qual = qual;
     const linha = linhaDeOpcao(dados, chave, nome);
     const corpo = linha.querySelector('.skills-texto');
     if (corpo) {
@@ -138,16 +139,6 @@ function colunaDeOpcao(dados, chave, nome) {
         corpo.title = 'Ver o texto';
         corpo.addEventListener('click', () => alternarVista(qual));
     }
-    const editar = document.createElement('button');
-    editar.type = 'button';
-    editar.className = 'conectores-botao dados-editar';
-    editar.textContent = 'Editar';
-    editar.title = 'Editar o texto';
-    editar.addEventListener('click', (evento) => {
-        evento.stopPropagation();
-        abrirEditor(qual);
-    });
-    linha.insertBefore(editar, linha.querySelector('.settings-toggle'));
     coluna.appendChild(linha);
 
     const clip = document.createElement('div');
@@ -171,13 +162,13 @@ function colunaDeOpcao(dados, chave, nome) {
     const dica = document.createElement('span');
     dica.className = 'dados-editor-dica';
     dica.textContent = qual === 'preferencias'
-        ? "Área: #### NOME ####. Preferência: '## TÍTULO - dd/mm/aaaa' e os tópicos por baixo."
-        : 'Área: #### NOME ####. Em cada uma: TERMO n: nome - dd/mm/aaaa, com identificador:, arquivo:, aliases: e descricao:.';
+        ? "Área: '## NOME'. Preferência: '### TÍTULO - dd/mm/aaaa' e os tópicos por baixo."
+        : "Área: '## NOME'. Em cada uma: '### TERMO n: nome - dd/mm/aaaa', com identificador:, arquivo:, aliases: e descricao:.";
     const cancelar = document.createElement('button');
     cancelar.type = 'button';
     cancelar.className = 'conectores-botao';
     cancelar.textContent = 'Cancelar';
-    cancelar.addEventListener('click', () => abrir(qual, 'vista'));
+    cancelar.addEventListener('click', () => sairDeEdicao());
     const salvar = document.createElement('button');
     salvar.type = 'button';
     salvar.className = 'conectores-botao';
@@ -240,15 +231,15 @@ function renderizarPreferencias(texto, vista) {
     };
     for (const bruta of (texto || '').split('\n')) {
         const linha = bruta.replace(/\r/g, '');
-        const grupo = linha.match(/^####\s+(.*?\S)\s*####\s*$/);
+        const grupo = linha.match(/^####\s+(.*?\S)\s*####\s*$/) || linha.match(/^##(?!#)\s+(.*\S)\s*$/);
         if (grupo) {
             fecharItem();
-            area = blocoDeArea(grupo[1].toUpperCase());
+            area = blocoDeArea((grupo[1] || grupo[2]).toUpperCase());
             vista.appendChild(area.bloco);
             continue;
         }
         if (!area) continue;
-        const cabeca = linha.match(/^##\s+(.*\S)\s*$/);
+        const cabeca = linha.match(/^###\s+(.*\S)\s*$/);
         if (cabeca) {
             fecharItem();
             const partes = separarData(cabeca[1]);
@@ -278,15 +269,15 @@ function renderizarGlossario(texto, vista) {
     let termo = null;
     for (const bruta of (texto || '').split('\n')) {
         const linha = bruta.replace(/\r/g, '');
-        const grupo = linha.match(/^####\s+(.*?\S)\s*####\s*$/);
+        const grupo = linha.match(/^####\s+(.*?\S)\s*####\s*$/) || linha.match(/^##(?!#)\s+(.*\S)\s*$/);
         if (grupo) {
             termo = null;
-            area = blocoDeArea(grupo[1].toUpperCase());
+            area = blocoDeArea((grupo[1] || grupo[2]).toUpperCase());
             vista.appendChild(area.bloco);
             continue;
         }
         if (!area) continue;
-        const achado = linha.match(/^termo\s*(\d*)\s*:\s*(.*)$/i);
+        const achado = linha.match(/^(?:###\s*)?termo\s*(\d*)\s*:\s*(.*)$/i);
         if (achado) {
             const partes = separarData(achado[2]);
             termo = document.createElement('div');
@@ -331,40 +322,44 @@ function renderizarGlossario(texto, vista) {
     }
 }
 
+function colunasGlobais() {
+    return Array.from(document.querySelectorAll('#dados-globais .dados-coluna'));
+}
+
 function ajustarAlturaDoEditor() {
+    const modal = document.getElementById('settings-modal-content');
+    const limite = (modal ? modal.getBoundingClientRect().bottom : window.innerHeight) - 12;
+    if (_editando) {
+        colunasGlobais().forEach((coluna) => {
+            const clip = coluna.querySelector('.dados-editor-clip');
+            const area = clip && clip.querySelector('textarea');
+            const acoes = clip && clip.querySelector('.dados-editor-acoes');
+            if (!clip || !area) return;
+            const topo = clip.getBoundingClientRect().top + 10;
+            const abaixo = 8 + (acoes ? acoes.getBoundingClientRect().height : 32) + 10 + 10;
+            area.style.height = Math.max(240, Math.floor(limite - topo - abaixo)) + 'px';
+        });
+        return;
+    }
     if (!_aberto) return;
     const clip = document.getElementById('dados-editor-' + _aberto);
     if (!clip) return;
-    const modal = document.getElementById('settings-modal-content');
-    const limite = (modal ? modal.getBoundingClientRect().bottom : window.innerHeight) - 12;
-    const topo = clip.getBoundingClientRect().top + 10;
-    if (_modo === 'edicao') {
-        const area = clip.querySelector('textarea');
-        const acoes = clip.querySelector('.dados-editor-acoes');
-        const abaixo = 8 + (acoes ? acoes.getBoundingClientRect().height : 32) + 10 + 10;
-        if (area) area.style.height = Math.max(240, Math.floor(limite - topo - abaixo)) + 'px';
-        return;
-    }
     const vista = clip.querySelector('.dados-md');
-    if (vista) vista.style.maxHeight = Math.max(240, Math.floor(limite - topo - 10)) + 'px';
+    if (vista) vista.style.maxHeight = Math.max(240, Math.floor(limite - clip.getBoundingClientRect().top - 10 - 10)) + 'px';
 }
 
-async function abrir(qual, modo) {
+async function abrirVista(qual) {
+    if (_editando) return;
+    if (_aberto && _aberto !== qual) fecharAberto(false);
+    if (_aberto === qual) return;
     const clip = document.getElementById('dados-editor-' + qual);
     if (!clip) return;
-    if (_aberto && _aberto !== qual) fecharAberto(false);
-    if (_aberto === qual && _modo === modo) return;
     _aberto = qual;
-    _modo = modo;
     const coluna = clip.closest('.dados-coluna');
-    if (coluna) {
-        coluna.classList.toggle('editando', modo === 'edicao');
-        coluna.classList.add('aberta');
-    }
+    if (coluna) coluna.classList.add('aberta');
     clip.classList.add('aberto');
     const vista = clip.querySelector('.dados-md');
-    const area = clip.querySelector('textarea');
-    if (modo === 'vista' && vista) {
+    if (vista) {
         vista.classList.add('carregando');
         vista.textContent = 'A carregar...';
     }
@@ -372,15 +367,13 @@ async function abrir(qual, modo) {
         const resp = await fetch('/api/uso_dados/texto?qual=' + encodeURIComponent(qual));
         const r = await resp.json();
         if (!resp.ok || !r.ok) throw new Error((r && r.erro) || 'falha ao ler');
-        if (_aberto !== qual) return;
+        if (_aberto !== qual || _editando) return;
         const texto = r.texto || '';
-        if (modo === 'vista' && vista) {
+        if (vista) {
             vista.classList.remove('carregando');
             vista.innerHTML = '';
             if (qual === 'preferencias') renderizarPreferencias(texto, vista);
             else renderizarGlossario(texto, vista);
-        } else if (area) {
-            area.value = texto;
         }
     } catch (e) {
         showAlert('Não consegui ler: ' + e.message);
@@ -388,51 +381,92 @@ async function abrir(qual, modo) {
         return;
     }
     ajustarAlturaDoEditor();
-    if (modo === 'edicao' && area) {
-        area.focus();
-        area.setSelectionRange(0, 0);
-        area.scrollTop = 0;
-    }
 }
 
 function alternarVista(qual) {
-    if (_aberto === qual && _modo === 'edicao') return;
-    if (_aberto === qual && _modo === 'vista') {
+    if (_editando) return;
+    if (_aberto === qual) {
         fecharAberto();
         return;
     }
-    abrir(qual, 'vista');
+    abrirVista(qual);
 }
 
-function abrirEditor(qual) {
-    if (_aberto === qual && _modo === 'edicao') return;
-    abrir(qual, 'edicao');
+async function entrarEmEdicao() {
+    if (_editando) return;
+    const colunas = colunasGlobais();
+    if (!colunas.length) return;
+    fecharAberto(false);
+    _editando = true;
+    const botao = document.getElementById('btn-dados-editar');
+    if (botao) botao.classList.add('hidden');
+    await Promise.all(colunas.map(async (coluna) => {
+        const qual = coluna.dataset.qual;
+        const clip = coluna.querySelector('.dados-editor-clip');
+        const area = clip && clip.querySelector('textarea');
+        coluna.classList.add('editando', 'aberta');
+        if (clip) clip.classList.add('aberto');
+        try {
+            const resp = await fetch('/api/uso_dados/texto?qual=' + encodeURIComponent(qual));
+            const r = await resp.json();
+            if (!resp.ok || !r.ok) throw new Error((r && r.erro) || 'falha ao ler');
+            if (area) area.value = r.texto || '';
+        } catch (e) {
+            showAlert('Não consegui ler: ' + e.message);
+        }
+    }));
+    if (!_editando) return;
+    ajustarAlturaDoEditor();
+    const primeira = colunas[0].querySelector('textarea');
+    if (primeira) {
+        primeira.focus();
+        primeira.setSelectionRange(0, 0);
+        primeira.scrollTop = 0;
+    }
+}
+
+function sairDeEdicao(verQual) {
+    if (!_editando) return;
+    _editando = false;
+    colunasGlobais().forEach((coluna) => {
+        coluna.classList.remove('editando', 'aberta');
+        const clip = coluna.querySelector('.dados-editor-clip');
+        if (!clip) return;
+        clip.classList.remove('aberto');
+        const area = clip.querySelector('textarea');
+        if (area) setTimeout(() => { if (!clip.classList.contains('aberto')) area.value = ''; }, 320);
+    });
+    const botao = document.getElementById('btn-dados-editar');
+    if (botao) botao.classList.remove('hidden');
+    if (verQual) abrirVista(verQual);
+    else carregarUsoDados(true);
 }
 
 function fecharAberto(recarregar = true) {
+    if (!_aberto) return;
     const qual = _aberto;
-    const modo = _modo;
-    if (!qual) return;
     _aberto = null;
-    _modo = null;
     const clip = document.getElementById('dados-editor-' + qual);
     if (clip) {
         clip.classList.remove('aberto');
         const coluna = clip.closest('.dados-coluna');
-        if (coluna) {
-            coluna.classList.remove('editando');
-            coluna.classList.remove('aberta');
-        }
-        const area = clip.querySelector('textarea');
-        if (area && modo === 'edicao') {
-            setTimeout(() => { if (!clip.classList.contains('aberto')) area.value = ''; }, 320);
-        }
+        if (coluna) coluna.classList.remove('aberta');
     }
     if (recarregar) carregarUsoDados(true);
 }
 
 export function fecharVistaDeDados() {
-    if (_aberto) fecharAberto(false);
+    if (_editando) {
+        _editando = false;
+        colunasGlobais().forEach((coluna) => {
+            coluna.classList.remove('editando', 'aberta');
+            const clip = coluna.querySelector('.dados-editor-clip');
+            if (clip) clip.classList.remove('aberto');
+        });
+        const botao = document.getElementById('btn-dados-editar');
+        if (botao) botao.classList.remove('hidden');
+    }
+    fecharAberto(false);
 }
 
 window.addEventListener('resize', ajustarAlturaDoEditor);
@@ -449,7 +483,7 @@ async function salvarEditor(qual) {
         });
         const r = await resp.json();
         if (!resp.ok || !r.ok) throw new Error((r && r.erro) || 'falha ao gravar');
-        abrir(qual, 'vista');
+        sairDeEdicao(qual);
     } catch (e) {
         showAlert('Não consegui gravar: ' + e.message);
     }
@@ -650,6 +684,12 @@ function mostrarAbaDeDados(alvo) {
     document.querySelectorAll('[data-dados-aba]').forEach((botao) => {
         botao.classList.toggle('ativa', botao.dataset.dadosAba === escolhida);
     });
+    const btnEditar = document.getElementById('btn-dados-editar');
+    if (btnEditar) btnEditar.classList.toggle('hidden', escolhida !== 'global');
+    if (escolhida !== 'global') {
+        if (_editando) sairDeEdicao();
+        if (_aberto) fecharAberto(false);
+    }
     const vistas = ['projeto', 'global'].map((nome) => document.getElementById('dados-vista-' + nome));
     trocarVista(vistas, document.getElementById('dados-vista-' + escolhida));
 }
@@ -657,6 +697,9 @@ function mostrarAbaDeDados(alvo) {
 document.querySelectorAll('[data-dados-aba]').forEach((botao) => {
     botao.addEventListener('click', () => mostrarAbaDeDados(botao.dataset.dadosAba));
 });
+
+const btnEditarDados = document.getElementById('btn-dados-editar');
+if (btnEditarDados) btnEditarDados.addEventListener('click', entrarEmEdicao);
 
 function painelVisivel() {
     const painel = document.querySelector('[data-settings-panel="dados"]');
@@ -679,7 +722,7 @@ function vigiarUsoDados() {
             _vigia = null;
             return;
         }
-        if (campoEmEdicao()) return;
+        if (campoEmEdicao() || _editando) return;
         carregarUsoDados();
     }, 2000);
 }
@@ -698,12 +741,12 @@ document.addEventListener('visibilitychange', () => {
 
 export async function carregarUsoDados(forcar = false) {
     vigiarUsoDados();
-    if (!_aberto && !forcar && _ultimo && JSON.stringify(_ultimo) !== _assinatura) pintar(_ultimo);
+    if (!_aberto && !_editando && !forcar && _ultimo && JSON.stringify(_ultimo) !== _assinatura) pintar(_ultimo);
     try {
         const resp = await fetch('/api/uso_dados');
         const dados = await resp.json();
         _ultimo = dados;
-        if (_aberto) return;
+        if (_aberto || _editando) return;
         const assinatura = JSON.stringify(dados);
         if (!forcar && assinatura === _assinatura) return;
         pintar(dados);

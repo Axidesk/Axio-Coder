@@ -340,16 +340,16 @@ CAMPOS_DO_GLOSSARIO = ("termo", "identificador", "arquivo", "aliases", "descrica
 
 
 def texto_das_preferencias():
-    """Texto editavel: areas '#### CATEGORIA ####' e, dentro, '## TITULO - dd/mm/aaaa'."""
+    """Texto editavel: areas '## CATEGORIA' e, dentro, '### TITULO - dd/mm/aaaa'."""
     blocos = []
     for categoria, itens in preferencias.areas_por_categoria():
-        linhas = [f"#### {categoria} ####"]
+        linhas = [f"## {categoria}"]
         for item in itens:
             corpo = (item.get("texto") or "").strip()
             titulo = preferencias.titulo_de(item)
             data = preferencias.data_de(item)
             cabeca = f"{titulo} - {data}" if data else titulo
-            linhas.append(f"## {cabeca}\n{corpo}")
+            linhas.append(f"### {cabeca}\n{corpo}")
         blocos.append("\n\n".join(linhas))
     return "\n\n".join(blocos)
 
@@ -375,14 +375,14 @@ def _ler_preferencias_do_texto(texto):
         itens.append((categoria, titulo.strip(), corpo))
 
     for bruta in (texto or "").replace("\r\n", "\n").replace("\r", "\n").split("\n"):
-        grupo = re.match(r"^####\s+(.*?\S)\s*####\s*$", bruta)
+        grupo = re.match(r"^####\s+(.*?\S)\s*####\s*$", bruta) or re.match(r"^##(?!#)\s+(.*\S)\s*$", bruta)
         if grupo:
             fechar()
             titulo = None
             linhas = []
             categoria = grupo.group(1).strip().upper()
             continue
-        achado = re.match(r"^##\s+(.*\S)\s*$", bruta)
+        achado = re.match(r"^###\s+(.*\S)\s*$", bruta) or re.match(r"^##\s+(.*\S)\s*$", bruta)
         if achado:
             fechar()
             cabeca = re.sub(r"\s+-\s+\d{2}/\d{2}/\d{4}\s*$", "", achado.group(1).strip()).strip()
@@ -391,12 +391,12 @@ def _ler_preferencias_do_texto(texto):
             continue
         if titulo is None:
             if bruta.strip():
-                raise ValueError("cada preferencia comeca por uma linha '## TITULO - dd/mm/aaaa' (a area vai numa linha '#### NOME ####' acima)")
+                raise ValueError("cada preferencia comeca por uma linha '### TITULO - dd/mm/aaaa' (a area vai numa linha '## NOME' acima)")
             continue
         linhas.append(bruta)
     fechar()
     if not itens:
-        raise ValueError("nenhuma preferencia encontrada: cada uma comeca por uma linha '## TITULO - dd/mm/aaaa'")
+        raise ValueError("nenhuma preferencia encontrada: cada uma comeca por uma linha '### TITULO - dd/mm/aaaa'")
     vistas = set()
     for _cat, nome, _corpo in itens:
         if nome.lower() in vistas:
@@ -445,15 +445,15 @@ def gravar_preferencias_do_texto(texto):
 
 
 def texto_do_glossario(chave_area=None):
-    """Texto editavel por areas: '#### AREA ####' e, em cada uma, 'TERMO n: nome - dd/mm/aaaa' (n reinicia na area)."""
+    """Texto editavel por areas: '## AREA' e, em cada uma, '### TERMO n: nome - dd/mm/aaaa' (n reinicia na area)."""
     from src.backend.memory.glossary import load_glossary, areas_do_glossario
     blocos = []
     for categoria, termos in areas_do_glossario(load_glossary(chave_area).get("termos", [])):
-        linhas_da_area = [f"#### {categoria} ####"]
+        linhas_da_area = [f"## {categoria}"]
         for numero, entrada in enumerate(termos, 1):
             local = entrada.get("localizacao")
             arquivo = local.get("arquivo") if isinstance(local, dict) else ""
-            cabeca = f"TERMO {numero}: {entrada.get('termo') or ''}"
+            cabeca = f"### TERMO {numero}: {entrada.get('termo') or ''}"
             data = _data_do_glossario(entrada)
             if data:
                 cabeca += f" - {data}"
@@ -504,7 +504,7 @@ def _ler_glossario_do_texto(texto):
                 atual = {}
                 ultimo = None
             continue
-        grupo = re.match(r"^####\s+(.*?\S)\s*####\s*$", bruta)
+        grupo = re.match(r"^####\s+(.*?\S)\s*####\s*$", bruta) or re.match(r"^##(?!#)\s+(.*\S)\s*$", bruta)
         if grupo:
             if atual:
                 registos.append(atual)
@@ -512,7 +512,7 @@ def _ler_glossario_do_texto(texto):
                 ultimo = None
             categoria = grupo.group(1).strip().upper()
             continue
-        cabeca = re.match(r"^termo\s*\d*\s*:\s*(.*)$", bruta, re.IGNORECASE)
+        cabeca = re.match(r"^(?:###\s*)?termo\s*\d*\s*:\s*(.*)$", bruta, re.IGNORECASE)
         if cabeca:
             if "termo" in atual:
                 raise ValueError("o campo 'termo' repete-se num termo")
