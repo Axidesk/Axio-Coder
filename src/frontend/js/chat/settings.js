@@ -5,7 +5,7 @@ import { surgirTexto, trocarVista } from './troca_suave.js';
 import { contar } from './texto.js';
 import { carregarCofre, ligarEventosCofre, precarregarCofre } from './cofre.js';
 import { carregarMcp, precarregarMcp, fecharMenus, ajustarRecuoDasAcoes } from './mcp.js';
-import { carregarUsoDados, precarregarUsoDados } from './uso_dados.js';
+import { carregarUsoDados, precarregarUsoDados, fecharVistaDeDados } from './uso_dados.js';
 import { carregarConectores, precarregarConectores } from './conectores.js';
 import { carregarCatalogoSkills, precarregarCatalogoSkills } from './skills_catalogo.js';
 import { lerDoCache, pedirEmCache, precarregar } from './precarga.js';
@@ -47,6 +47,7 @@ const inputCloudChave = document.getElementById('input-cloud-chave');
     }
     export function closeSettingsModal() {
         if (!dom.settingsModal) return;
+        fecharVistaDeDados();
         dom.settingsModal.classList.remove('opacity-100', 'pointer-events-auto');
         dom.settingsModal.classList.add('opacity-0', 'pointer-events-none');
         if (dom.settingsModalContent) {

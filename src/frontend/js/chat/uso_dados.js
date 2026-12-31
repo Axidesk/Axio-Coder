@@ -11,7 +11,8 @@ const ICONE_DO_MODELO = {
 let _assinatura = '';
 let _ultimo = null;
 let _vigia = null;
-let _editorAberto = null;
+let _aberto = null;
+let _modo = null;
 
 function linhaBase(classe) {
     const linha = document.createElement('div');
@@ -122,7 +123,7 @@ function linhaDeOpcao(dados, chave, nome) {
 
 function aplicarDados(dados) {
     _ultimo = dados;
-    if (_editorAberto) return;
+    if (_aberto) return;
     pintar(dados);
 }
 
@@ -134,8 +135,19 @@ function colunaDeOpcao(dados, chave, nome) {
     const corpo = linha.querySelector('.skills-texto');
     if (corpo) {
         corpo.classList.add('dados-clicavel');
-        corpo.addEventListener('click', () => alternarEditor(qual));
+        corpo.title = 'Ver o texto';
+        corpo.addEventListener('click', () => alternarVista(qual));
     }
+    const editar = document.createElement('button');
+    editar.type = 'button';
+    editar.className = 'conectores-botao dados-editar';
+    editar.textContent = 'Editar';
+    editar.title = 'Editar o texto';
+    editar.addEventListener('click', (evento) => {
+        evento.stopPropagation();
+        abrirEditor(qual);
+    });
+    linha.insertBefore(editar, linha.querySelector('.settings-toggle'));
     coluna.appendChild(linha);
 
     const clip = document.createElement('div');
@@ -143,6 +155,9 @@ function colunaDeOpcao(dados, chave, nome) {
     clip.id = 'dados-editor-' + qual;
     const interno = document.createElement('div');
     interno.className = 'dados-editor-inner';
+    const vista = document.createElement('div');
+    vista.className = 'dados-md';
+    interno.appendChild(vista);
     const caixa = document.createElement('div');
     caixa.className = 'dados-editor-caixa';
     const area = document.createElement('textarea');
@@ -162,7 +177,7 @@ function colunaDeOpcao(dados, chave, nome) {
     cancelar.type = 'button';
     cancelar.className = 'conectores-botao';
     cancelar.textContent = 'Cancelar';
-    cancelar.addEventListener('click', () => fecharEditor());
+    cancelar.addEventListener('click', () => abrir(qual, 'vista'));
     const salvar = document.createElement('button');
     salvar.type = 'button';
     salvar.className = 'conectores-botao';
@@ -176,64 +191,248 @@ function colunaDeOpcao(dados, chave, nome) {
     return coluna;
 }
 
-async function alternarEditor(qual) {
-    if (_editorAberto === qual) {
-        fecharEditor();
+function blocoDeArea(nome) {
+    const bloco = document.createElement('div');
+    bloco.className = 'md-bloco aberto';
+    const cabeca = document.createElement('div');
+    cabeca.className = 'md-area';
+    cabeca.textContent = nome;
+    const recorte = document.createElement('div');
+    recorte.className = 'md-corpo-clip';
+    const corpo = document.createElement('div');
+    corpo.className = 'md-corpo';
+    recorte.appendChild(corpo);
+    bloco.append(cabeca, recorte);
+    cabeca.addEventListener('click', () => bloco.classList.toggle('aberto'));
+    return { bloco, corpo };
+}
+
+function separarData(cabeca) {
+    const achado = cabeca.match(/^(.*?)\s+-\s+(\d{2}\/\d{2}\/\d{4})\s*$/);
+    if (!achado) return { titulo: cabeca.trim(), data: '' };
+    return { titulo: achado[1].trim(), data: achado[2] };
+}
+
+function dataDaCabeca(destino, data) {
+    if (!data) return;
+    const marca = document.createElement('span');
+    marca.className = 'md-data';
+    marca.textContent = data;
+    destino.appendChild(marca);
+}
+
+function renderizarPreferencias(texto, vista) {
+    let area = null;
+    let item = null;
+    const fecharItem = () => {
+        if (!item) return;
+        if (item.topicos.length) {
+            const lista = document.createElement('ul');
+            lista.className = 'md-topicos';
+            for (const textoDoTopico of item.topicos) {
+                const li = document.createElement('li');
+                li.textContent = textoDoTopico;
+                lista.appendChild(li);
+            }
+            item.el.appendChild(lista);
+        }
+        item = null;
+    };
+    for (const bruta of (texto || '').split('\n')) {
+        const linha = bruta.replace(/\r/g, '');
+        const grupo = linha.match(/^####\s+(.*?\S)\s*####\s*$/);
+        if (grupo) {
+            fecharItem();
+            area = blocoDeArea(grupo[1].toUpperCase());
+            vista.appendChild(area.bloco);
+            continue;
+        }
+        if (!area) continue;
+        const cabeca = linha.match(/^##\s+(.*\S)\s*$/);
+        if (cabeca) {
+            fecharItem();
+            const partes = separarData(cabeca[1]);
+            item = { topicos: [], el: document.createElement('div') };
+            item.el.className = 'md-item';
+            const titulo = document.createElement('div');
+            titulo.className = 'md-titulo';
+            const nome = document.createElement('span');
+            nome.textContent = partes.titulo;
+            titulo.appendChild(nome);
+            dataDaCabeca(titulo, partes.data);
+            item.el.appendChild(titulo);
+            area.corpo.appendChild(item.el);
+            continue;
+        }
+        if (!item) continue;
+        const conteudo = linha.trim();
+        if (!conteudo) continue;
+        const topico = conteudo.match(/^[-*•]\s+(.*)$/);
+        item.topicos.push(topico ? topico[1] : conteudo);
+    }
+    fecharItem();
+}
+
+function renderizarGlossario(texto, vista) {
+    let area = null;
+    let termo = null;
+    for (const bruta of (texto || '').split('\n')) {
+        const linha = bruta.replace(/\r/g, '');
+        const grupo = linha.match(/^####\s+(.*?\S)\s*####\s*$/);
+        if (grupo) {
+            termo = null;
+            area = blocoDeArea(grupo[1].toUpperCase());
+            vista.appendChild(area.bloco);
+            continue;
+        }
+        if (!area) continue;
+        const achado = linha.match(/^termo\s*(\d*)\s*:\s*(.*)$/i);
+        if (achado) {
+            const partes = separarData(achado[2]);
+            termo = document.createElement('div');
+            termo.className = 'md-termo';
+            const cabeca = document.createElement('div');
+            cabeca.className = 'md-termo-cabeca';
+            if (achado[1]) {
+                const numero = document.createElement('span');
+                numero.className = 'md-termo-num';
+                numero.textContent = achado[1];
+                cabeca.appendChild(numero);
+            }
+            const nome = document.createElement('span');
+            nome.className = 'md-termo-nome';
+            nome.textContent = partes.titulo;
+            cabeca.appendChild(nome);
+            dataDaCabeca(cabeca, partes.data);
+            termo.appendChild(cabeca);
+            area.corpo.appendChild(termo);
+            continue;
+        }
+        if (!termo) continue;
+        const campo = linha.match(/^([A-Za-z_]+)\s*:\s*(.*)$/);
+        if (campo) {
+            const fila = document.createElement('div');
+            fila.className = 'md-campo';
+            const rotulo = document.createElement('span');
+            rotulo.className = 'md-campo-nome';
+            rotulo.textContent = campo[1].toLowerCase();
+            const valor = document.createElement('span');
+            valor.className = 'md-campo-valor' + (campo[1].toLowerCase() === 'identificador' ? ' md-codigo' : '');
+            valor.textContent = campo[2].trim();
+            fila.append(rotulo, valor);
+            termo.appendChild(fila);
+            continue;
+        }
+        const resto = linha.trim();
+        if (!resto) continue;
+        const valores = termo.querySelectorAll('.md-campo-valor');
+        const ultimo = valores[valores.length - 1];
+        if (ultimo) ultimo.textContent += ' ' + resto;
+    }
+}
+
+function ajustarAlturaDoEditor() {
+    if (!_aberto) return;
+    const clip = document.getElementById('dados-editor-' + _aberto);
+    if (!clip) return;
+    const modal = document.getElementById('settings-modal-content');
+    const limite = (modal ? modal.getBoundingClientRect().bottom : window.innerHeight) - 12;
+    const topo = clip.getBoundingClientRect().top + 10;
+    if (_modo === 'edicao') {
+        const area = clip.querySelector('textarea');
+        const acoes = clip.querySelector('.dados-editor-acoes');
+        const abaixo = 8 + (acoes ? acoes.getBoundingClientRect().height : 32) + 10 + 10;
+        if (area) area.style.height = Math.max(240, Math.floor(limite - topo - abaixo)) + 'px';
         return;
     }
+    const vista = clip.querySelector('.dados-md');
+    if (vista) vista.style.maxHeight = Math.max(240, Math.floor(limite - topo - 10)) + 'px';
+}
+
+async function abrir(qual, modo) {
     const clip = document.getElementById('dados-editor-' + qual);
-    const area = clip && clip.querySelector('textarea');
-    if (!clip || !area) return;
-    fecharEditor(false);
-    _editorAberto = qual;
-    clip.classList.add('aberto');
+    if (!clip) return;
+    if (_aberto && _aberto !== qual) fecharAberto(false);
+    if (_aberto === qual && _modo === modo) return;
+    _aberto = qual;
+    _modo = modo;
     const coluna = clip.closest('.dados-coluna');
-    if (coluna) coluna.classList.add('editando');
+    if (coluna) {
+        coluna.classList.toggle('editando', modo === 'edicao');
+        coluna.classList.add('aberta');
+    }
+    clip.classList.add('aberto');
+    const vista = clip.querySelector('.dados-md');
+    const area = clip.querySelector('textarea');
+    if (modo === 'vista' && vista) {
+        vista.classList.add('carregando');
+        vista.textContent = 'A carregar...';
+    }
     try {
         const resp = await fetch('/api/uso_dados/texto?qual=' + encodeURIComponent(qual));
         const r = await resp.json();
         if (!resp.ok || !r.ok) throw new Error((r && r.erro) || 'falha ao ler');
-        if (_editorAberto !== qual) return;
-        area.value = r.texto || '';
+        if (_aberto !== qual) return;
+        const texto = r.texto || '';
+        if (modo === 'vista' && vista) {
+            vista.classList.remove('carregando');
+            vista.innerHTML = '';
+            if (qual === 'preferencias') renderizarPreferencias(texto, vista);
+            else renderizarGlossario(texto, vista);
+        } else if (area) {
+            area.value = texto;
+        }
     } catch (e) {
         showAlert('Não consegui ler: ' + e.message);
-        clip.classList.remove('aberto');
-        if (coluna) coluna.classList.remove('editando');
-        _editorAberto = null;
+        fecharAberto();
         return;
     }
     ajustarAlturaDoEditor();
-    area.focus();
-    area.setSelectionRange(0, 0);
-    area.scrollTop = 0;
+    if (modo === 'edicao' && area) {
+        area.focus();
+        area.setSelectionRange(0, 0);
+        area.scrollTop = 0;
+    }
 }
 
-function fecharEditor(recarregar = true) {
-    const qual = _editorAberto;
+function alternarVista(qual) {
+    if (_aberto === qual && _modo === 'edicao') return;
+    if (_aberto === qual && _modo === 'vista') {
+        fecharAberto();
+        return;
+    }
+    abrir(qual, 'vista');
+}
+
+function abrirEditor(qual) {
+    if (_aberto === qual && _modo === 'edicao') return;
+    abrir(qual, 'edicao');
+}
+
+function fecharAberto(recarregar = true) {
+    const qual = _aberto;
+    const modo = _modo;
     if (!qual) return;
-    _editorAberto = null;
+    _aberto = null;
+    _modo = null;
     const clip = document.getElementById('dados-editor-' + qual);
     if (clip) {
         clip.classList.remove('aberto');
         const coluna = clip.closest('.dados-coluna');
-        if (coluna) coluna.classList.remove('editando');
+        if (coluna) {
+            coluna.classList.remove('editando');
+            coluna.classList.remove('aberta');
+        }
         const area = clip.querySelector('textarea');
-        if (area) setTimeout(() => { if (!clip.classList.contains('aberto')) area.value = ''; }, 320);
+        if (area && modo === 'edicao') {
+            setTimeout(() => { if (!clip.classList.contains('aberto')) area.value = ''; }, 320);
+        }
     }
     if (recarregar) carregarUsoDados(true);
 }
 
-function ajustarAlturaDoEditor() {
-    if (!_editorAberto) return;
-    const clip = document.getElementById('dados-editor-' + _editorAberto);
-    const area = clip && clip.querySelector('textarea');
-    if (!area) return;
-    const modal = document.getElementById('settings-modal-content');
-    const limite = (modal ? modal.getBoundingClientRect().bottom : window.innerHeight) - 12;
-    const acoes = clip.querySelector('.dados-editor-acoes');
-    const abaixo = 8 + (acoes ? acoes.getBoundingClientRect().height : 32) + 10 + 10;
-    const topo = clip.getBoundingClientRect().top + 10;
-    area.style.height = Math.max(240, Math.floor(limite - topo - abaixo)) + 'px';
+export function fecharVistaDeDados() {
+    if (_aberto) fecharAberto(false);
 }
 
 window.addEventListener('resize', ajustarAlturaDoEditor);
@@ -250,7 +449,7 @@ async function salvarEditor(qual) {
         });
         const r = await resp.json();
         if (!resp.ok || !r.ok) throw new Error((r && r.erro) || 'falha ao gravar');
-        fecharEditor();
+        abrir(qual, 'vista');
     } catch (e) {
         showAlert('Não consegui gravar: ' + e.message);
     }
@@ -499,12 +698,12 @@ document.addEventListener('visibilitychange', () => {
 
 export async function carregarUsoDados(forcar = false) {
     vigiarUsoDados();
-    if (!_editorAberto && !forcar && _ultimo && JSON.stringify(_ultimo) !== _assinatura) pintar(_ultimo);
+    if (!_aberto && !forcar && _ultimo && JSON.stringify(_ultimo) !== _assinatura) pintar(_ultimo);
     try {
         const resp = await fetch('/api/uso_dados');
         const dados = await resp.json();
         _ultimo = dados;
-        if (_editorAberto) return;
+        if (_aberto) return;
         const assinatura = JSON.stringify(dados);
         if (!forcar && assinatura === _assinatura) return;
         pintar(dados);
