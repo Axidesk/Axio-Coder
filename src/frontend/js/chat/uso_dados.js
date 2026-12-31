@@ -279,6 +279,8 @@ function renderizarPreferencias(texto, vista) {
     fecharItem();
 }
 
+const CAMPOS_DO_TERMO = ['identificador', 'detalhe', 'aliases', 'arquivo'];
+
 function renderizarGlossario(texto, vista) {
     let area = null;
     let termo = null;
@@ -296,26 +298,7 @@ function renderizarGlossario(texto, vista) {
                 p.textContent = descricao;
                 termo.appendChild(p);
             }
-            const identificador = valor('identificador');
-            if (identificador) {
-                const p = document.createElement('div');
-                p.className = 'md-termo-id';
-                p.textContent = identificador;
-                termo.appendChild(p);
-            }
-            const detalhe = valor('detalhe');
-            if (detalhe) {
-                const p = document.createElement('div');
-                p.className = 'md-termo-detalhe';
-                const rotulo = document.createElement('span');
-                rotulo.className = 'md-termo-detalhe-rotulo';
-                rotulo.textContent = 'detalhe';
-                const txt = document.createElement('span');
-                txt.textContent = detalhe;
-                p.append(rotulo, txt);
-                termo.appendChild(p);
-            }
-            ['aliases', 'arquivo'].forEach((nome) => {
+            CAMPOS_DO_TERMO.forEach((nome) => {
                 const v = valor(nome);
                 if (!v) return;
                 const fila = document.createElement('div');
@@ -324,7 +307,7 @@ function renderizarGlossario(texto, vista) {
                 rot.className = 'md-campo-nome';
                 rot.textContent = nome;
                 const val = document.createElement('span');
-                val.className = 'md-campo-valor';
+                val.className = 'md-campo-valor' + (nome === 'identificador' || nome === 'arquivo' ? ' md-mono' : '');
                 val.textContent = v;
                 fila.append(rot, val);
                 termo.appendChild(fila);

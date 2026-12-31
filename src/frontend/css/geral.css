@@ -2259,28 +2259,8 @@ a.mcp-menu-item.hidden,
     color: var(--text-suave);
 }
 
-.md-termo-id {
-    margin-top: 2px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 0.67rem;
-    color: var(--text-mutado);
-    word-break: break-word;
-}
-
-.md-termo-detalhe {
-    margin-top: 4px;
-    font-size: 0.68rem;
-    line-height: 1.4;
-    color: var(--text-mutado);
-    word-break: break-word;
-}
-
-.md-termo-detalhe-rotulo {
-    margin-right: 5px;
-    font-size: 0.9em;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    opacity: 0.8;
+.md-termo .md-campo {
+    margin-top: 3px;
 }
 
 .md-campo {
@@ -2288,7 +2268,7 @@ a.mcp-menu-item.hidden,
     grid-template-columns: 76px minmax(0, 1fr);
     column-gap: 6px;
     font-size: 0.71rem;
-    line-height: 1.4;
+    line-height: 1.45;
 }
 
 .md-campo-nome {
@@ -2300,6 +2280,11 @@ a.mcp-menu-item.hidden,
     min-width: 0;
     color: var(--text-suave);
     word-break: break-word;
+}
+
+.md-campo-valor.md-mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.95em;
 }
 
 .dados-cartao {
