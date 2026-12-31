@@ -1122,7 +1122,7 @@ const SERVICOS = {
         corpo: (ligado) => ({ busca: { provedor: ligado ? 'auto' : 'deepseek' } }),
         falta: () => {
             const chave = dom.inputTavilyKey ? dom.inputTavilyKey.value.trim() : '';
-            return chave ? '' : 'Cole a chave do Tavily no campo acima antes de ligar a pesquisa.';
+            return chave ? '' : 'Insira a chave do Tavily antes de ligar a pesquisa.';
         }
     },
     imagem: {
@@ -1134,7 +1134,7 @@ const SERVICOS = {
             const nano = inputNanoKey ? inputNanoKey.value.trim() : '';
             const studio = dom.inputGeminiKey ? dom.inputGeminiKey.value.trim() : '';
             if (nano || studio || state.settingsVertexJsonData) return '';
-            return 'Cole a chave do Nano Banana no campo acima antes de ligar o gerador de imagens.';
+            return 'Insira a chave do Nano Banana antes de ligar a geração de imagens.';
         }
     },
     cloudflare: {
@@ -1146,7 +1146,7 @@ const SERVICOS = {
             const conta = inputCloudConta ? inputCloudConta.value.trim() : '';
             const chave = inputCloudChave ? inputCloudChave.value.trim() : '';
             if (conta && chave) return '';
-            return 'Preencha a conta e o token do Cloudflare no campo acima antes de ligar o Cloudflare.';
+            return 'Insira a conta e o token do Cloudflare antes de ligar.';
         }
     },
     video: {
@@ -1159,7 +1159,7 @@ const SERVICOS = {
         corpo: (ligado) => ({ videos: { ativo: ligado } }),
         falta: () => {
             const chave = inputVideoKey ? inputVideoKey.value.trim() : '';
-            return chave ? '' : 'Cole a chave do fal.ai no campo acima antes de ligar o gerador de vídeo.';
+            return chave ? '' : 'Insira a chave do fal.ai antes de ligar o gerador de vídeo.';
         }
     },
     gpu: {
@@ -1195,6 +1195,14 @@ function balaoDe(nome) {
 }
 
 const BALOES = {
+    deepseek: {
+        temChave: () => !!(dom.inputDeepseekKey && dom.inputDeepseekKey.value.trim()),
+        ativo: () => !!state.settingsDeepseekEnabled
+    },
+    google: {
+        temChave: () => !!((dom.inputGeminiKey && dom.inputGeminiKey.value.trim()) || state.settingsVertexJsonData),
+        ativo: () => !!state.settingsGeminiEnabled
+    },
     busca: {
         temChave: () => !!(dom.inputTavilyKey && dom.inputTavilyKey.value.trim()),
         ativo: () => state.settingsBuscaProvedor === 'auto'
@@ -1217,21 +1225,25 @@ function pintarBalao(nome) {
     const balao = balaoDe(nome);
     const info = BALOES[nome];
     if (!balao || !info) return;
+    const temChave = !!info.temChave();
     if (balao.dataset.estado !== 'entrada') {
-        balao.dataset.estado = info.temChave() ? 'chave' : 'sem';
+        balao.dataset.estado = temChave ? 'chave' : 'sem';
     }
     const estado = balao.dataset.estado;
-    const ativar = balao.querySelector('.settings-balao-ativar');
     const conectar = balao.querySelector('.settings-balao-conectar');
     const entrada = balao.querySelector('.settings-balao-entrada');
+    const link = balao.querySelector('.settings-balao-link');
+    const alternar = balao.querySelector('.settings-balao-toggle');
+    const selo = balao.querySelector('.settings-balao-estado');
     const ativo = !!info.ativo();
-    if (ativar) {
-        ativar.classList.toggle('hidden', estado !== 'chave');
-        ativar.classList.toggle('on', ativo);
-        ativar.textContent = ativo ? 'Desativar' : 'Ativar';
-    }
     if (conectar) conectar.classList.toggle('hidden', estado === 'entrada');
     if (entrada) entrada.classList.toggle('hidden', estado !== 'entrada');
+    if (link) link.classList.toggle('hidden', temChave);
+    if (alternar) {
+        alternar.classList.toggle('hidden', !temChave);
+        alternar.textContent = ativo ? 'Desconectar' : 'Conectar';
+    }
+    if (selo) selo.classList.toggle('hidden', !(temChave && ativo));
 }
 
 function pintarBaloes() {
@@ -1242,6 +1254,8 @@ function abrirEntradaDoBalao(nome) {
     const balao = balaoDe(nome);
     if (!balao) return;
     limparErroServico();
+    limparErroDeepseek();
+    limparErroGemini();
     balao.dataset.estado = 'entrada';
     pintarBalao(nome);
     const campo = balao.querySelector('.settings-balao-entrada .settings-input');
@@ -1256,8 +1270,44 @@ async function voltarDoBalao(nome) {
     const tem = info.temChave();
     pintarBalao(nome);
     if (!tem) return;
-    if (nome === 'cloudflare') await salvarCloudflare();
-    else await salvarConfiguracoes({ alertar: false });
+    if (nome === 'deepseek') {
+        if (!validarChaveDeepseek(dom.inputDeepseekKey.value.trim())) {
+            balao.dataset.estado = 'entrada';
+            pintarBalao(nome);
+            mostrarErroDeepseek();
+            return;
+        }
+        limparErroDeepseek();
+        aplicarEstadoToggleDeepseek(true);
+    } else if (nome === 'google') {
+        if (!validarChaveStudio(dom.inputGeminiKey.value.trim())) {
+            balao.dataset.estado = 'entrada';
+            pintarBalao(nome);
+            mostrarErroGemini();
+            return;
+        }
+        limparErroGemini();
+        aplicarEstadoToggleGemini(true);
+    } else if (nome === 'busca') {
+        limparErroServico();
+        state.settingsBuscaProvedor = 'auto';
+        aplicarServico('busca', true);
+    } else if (nome === 'imagem') {
+        limparErroServico();
+        state.settingsImagensPremium = true;
+        aplicarImagensPremium(true);
+    } else if (nome === 'cloudflare') {
+        limparErroServico();
+        await salvarCloudflare();
+        state.settingsImagensPremium = false;
+        aplicarImagensPremium(false);
+    } else if (nome === 'video') {
+        limparErroServico();
+        state.settingsVideosAtivo = true;
+        aplicarServico('video', true);
+    }
+    await salvarConfiguracoes({ alertar: false });
+    pintarBaloes();
 }
 
 function posicionarMenuDoBalao(botao, menu) {
@@ -1271,12 +1321,45 @@ function posicionarMenuDoBalao(botao, menu) {
     menu.style.top = Math.round(topo - origem.top) + 'px';
 }
 
+async function alternarChaveDoBalao(nome) {
+    const info = BALOES[nome];
+    if (!info || !info.temChave()) {
+        abrirEntradaDoBalao(nome);
+        return;
+    }
+    const ligar = !info.ativo();
+    if (nome === 'deepseek') {
+        if (ligar && !validarChaveDeepseek(dom.inputDeepseekKey.value.trim())) {
+            mostrarErroDeepseek();
+            return;
+        }
+        if (ligar) limparErroDeepseek();
+        aplicarEstadoToggleDeepseek(ligar);
+        pintarBaloes();
+        await salvarConfiguracoes({ alertar: false });
+        return;
+    }
+    if (nome === 'google') {
+        if (ligar && !validarChaveStudio(dom.inputGeminiKey.value.trim())) {
+            mostrarErroGemini();
+            return;
+        }
+        if (ligar) limparErroGemini();
+        aplicarEstadoToggleGemini(ligar);
+        pintarBaloes();
+        await salvarConfiguracoes({ alertar: false });
+        return;
+    }
+    await alternarServico(nome);
+    pintarBaloes();
+}
+
 Object.keys(BALOES).forEach((nome) => {
     const balao = balaoDe(nome);
     if (!balao) return;
     const conectar = balao.querySelector('.settings-balao-conectar');
     const menu = balao.querySelector('.settings-balao-menu');
-    const ativar = balao.querySelector('.settings-balao-ativar');
+    const alternar = balao.querySelector('.settings-balao-toggle');
     const voltar = balao.querySelector('.settings-balao-voltar');
     if (conectar && menu) {
         conectar.addEventListener('click', (evento) => {
@@ -1298,8 +1381,18 @@ Object.keys(BALOES).forEach((nome) => {
                 abrirEntradaDoBalao(nome);
             });
         }
+        const link = menu.querySelector('.settings-balao-link');
+        if (link) link.addEventListener('click', () => fecharMenus());
+        if (alternar) {
+            alternar.addEventListener('click', (evento) => {
+                evento.stopPropagation();
+                fecharMenus();
+                conectar.classList.remove('aberto');
+                conectar.setAttribute('aria-expanded', 'false');
+                alternarChaveDoBalao(nome);
+            });
+        }
     }
-    if (ativar) ativar.addEventListener('click', () => alternarServico(nome));
     if (voltar) voltar.addEventListener('click', () => voltarDoBalao(nome));
 });
 
@@ -1321,7 +1414,7 @@ function alternarOpcionais() {
     }
     limparErroServico();
     fecharMenus();
-    Object.keys(BALOES).forEach((nome) => {
+    ['busca', 'imagem', 'cloudflare', 'video'].forEach((nome) => {
         const balao = balaoDe(nome);
         if (balao && balao.dataset.estado === 'entrada') {
             balao.dataset.estado = '';

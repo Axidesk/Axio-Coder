@@ -387,6 +387,7 @@ body.inspect-mode * {
     grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .settings-info-balao {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -426,23 +427,27 @@ body.inspect-mode * {
     justify-content: flex-end;
     gap: 8px;
     padding-top: 6px;
+    min-height: 32px;
 }
-.settings-balao-ativar {
-    margin-right: auto;
+.settings-info-balao-pe > .conectores-botao {
+    height: 32px;
 }
-.settings-balao-ativar.on {
-    background: var(--oliva);
-    color: #ffffff;
-    font-weight: 600;
-}
-.settings-balao-ativar.on:hover {
-    background: var(--oliva);
-    color: #ffffff;
-}
-.settings-balao-ativar.hidden,
 .settings-balao-conectar.hidden,
-.settings-balao-entrada.hidden {
+.settings-balao-entrada.hidden,
+.settings-balao-link.hidden,
+.settings-balao-toggle.hidden,
+.settings-balao-estado.hidden {
     display: none;
+}
+.settings-balao-estado {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--oliva);
 }
 .settings-balao-entrada {
     flex: 1;
@@ -450,6 +455,7 @@ body.inspect-mode * {
     display: flex;
     align-items: center;
     gap: 8px;
+    height: 32px;
 }
 .settings-balao-campos {
     flex: 1;
@@ -458,18 +464,27 @@ body.inspect-mode * {
     flex-direction: column;
     gap: 6px;
 }
+.settings-balao-campos.par {
+    flex-direction: row;
+    gap: 6px;
+}
+.settings-balao-campos.par > .settings-input-wrap {
+    flex: 1 1 0;
+    min-width: 0;
+}
 .settings-balao-campos .settings-input-wrap {
     min-width: 0;
 }
 .settings-balao-entrada .settings-input {
-    padding: 8px 12px;
+    height: 32px;
+    padding: 0 12px;
     border-radius: 14px;
     font-size: 0.8rem;
 }
 .settings-balao-voltar {
     flex: 0 0 auto;
-    width: 30px;
-    height: 30px;
+    width: 32px;
+    height: 32px;
     border: 0;
     border-radius: 9999px;
     display: inline-flex;
@@ -504,16 +519,6 @@ a.mcp-menu-item,
 }
 .settings-info-text a.mcp-menu-item:hover {
     color: var(--text-branco);
-}
-.settings-balao-botao {
-    text-decoration: none;
-}
-.settings-info-text a.settings-balao-botao {
-    color: var(--cfg-botao-cor);
-    text-decoration: none;
-}
-.settings-info-text a.settings-balao-botao:hover {
-    color: var(--cfg-botao-hover-cor);
 }
 .settings-info-text.open {
     grid-template-rows: 1fr;
