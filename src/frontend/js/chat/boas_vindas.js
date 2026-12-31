@@ -139,4 +139,7 @@ async function ativar() {
     caixa.addEventListener('click', (evento) => {
         if (evento.target === caixa) fecharBoasVindas();
     });
+    document.addEventListener('keydown', (evento) => {
+        if (evento.key === 'Escape' && caixa.classList.contains('aberto')) fecharBoasVindas();
+    });
 })();
