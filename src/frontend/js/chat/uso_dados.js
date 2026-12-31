@@ -279,7 +279,7 @@ function renderizarPreferencias(texto, vista) {
     fecharItem();
 }
 
-const CAMPOS_DO_TERMO = ['descricao', 'identificador', 'arquivo', 'aliases', 'detalhe'];
+const CAMPOS_DO_TERMO = ['identificador', 'arquivo', 'aliases', 'descricao'];
 
 function renderizarGlossario(texto, vista) {
     let area = null;
