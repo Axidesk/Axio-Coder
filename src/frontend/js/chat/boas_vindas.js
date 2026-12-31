@@ -1,28 +1,12 @@
 import { temChaveConfigurada, ativarChaveDoBoasVindas } from './settings.js';
 
-const TEXTOS = {
-    deepseek: {
-        placeholder: 'sk-...',
-        link: 'https://platform.deepseek.com/api_keys',
-        passos: [
-            ['Crie a sua chave', 'Abra o painel da DeepSeek, entre na sua conta e crie uma chave de API no menu API Keys.'],
-            ['Recarregue o saldo', 'A DeepSeek cobra por uso. Carregue um pequeno saldo no painel: a chave só responde com créditos.'],
-            ['Cole a chave aqui', 'Cole a chave no campo abaixo e ative. Ela fica guardada nas Configurações e a conversa já começa.'],
-        ],
-    },
-    google: {
-        placeholder: 'AQ.Ab8...',
-        link: 'https://aistudio.google.com/apikey',
-        passos: [
-            ['Crie a sua chave', 'Abra o Google AI Studio, entre com a sua conta e crie uma chave de API.'],
-            ['Veja o seu plano', 'O AI Studio tem um nível gratuito. Para mais uso, ative a faturação no Google Cloud.'],
-            ['Cole a chave aqui', 'Cole a chave no campo abaixo e ative. Ela fica guardada nas Configurações e a conversa já começa.'],
-        ],
-    },
-};
+const PASSOS = [
+    ['Crie a sua chave', 'Gere uma chave de API no painel da DeepSeek, no menu API Keys.'],
+    ['Recarregue o saldo', 'O uso \u00e9 cobrado por token. Adicione cr\u00e9ditos \u00e0 conta para a chave responder.'],
+    ['Comece a conversar', 'Insira a chave no campo abaixo e clique em Come\u00e7ar.'],
+];
 
 let _aoAtivar = null;
-let _provedor = 'deepseek';
 let _ligado = false;
 
 function modal() {
@@ -36,31 +20,11 @@ function mostrarErro(texto) {
     erro.classList.toggle('hidden', !texto);
 }
 
-function escolherProvedor(nome) {
-    _provedor = nome === 'google' ? 'google' : 'deepseek';
-    document.querySelectorAll('[data-bv-provedor]').forEach((botao) => {
-        botao.classList.toggle('ativa', botao.dataset.bvProvedor === _provedor);
-    });
-    const t = TEXTOS[_provedor];
-    const campo = document.getElementById('bv-chave');
-    if (campo) campo.placeholder = t.placeholder;
-    const link = document.getElementById('bv-obter');
-    if (link) link.href = t.link;
-    document.querySelectorAll('[data-bv-passo]').forEach((bloco) => {
-        const i = Number(bloco.dataset.bvPasso);
-        const titulo = bloco.querySelector('.boas-vindas-passo-titulo');
-        const texto = bloco.querySelector('.boas-vindas-passo-texto');
-        if (titulo) titulo.textContent = t.passos[i][0];
-        if (texto) texto.textContent = t.passos[i][1];
-    });
-}
-
 export function abrirBoasVindas() {
     const caixa = modal();
     if (!caixa) return;
     caixa.classList.add('aberto');
     mostrarErro('');
-    escolherProvedor('deepseek');
     const campo = document.getElementById('bv-chave');
     if (campo) {
         campo.value = '';
@@ -86,24 +50,24 @@ async function ativar() {
     const campo = document.getElementById('bv-chave');
     const valor = (campo && campo.value ? campo.value : '').trim();
     if (!valor) {
-        mostrarErro('Cole a chave de API no campo acima.');
+        mostrarErro('Insira a chave de API no campo acima.');
         return;
     }
     _ligado = true;
     const botao = document.getElementById('bv-ativar');
     if (botao) {
         botao.disabled = true;
-        botao.textContent = 'A ativar\u2026';
+        botao.textContent = 'A come\u00e7ar\u2026';
     }
     mostrarErro('');
-    const ok = await ativarChaveDoBoasVindas(_provedor, valor);
+    const ok = await ativarChaveDoBoasVindas('deepseek', valor);
     _ligado = false;
     if (botao) {
         botao.disabled = false;
-        botao.textContent = 'Ativar e come\u00e7ar';
+        botao.textContent = 'Come\u00e7ar';
     }
     if (!ok) {
-        mostrarErro('Chave inv\u00e1lida. Confira a chave e tente de novo.');
+        mostrarErro('Chave de API inv\u00e1lida. Confira a chave e tente de novo.');
         return;
     }
     const seguir = _aoAtivar;
@@ -115,6 +79,14 @@ async function ativar() {
 (function ligar() {
     const caixa = modal();
     if (!caixa) return;
+    caixa.querySelectorAll('[data-bv-passo]').forEach((bloco) => {
+        const par = PASSOS[Number(bloco.dataset.bvPasso)];
+        if (!par) return;
+        const titulo = bloco.querySelector('.boas-vindas-passo-titulo');
+        const texto = bloco.querySelector('.boas-vindas-passo-texto');
+        if (titulo) titulo.textContent = par[0];
+        if (texto) texto.textContent = par[1];
+    });
     const fechar = document.getElementById('bv-fechar');
     if (fechar) fechar.addEventListener('click', fecharBoasVindas);
     const ativarBotao = document.getElementById('bv-ativar');
@@ -129,13 +101,6 @@ async function ativar() {
         });
         campo.addEventListener('input', () => mostrarErro(''));
     }
-    caixa.querySelectorAll('[data-bv-provedor]').forEach((botao) => {
-        botao.addEventListener('click', () => {
-            mostrarErro('');
-            escolherProvedor(botao.dataset.bvProvedor);
-            if (campo) campo.focus();
-        });
-    });
     caixa.addEventListener('click', (evento) => {
         if (evento.target === caixa) fecharBoasVindas();
     });

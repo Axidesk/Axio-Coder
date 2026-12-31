@@ -877,12 +877,12 @@
             <div class="boas-vindas-topo">
                 <span class="boas-vindas-bolha" aria-hidden="true"></span>
                 <h2 id="bv-titulo" class="boas-vindas-titulo">Bem-vindo ao Axio</h2>
-                <p class="boas-vindas-sub">Para começar a conversar, conecte a sua chave de API. Leva menos de dois minutos.</p>
+                <p class="boas-vindas-sub">Para começar a conversar.</p>
             </div>
             <div class="boas-vindas-passos">
                 <div class="boas-vindas-passo" data-bv-passo="0">
                     <span class="boas-vindas-passo-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 7.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z"/><path d="M12 3v2M12 15v2M3 12h2M19 12h2"/></svg></span>
-                    <div class="boas-vindas-passo-corpo"><span class="boas-vindas-passo-titulo"></span><span class="boas-vindas-passo-texto"></span></div>
+                    <div class="boas-vindas-passo-corpo"><span class="boas-vindas-passo-titulo"></span><span class="boas-vindas-passo-texto"></span><a id="bv-obter" class="conectores-botao boas-vindas-obter" href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener">Obter chave</a></div>
                 </div>
                 <div class="boas-vindas-passo" data-bv-passo="1">
                     <span class="boas-vindas-passo-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><circle cx="17" cy="14.5" r="1"/></svg></span>
@@ -894,16 +894,9 @@
                 </div>
             </div>
             <div class="boas-vindas-form">
-                <div class="conectores-abas boas-vindas-abas">
-                    <button type="button" class="conectores-aba ativa" data-bv-provedor="deepseek">DeepSeek</button>
-                    <button type="button" class="conectores-aba" data-bv-provedor="google">Google</button>
-                </div>
                 <div class="settings-input-wrap"><input id="bv-chave" type="password" placeholder="sk-..." autocomplete="off" class="settings-input" /></div>
                 <div id="bv-erro" class="boas-vindas-erro hidden"></div>
-                <div class="boas-vindas-acoes">
-                    <a id="bv-obter" class="conectores-botao" href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener">Obter chave</a>
-                    <button type="button" id="bv-ativar" class="boas-vindas-ativar">Ativar e começar</button>
-                </div>
+                <button type="button" id="bv-ativar" class="boas-vindas-ativar">Começar</button>
             </div>
             <p class="boas-vindas-nota">A chave fica guardada em Configurações → API's, onde pode ser trocada a qualquer momento.</p>
         </div>
@@ -990,11 +983,11 @@
                         <div class="settings-secao">DeepSeek</div>
                         <div class="settings-info-baloes dois">
                         <div class="settings-info-balao settings-balao-api" data-balao="deepseek">
-<div class="settings-info-balao-topo"><span class="conectores-cartao-icone"><img src="/icons/deepseek.png" alt=""></span><div class="settings-info-balao-corpo"><strong class="settings-info-balao-titulo">DeepSeek</strong><span class="settings-info-balao-texto">Chave da API da DeepSeek, usada para conversar e pesquisar. Gere a chave em platform.deepseek.com, no menu API Keys.</span></div><span class="settings-balao-estado hidden">Ativo</span></div>
+<div class="settings-info-balao-topo"><span class="conectores-cartao-icone"><img src="/icons/deepseek.png" alt=""></span><div class="settings-info-balao-corpo"><strong class="settings-info-balao-titulo">DeepSeek</strong><span class="settings-info-balao-texto">Modelo principal do Axio: escreve e revisa código, executa comandos, lê e edita ficheiros e raciocina antes de responder. Para começar, clique em Começar, gere a chave e insira-a no campo.</span></div><span class="settings-balao-estado hidden">Ativo</span></div>
 <div class="settings-info-balao-pe"><button type="button" class="conectores-botao mcp-menu-botao settings-balao-conectar" aria-haspopup="true" aria-expanded="false"><span>Começar</span><span class="mcp-menu-seta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button><div class="mcp-menu settings-balao-menu hidden" role="menu"><a class="mcp-menu-item settings-balao-link" href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener">Obter chave</a><button type="button" class="mcp-menu-item" data-acao="inserir-chave">Inserir chave</button><button type="button" class="mcp-menu-item settings-balao-toggle hidden" data-acao="alternar-chave">Ativar</button></div><div class="settings-balao-entrada hidden"><div class="settings-balao-campos"><div class="settings-input-wrap"><input id="input-deepseek-key" type="password" placeholder="sk-..." autocomplete="off" class="settings-input" /></div></div><button type="button" class="settings-balao-voltar" title="Voltar" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg></button></div></div>
 </div>
                         <div class="settings-info-balao settings-balao-opcionais">
-<div class="settings-info-balao-topo"><span class="conectores-cartao-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h18v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9Z"/><path d="M3 9V6a1 1 0 0 1 1-1h4l2 2h4"/><path d="M9 14h6"/></svg></span><div class="settings-info-balao-corpo"><strong class="settings-info-balao-titulo">Opcionais</strong><span class="settings-info-balao-texto">Conecte serviços extras à DeepSeek e explore mais funcionalidades: pesquisa na web com o Tavily, imagens com o Nano Banana ou o Cloudflare, e vídeo com o fal.ai.</span></div></div>
+<div class="settings-info-balao-topo"><span class="conectores-cartao-icone"><img src="/icons/opcionais.svg" alt=""></span><div class="settings-info-balao-corpo"><strong class="settings-info-balao-titulo">Opcionais</strong><span class="settings-info-balao-texto">Conecte serviços extras à DeepSeek e explore mais funcionalidades: pesquisa na web com o Tavily, imagens com o Nano Banana ou o Cloudflare, e vídeo com o fal.ai.</span></div></div>
 <div class="settings-info-balao-pe"><button type="button" id="btn-explorar-opcionais" class="conectores-botao api-opcionais-btn" aria-expanded="false" aria-controls="bloco-api-opcionais" title="Mostrar os serviços opcionais">Explorar</button></div>
                         </div>
                         </div>
