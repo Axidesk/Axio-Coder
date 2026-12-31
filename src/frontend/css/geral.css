@@ -64,7 +64,8 @@
 #git-lembrete-chip:hover { background: var(--cinza-escuro); }
 
 #glossary-chip {
-    max-width: min(520px, 100%);
+    width: 100%;
+    max-width: 100%;
     white-space: normal;
     overflow: visible;
     text-overflow: clip;

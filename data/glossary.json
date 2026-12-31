@@ -1503,10 +1503,10 @@
       "categoria": "PAINEL",
       "localizacao": {
         "arquivo": "src/frontend/js/chat/ui.js",
-        "linha": 530,
+        "linha": 540,
         "conferido": [
-          1798499775.21,
-          25292
+          1798686596.859,
+          25738
         ]
       },
       "atualizado": "2026-12-28 23:16:15"
@@ -1778,10 +1778,10 @@
       "categoria": "ESTILO",
       "localizacao": {
         "arquivo": "src/frontend/css/geral.css",
-        "linha": 351,
+        "linha": 372,
         "conferido": [
-          1798685774.268,
-          57868
+          1798687526.697,
+          58321
         ]
       },
       "atualizado": "2026-12-31 01:39:50"
@@ -2440,7 +2440,8 @@
         "textarea",
         "input-text",
         "digite seu comando",
-        "campo onde escrevo a mensagem"
+        "campo onde escrevo a mensagem",
+        "input de texto"
       ],
       "identificador": "#input-text",
       "descricao": "Campo no rodapé onde se escreve a mensagem para o agente antes de enviar.",
@@ -2448,13 +2449,9 @@
       "categoria": "TELA",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 464,
-        "conferido": [
-          1798685058.101,
-          134111
-        ]
+        "linha": 464
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 03:32:09"
     },
     {
       "termo": "lista da lixeira",
