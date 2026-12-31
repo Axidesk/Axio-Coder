@@ -1753,8 +1753,8 @@ a.mcp-menu-item.hidden,
     scrollbar-gutter: stable;
     display: flex;
     flex-direction: column;
-    gap: 18px;
-    padding: 32px 32px 22px;
+    gap: 22px;
+    padding: 44px 32px 26px;
     border-radius: 20px;
     background: var(--bg-panel, #1e1e1e);
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
@@ -1785,7 +1785,7 @@ a.mcp-menu-item.hidden,
     position: relative;
     width: 46px;
     height: 46px;
-    margin: 8px 0 20px;
+    margin: 14px 0 42px;
     border-radius: 50%;
 }
 
@@ -1836,7 +1836,7 @@ a.mcp-menu-item.hidden,
     display: flex;
     flex-direction: row;
     align-items: stretch;
-    gap: 20px;
+    gap: 10px;
 }
 
 .boas-vindas-passo {
@@ -1846,6 +1846,9 @@ a.mcp-menu-item.hidden,
     flex-direction: column;
     align-items: flex-start;
     gap: 10px;
+    padding: 14px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.05);
 }
 
 .boas-vindas-passo-icone {
@@ -1897,6 +1900,7 @@ a.mcp-menu-item.hidden,
     display: flex;
     flex-direction: column;
     gap: 12px;
+    margin-top: 12px;
 }
 
 .boas-vindas-erro {
