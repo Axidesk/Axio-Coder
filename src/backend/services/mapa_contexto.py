@@ -9,33 +9,33 @@ from src.backend.state import estado
 _CABECALHO = re.compile(r"^=== (.+?) ===\s*$")
 
 _NOMES = (
-    ("instrucoes", "Instru\u00e7\u00f5es do sistema"),
+    ("instrucoes", "Instruções do sistema"),
     ("ferramentas", "Ferramentas"),
-    ("glossario", "Gloss\u00e1rio"),
-    ("preferencias_globais", "Prefer\u00eancias globais"),
-    ("preferencias_projeto", "Prefer\u00eancias do projeto"),
+    ("glossario", "Glossário"),
+    ("preferencias_globais", "Preferências globais"),
+    ("preferencias_projeto", "Preferências do projeto"),
     ("conhecimento", "Conhecimento"),
     ("skills", "Skills"),
     ("mcps", "MCPs"),
     ("estrutura", "Estrutura do projeto"),
     ("ambiente", "Ambiente de trabalho"),
-    ("sessao", "Contexto da sess\u00e3o"),
+    ("sessao", "Contexto da sessão"),
 )
 
 _FAMILIAS = (
     ("preferencias_globais", ("PREFERENCIAS DO USUARIO",)),
     ("preferencias_projeto", ("PREFERENCIAS DO PROJETO",)),
-    ("glossario", ("GLOSS\u00c1RIO",)),
+    ("glossario", ("GLOSSÁRIO",)),
     ("skills", ("SKILLS",)),
     ("mcps", ("MCPS",)),
-    ("conhecimento", ("CONTEXTO DE MEM\u00d3RIAS", "\u00cdNDICE DE MEM\u00d3RIAS")),
+    ("conhecimento", ("CONTEXTO DE MEMÓRIAS", "ÍNDICE DE MEMÓRIAS")),
     ("estrutura", ("ESTRUTURA DO PROJETO",)),
     ("ambiente", ("TERMINAL ATIVO", "MODO AUTOMATICO DE GIT", "AMBIENTE PYTHON", "MAQUINA")),
     ("sessao", (
         "CONTEXTO DESTA RODADA", "MODO AXIO", "MODO OUTRO PROJETO", "MODO PROJETO",
         "SESSAO DO PROGRAMA", "PENDENCIAS", "ARRUMAR A PASTA", "ANEXOS",
         "PLANO EM ANDAMENTO", "MODO PERSISTENTE", "DEPENDENCIAS ATRAS", "ATRITO",
-        "PROCESSOS", "C\u00d3DIGO RELEVANTE", "ARQUIVOS EDITADOS", "CONTINUIDADE",
+        "PROCESSOS", "CÓDIGO RELEVANTE", "ARQUIVOS EDITADOS", "CONTINUIDADE",
         "ESTADO DE CONTINUIDADE", "ESTADO DE BOOTSTRAP",
     )),
 )
@@ -71,17 +71,137 @@ def _partir_em_segmentos(texto):
     return segmentos
 
 
-def _contar(instrucao, texto_ferramentas):
+_PEQUENAS = {"de", "do", "da", "dos", "das", "e", "a", "o", "as", "os", "para", "com", "em",
+             "no", "na", "nos", "nas", "ou", "que", "por", "ao", "aos", "um", "uma"}
+_EXATAS = {"mcps": "MCPs"}
+_LINHA_DE_GLOSSARIO = re.compile(r"^\[([^\]]+)\]")
+_LINHA_DE_SKILL = re.compile(r"^\s*- ([^:]+):")
+
+
+def _titulo_legivel(titulo):
+    base = titulo.split(" (")[0].strip().replace("_", " ")
+    if base.lower().startswith("(in"):
+        return "Abertura: identidade e idioma"
+    partes = []
+    for indice, palavra in enumerate(base.split()):
+        baixa = palavra.lower()
+        if baixa in _EXATAS:
+            partes.append(_EXATAS[baixa])
+        elif indice and baixa in _PEQUENAS:
+            partes.append(baixa)
+        elif palavra.isupper() and (len(palavra) <= 3 or "-" in palavra or any(c.isdigit() for c in palavra)):
+            partes.append(palavra)
+        else:
+            partes.append(palavra.capitalize())
+    return " ".join(partes) or "Abertura"
+
+
+def _repartir(pares, total, sobra_nome="Cabeçalho e orientações"):
+    from src.backend.ai.context import contar_tokens
+    itens = []
+    soma = 0
+    for nome, texto in pares:
+        tokens = contar_tokens(texto) if isinstance(texto, str) else int(texto or 0)
+        if tokens > 0 and nome:
+            itens.append({"nome": nome, "tokens": tokens})
+            soma += tokens
+    sobra = total - soma
+    if sobra > max(24, int(total * 0.02)) or (sobra > 0 and not itens):
+        itens.append({"nome": sobra_nome, "tokens": sobra})
+    elif sobra and itens:
+        ordenados = sorted(itens, key=lambda i: -i["tokens"])
+        if sobra > 0:
+            ordenados[0]["tokens"] += sobra
+        else:
+            restante = -sobra
+            for item in ordenados:
+                tira = min(restante, max(0, item["tokens"] - 1))
+                item["tokens"] -= tira
+                restante -= tira
+                if restante <= 0:
+                    break
+    return [i for i in itens if i["tokens"] > 0]
+
+
+def _pares_da_estrutura(texto):
+    grupos = []
+    atual = None
+    for linha in texto.split("\n"):
+        if linha.startswith("=== "):
+            continue
+        if linha and linha[0] not in " \t├└│─" and ":" in linha[:64]:
+            if atual:
+                grupos.append(atual)
+            atual = [linha.split(":", 1)[0].strip()[:60], linha]
+        elif atual is not None:
+            atual[1] += "\n" + linha
+        elif linha.strip():
+            atual = ["Estrutura", linha]
+    if atual:
+        grupos.append(atual)
+    return [(nome, corpo) for nome, corpo in grupos]
+
+
+def _pares_do_bloco(chave, segmentos):
+    pares = []
+    for titulo, texto, _tokens in segmentos:
+        if chave in ("preferencias_globais", "preferencias_projeto"):
+            for linha in texto.split("\n"):
+                if linha.startswith("- "):
+                    pares.append((linha[2:].split(" · ")[0].strip(), linha))
+        elif chave == "glossario":
+            for linha in texto.split("\n"):
+                achado = _LINHA_DE_GLOSSARIO.match(linha)
+                if achado:
+                    pares.append((achado.group(1).strip().capitalize(), linha))
+        elif chave == "skills":
+            for linha in texto.split("\n"):
+                achado = _LINHA_DE_SKILL.match(linha)
+                if achado:
+                    pares.append((achado.group(1).strip()[:60], linha))
+        elif chave == "mcps":
+            for linha in texto.split("\n"):
+                if not linha.startswith("- "):
+                    continue
+                nome = linha[2:].split(" [")[0].split(" —")[0].split(" (")[0].strip()
+                pares.append((nome[:60], linha))
+        elif chave == "estrutura":
+            pares.extend(_pares_da_estrutura(texto))
+        else:
+            pares.append((_titulo_legivel(titulo), texto))
+    return pares
+
+
+def _detalhes_das_ferramentas(ferramentas, texto_ferramentas):
+    from src.backend.ai.context import contar_tokens, texto_de_ferramentas
+    pares = []
+    for f in ferramentas or []:
+        nome = getattr(f, "name", "") or ""
+        if not nome and isinstance(f, dict):
+            nome = str(f.get("name") or "")
+        pares.append((str(nome or "ferramenta")[:60], texto_de_ferramentas([f])))
+    return _repartir(pares, contar_tokens(texto_ferramentas), "Outras definições")
+
+
+def _contar(instrucao, texto_ferramentas, ferramentas=None):
     from src.backend.ai.context import contar_tokens
     valores = {}
+    brutos = {}
     for titulo, texto in _partir_em_segmentos(instrucao):
         chave = _categoria(titulo)
-        valores[chave] = valores.get(chave, 0) + contar_tokens(texto)
+        tokens = contar_tokens(texto)
+        valores[chave] = valores.get(chave, 0) + tokens
+        brutos.setdefault(chave, []).append((titulo, texto, tokens))
     sobra = contar_tokens(instrucao) - sum(valores.values())
     if sobra:
         valores["instrucoes"] = valores.get("instrucoes", 0) + sobra
+    detalhes = {}
+    for chave, segmentos in brutos.items():
+        pares = _pares_do_bloco(chave, segmentos)
+        detalhes[chave] = _repartir(pares, valores.get(chave, 0))
     valores["ferramentas"] = contar_tokens(texto_ferramentas)
-    return valores
+    detalhes["ferramentas"] = _detalhes_das_ferramentas(ferramentas, texto_ferramentas)
+    return valores, detalhes
 
 
 def _texto_base_do_prompt(use_deepseek, ai_model):
@@ -105,19 +225,20 @@ def _texto_base_do_prompt(use_deepseek, ai_model):
         mensagem_usuario="", ai_model=ai_model, contexto_skills=bloco_para_prompt(),
     )
     ferramentas, _ = config_do_turno(instrucao, "auto", use_deepseek, ai_model)
-    return instrucao, texto_de_ferramentas(ferramentas)
+    return instrucao, texto_de_ferramentas(ferramentas), ferramentas
 
 
 def _recalcular(chave, use_deepseek, ai_model):
-    valores = None
+    medido = None
     try:
-        instrucao, texto_ferramentas = _texto_base_do_prompt(use_deepseek, ai_model)
-        valores = _contar(instrucao, texto_ferramentas)
+        instrucao, texto_ferramentas, ferramentas = _texto_base_do_prompt(use_deepseek, ai_model)
+        valores, detalhes = _contar(instrucao, texto_ferramentas, ferramentas)
+        medido = {"valores": valores, "detalhes": detalhes}
     except Exception:
-        valores = None
+        medido = None
     with _TRAVA:
         if _CACHE["chave"] == chave:
-            _CACHE["valores"] = valores
+            _CACHE["valores"] = medido
             _CACHE["quando"] = time.time()
         _CACHE["em_curso"] = None
 
@@ -145,14 +266,16 @@ def mapa_do_contexto(chave_modelo=None):
 
     arrancar = False
     with _TRAVA:
-        valores = _CACHE["valores"] if _CACHE["chave"] == chave else None
+        medido = _CACHE["valores"] if _CACHE["chave"] == chave else None
         vencido = (time.time() - (_CACHE["quando"] or 0)) > _VALIDADE
-        if (valores is None or vencido) and _CACHE["em_curso"] != chave:
+        if (medido is None or vencido) and _CACHE["em_curso"] != chave:
             _CACHE["chave"] = chave
             _CACHE["em_curso"] = chave
             arrancar = True
     if arrancar:
         threading.Thread(target=_recalcular, args=(chave, use_deepseek, ai_model), daemon=True).start()
+    valores = (medido or {}).get("valores")
+    detalhes = (medido or {}).get("detalhes") or {}
 
     vista = uso_dados.vista_do_modelo(chave_modelo, cfg=cfg)
     historico = vista.get("historico") or {}
@@ -165,9 +288,21 @@ def mapa_do_contexto(chave_modelo=None):
         for chave_cat, nome in _NOMES:
             tokens = int(valores.get(chave_cat) or 0)
             if tokens > 0:
-                categorias.append({"chave": chave_cat, "nome": nome, "tokens": tokens})
+                partes = sorted(detalhes.get(chave_cat) or [], key=lambda i: -int(i.get("tokens") or 0))
+                categorias.append({"chave": chave_cat, "nome": nome, "tokens": tokens, "detalhes": partes})
     if tokens_hist:
-        categorias.append({"chave": "historico", "nome": "Hist\u00f3rico da conversa", "tokens": tokens_hist})
+        partes = []
+        recentes = int(historico.get("tokens_recentes") or 0)
+        resumo = int(historico.get("tokens_resumo") or 0)
+        if recentes:
+            vistas_n = int(historico.get("mensagens") or 0)
+            total_n = int(historico.get("mensagens_total") or 0)
+            rotulo = f"Mensagens recentes ({vistas_n} de {total_n})" if total_n else "Mensagens recentes"
+            partes.append({"nome": rotulo, "tokens": recentes})
+        if resumo:
+            partes.append({"nome": "Resumo das mensagens antigas", "tokens": resumo})
+        categorias.append({"chave": "historico", "nome": "Histórico da conversa",
+                           "tokens": tokens_hist, "detalhes": partes})
     categorias.sort(key=lambda c: -c["tokens"])
     total = sum(c["tokens"] for c in categorias)
     for c in categorias:

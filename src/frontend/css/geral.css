@@ -2511,27 +2511,46 @@ a.mcp-menu-item.hidden,
     white-space: nowrap;
 }
 
-.dados-mapa-fita {
+.dados-mapa-corpo {
     display: flex;
-    width: 100%;
-    height: 14px;
-    gap: 2px;
-    border-radius: 7px;
-    overflow: hidden;
-    background: rgba(255, 255, 255, 0.06);
+    align-items: flex-start;
+    gap: 22px;
 }
 
-.dados-mapa-fatia {
+.dados-pizza {
+    flex: 0 0 auto;
     display: block;
-    height: 100%;
-    min-width: 2px;
-    transition: width var(--dur-5) var(--ease-fluid);
+    overflow: visible;
+}
+
+.dados-fatia {
+    stroke: var(--cfg-cartao-fundo);
+    stroke-width: 1.5;
+    transition: filter var(--dur-3) var(--ease-fluid);
+}
+
+.dados-fatia-clicavel {
+    cursor: pointer;
+}
+
+.dados-fatia.acesa {
+    filter: brightness(1.18);
+}
+
+.dados-fatia-rotulo {
+    font-size: 12px;
+    font-weight: 700;
+    pointer-events: none;
+    font-variant-numeric: tabular-nums;
 }
 
 .dados-mapa-legenda {
+    flex: 1 1 auto;
+    min-width: 0;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 4px 18px;
+    gap: 2px 14px;
+    align-content: start;
 }
 
 .dados-mapa-item {
@@ -2539,8 +2558,64 @@ a.mcp-menu-item.hidden,
     align-items: center;
     gap: 8px;
     min-width: 0;
+    padding: 5px 8px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    font: inherit;
     font-size: 0.75rem;
     color: var(--text-claro);
+    text-align: left;
+    transition: background var(--dur-3) var(--ease-fluid);
+}
+
+button.dados-mapa-item {
+    cursor: pointer;
+}
+
+.dados-mapa-item:hover,
+.dados-mapa-item.ativa {
+    background: rgba(255, 255, 255, 0.07);
+}
+
+.dados-mapa-detalhe {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.dados-mapa-detalhe[hidden] {
+    display: none;
+}
+
+.dados-mapa-detalhe-topo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.dados-mapa-detalhe .settings-secao {
+    margin-top: 0;
+}
+
+.dados-mapa-fechar {
+    border: 0;
+    padding: 4px 12px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text-claro);
+    font: inherit;
+    font-size: 0.72rem;
+    cursor: pointer;
+    transition: background var(--dur-3) var(--ease-fluid);
+}
+
+.dados-mapa-fechar:hover {
+    background: rgba(255, 255, 255, 0.16);
 }
 
 .dados-mapa-ponto {
