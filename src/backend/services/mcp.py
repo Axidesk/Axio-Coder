@@ -442,6 +442,47 @@ def definir_credencial(nome, token=None, oauth=None):
     raise ValueError(f"mcp nao instalado: {nome}")
 
 
+def _servidores_ligados_de_uma_pasta(pasta):
+    caminho = os.path.join(pasta, ".axio", "mcp.json")
+    try:
+        with open(caminho, "r", encoding="utf-8") as fh:
+            dados = json.load(fh)
+    except (OSError, ValueError):
+        return []
+    servidores = dados.get("servidores") if isinstance(dados, dict) else None
+    saida = []
+    for servidor in servidores or []:
+        if not isinstance(servidor, dict) or not servidor.get("ligado"):
+            continue
+        saida.append({
+            "nome": servidor.get("nome") or "",
+            "titulo": servidor.get("titulo") or servidor.get("nome") or "",
+            "transporte": servidor.get("transporte") or "?",
+        })
+    return saida
+
+
+def mcps_dos_outros_projetos():
+    """MCPs ligados nas pastas dos outros projetos - visiveis no Axio, so para saber que existem."""
+    from src.backend.config import APP_ROOT
+    from src.backend.state import projetos_ja_abertos, no_diretorio_do_axio
+    if not no_diretorio_do_axio():
+        return []
+    aqui = os.path.normcase(os.path.abspath(APP_ROOT))
+    grupos = []
+    for pasta in projetos_ja_abertos():
+        if os.path.normcase(os.path.abspath(pasta)) == aqui:
+            continue
+        itens = _servidores_ligados_de_uma_pasta(pasta)
+        if itens:
+            grupos.append((
+                os.path.basename(pasta.rstrip("\\/")),
+                itens,
+                os.path.join(pasta, ".axio", "mcp.json"),
+            ))
+    return grupos
+
+
 def bloco():
     servidores = listar_instalados()
     cadeado = "FECHADO - a biblioteca e decisao do utilizador" if esta_travada() else "ABERTO - posso instalar e remover sozinho"
@@ -463,4 +504,15 @@ def bloco():
         )
     if len(servidores) > 12:
         linhas.append(f"- (+{len(servidores) - 12} nao listados)")
+    outros = mcps_dos_outros_projetos()
+    if outros:
+        linhas.append(
+            "MCPs LIGADOS NOUTROS PROJETOS (existem e podem ser chamados com tool_mcp quando o pedido for "
+            "daquele assunto; cada um vive no mcp.json do seu projeto):"
+        )
+        for projeto, itens, caminho in outros:
+            nomes = ", ".join(
+                f"{i['titulo']} [{i['nome']}] ({i['transporte']})" for i in itens
+            )
+            linhas.append(f"- [{projeto}] {nomes} | {caminho}")
     return "\n".join(linhas)

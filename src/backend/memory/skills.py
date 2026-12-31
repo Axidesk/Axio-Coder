@@ -400,22 +400,67 @@ def _descricao_para_prompt(descricao):
     return texto[:LIMITE_DESCRICAO_NO_PROMPT - 1].rstrip() + "…"
 
 
+def _skills_ligadas_de_uma_pasta(pasta):
+    base = os.path.join(pasta, ".axio")
+    dir_skills = os.path.join(base, "skills")
+    if not os.path.isdir(dir_skills):
+        return []
+    desligadas = set()
+    try:
+        with open(os.path.join(base, "skills_estado.json"), encoding="utf-8") as fh:
+            desligadas = set(json.load(fh).get("desligadas") or [])
+    except (OSError, ValueError):
+        desligadas = set()
+    saida = []
+    for nome in sorted(os.listdir(dir_skills)):
+        alvo = os.path.join(dir_skills, nome, FICHEIRO_DA_SKILL)
+        if nome.startswith(".") or nome in desligadas or not os.path.isfile(alvo):
+            continue
+        try:
+            with open(alvo, "r", encoding="utf-8") as fh:
+                campos, _corpo = separar_cabecalho(fh.read())
+        except (OSError, UnicodeError):
+            continue
+        saida.append({"nome": nome, "descricao": campos.get("description") or "", "caminho": alvo})
+    return saida
+
+
+def skills_dos_outros_projetos():
+    """Bibliotecas ligadas dos outros projetos - visiveis no Axio, so para saber que existem."""
+    from src.backend.config import APP_ROOT
+    from src.backend.state import projetos_ja_abertos, no_diretorio_do_axio
+    if not no_diretorio_do_axio():
+        return []
+    aqui = os.path.normcase(os.path.abspath(APP_ROOT))
+    grupos = []
+    for pasta in projetos_ja_abertos():
+        if os.path.normcase(os.path.abspath(pasta)) == aqui:
+            continue
+        itens = _skills_ligadas_de_uma_pasta(pasta)
+        if itens:
+            grupos.append((os.path.basename(pasta.rstrip("\\/")), itens))
+    return grupos
+
+
 def bloco_para_prompt():
     """Texto injetado por rodada: SO as skills ligadas do projeto aberto, nome e descricao."""
     skills = [s for s in listar_skills() if s["ligada"]]
-    if not skills:
+    grupos = skills_dos_outros_projetos()
+    if not skills and not grupos:
         return ""
     from src.backend.state import no_diretorio_do_axio
     pasta = pasta_skills(criar=False)
     relativa = "data/skills" if no_diretorio_do_axio() else ".axio/skills"
-    linhas = [
-        "=== SKILLS LIGADAS (biblioteca do projeto aberto) ===",
-        f"Pasta: {pasta}",
-        "COMO USAR: antes de comecar a tarefa, compare o pedido com a lista; se uma skill cobrir o assunto "
-        "(pelo nome ou pelo 'Usar quando...' da descricao), ABRA O CORPO DELA PRIMEIRO com "
-        f"tool_ler_arquivo('{relativa}/<nome>/SKILL.md') e siga a receita dela em vez de inventar o passo. "
-        "Ler so a que o pedido pedir - o indice dela diz quando abrir references/<NN>.md.",
-    ]
+    linhas = []
+    if skills:
+        linhas += [
+            "=== SKILLS LIGADAS (biblioteca do projeto aberto) ===",
+            f"Pasta: {pasta}",
+            "COMO USAR: antes de comecar a tarefa, compare o pedido com a lista; se uma skill cobrir o assunto "
+            "(pelo nome ou pelo 'Usar quando...' da descricao), ABRA O CORPO DELA PRIMEIRO com "
+            f"tool_ler_arquivo('{relativa}/<nome>/SKILL.md') e siga a receita dela em vez de inventar o passo. "
+            "Ler so a que o pedido pedir - o indice dela diz quando abrir references/<NN>.md.",
+        ]
     for s in skills:
         linhas.append(f"- {s['nome']}: {_descricao_para_prompt(s['descricao'])}")
     if esta_travada():
@@ -435,4 +480,17 @@ def bloco_para_prompt():
         "(~100-250 linhas, teto ~500); o detalhe longo vive em references/<NN>-<assunto>.md e le-se SO "
         "quando a tarefa o pede. Nunca um SKILL.md de milhares de linhas."
     )
+    if grupos:
+        if linhas:
+            linhas.append("")
+        linhas.append("=== SKILLS LIGADAS NOUTROS PROJETOS (nao injetadas; existem e podem ser usadas) ===")
+        linhas.append(
+            "Mesmo com o Axio aberto, uma skill de outro projeto serve quando o pedido for daquele assunto: "
+            "abre o SKILL.md pelo caminho absoluto com tool_ler_arquivo e segue a receita dela."
+        )
+        for projeto, itens in grupos:
+            pasta_do_projeto = os.path.dirname(os.path.dirname(itens[0]["caminho"]))
+            linhas.append(f"- [{projeto}] pasta: {pasta_do_projeto}")
+            for s in itens:
+                linhas.append(f"  - {s['nome']}: {_descricao_para_prompt(s['descricao'])}")
     return "\n".join(linhas) + "\n"

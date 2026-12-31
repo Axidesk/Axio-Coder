@@ -85,6 +85,7 @@ let cacheDoUltimoEnviadoValida = false;
                     console.error('Falha ao carregar a rodada restaurada:', e);
                 }
             }
+            if (group.__saved && group.__saved.__leve) _limparPendencia(group);
             openFilesPanel(group, vista);
         });
         group.domElement = card;
@@ -653,7 +654,13 @@ let cacheDoUltimoEnviadoValida = false;
         return mapa;
     }
     function _precisaHidratar(group) {
-        return !!(group && group.__saved && (!group.__hidratado || group.__saved.__leve));
+        return !!(group && group.__saved && !group.__hidratacaoFalhou
+            && (!group.__hidratado || group.__saved.__leve));
+    }
+    function _limparPendencia(grupo) {
+        if (!grupo) return;
+        grupo.__hidratacaoFalhou = true;
+        (grupo.files || []).forEach(f => { f.pendente = false; });
     }
     async function _esperarServidor(limiteMs) {
         const fim = Date.now() + limiteMs;
@@ -685,15 +692,18 @@ let cacheDoUltimoEnviadoValida = false;
             });
         }
         for (const grupo of pendentes) {
-            if (!grupo.__saved.__session) continue;
-            try {
-                await hidratarGroup(grupo);
-            } catch (e) {
-                console.error('Falha ao carregar a rodada restaurada:', e);
-                continue;
+            if (grupo.__saved.__session) {
+                try {
+                    await hidratarGroup(grupo);
+                } catch (e) {
+                    console.error('Falha ao carregar a rodada restaurada:', e);
+                }
             }
-            if (grupo.__saved.__leve) continue;
-            grupo.__hidratado = true;
+            if (grupo.__saved.__leve) {
+                _limparPendencia(grupo);
+            } else {
+                grupo.__hidratado = true;
+            }
             const vista = vistaDe('dock');
             const painelAberto = vista.col2 && !vista.col2.classList.contains('panel-col-closed');
             if (painelAberto && window.currentActiveLogGroup === grupo) openFilesPanel(grupo, vista);

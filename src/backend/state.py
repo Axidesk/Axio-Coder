@@ -572,6 +572,19 @@ def caminho_estado_projeto(*partes):
 def _ficheiro_de_projetos():
     return os.path.join(APP_ROOT, "data", "projetos_abertos.json")
 
+def _pasta_do_projeto_unreal():
+    try:
+        with open(os.path.join(APP_ROOT, "data", "unreal.json"), "r", encoding="utf-8") as fh:
+            dados = json.load(fh)
+        bruto = str((dados or {}).get("projeto") or "").strip()
+    except (OSError, ValueError):
+        return ""
+    if not bruto:
+        return ""
+    pasta = os.path.dirname(bruto) if os.path.splitext(bruto)[1].lower() == ".uproject" else bruto
+    return pasta if os.path.isdir(pasta) else ""
+
+
 def projetos_ja_abertos():
     """As pastas de projeto que o Axio ja abriu, da mais recente para a mais antiga.
 
@@ -584,14 +597,17 @@ def projetos_ja_abertos():
         with open(_ficheiro_de_projetos(), encoding="utf-8") as fh:
             guardadas = json.load(fh)
     except (OSError, ValueError):
-        return []
+        guardadas = []
     if not isinstance(guardadas, list):
-        return []
+        guardadas = []
     vistas = []
     for pasta in guardadas:
         if isinstance(pasta, str) and pasta and os.path.isdir(pasta):
             if os.path.normcase(pasta) not in [os.path.normcase(v) for v in vistas]:
                 vistas.append(pasta)
+    unreal = _pasta_do_projeto_unreal()
+    if unreal and os.path.normcase(unreal) not in [os.path.normcase(v) for v in vistas]:
+        vistas.append(unreal)
     return vistas
 
 def registar_projeto_aberto(pasta):
