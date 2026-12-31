@@ -12,7 +12,7 @@ from src.backend.tools.registry import register
 
 @register(
     "tool_gerenciar_preferencias",
-    "Le, grava e remove as preferencias PERMANENTES de layout e estilo do utilizador (o bloco entra em todas as rodadas e vale em qualquer projeto). 'listar' mostra (com 'area' filtra; texto longo sai em previa curta); 'escrever' grava (a 'area' e a chave - substitui, nao acumula); 'acrescentar' junta um paragrafo ao texto da area sem o redigitar; 'remover' apaga. Use 'escrever'/'acrescentar' SEMPRE que o utilizador corrigir um detalhe. LEIA O MANUAL: tool_manual('tool_gerenciar_preferencias').",
+    "Le, grava e remove as preferencias PERMANENTES de layout e estilo do utilizador (o bloco entra em todas as rodadas e vale em qualquer projeto). 'listar' mostra (com 'area' filtra; texto longo sai em previa curta); 'escrever' grava (a 'area' e a chave - substitui, nao acumula); 'acrescentar' junta um paragrafo ao texto da area sem o redigitar; 'remover' apaga. 'titulo' e a frase curta em MAIUSCULAS que o utilizador le (ex.: 'SEM BORDAS: SEPARAR POR COR E FUNDO') e o texto e ENXUTO: uma frase acionavel. LEIA O MANUAL: tool_manual('tool_gerenciar_preferencias').",
     {
         "acao": {
             "tipo": "STRING",
@@ -27,21 +27,26 @@ from src.backend.tools.registry import register
         },
         "texto": {
             "tipo": "STRING",
-            "desc": "A preferencia em si, acionavel e conferivel (ex: 'Sem bordas em botoes, icones, inputs e cards: separar por cor e por fundo suave no hover.').",
+            "desc": "A preferencia em si, ENXUTA e acionavel: uma frase conferivel no codigo (ex: 'Sem bordas em botoes, icones, inputs e cards: separar por cor e por fundo suave no hover.').",
+            "padrao": "",
+        },
+        "titulo": {
+            "tipo": "STRING",
+            "desc": "Frase curta em MAIUSCULAS que o utilizador le no editor (ex: 'SEM BORDAS: SEPARAR POR COR E FUNDO'). A data entra sozinha.",
             "padrao": "",
         },
     },
 )
-def tool_gerenciar_preferencias(acao, area="", texto=""):
+def tool_gerenciar_preferencias(acao, area="", texto="", titulo=""):
     acao = (acao or "").strip().lower()
     if acao == "listar":
         return _listar_preferencias(area)
     if acao == "escrever":
         try:
-            item = preferencias.escrever(area, texto)
+            item = preferencias.escrever(area, texto, titulo)
         except ValueError as e:
             return f"ERRO: {e}"
-        return f"Preferencia registada: [{item['area']}] {item['texto']}"
+        return f"Preferencia registada: [{item['area']}] {preferencias.titulo_de(item)} - {item['texto']}"
     if acao == "acrescentar":
         try:
             item = preferencias.acrescentar(area, texto)
@@ -61,7 +66,8 @@ def _listar_preferencias(filtro=""):
     if not itens:
         return "Nenhuma preferencia registada."
     if not agulha:
-        linhas = [f"- [{item.get('area')}] ({len(str(item.get('texto') or ''))} chars)" for item in itens]
+        linhas = [f"- [{item.get('area')}] {preferencias.titulo_de(item)} - {preferencias.data_de(item)}"
+                  f" ({len(str(item.get('texto') or ''))} chars)" for item in itens]
         return "PREFERENCIAS REGISTADAS (passe area=... para ver o texto):\n" + "\n".join(linhas)
     escolhidos = [item for item in itens if str(item.get("area", "")).lower() == agulha]
     if not escolhidos:
@@ -71,5 +77,6 @@ def _listar_preferencias(filtro=""):
         texto = str(item.get("texto") or "")
         if len(texto) > 400:
             texto = texto[:400].rstrip() + f" [...] ({len(texto)} chars no total)"
-        linhas.append(f"- [{item.get('area')}] {texto}")
+        linhas.append(f"- [{item.get('area')}] {preferencias.titulo_de(item)} - "
+                      f"{preferencias.data_de(item)}: {texto}")
     return "PREFERENCIAS REGISTADAS:\n" + "\n".join(linhas)

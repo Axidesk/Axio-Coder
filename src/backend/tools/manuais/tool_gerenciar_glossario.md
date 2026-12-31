@@ -4,6 +4,13 @@ Esta e a descricao completa da ferramenta, tal como estava no prompt antes de
 ser encurtada. O que ficou no esquema e o efeito e o formato dos valores; a
 prova, o mecanismo e as armadilhas ficam aqui.
 
+## PADRÃO DE ESCRITA (31/12/2026)
+
+- `descricao`: UMA frase curta e objetiva dizendo o que a coisa E — sem história, sem
+  passo-a-passo, sem o que o utilizador já sabe.
+- No editor (Uso de dados → Global) cada termo sai numerado e datado:
+  `TERMO 1: nome - dd/mm/aaaa`. A data (`atualizado`) é gravada sozinha ao escrever.
+
 ## O QUE ELA FAZ, POR INTEIRO
 
 Gerencia o glossario de termos leigos -> codigo DE CADA AREA (a principal em data/glossary.json, as outras em data/glossarios/<chave>.json). Use quando descobrir um termo leigo do usuario mapeado para um identificador real (ex: 'icone do editor' -> '#btn-editor'). acao='escrever' grava com filtro critico + dedup no backend; acao='listar' mostra os termos (passe 'termo' - um ou varios, um por linha - para filtrar por termo, alias ou identificador, em vez de despejar o acervo inteiro); acao='verificar' remede a linha real de cada identificador, SEGUE o simbolo quando ele mudou de ficheiro (alvo reapontado sozinho quando so ha um sitio que o define; com varios candidatos, fica a proposta no relatorio) e reporta o que continua ausente; acao='remover' apaga. Use com criterio: so salve termos concretos e verificados no codigo, para nao poluir o glossario (ele e injetado no seu contexto toda rodada).

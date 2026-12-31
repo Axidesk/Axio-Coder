@@ -23,9 +23,19 @@ DATA_DIR do Axio e não na pasta aberta.
 Use `escrever` SEMPRE que o utilizador corrigir um detalhe ou revelar um gosto: é o
 mecanismo que faz o estilo dele sobreviver a esta conversa.
 
+## PADRÃO DE ESCRITA (31/12/2026)
+
+- `titulo`: frase curta em MAIÚSCULAS que diz a regra (ex.: `SEM BORDAS: SEPARAR POR COR E FUNDO`).
+  É o que o utilizador lê no editor (Uso de dados → Global) e o cabeçalho do bloco; a data entra sozinha.
+- `texto`: ENXUTO — uma frase acionável e conferível no código. Se passar de ~250 chars,
+  corta o que não muda o gesto (sem história do bug, sem exemplo decorativo, sem "medido a ...").
+- Escrever de novo na mesma `area` atualiza o texto e a data (`atualizado`).
+
 ## Parâmetros
 
 - `acao` (obrigatório): `listar` | `escrever` | `acrescentar` | `remover`.
 - `area`: a chave da preferência (ex.: `bordas`, `transicoes`). No `listar`, filtra
   por essa área.
 - `texto`: o conteúdo da preferência (em `escrever` e `acrescentar`).
+- `titulo`: a frase curta em maiúsculas que o utilizador lê (em `escrever`; sem ele fica
+  o nome da área em maiúsculas).

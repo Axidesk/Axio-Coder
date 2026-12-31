@@ -156,8 +156,8 @@ function colunaDeOpcao(dados, chave, nome) {
     const dica = document.createElement('span');
     dica.className = 'dados-editor-dica';
     dica.textContent = qual === 'preferencias'
-        ? "Cada área começa por '## nome' e o texto vem por baixo."
-        : 'Cada termo tem as linhas termo:, identificador:, arquivo:, aliases: e descricao:.';
+        ? "Cada preferência começa por '## TÍTULO - dd/mm/aaaa' e o texto vem por baixo."
+        : 'Cada termo começa por TERMO n: nome - dd/mm/aaaa e traz identificador:, arquivo:, aliases: e descricao:.';
     const cancelar = document.createElement('button');
     cancelar.type = 'button';
     cancelar.className = 'conectores-botao';
@@ -202,6 +202,7 @@ async function alternarEditor(qual) {
         _editorAberto = null;
         return;
     }
+    ajustarAlturaDoEditor();
     area.focus();
     area.setSelectionRange(0, 0);
     area.scrollTop = 0;
@@ -221,6 +222,21 @@ function fecharEditor(recarregar = true) {
     }
     if (recarregar) carregarUsoDados(true);
 }
+
+function ajustarAlturaDoEditor() {
+    if (!_editorAberto) return;
+    const clip = document.getElementById('dados-editor-' + _editorAberto);
+    const area = clip && clip.querySelector('textarea');
+    if (!area) return;
+    const modal = document.getElementById('settings-modal-content');
+    const limite = (modal ? modal.getBoundingClientRect().bottom : window.innerHeight) - 12;
+    const acoes = clip.querySelector('.dados-editor-acoes');
+    const abaixo = 8 + (acoes ? acoes.getBoundingClientRect().height : 32) + 10 + 10;
+    const topo = clip.getBoundingClientRect().top + 10;
+    area.style.height = Math.max(240, Math.floor(limite - topo - abaixo)) + 'px';
+}
+
+window.addEventListener('resize', ajustarAlturaDoEditor);
 
 async function salvarEditor(qual) {
     const clip = document.getElementById('dados-editor-' + qual);

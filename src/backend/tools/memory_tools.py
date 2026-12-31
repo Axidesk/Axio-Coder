@@ -1,5 +1,6 @@
 import os
 import shutil
+import time
 
 from src.backend.memory.glossary import (
     load_glossary,
@@ -221,13 +222,13 @@ def _termos_que_casam(termos, alvos):
 
 @register(
     "tool_gerenciar_glossario",
-    "Glossario termo leigo -> codigo: 'escrever' (termo, identificador, localizacao), 'listar', 'verificar' (remede a linha e segue o simbolo) e 'remover'. LEIA O MANUAL: tool_manual('tool_gerenciar_glossario').",
+    "Glossario termo leigo -> codigo: 'escrever' (termo, identificador, localizacao), 'listar', 'verificar' (remede a linha e segue o simbolo) e 'remover'. A 'descricao' e UMA frase curta e objetiva dizendo o que a coisa E; a data entra sozinha. LEIA O MANUAL: tool_manual('tool_gerenciar_glossario').",
     {
         'acao': {"tipo": "STRING", "enum": ['listar', 'escrever', 'verificar', 'remover'], "obrig": True},
         'termo': {"tipo": "STRING", "desc": "Termo leigo do usuario (ex: 'icone do editor'). Em acao='listar', filtra por termo, alias e identificador - aceita varios, um por linha"},
         'aliases': {"tipo": "STRING", "desc": 'Sinonimos separados por virgula'},
         'identificador': {"tipo": "STRING", "desc": "Identificador real no codigo (ex: '#btn-editor', '#editor-host', nome de funcao)"},
-        'descricao': {"tipo": "STRING"},
+        'descricao': {"tipo": "STRING", "desc": "Uma frase curta dizendo o que a coisa E, sem historia nem passo-a-passo"},
         'localizacao_arquivo': {"tipo": "STRING", "desc": 'Arquivo onde o identificador vive'},
         'localizacao_linha': {"tipo": "INTEGER", "desc": 'Linha aproximada'},
     },
@@ -341,6 +342,7 @@ def tool_gerenciar_glossario(acao, termo=None, aliases=None, identificador=None,
         "aliases": alias_lista,
         "identificador": identificador_limpo,
         "descricao": str(descricao).strip() if descricao else "",
+        "atualizado": time.strftime("%Y-%m-%d %H:%M:%S"),
         "localizacao": {
             "arquivo": arquivo_limpo,
             "linha": linha_final,
@@ -360,6 +362,7 @@ def tool_gerenciar_glossario(acao, termo=None, aliases=None, identificador=None,
                 alvo["descricao"] = str(descricao).strip()
             if localizacao_arquivo or localizacao_linha is not None:
                 alvo["localizacao"] = entrada["localizacao"]
+            alvo["atualizado"] = entrada["atualizado"]
             acao_feita = "SINONIMO ADICIONADO"
         else:
             if termo_alvo != termo_norm and id_alvo != ident_norm:

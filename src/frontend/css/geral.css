@@ -2012,6 +2012,25 @@ a.mcp-menu-item.hidden,
     display: flex;
     flex-direction: column;
     min-width: 0;
+    padding: 10px 13px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.05);
+    transition: background var(--dur-3) var(--ease-fluid);
+}
+
+.dados-coluna:hover {
+    background: rgba(255, 255, 255, 0.075);
+}
+
+.dados-coluna > .dados-linha,
+.dados-coluna > .dados-linha:hover {
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+}
+
+.dados-coluna.editando {
+    grid-column: 1 / -1;
 }
 
 .dados-editor-clip {
@@ -2410,10 +2429,10 @@ a.mcp-menu-item.hidden,
     height: 24px;
     border-radius: 999px;
     background: var(--border);
-    border: 1px solid var(--border-suave);
+    border: none;
     outline: none;
     cursor: pointer;
-    transition: background var(--dur-3) var(--ease-fluid), border-color var(--dur-3) var(--ease-fluid);
+    transition: background var(--dur-3) var(--ease-fluid);
 }
 .settings-toggle-knob {
     position: absolute;
@@ -2428,7 +2447,6 @@ a.mcp-menu-item.hidden,
 }
 .settings-toggle.on {
     background: var(--oliva);
-    border-color: var(--oliva-claro);
 }
 .settings-toggle.on .settings-toggle-knob {
     transform: translateX(20px);

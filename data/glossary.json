@@ -19,10 +19,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 544,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "janela dos ficheiros",
@@ -39,10 +40,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 603,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "janela do log da sessao",
@@ -58,10 +60,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 591,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "dock das janelas",
@@ -76,10 +79,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 590,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "janela de arquivos",
@@ -95,10 +99,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 225,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "janela de codigo",
@@ -116,10 +121,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 262,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "menu lateral do historico",
@@ -135,10 +141,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 135,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "terminal",
@@ -154,10 +161,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 482,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "campo de mensagem",
@@ -175,10 +183,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 464,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "lista da lixeira",
@@ -194,10 +203,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 654,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "mover dock",
@@ -221,10 +231,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 643,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "editor de codigo",
@@ -240,10 +251,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 291,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "modo inspecionar",
@@ -265,7 +277,8 @@
           1798640525.212,
           79737
         ]
-      }
+      },
+      "atualizado": "2026-12-30 14:22:05"
     },
     {
       "termo": "janela do monaco",
@@ -282,10 +295,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 577,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "busca nas conversas",
@@ -303,10 +317,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 140,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "status",
@@ -323,10 +338,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 474,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "botão de enviar",
@@ -346,10 +362,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 465,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "olhinho",
@@ -364,12 +381,13 @@
       "descricao": "Botao com icone de olho nas Configuracoes que alterna entre mostrar (olho aberto) e ocultar (olho riscado) as chaves de API dos inputs",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 917,
+        "linha": 921,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "card do contexto",
@@ -386,10 +404,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 339,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "card de informação das configurações",
@@ -405,10 +424,11 @@
         "arquivo": "src/frontend/css/geral.css",
         "linha": 351,
         "conferido": [
-          1798680066.853,
-          51195
+          1798681975.956,
+          54353
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:50"
     },
     {
       "termo": "chain of thought",
@@ -424,10 +444,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 231,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "reiniciar o back (backend)",
@@ -449,7 +470,8 @@
           1798640525.212,
           79737
         ]
-      }
+      },
+      "atualizado": "2026-12-30 14:22:05"
     },
     {
       "termo": "checklist estrutural",
@@ -469,7 +491,8 @@
           1796141737.068,
           22513
         ]
-      }
+      },
+      "atualizado": "2026-12-01 16:15:37"
     },
     {
       "termo": "janela do chat",
@@ -486,10 +509,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 329,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "input do terminal",
@@ -507,10 +531,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 533,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "tracinho do terminal",
@@ -530,7 +555,8 @@
           1789601609.164,
           6297
         ]
-      }
+      },
+      "atualizado": "2026-09-17 00:33:29"
     },
     {
       "termo": "barra de rolagem do terminal",
@@ -549,7 +575,8 @@
           1798572405.485,
           19531
         ]
-      }
+      },
+      "atualizado": "2026-12-29 19:26:45"
     },
     {
       "termo": "rolagem suave do terminal",
@@ -569,7 +596,8 @@
           1789601609.164,
           6297
         ]
-      }
+      },
+      "atualizado": "2026-09-17 00:33:29"
     },
     {
       "termo": "copiar texto do terminal",
@@ -589,7 +617,8 @@
           1798572653.397,
           20589
         ]
-      }
+      },
+      "atualizado": "2026-12-29 19:30:53"
     },
     {
       "termo": "tipo do terminal",
@@ -609,7 +638,8 @@
           1796762410.439,
           13898
         ]
-      }
+      },
+      "atualizado": "2026-12-08 20:40:10"
     },
     {
       "termo": "redimensionar o explorer",
@@ -627,10 +657,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 588,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "restrição de não digitar no terminal",
@@ -649,7 +680,8 @@
           1789601609.164,
           6297
         ]
-      }
+      },
+      "atualizado": "2026-09-17 00:33:29"
     },
     {
       "termo": "olhinho do modo foco",
@@ -666,10 +698,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 237,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "x de fechar os arquivos",
@@ -684,10 +717,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 251,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "limpar lixeira",
@@ -706,7 +740,8 @@
           1798575158.982,
           38489
         ]
-      }
+      },
+      "atualizado": "2026-12-29 20:12:38"
     },
     {
       "termo": "barra da memoria da sessao",
@@ -723,10 +758,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 346,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "anel do contexto",
@@ -743,10 +779,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 315,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "botao de pergunta e resposta",
@@ -762,10 +799,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 228,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "escadinha do terminal",
@@ -786,7 +824,8 @@
           1789601609.164,
           6297
         ]
-      }
+      },
+      "atualizado": "2026-09-17 00:33:29"
     },
     {
       "termo": "allowlist de processos",
@@ -809,7 +848,8 @@
           1798359356.611,
           72448
         ]
-      }
+      },
+      "atualizado": "2026-12-27 08:15:56"
     },
     {
       "termo": "trava de import",
@@ -829,7 +869,8 @@
           1796141737.068,
           22513
         ]
-      }
+      },
+      "atualizado": "2026-12-01 16:15:37"
     },
     {
       "termo": "compactar o banco",
@@ -849,7 +890,8 @@
           1795816339.869,
           41219
         ]
-      }
+      },
+      "atualizado": "2026-11-27 21:52:19"
     },
     {
       "termo": "barra de progresso do vetor",
@@ -863,7 +905,8 @@
           1795816339.869,
           41219
         ]
-      }
+      },
+      "atualizado": "2026-11-27 21:52:19"
     },
     {
       "termo": "lixo na memoria",
@@ -884,7 +927,8 @@
           1798357127.967,
           51532
         ]
-      }
+      },
+      "atualizado": "2026-12-27 07:38:47"
     },
     {
       "termo": "raio-x da memoria",
@@ -903,7 +947,8 @@
           1798357127.967,
           51532
         ]
-      }
+      },
+      "atualizado": "2026-12-27 07:38:47"
     },
     {
       "termo": "auditor de comentarios",
@@ -923,7 +968,8 @@
           1795925830.476,
           19036
         ]
-      }
+      },
+      "atualizado": "2026-11-29 04:17:10"
     },
     {
       "termo": "modo outro projeto",
@@ -947,7 +993,8 @@
           1798568451.598,
           21183
         ]
-      }
+      },
+      "atualizado": "2026-12-29 18:20:51"
     },
     {
       "termo": "recuperar um ficheiro apagado",
@@ -966,7 +1013,8 @@
           1798575139.667,
           38719
         ]
-      }
+      },
+      "atualizado": "2026-12-29 20:12:19"
     },
     {
       "termo": "icone de informacoes do projeto",
@@ -982,10 +1030,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 300,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "janela de informacoes do projeto",
@@ -1003,10 +1052,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 819,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "bolinha com i",
@@ -1028,7 +1078,8 @@
           1798483971.155,
           15246
         ]
-      }
+      },
+      "atualizado": "2026-12-28 18:52:51"
     },
     {
       "termo": "bolinha amarela",
@@ -1048,7 +1099,8 @@
           1798483971.155,
           15246
         ]
-      }
+      },
+      "atualizado": "2026-12-28 18:52:51"
     },
     {
       "termo": "mãozinha nas dependências",
@@ -1070,7 +1122,8 @@
           1798483971.155,
           15246
         ]
-      }
+      },
+      "atualizado": "2026-12-28 18:52:51"
     },
     {
       "termo": "última pasta aberta",
@@ -1092,7 +1145,8 @@
           1798429364.578,
           22983
         ]
-      }
+      },
+      "atualizado": "2026-12-28 03:42:44"
     },
     {
       "termo": "trava da memoria",
@@ -1110,7 +1164,8 @@
           1795816339.869,
           41219
         ]
-      }
+      },
+      "atualizado": "2026-11-27 21:52:19"
     },
     {
       "termo": "aviso do embedder sem identidade",
@@ -1130,7 +1185,8 @@
           1796687602.84,
           23785
         ]
-      }
+      },
+      "atualizado": "2026-12-07 23:53:22"
     },
     {
       "termo": "memorias recuperadas",
@@ -1152,7 +1208,8 @@
           1796139422.235,
           18035
         ]
-      }
+      },
+      "atualizado": "2026-12-01 15:37:02"
     },
     {
       "termo": "script de teste que o agente criava na raiz",
@@ -1178,7 +1235,8 @@
           1798353483.595,
           23075
         ]
-      }
+      },
+      "atualizado": "2026-12-27 06:38:03"
     },
     {
       "termo": "etiquetas da arvore",
@@ -1197,7 +1255,8 @@
           1798483971.155,
           15246
         ]
-      }
+      },
+      "atualizado": "2026-12-28 18:52:51"
     },
     {
       "termo": "olhinho das etiquetas",
@@ -1218,7 +1277,8 @@
           1790430244.772,
           9159
         ]
-      }
+      },
+      "atualizado": "2026-09-26 14:44:04"
     },
     {
       "termo": "icone de atualizar as etiquetas",
@@ -1238,7 +1298,8 @@
           1790430244.772,
           9159
         ]
-      }
+      },
+      "atualizado": "2026-09-26 14:44:04"
     },
     {
       "termo": "linha do separador da etiqueta",
@@ -1259,7 +1320,8 @@
           1798483971.155,
           15246
         ]
-      }
+      },
+      "atualizado": "2026-12-28 18:52:51"
     },
     {
       "termo": "linha horizontal da arvore",
@@ -1280,7 +1342,8 @@
           1798483971.155,
           15246
         ]
-      }
+      },
+      "atualizado": "2026-12-28 18:52:51"
     },
     {
       "termo": "linha vertical da arvore",
@@ -1299,7 +1362,8 @@
           1798483971.155,
           15246
         ]
-      }
+      },
+      "atualizado": "2026-12-28 18:52:51"
     },
     {
       "termo": "linhas de indentação da árvore",
@@ -1318,7 +1382,8 @@
           1798483971.155,
           15246
         ]
-      }
+      },
+      "atualizado": "2026-12-28 18:52:51"
     },
     {
       "termo": "cotovelo da arvore",
@@ -1340,7 +1405,8 @@
           1798483971.155,
           15246
         ]
-      }
+      },
+      "atualizado": "2026-12-28 18:52:51"
     },
     {
       "termo": "card riscado do historico",
@@ -1360,7 +1426,8 @@
           1798573413.247,
           1816
         ]
-      }
+      },
+      "atualizado": "2026-12-29 19:43:33"
     },
     {
       "termo": "doc",
@@ -1377,10 +1444,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 574,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "botao do terminal",
@@ -1397,10 +1465,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 294,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "tooltip do glossario",
@@ -1417,10 +1486,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 336,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "coluna de arquivos do historico",
@@ -1437,10 +1507,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 181,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "camada de codigo do historico",
@@ -1459,10 +1530,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 203,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "input de pesquisar do historico",
@@ -1481,10 +1553,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 150,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "interface muda",
@@ -1506,7 +1579,8 @@
           1796768711.107,
           11007
         ]
-      }
+      },
+      "atualizado": "2026-12-08 22:25:11"
     },
     {
       "termo": "aviso de import quebrado",
@@ -1526,7 +1600,8 @@
           1798575131.541,
           11568
         ]
-      }
+      },
+      "atualizado": "2026-12-29 20:12:11"
     },
     {
       "termo": "menu ferramentas",
@@ -1547,7 +1622,8 @@
           1798640525.212,
           79737
         ]
-      }
+      },
+      "atualizado": "2026-12-30 14:22:05"
     },
     {
       "termo": "rolagem automatica do monaco",
@@ -1569,7 +1645,8 @@
           1795817934.662,
           10037
         ]
-      }
+      },
+      "atualizado": "2026-11-27 22:18:54"
     },
     {
       "termo": "recolher as tabs",
@@ -1596,7 +1673,8 @@
           1796593386.655,
           9866
         ]
-      }
+      },
+      "atualizado": "2026-12-06 21:43:06"
     },
     {
       "termo": "virar o monaco",
@@ -1623,7 +1701,8 @@
           1798433237.976,
           43376
         ]
-      }
+      },
+      "atualizado": "2026-12-28 04:47:17"
     },
     {
       "termo": "texto do code view grudado",
@@ -1645,7 +1724,8 @@
           1798433237.976,
           43376
         ]
-      }
+      },
+      "atualizado": "2026-12-28 04:47:17"
     },
     {
       "termo": "recuo do monaco",
@@ -1672,7 +1752,8 @@
           1789498855.435,
           774
         ]
-      }
+      },
+      "atualizado": "2026-09-15 20:00:55"
     },
     {
       "termo": "barra de rolagem horizontal do diff",
@@ -1691,7 +1772,8 @@
           1798672911.671,
           16717
         ]
-      }
+      },
+      "atualizado": "2026-12-30 23:21:51"
     },
     {
       "termo": "nome da função grudado",
@@ -1712,7 +1794,8 @@
           1789498855.435,
           774
         ]
-      }
+      },
+      "atualizado": "2026-09-15 20:00:55"
     },
     {
       "termo": "barra de rolagem do code view",
@@ -1735,7 +1818,8 @@
           1798500316.819,
           24802
         ]
-      }
+      },
+      "atualizado": "2026-12-28 23:25:16"
     },
     {
       "termo": "abriu a aba errada",
@@ -1755,7 +1839,8 @@
           1798433237.976,
           43376
         ]
-      }
+      },
+      "atualizado": "2026-12-28 04:47:17"
     },
     {
       "termo": "icone de notas",
@@ -1773,10 +1858,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 637,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "campo de notas",
@@ -1794,10 +1880,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 854,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "varinha das notas",
@@ -1815,10 +1902,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 839,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "aba das notas",
@@ -1837,10 +1925,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 852,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "barra das notas",
@@ -1857,10 +1946,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 848,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "bloco da raiz da arvore",
@@ -1879,7 +1969,8 @@
           1798483971.155,
           15246
         ]
-      }
+      },
+      "atualizado": "2026-12-28 18:52:51"
     },
     {
       "termo": "icone de copiar do historico",
@@ -1902,7 +1993,8 @@
           1796593386.655,
           9866
         ]
-      }
+      },
+      "atualizado": "2026-12-06 21:43:06"
     },
     {
       "termo": "camada de notas",
@@ -1919,10 +2011,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 835,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "menu da nota fechada",
@@ -1939,10 +2032,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 759,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "arrastar as abas",
@@ -1968,7 +2062,8 @@
           1798471828.69,
           5149
         ]
-      }
+      },
+      "atualizado": "2026-12-28 15:30:28"
     },
     {
       "termo": "barra de busca do editor",
@@ -1991,7 +2086,8 @@
           1789586152.469,
           20117
         ]
-      }
+      },
+      "atualizado": "2026-09-16 20:15:52"
     },
     {
       "termo": "cards do terminal",
@@ -2009,10 +2105,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 498,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "bolinha do card",
@@ -2035,7 +2132,8 @@
           1796265602.526,
           27995
         ]
-      }
+      },
+      "atualizado": "2026-12-03 02:40:02"
     },
     {
       "termo": "borrachinha",
@@ -2052,10 +2150,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 494,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "card selecionado",
@@ -2076,7 +2175,8 @@
           1796265602.526,
           27995
         ]
-      }
+      },
+      "atualizado": "2026-12-03 02:40:02"
     },
     {
       "termo": "cards de sugestoes",
@@ -2098,7 +2198,8 @@
           1796265602.526,
           27995
         ]
-      }
+      },
+      "atualizado": "2026-12-03 02:40:02"
     },
     {
       "termo": "sugestoes de arranque da pasta",
@@ -2117,7 +2218,8 @@
           1790895290.322,
           7471
         ]
-      }
+      },
+      "atualizado": "2026-10-01 23:54:50"
     },
     {
       "termo": "modo shell",
@@ -2144,7 +2246,8 @@
           1798572653.397,
           20589
         ]
-      }
+      },
+      "atualizado": "2026-12-29 19:30:53"
     },
     {
       "termo": "banner do shell",
@@ -2166,7 +2269,8 @@
           1796762410.439,
           13898
         ]
-      }
+      },
+      "atualizado": "2026-12-08 20:40:10"
     },
     {
       "termo": "janela do shell",
@@ -2185,7 +2289,8 @@
           1798572405.485,
           19531
         ]
-      }
+      },
+      "atualizado": "2026-12-29 19:26:45"
     },
     {
       "termo": "replay do terminal",
@@ -2209,7 +2314,8 @@
           1796762410.439,
           13898
         ]
-      }
+      },
+      "atualizado": "2026-12-08 20:40:10"
     },
     {
       "termo": "botao cards",
@@ -2225,10 +2331,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 486,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "dom falso",
@@ -2251,7 +2358,8 @@
           1798353483.595,
           23075
         ]
-      }
+      },
+      "atualizado": "2026-12-27 06:38:03"
     },
     {
       "termo": "pilha do card",
@@ -2271,7 +2379,8 @@
           1796265602.526,
           27995
         ]
-      }
+      },
+      "atualizado": "2026-12-03 02:40:02"
     },
     {
       "termo": "cards piscando",
@@ -2292,7 +2401,8 @@
           1796265602.526,
           27995
         ]
-      }
+      },
+      "atualizado": "2026-12-03 02:40:02"
     },
     {
       "termo": "busca do explorer",
@@ -2313,7 +2423,8 @@
           1791849251.395,
           6757
         ]
-      }
+      },
+      "atualizado": "2026-10-13 00:54:11"
     },
     {
       "termo": "acentos tortos no terminal",
@@ -2334,7 +2445,8 @@
           1798359356.611,
           72448
         ]
-      }
+      },
+      "atualizado": "2026-12-27 08:15:56"
     },
     {
       "termo": "cinzento do find",
@@ -2355,7 +2467,8 @@
           1789586152.469,
           20117
         ]
-      }
+      },
+      "atualizado": "2026-09-16 20:15:52"
     },
     {
       "termo": "print",
@@ -2379,7 +2492,8 @@
           1798353484.234,
           34268
         ]
-      }
+      },
+      "atualizado": "2026-12-27 06:38:04"
     },
     {
       "termo": "imagem que te envio",
@@ -2404,7 +2518,8 @@
           1792199635.2,
           13908
         ]
-      }
+      },
+      "atualizado": "2026-10-17 02:13:55"
     },
     {
       "termo": "imagem do projeto",
@@ -2424,7 +2539,8 @@
           1798353484.234,
           34268
         ]
-      }
+      },
+      "atualizado": "2026-12-27 06:38:04"
     },
     {
       "termo": "pedacos do print",
@@ -2445,7 +2561,8 @@
           1792199635.2,
           13908
         ]
-      }
+      },
+      "atualizado": "2026-10-17 02:13:55"
     },
     {
       "termo": "janela do preview",
@@ -2467,7 +2584,8 @@
           79737
         ],
         "ausente": true
-      }
+      },
+      "atualizado": "2026-12-30 14:22:05"
     },
     {
       "termo": "barra de endereco do preview",
@@ -2485,10 +2603,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 673,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "motor do preview",
@@ -2509,7 +2628,8 @@
           79737
         ],
         "ausente": true
-      }
+      },
+      "atualizado": "2026-12-30 14:22:05"
     },
     {
       "termo": "pagina nua no preview",
@@ -2528,7 +2648,8 @@
           1798575131.541,
           11568
         ]
-      }
+      },
+      "atualizado": "2026-12-29 20:12:11"
     },
     {
       "termo": "play abre no preview",
@@ -2548,7 +2669,8 @@
           1796265602.526,
           27995
         ]
-      }
+      },
+      "atualizado": "2026-12-03 02:40:02"
     },
     {
       "termo": "ponte do preview",
@@ -2568,7 +2690,8 @@
           1798588318.265,
           127364
         ]
-      }
+      },
+      "atualizado": "2026-12-29 23:51:58"
     },
     {
       "termo": "consola do preview",
@@ -2588,7 +2711,8 @@
           1798588318.265,
           127364
         ]
-      }
+      },
+      "atualizado": "2026-12-29 23:51:58"
     },
     {
       "termo": "clique no preview",
@@ -2602,7 +2726,8 @@
           1798588318.265,
           127364
         ]
-      }
+      },
+      "atualizado": "2026-12-29 23:51:58"
     },
     {
       "termo": "rede do preview",
@@ -2623,7 +2748,8 @@
           1798588318.265,
           127364
         ]
-      }
+      },
+      "atualizado": "2026-12-29 23:51:58"
     },
     {
       "termo": "cursinho do preview",
@@ -2643,7 +2769,8 @@
           1798588318.265,
           127364
         ]
-      }
+      },
+      "atualizado": "2026-12-29 23:51:58"
     },
     {
       "termo": "botão flutuante do preview",
@@ -2664,7 +2791,8 @@
           1798586649.71,
           29017
         ]
-      }
+      },
+      "atualizado": "2026-12-29 23:24:09"
     },
     {
       "termo": "recarregar o preview sem cache",
@@ -2683,7 +2811,8 @@
           1798588318.265,
           127364
         ]
-      }
+      },
+      "atualizado": "2026-12-29 23:51:58"
     },
     {
       "termo": "barra do chromium",
@@ -2698,10 +2827,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 662,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "mapa do preview",
@@ -2722,7 +2852,8 @@
           1798586502.017,
           91684
         ]
-      }
+      },
+      "atualizado": "2026-12-29 23:21:42"
     },
     {
       "termo": "roteiro de gestos",
@@ -2743,7 +2874,8 @@
           1798586502.017,
           91684
         ]
-      }
+      },
+      "atualizado": "2026-12-29 23:21:42"
     },
     {
       "termo": "alternar as janelas",
@@ -2768,7 +2900,8 @@
           1798572656.474,
           35716
         ]
-      }
+      },
+      "atualizado": "2026-12-29 19:30:56"
     },
     {
       "termo": "botao verde do editor",
@@ -2788,7 +2921,8 @@
           1798572656.474,
           35716
         ]
-      }
+      },
+      "atualizado": "2026-12-29 19:30:56"
     },
     {
       "termo": "janelas nativas",
@@ -2808,7 +2942,8 @@
           1798584626.112,
           114687
         ]
-      }
+      },
+      "atualizado": "2026-12-29 22:50:26"
     },
     {
       "termo": "abrir qualquer programa",
@@ -2829,7 +2964,8 @@
           1798584626.112,
           114687
         ]
-      }
+      },
+      "atualizado": "2026-12-29 22:50:26"
     },
     {
       "termo": "desenhar na tela do programa",
@@ -2851,7 +2987,8 @@
           1798584626.112,
           114687
         ]
-      }
+      },
+      "atualizado": "2026-12-29 22:50:26"
     },
     {
       "termo": "abas do visualizador",
@@ -2868,10 +3005,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 555,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "gerar modelo de engenharia",
@@ -2894,7 +3032,8 @@
           1795925851.154,
           10894
         ]
-      }
+      },
+      "atualizado": "2026-11-29 04:17:31"
     },
     {
       "termo": "olho ifc",
@@ -2916,7 +3055,8 @@
           1790035518.004,
           13500
         ]
-      }
+      },
+      "atualizado": "2026-09-22 01:05:18"
     },
     {
       "termo": "flocos",
@@ -2971,7 +3111,8 @@
           1789828499.952,
           16284
         ]
-      }
+      },
+      "atualizado": "2026-09-19 15:34:59"
     },
     {
       "termo": "teto de contexto",
@@ -2987,12 +3128,13 @@
       "descricao": "Quanto de conversa cabe antes de o Axio resumir e perder detalhe. Padrao no .env (LIMITE_TOKENS_HISTORICO=200000), maximo do modelo em LIMITE_TOKENS_HISTORICO_MAX (1000000). Numa tarefa longa (modelagem com varias iteracoes), subir o teto ANTES de chegar ao padrao evita compactar a conversa a meio. O ajuste vale so para a sessao.",
       "localizacao": {
         "arquivo": "src/backend/tools/memory_tools.py",
-        "linha": 115,
+        "linha": 116,
         "conferido": [
-          1798572117.881,
-          20241
+          1798682066.791,
+          20542
         ]
-      }
+      },
+      "atualizado": "2026-12-29 19:21:57"
     },
     {
       "termo": "comparar com a referencia",
@@ -3011,7 +3153,8 @@
           1798353484.234,
           34268
         ]
-      }
+      },
+      "atualizado": "2026-12-27 06:38:04"
     },
     {
       "termo": "casca",
@@ -3031,7 +3174,8 @@
           1789734807.615,
           4202
         ]
-      }
+      },
+      "atualizado": "2026-09-18 13:33:27"
     },
     {
       "termo": "estrela da base",
@@ -3101,7 +3245,8 @@
           1797798465.4,
           40919
         ]
-      }
+      },
+      "atualizado": "2026-12-20 20:27:45"
     },
     {
       "termo": "api de uma dependencia",
@@ -3120,7 +3265,8 @@
           1795925887.104,
           55034
         ]
-      }
+      },
+      "atualizado": "2026-11-29 04:18:07"
     },
     {
       "termo": "indentação",
@@ -3138,10 +3284,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 629,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "duplo clique no scroll do mouse",
@@ -3161,7 +3308,8 @@
           1789770167.751,
           605
         ]
-      }
+      },
+      "atualizado": "2026-09-18 23:22:47"
     },
     {
       "termo": "zoom da roda do desenho",
@@ -3182,7 +3330,8 @@
           1789770184.601,
           6918
         ]
-      }
+      },
+      "atualizado": "2026-09-18 23:23:04"
     },
     {
       "termo": "barra de rolagem do preview",
@@ -3202,7 +3351,8 @@
           1798573560.543,
           11192
         ]
-      }
+      },
+      "atualizado": "2026-12-29 19:46:00"
     },
     {
       "termo": "imagens que voltam ao cancelar",
@@ -3222,7 +3372,8 @@
           1798677898.735,
           74753
         ]
-      }
+      },
+      "atualizado": "2026-12-31 00:44:58"
     },
     {
       "termo": "barra de titulo",
@@ -3239,10 +3390,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 30,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "menu do topo",
@@ -3258,10 +3410,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 803,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "lupa do pdf",
@@ -3280,7 +3433,8 @@
           1789773795.15,
           5193
         ]
-      }
+      },
+      "atualizado": "2026-09-19 00:23:15"
     },
     {
       "termo": "zoom da interface",
@@ -3302,7 +3456,8 @@
           1798640525.212,
           79737
         ]
-      }
+      },
+      "atualizado": "2026-12-30 14:22:05"
     },
     {
       "termo": "aba do ficheiro apagado",
@@ -3323,7 +3478,8 @@
           1798575158.982,
           38489
         ]
-      }
+      },
+      "atualizado": "2026-12-29 20:12:38"
     },
     {
       "termo": "barra de zoom da interface",
@@ -3343,7 +3499,8 @@
           1790475433.975,
           11789
         ]
-      }
+      },
+      "atualizado": "2026-09-27 03:17:13"
     },
     {
       "termo": "leitores abertos do preview",
@@ -3363,7 +3520,8 @@
           1798575166.86,
           6366
         ]
-      }
+      },
+      "atualizado": "2026-12-29 20:12:46"
     },
     {
       "termo": "pagina presa do preview",
@@ -3383,7 +3541,8 @@
           1798640525.212,
           79737
         ]
-      }
+      },
+      "atualizado": "2026-12-30 14:22:05"
     },
     {
       "termo": "transicao entre abas do preview",
@@ -3403,7 +3562,8 @@
           1798573560.543,
           11192
         ]
-      }
+      },
+      "atualizado": "2026-12-29 19:46:00"
     },
     {
       "termo": "arvore de ficheiros nao atualiza",
@@ -3428,7 +3588,8 @@
           1797788668.231,
           13034
         ]
-      }
+      },
+      "atualizado": "2026-12-20 17:44:28"
     },
     {
       "termo": "icones do leitor no preview",
@@ -3454,7 +3615,8 @@
           1798573560.543,
           11192
         ]
-      }
+      },
+      "atualizado": "2026-12-29 19:46:00"
     },
     {
       "termo": "ifc que nao precisa converter de novo",
@@ -3477,7 +3639,8 @@
           1795931330.804,
           4347
         ]
-      }
+      },
+      "atualizado": "2026-11-29 05:48:50"
     },
     {
       "termo": "icone de 3 pontinhos do preview",
@@ -3498,10 +3661,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 675,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "ifc que carrega em segundo plano",
@@ -3522,7 +3686,8 @@
           1789778488.726,
           8546
         ]
-      }
+      },
+      "atualizado": "2026-09-19 01:41:28"
     },
     {
       "termo": "aba do preview que ja nao recarrega",
@@ -3543,7 +3708,8 @@
           1798640525.212,
           79737
         ]
-      }
+      },
+      "atualizado": "2026-12-30 14:22:05"
     },
     {
       "termo": "aba do preview que nao acompanha a pagina",
@@ -3564,7 +3730,8 @@
           1798586814.916,
           33694
         ]
-      }
+      },
+      "atualizado": "2026-12-29 23:26:54"
     },
     {
       "termo": "separador sob os botoes da janela",
@@ -3583,7 +3750,8 @@
           1795969751.97,
           4530
         ]
-      }
+      },
+      "atualizado": "2026-11-29 16:29:11"
     },
     {
       "termo": "print de uma janela especifica",
@@ -3603,7 +3771,8 @@
           1798584626.112,
           114687
         ]
-      }
+      },
+      "atualizado": "2026-12-29 22:50:26"
     },
     {
       "termo": "arvore giratoria",
@@ -3641,7 +3810,8 @@
           1798357128.117,
           5932
         ]
-      }
+      },
+      "atualizado": "2026-12-27 07:38:48"
     },
     {
       "termo": "fonte confiavel da pesquisa",
@@ -3664,7 +3834,8 @@
           1798359402.489,
           39402
         ]
-      }
+      },
+      "atualizado": "2026-12-27 08:16:42"
     },
     {
       "termo": "cofre",
@@ -3687,7 +3858,8 @@
           1798599118.826,
           10858
         ]
-      }
+      },
+      "atualizado": "2026-12-30 02:51:58"
     },
     {
       "termo": "olhinho do cofre",
@@ -3701,7 +3873,8 @@
           1798664238.265,
           31225
         ]
-      }
+      },
+      "atualizado": "2026-12-30 20:57:18"
     },
     {
       "termo": "preferencias de estilo",
@@ -3710,12 +3883,13 @@
       "descricao": "Bloco de preferencias permanentes de layout e estilo do utilizador (bordas, transicoes, scrollbar, cards, pills, indentacao), guardado no DATA_DIR do Axio e injetado em TODAS as rodadas e em qualquer projeto. area e a chave: escrever na mesma area substitui.",
       "localizacao": {
         "arquivo": "src/backend/services/preferencias.py",
-        "linha": 150,
+        "linha": 173,
         "conferido": [
-          1798655536.869,
-          5636
+          1798682001.593,
+          6497
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:38:36"
     },
     {
       "termo": "raio-x do desenho",
@@ -3735,7 +3909,8 @@
           1798588318.265,
           127364
         ]
-      }
+      },
+      "atualizado": "2026-12-29 23:51:58"
     },
     {
       "termo": "inspecionar no preview",
@@ -3754,7 +3929,8 @@
           1798588318.265,
           127364
         ]
-      }
+      },
+      "atualizado": "2026-12-29 23:51:58"
     },
     {
       "termo": "campo e-mail ou usuario do cofre",
@@ -3773,7 +3949,8 @@
           1798665189.794,
           24063
         ]
-      }
+      },
+      "atualizado": "2026-12-30 21:13:09"
     },
     {
       "termo": "arvore de ficheiros lenta ao entrar na pasta",
@@ -3794,7 +3971,8 @@
           1798572656.474,
           35716
         ]
-      }
+      },
+      "atualizado": "2026-12-29 19:30:56"
     },
     {
       "termo": "manda pro git",
@@ -3816,7 +3994,8 @@
           1798359397.792,
           42158
         ]
-      }
+      },
+      "atualizado": "2026-12-27 08:16:37"
     },
     {
       "termo": "estado do git",
@@ -3836,7 +4015,8 @@
           1798359397.792,
           42158
         ]
-      }
+      },
+      "atualizado": "2026-12-27 08:16:37"
     },
     {
       "termo": "deixar a imagem pronta pro git",
@@ -3856,7 +4036,8 @@
           1798353484.234,
           34268
         ]
-      }
+      },
+      "atualizado": "2026-12-27 06:38:04"
     },
     {
       "termo": "janela de opções",
@@ -3871,12 +4052,13 @@
       "descricao": "A janela de Configurações (APIs, Cofre): overlay #settings-modal com o painel #settings-modal-content dentro, aberto pelo #btn-settings. As medidas (90vw ate 1200px, 85vh ate 900px) vivem em src/frontend/css/geral.css.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 906,
+        "linha": 910,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "limpar a conversa",
@@ -3892,10 +4074,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 796,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "conferir o que esta publicado",
@@ -3916,7 +4099,8 @@
           1798359397.792,
           42158
         ]
-      }
+      },
+      "atualizado": "2026-12-27 08:16:37"
     },
     {
       "termo": "vitrine do repositorio",
@@ -3936,7 +4120,8 @@
           1798359397.792,
           42158
         ]
-      }
+      },
+      "atualizado": "2026-12-27 08:16:37"
     },
     {
       "termo": "publicar o release",
@@ -3956,7 +4141,8 @@
           1798359397.792,
           42158
         ]
-      }
+      },
+      "atualizado": "2026-12-27 08:16:37"
     },
     {
       "termo": "divulgar",
@@ -3979,7 +4165,8 @@
           1796423581.377,
           6648
         ]
-      }
+      },
+      "atualizado": "2026-12-04 22:33:01"
     },
     {
       "termo": "lupa do chat",
@@ -4002,7 +4189,8 @@
           1789933834.658,
           3249
         ]
-      }
+      },
+      "atualizado": "2026-09-20 20:50:34"
     },
     {
       "termo": "logos do axidesk",
@@ -4024,7 +4212,8 @@
           1796251694.052,
           4386
         ]
-      }
+      },
+      "atualizado": "2026-12-02 22:48:14"
     },
     {
       "termo": "menu da aba do preview",
@@ -4046,7 +4235,8 @@
           1798586814.916,
           33694
         ]
-      }
+      },
+      "atualizado": "2026-12-29 23:26:54"
     },
     {
       "termo": "colocar um ficheiro na pagina",
@@ -4067,7 +4257,8 @@
           1798588318.265,
           127364
         ]
-      }
+      },
+      "atualizado": "2026-12-29 23:51:58"
     },
     {
       "termo": "janela flutuante do raciocinio",
@@ -4095,7 +4286,8 @@
           1798640525.212,
           79737
         ]
-      }
+      },
+      "atualizado": "2026-12-30 14:22:05"
     },
     {
       "termo": "separador das perguntas e respostas",
@@ -4114,10 +4306,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 173,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "traço no canvas do preview",
@@ -4138,7 +4331,8 @@
           1798588318.265,
           127364
         ]
-      }
+      },
+      "atualizado": "2026-12-29 23:51:58"
     },
     {
       "termo": "roda do rato no preview",
@@ -4158,7 +4352,8 @@
           1798588318.265,
           127364
         ]
-      }
+      },
+      "atualizado": "2026-12-29 23:51:58"
     },
     {
       "termo": "o que esta a correr",
@@ -4180,7 +4375,8 @@
           1798359390.813,
           15078
         ]
-      }
+      },
+      "atualizado": "2026-12-27 08:16:30"
     },
     {
       "termo": "vai descendo sozinho",
@@ -4205,7 +4401,8 @@
           1796744332.838,
           9012
         ]
-      }
+      },
+      "atualizado": "2026-12-08 15:38:52"
     },
     {
       "termo": "quadradinho do raciocinio",
@@ -4226,7 +4423,8 @@
           1789928501.815,
           1080
         ]
-      }
+      },
+      "atualizado": "2026-09-20 19:21:41"
     },
     {
       "termo": "esmaecer durante a animação",
@@ -4248,7 +4446,8 @@
           1789933828.356,
           3424
         ]
-      }
+      },
+      "atualizado": "2026-09-20 20:50:28"
     },
     {
       "termo": "icone do git",
@@ -4267,10 +4466,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 145,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "commit da tarefa",
@@ -4290,7 +4490,8 @@
           1790471137.515,
           9806
         ]
-      }
+      },
+      "atualizado": "2026-09-27 02:05:37"
     },
     {
       "termo": "chip da etiqueta no card",
@@ -4310,7 +4511,8 @@
           1798573413.457,
           37340
         ]
-      }
+      },
+      "atualizado": "2026-12-29 19:43:33"
     },
     {
       "termo": "nada por commitar",
@@ -4330,7 +4532,8 @@
           1790471137.515,
           9806
         ]
-      }
+      },
+      "atualizado": "2026-09-27 02:05:37"
     },
     {
       "termo": "coluna 3 recolhe quando clico",
@@ -4350,7 +4553,8 @@
           1798433237.976,
           43376
         ]
-      }
+      },
+      "atualizado": "2026-12-28 04:47:17"
     },
     {
       "termo": "icone de restaurar do git",
@@ -4371,7 +4575,8 @@
           1798573413.457,
           37340
         ]
-      }
+      },
+      "atualizado": "2026-12-29 19:43:33"
     },
     {
       "termo": "por subir",
@@ -4391,7 +4596,8 @@
           1795909357.42,
           36153
         ]
-      }
+      },
+      "atualizado": "2026-11-28 23:42:37"
     },
     {
       "termo": "etiquetas do painel de git",
@@ -4405,7 +4611,8 @@
           1795909357.42,
           36153
         ]
-      }
+      },
+      "atualizado": "2026-11-28 23:42:37"
     },
     {
       "termo": "separador da coluna",
@@ -4426,7 +4633,8 @@
           1798500316.819,
           24802
         ]
-      }
+      },
+      "atualizado": "2026-12-28 23:25:16"
     },
     {
       "termo": "medir uma malha",
@@ -4450,7 +4658,8 @@
           1795925847.066,
           8409
         ]
-      }
+      },
+      "atualizado": "2026-11-29 04:17:27"
     },
     {
       "termo": "modelo que aparece deitado",
@@ -4475,7 +4684,8 @@
           1795903396.016,
           8165
         ]
-      }
+      },
+      "atualizado": "2026-11-28 22:03:16"
     },
     {
       "termo": "medir a referência",
@@ -4497,7 +4707,8 @@
           1798353483.431,
           11343
         ]
-      }
+      },
+      "atualizado": "2026-12-27 06:38:03"
     },
     {
       "termo": "comparar com a referência",
@@ -4518,7 +4729,8 @@
           1798353483.431,
           11343
         ]
-      }
+      },
+      "atualizado": "2026-12-27 06:38:03"
     },
     {
       "termo": "ler o texto de uma imagem",
@@ -4538,7 +4750,8 @@
           1797885288.291,
           19011
         ]
-      }
+      },
+      "atualizado": "2026-12-21 20:34:48"
     },
     {
       "termo": "lupa da imagem",
@@ -4559,7 +4772,8 @@
           1798353484.234,
           34268
         ]
-      }
+      },
+      "atualizado": "2026-12-27 06:38:04"
     },
     {
       "termo": "poder da maquina",
@@ -4585,7 +4799,8 @@
           1790042814.261,
           12715
         ]
-      }
+      },
+      "atualizado": "2026-09-22 03:06:54"
     },
     {
       "termo": "aceleracao por gpu",
@@ -4608,7 +4823,8 @@
           1796687600.887,
           11376
         ]
-      }
+      },
+      "atualizado": "2026-12-07 23:53:20"
     },
     {
       "termo": "logs de erro no terminal do vs code",
@@ -4629,7 +4845,8 @@
           1798359356.611,
           72448
         ]
-      }
+      },
+      "atualizado": "2026-12-27 08:15:56"
     },
     {
       "termo": "quadro do canvas",
@@ -4653,7 +4870,8 @@
           1798588318.265,
           127364
         ]
-      }
+      },
+      "atualizado": "2026-12-29 23:51:58"
     },
     {
       "termo": "arvore de processos",
@@ -4675,7 +4893,8 @@
           1790104438.855,
           3508
         ]
-      }
+      },
+      "atualizado": "2026-09-22 20:13:58"
     },
     {
       "termo": "cotacao de outro ativo",
@@ -4696,7 +4915,8 @@
           1796591763.608,
           2659
         ]
-      }
+      },
+      "atualizado": "2026-12-06 21:16:03"
     },
     {
       "termo": "olhos do axio",
@@ -4715,7 +4935,8 @@
           1790035518.004,
           13500
         ]
-      }
+      },
+      "atualizado": "2026-09-22 01:05:18"
     },
     {
       "termo": "largar o preview",
@@ -4736,7 +4957,8 @@
           1798586649.71,
           29017
         ]
-      }
+      },
+      "atualizado": "2026-12-29 23:24:09"
     },
     {
       "termo": "titulo do ficheiro na coluna 3",
@@ -4757,7 +4979,8 @@
           1798433237.976,
           43376
         ]
-      }
+      },
+      "atualizado": "2026-12-28 04:47:17"
     },
     {
       "termo": "aviaozinho do commit",
@@ -4776,10 +4999,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 146,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "icone de salvar da tarefa",
@@ -4798,7 +5022,8 @@
           1795909357.42,
           36153
         ]
-      }
+      },
+      "atualizado": "2026-11-28 23:42:37"
     },
     {
       "termo": "interruptor de publicacao automatica",
@@ -4817,7 +5042,8 @@
           1790284041.563,
           1983
         ]
-      }
+      },
+      "atualizado": "2026-09-24 22:07:21"
     },
     {
       "termo": "varinha do commit",
@@ -4838,7 +5064,8 @@
           1795909357.42,
           36153
         ]
-      }
+      },
+      "atualizado": "2026-11-28 23:42:37"
     },
     {
       "termo": "tarefas absorvidas",
@@ -4859,7 +5086,8 @@
           1798573413.457,
           37340
         ]
-      }
+      },
+      "atualizado": "2026-12-29 19:43:33"
     },
     {
       "termo": "etapas no card do log da sessao",
@@ -4879,7 +5107,8 @@
           1790285858.566,
           17492
         ]
-      }
+      },
+      "atualizado": "2026-09-24 22:37:38"
     },
     {
       "termo": "lapis do commit",
@@ -4895,7 +5124,8 @@
           1795909357.42,
           36153
         ]
-      }
+      },
+      "atualizado": "2026-11-28 23:42:37"
     },
     {
       "termo": "aviao do ponto no card",
@@ -4914,7 +5144,8 @@
           1798573413.457,
           37340
         ]
-      }
+      },
+      "atualizado": "2026-12-29 19:43:33"
     },
     {
       "termo": "popup de confirmacao",
@@ -4934,7 +5165,8 @@
           1798499775.21,
           25292
         ]
-      }
+      },
+      "atualizado": "2026-12-28 23:16:15"
     },
     {
       "termo": "historico mais antigo",
@@ -4955,7 +5187,8 @@
           1798484915.472,
           13430
         ]
-      }
+      },
+      "atualizado": "2026-12-28 19:08:35"
     },
     {
       "termo": "marcas de envio",
@@ -4975,7 +5208,8 @@
           1790293774.786,
           3586
         ]
-      }
+      },
+      "atualizado": "2026-09-25 00:49:34"
     },
     {
       "termo": "ja enviada para o github",
@@ -4997,7 +5231,8 @@
           1795909357.42,
           36153
         ]
-      }
+      },
+      "atualizado": "2026-11-28 23:42:37"
     },
     {
       "termo": "esta tarefa do painel de git",
@@ -5017,7 +5252,8 @@
           1795909357.42,
           36153
         ]
-      }
+      },
+      "atualizado": "2026-11-28 23:42:37"
     },
     {
       "termo": "auditar o projeto c++",
@@ -5036,7 +5272,8 @@
           1795925832.718,
           10280
         ]
-      }
+      },
+      "atualizado": "2026-11-29 04:17:12"
     },
     {
       "termo": "stack do projeto",
@@ -5056,7 +5293,8 @@
           1798567897.624,
           23490
         ]
-      }
+      },
+      "atualizado": "2026-12-29 18:11:37"
     },
     {
       "termo": "arvore agrupada do projeto",
@@ -5080,7 +5318,8 @@
           1796765139.596,
           16243
         ]
-      }
+      },
+      "atualizado": "2026-12-08 21:25:39"
     },
     {
       "termo": "ficheiro de projeto",
@@ -5110,7 +5349,8 @@
           1796765139.596,
           16243
         ]
-      }
+      },
+      "atualizado": "2026-12-08 21:25:39"
     },
     {
       "termo": "doc ja abre na vertical",
@@ -5131,7 +5371,8 @@
           1798572660.27,
           45341
         ]
-      }
+      },
+      "atualizado": "2026-12-29 19:31:00"
     },
     {
       "termo": "arvore em colunas",
@@ -5151,7 +5392,8 @@
           1796758042.217,
           31861
         ]
-      }
+      },
+      "atualizado": "2026-12-08 19:27:22"
     },
     {
       "termo": "titulo da coluna da arvore",
@@ -5170,7 +5412,8 @@
           1796758042.217,
           31861
         ]
-      }
+      },
+      "atualizado": "2026-12-08 19:27:22"
     },
     {
       "termo": "pasta preenchida da arvore",
@@ -5189,7 +5432,8 @@
           1798572405.485,
           19531
         ]
-      }
+      },
+      "atualizado": "2026-12-29 19:26:45"
     },
     {
       "termo": "pasta azul da arvore",
@@ -5208,7 +5452,8 @@
           1796758042.217,
           31861
         ]
-      }
+      },
+      "atualizado": "2026-12-08 19:27:22"
     },
     {
       "termo": "nome da pasta que acompanha a rolagem",
@@ -5227,10 +5472,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 649,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "caminho da pasta no topo do explorer",
@@ -5257,7 +5503,8 @@
           1798572656.474,
           35716
         ]
-      }
+      },
+      "atualizado": "2026-12-29 19:30:56"
     },
     {
       "termo": "commit riscado no por subir",
@@ -5277,7 +5524,8 @@
           1795909357.42,
           36153
         ]
-      }
+      },
+      "atualizado": "2026-11-28 23:42:37"
     },
     {
       "termo": "prefixo da tarefa",
@@ -5296,7 +5544,8 @@
           1798573413.457,
           37340
         ]
-      }
+      },
+      "atualizado": "2026-12-29 19:43:33"
     },
     {
       "termo": "olhinho dos ficheiros ocultos",
@@ -5309,10 +5558,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 636,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "quebra de linha dos ficheiros",
@@ -5333,7 +5583,8 @@
           1796758042.217,
           31861
         ]
-      }
+      },
+      "atualizado": "2026-12-08 19:27:22"
     },
     {
       "termo": "janela que muda sozinha pra o editor",
@@ -5353,7 +5604,8 @@
           1790430988.064,
           3503
         ]
-      }
+      },
+      "atualizado": "2026-09-26 14:56:28"
     },
     {
       "termo": "medir os frames da própria janela",
@@ -5375,7 +5627,8 @@
           1798586502.017,
           91684
         ]
-      }
+      },
+      "atualizado": "2026-12-29 23:21:42"
     },
     {
       "termo": "erro clicável no terminal",
@@ -5398,7 +5651,8 @@
           1790438366.464,
           6799
         ]
-      }
+      },
+      "atualizado": "2026-09-26 16:59:26"
     },
     {
       "termo": "depurador",
@@ -5427,7 +5681,8 @@
           1798359356.969,
           43781
         ]
-      }
+      },
+      "atualizado": "2026-12-27 08:15:56"
     },
     {
       "termo": "bolinha vermelha do editor",
@@ -5448,7 +5703,8 @@
           1790435866.482,
           3944
         ]
-      }
+      },
+      "atualizado": "2026-09-26 16:17:46"
     },
     {
       "termo": "aviso de chamada errada",
@@ -5467,7 +5723,8 @@
           1796141737.068,
           22513
         ]
-      }
+      },
+      "atualizado": "2026-12-01 16:15:37"
     },
     {
       "termo": "linha acesa do erro no editor",
@@ -5483,7 +5740,8 @@
           1790447385.708,
           2349
         ]
-      }
+      },
+      "atualizado": "2026-09-26 19:29:45"
     },
     {
       "termo": "auditoria do depurador",
@@ -5499,7 +5757,8 @@
           1790461688.789,
           7532
         ]
-      }
+      },
+      "atualizado": "2026-09-26 23:28:08"
     },
     {
       "termo": "janela do depurador",
@@ -5518,10 +5777,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 859,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "asan",
@@ -5541,7 +5801,8 @@
           1798358551.176,
           10569
         ]
-      }
+      },
+      "atualizado": "2026-12-27 08:02:31"
     },
     {
       "termo": "menu c++",
@@ -5579,7 +5840,8 @@
           1790475433.975,
           11789
         ]
-      }
+      },
+      "atualizado": "2026-09-27 03:17:13"
     },
     {
       "termo": "barra de progresso do terminal",
@@ -5601,10 +5863,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 529,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "censo de avisos",
@@ -5629,7 +5892,8 @@
           1798359356.969,
           43781
         ]
-      }
+      },
+      "atualizado": "2026-12-27 08:15:56"
     },
     {
       "termo": "copiar, mover, recortar (ficheiros e pastas)",
@@ -5652,7 +5916,8 @@
           1798359357.296,
           12539
         ]
-      }
+      },
+      "atualizado": "2026-12-27 08:15:57"
     },
     {
       "termo": "inicializacao do axio",
@@ -5676,7 +5941,8 @@
           1798601072.333,
           4725
         ]
-      }
+      },
+      "atualizado": "2026-12-30 03:24:32"
     },
     {
       "termo": "aviso de reinicio",
@@ -5700,7 +5966,8 @@
           1790896063.504,
           5186
         ]
-      }
+      },
+      "atualizado": "2026-10-02 00:07:43"
     },
     {
       "termo": "tela de carregamento do Axio",
@@ -5721,7 +5988,8 @@
           1798640525.212,
           79737
         ]
-      }
+      },
+      "atualizado": "2026-12-30 14:22:05"
     },
     {
       "termo": "caminho do ficheiro",
@@ -5745,7 +6013,8 @@
           1798572653.397,
           20589
         ]
-      }
+      },
+      "atualizado": "2026-12-29 19:30:53"
     },
     {
       "termo": "janela do lado direito do painel",
@@ -5759,7 +6028,8 @@
           1798572656.474,
           35716
         ]
-      }
+      },
+      "atualizado": "2026-12-29 19:30:56"
     },
     {
       "termo": "medir o fps de uma janela de fora",
@@ -5782,7 +6052,8 @@
           1795925022.49,
           33698
         ]
-      }
+      },
+      "atualizado": "2026-11-29 04:03:42"
     },
     {
       "termo": "id orfao",
@@ -5798,7 +6069,8 @@
           1798359398.158,
           12408
         ]
-      }
+      },
+      "atualizado": "2026-12-27 08:16:38"
     },
     {
       "termo": "card de compilacao",
@@ -5818,7 +6090,8 @@
           1798359356.969,
           43781
         ]
-      }
+      },
+      "atualizado": "2026-12-27 08:15:56"
     },
     {
       "termo": "ipchanger",
@@ -5839,7 +6112,8 @@
           1755222789.782,
           147968
         ]
-      }
+      },
+      "atualizado": "2025-08-15 02:53:09"
     },
     {
       "termo": "testar em jogo",
@@ -5861,7 +6135,8 @@
           1798584626.112,
           114687
         ]
-      }
+      },
+      "atualizado": "2026-12-29 22:50:26"
     },
     {
       "termo": "bibliotecas que o programa precisa",
@@ -5882,7 +6157,8 @@
           1795925828.299,
           17464
         ]
-      }
+      },
+      "atualizado": "2026-11-29 04:17:08"
     },
     {
       "termo": "tibia com o ip 127",
@@ -5904,7 +6180,8 @@
           1796081983.766,
           5065
         ]
-      }
+      },
+      "atualizado": "2026-11-30 23:39:43"
     },
     {
       "termo": "achar um arquivo pelo nome",
@@ -5924,7 +6201,8 @@
           1798576924.129,
           29313
         ]
-      }
+      },
+      "atualizado": "2026-12-29 20:42:04"
     },
     {
       "termo": "resumo da rodada",
@@ -5943,7 +6221,8 @@
           1798590578.627,
           55943
         ]
-      }
+      },
+      "atualizado": "2026-12-30 00:29:38"
     },
     {
       "termo": "reiniciar a interface sozinho",
@@ -5964,7 +6243,8 @@
           1798359390.813,
           15078
         ]
-      }
+      },
+      "atualizado": "2026-12-27 08:16:30"
     },
     {
       "termo": "cards do log",
@@ -5980,10 +6260,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 599,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "ver a pagina no celular",
@@ -6006,7 +6287,8 @@
           1798586502.017,
           91684
         ]
-      }
+      },
+      "atualizado": "2026-12-29 23:21:42"
     },
     {
       "termo": "ler a gravação do tibia",
@@ -6028,7 +6310,8 @@
           1798359366.722,
           99458
         ]
-      }
+      },
+      "atualizado": "2026-12-27 08:16:06"
     },
     {
       "termo": "workspace",
@@ -6050,10 +6333,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 35,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "mcp",
@@ -6078,7 +6362,8 @@
           1795964777.486,
           6309
         ]
-      }
+      },
+      "atualizado": "2026-11-29 15:06:17"
     },
     {
       "termo": "catálogo de skills",
@@ -6092,7 +6377,8 @@
           1798357013.712,
           11324
         ]
-      }
+      },
+      "atualizado": "2026-12-27 07:36:53"
     },
     {
       "termo": "lápis da skill",
@@ -6112,7 +6398,8 @@
           1798678360.153,
           66530
         ]
-      }
+      },
+      "atualizado": "2026-12-31 00:52:40"
     },
     {
       "termo": "tomada da skill",
@@ -6134,7 +6421,8 @@
           3401
         ],
         "ausente": true
-      }
+      },
+      "atualizado": "2026-12-30 21:00:20"
     },
     {
       "termo": "olho do filtro das skills",
@@ -6150,12 +6438,13 @@
       "descricao": "Olho no cabecalho da janela de Skills. Ja NAO desliga todas: agora e um filtro de exibicao - aceso mostra so as skills ligadas, apagado mostra todas. Desligar uma skill passou a ser individual, pelo icone de energia de cada card.",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 1138,
+        "linha": 1142,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "onde cada agente esta na cena",
@@ -6176,7 +6465,8 @@
           1796095194.138,
           38636
         ]
-      }
+      },
+      "atualizado": "2026-12-01 03:19:54"
     },
     {
       "termo": "contador de agentes do anel",
@@ -6196,7 +6486,8 @@
           1798677898.735,
           74753
         ]
-      }
+      },
+      "atualizado": "2026-12-31 00:44:58"
     },
     {
       "termo": "lista de agentes do contexto",
@@ -6213,10 +6504,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 355,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "vasculhar o projeto antes de criar",
@@ -6238,7 +6530,8 @@
           1796141737.068,
           22513
         ]
-      }
+      },
+      "atualizado": "2026-12-01 16:15:37"
     },
     {
       "termo": "gerar imagem",
@@ -6260,7 +6553,8 @@
           1797801794.922,
           9978
         ]
-      }
+      },
+      "atualizado": "2026-12-20 21:23:14"
     },
     {
       "termo": "imagem sem sentido no site",
@@ -6281,7 +6575,8 @@
           1797801794.922,
           9978
         ]
-      }
+      },
+      "atualizado": "2026-12-20 21:23:14"
     },
     {
       "termo": "icone do despertador",
@@ -6294,10 +6589,11 @@
         "arquivo": "src/frontend/index.html",
         "linha": 304,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ]
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     },
     {
       "termo": "pill do despertador",
@@ -6313,7 +6609,8 @@
           1798506047.753,
           24387
         ]
-      }
+      },
+      "atualizado": "2026-12-29 01:00:47"
     },
     {
       "termo": "anexar diretorio",
@@ -6331,7 +6628,8 @@
           1798572660.27,
           45341
         ]
-      }
+      },
+      "atualizado": "2026-12-29 19:31:00"
     },
     {
       "termo": "pastas anexadas",
@@ -6348,7 +6646,8 @@
           1798572649.242,
           2728
         ]
-      }
+      },
+      "atualizado": "2026-12-29 19:30:49"
     },
     {
       "termo": "desanexar a pasta do projeto",
@@ -6371,7 +6670,8 @@
           1798574308.858,
           43175
         ]
-      }
+      },
+      "atualizado": "2026-12-29 19:58:28"
     },
     {
       "termo": "desanexar diretorio",
@@ -6389,7 +6689,8 @@
           1798572660.27,
           45341
         ]
-      }
+      },
+      "atualizado": "2026-12-29 19:31:00"
     },
     {
       "termo": "aba anonima",
@@ -6410,7 +6711,8 @@
           1798586814.916,
           33694
         ]
-      }
+      },
+      "atualizado": "2026-12-29 23:26:54"
     },
     {
       "termo": "conectores",
@@ -6427,11 +6729,12 @@
         "arquivo": "src/frontend/index.html",
         "linha": 882,
         "conferido": [
-          1798679717.471,
-          133068
+          1798681167.449,
+          134010
         ],
         "ausente": true
-      }
+      },
+      "atualizado": "2026-12-31 01:39:27"
     }
   ]
 }

@@ -44,12 +44,28 @@ def _chave(area):
     return (area or "").strip().lower()
 
 
-def escrever(area, texto):
+def _titulo_padrao(area):
+    return str(area or "").strip().replace("-", " ").upper()
+
+
+def titulo_de(item):
+    return str(item.get("titulo") or _titulo_padrao(item.get("area"))).strip().upper()
+
+
+def data_de(item):
+    bruto = str(item.get("atualizado") or "")
+    if len(bruto) >= 10 and bruto[4] == "-" and bruto[7] == "-":
+        return f"{bruto[8:10]}/{bruto[5:7]}/{bruto[0:4]}"
+    return ""
+
+
+def escrever(area, texto, titulo=""):
     """Cria ou atualiza UMA preferencia, identificada pela 'area'.
 
     A area e a chave: escrever na mesma area SUBSTITUI o texto em vez de o
     acumular. Duas linhas a dizer o mesmo com palavras diferentes sao ruido
-    injetado em todas as rodadas seguintes.
+    injetado em todas as rodadas seguintes. 'titulo' e a frase curta que o
+    utilizador le no editor (ex: 'SEM BORDAS: SEPARAR POR COR E FUNDO').
     """
     chave = _chave(area)
     texto = (texto or "").strip()
@@ -61,8 +77,10 @@ def escrever(area, texto):
     agora = time.strftime("%Y-%m-%d %H:%M:%S")
     item = next((i for i in itens if _chave(i.get("area")) == chave), None)
     if item is None:
-        item = {"area": chave}
+        item = {"area": chave, "titulo": (titulo or _titulo_padrao(chave)).strip().upper()}
         itens.append(item)
+    elif titulo:
+        item["titulo"] = titulo.strip().upper()
     item.update({"texto": texto, "atualizado": agora})
     _gravar(itens)
     return item
@@ -80,7 +98,7 @@ def acrescentar(area, texto):
     agora = time.strftime("%Y-%m-%d %H:%M:%S")
     item = next((i for i in itens if _chave(i.get("area")) == chave), None)
     if item is None:
-        item = {"area": chave, "texto": texto, "atualizado": agora}
+        item = {"area": chave, "titulo": _titulo_padrao(chave), "texto": texto, "atualizado": agora}
         itens.append(item)
     else:
         atual = (item.get("texto") or "").rstrip()
@@ -145,7 +163,7 @@ def bloco(compacto=True):
         texto = item.get('texto')
         if compacto:
             texto = resumir_texto(texto)
-        linhas.append(f"- {item.get('area')}: {texto}")
+        linhas.append(f"- {item.get('area')} · {titulo_de(item)}: {texto}")
     nota = (" (resumo; o texto completo de cada area esta em data/preferencias.json -"
             " leia-o com tool_ler_arquivo quando precisar do detalhe)") if compacto else ""
     return (
