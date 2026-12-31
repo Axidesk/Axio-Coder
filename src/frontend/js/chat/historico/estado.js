@@ -81,6 +81,7 @@ function guardarEtagDoHistorico(area, etag) {
     function serializeGroupLeve(g) {
         return {
             id: g.id,
+            turnId: g.turnId || '',
             timestamp: g.timestamp || '',
             commit: g.commit || '',
             duration: g.duration || 0,

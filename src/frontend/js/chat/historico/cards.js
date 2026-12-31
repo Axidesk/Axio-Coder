@@ -6,6 +6,7 @@ import { escapeHtml, showQuestionPanel } from '../messages.js';
 import { openFilesPanel, selectHistoryTask, updateActionButtons } from './acoes.js';
 import { epochDeId, estadoAplicado, marcarCheckpoint } from './checkpoint.js';
 import { esquecerCache as esquecerMarcasDeEnvio, marcasDeEnvio, registarLeitura, semearSeVazio } from './marcas_envio.js';
+import { fetchSessionHistoryData } from './estado.js';
 import { svgDoPonto, svgDoAviao, svgDoRestauro } from '../icones.js';
 
 const { historyLogsWrapper } = dom;
@@ -23,6 +24,7 @@ let cacheDoUltimoEnviadoValida = false;
     function rebuildGroupFromSaved(saved) {
         return {
             id: saved.id,
+            turnId: saved.turnId || '',
             timestamp: saved.timestamp,
             title: saved.title || '',
             name: saved.name || '',
@@ -56,15 +58,21 @@ let cacheDoUltimoEnviadoValida = false;
     }
     function createLogGroupCard(group) {
         const card = document.createElement('div');
+        const cabeca = document.createElement('div');
         const timeSpan = document.createElement('span');
+        const nameSpan = document.createElement('span');
         const titleSpan = document.createElement('span');
         const spinner = document.createElement('span');
         card.className = 'log-card relative flex flex-col gap-1 w-full text-left px-3.5 py-2.5 rounded-[10px] cursor-pointer text-sm';
-        timeSpan.className = 'text-[13px] font-semibold text-[var(--text-code-dark)] leading-tight';
+        cabeca.className = 'flex items-baseline gap-2 min-w-0';
+        timeSpan.className = 'text-[13px] font-semibold text-[var(--text-code-dark)] leading-tight shrink-0';
+        nameSpan.className = 'text-[11px] text-[var(--text-code-dark)] truncate leading-tight min-w-0 flex-1';
         titleSpan.className = 'text-[11px] text-[var(--text-usuario)] truncate leading-tight pr-6';
         spinner.className = 'hidden logs-spinner absolute top-2.5 right-3';
         spinner.title = 'Editando...';
-        card.appendChild(timeSpan);
+        cabeca.appendChild(timeSpan);
+        cabeca.appendChild(nameSpan);
+        card.appendChild(cabeca);
         card.appendChild(titleSpan);
         card.appendChild(spinner);
         card.addEventListener('click', async () => {
@@ -90,9 +98,88 @@ let cacheDoUltimoEnviadoValida = false;
         });
         group.domElement = card;
         group.timeSpan = timeSpan;
+        group.nameSpan = nameSpan;
         group.titleSpan = titleSpan;
         group.spinner = spinner;
         return card;
+    }
+    function nomeDoCardDoLog(group) {
+        const base = (group && (group.displayName || group.name)) || '';
+        if (!base) return '';
+        return comporTitulo(base, resumoDoCommit(group && (group.commitNome || group.commit_nome)));
+    }
+    function _pintarCardDoLog(group) {
+        if (!group) return;
+        if (group.timeSpan) group.timeSpan.textContent = group.timestamp || '';
+        if (group.nameSpan) group.nameSpan.textContent = nomeDoCardDoLog(group);
+        const vivo = (state.currentTurnLogs || []).includes(group);
+        if (group.titleSpan && !vivo) {
+            group.titleSpan.innerHTML = roundMetaHtml(group);
+            group.titleSpan.className = 'text-[11px] text-[var(--text-mutado)] truncate leading-tight pr-6';
+        }
+    }
+    function _aplicarSalvoNoLog(group, salvo) {
+        group.timestamp = salvo.timestamp || group.timestamp;
+        group.displayName = salvo.displayName || '';
+        group.name = salvo.name || '';
+        group.duration = salvo.duration || 0;
+        group.nFerramentas = salvo.nFerramentas || group.nFerramentas;
+        group.commit = group.commit || salvo.commit || '';
+        group.commitNome = group.commitNome || salvo.commit_nome || '';
+        group.__session = group.__session || salvo.__session || '';
+        group.__saved = salvo;
+    }
+    function _hojeEmDiaMesAno() {
+        const agora = new Date();
+        return String(agora.getDate()).padStart(2, '0') + '/'
+            + String(agora.getMonth() + 1).padStart(2, '0') + '/'
+            + agora.getFullYear();
+    }
+    async function sincronizarLogsComHistorico() {
+        const wrapper = dom.currentLogsWrapper;
+        if (!wrapper) return;
+        try {
+            if (!state.sessionHistoryLoaded) await fetchSessionHistoryData();
+            await carregarIndiceDeSessoes();
+        } catch (erroDeSync) {
+            console.error('Falha ao sincronizar os cards do log com o historico:', erroDeSync);
+            return;
+        }
+        const hoje = _hojeEmDiaMesAno();
+        const logsDeHoje = [];
+        (state.sessionHistoryList || []).forEach((sessao) => {
+            if (!String(sessao.datetime || '').startsWith(hoje)) return;
+            (state.sessionDetailCache[sessao.filename] || []).forEach((r) => logsDeHoje.push(r));
+        });
+        if (!logsDeHoje.length) return;
+        nomearTurnosDoDia(logsDeHoje);
+        const salvosPorId = new Map(logsDeHoje.map((r) => [String(r.id), r]));
+        const lista = Array.isArray(window.sessionLogsData) ? window.sessionLogsData : (window.sessionLogsData = []);
+        const vivos = new Set([window.currentGroupBalloon, window.currentActiveLogGroup].filter(Boolean));
+        for (let i = lista.length - 1; i >= 0; i--) {
+            const grupo = lista[i];
+            if (!grupo || !grupo.id) continue;
+            const salvo = salvosPorId.get(String(grupo.id));
+            if (salvo) {
+                _aplicarSalvoNoLog(grupo, salvo);
+                continue;
+            }
+            if (vivos.has(grupo) || (state.currentTurnLogs || []).includes(grupo)) continue;
+            if (grupo.__session) continue;
+            if (grupo.domElement && grupo.domElement.parentNode) grupo.domElement.parentNode.removeChild(grupo.domElement);
+            lista.splice(i, 1);
+        }
+        const presentes = new Set(lista.map((g) => String((g && g.id) || '')));
+        const emFalta = logsDeHoje.filter((r) => !presentes.has(String(r.id)));
+        emFalta.sort((a, b) => epochDeId(a.id) - epochDeId(b.id));
+        emFalta.forEach((salvo) => {
+            const grupo = rebuildGroupFromSaved(salvo);
+            const card = createLogGroupCard(grupo);
+            _pintarCardDoLog(grupo);
+            wrapper.insertBefore(card, wrapper.firstChild);
+            lista.push(grupo);
+        });
+        lista.forEach(_pintarCardDoLog);
     }
     function roundMetaHtml(group) {
         const fileCount = (group.files || []).length;
@@ -821,5 +908,7 @@ export {
     commitForaDoCheckpoint,
     turnosComCommit,
     talvezLembrarDeGuardar,
-    reagruparPilhaDoDia
+    reagruparPilhaDoDia,
+    nomeDoCardDoLog,
+    sincronizarLogsComHistorico
 };

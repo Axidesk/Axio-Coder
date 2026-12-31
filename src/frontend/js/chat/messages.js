@@ -3,7 +3,7 @@ import * as dom from './dom.js';
 import { renderImagePreviews } from './attach.js';
 import { atualizarBotoesUndoRedo, createChildBalloon, gerarSnippetHtml, restaurarPastaSelecionada, sincronizarArquivosEmTempoReal } from './files.js';
 import { repintarCol3Aberta } from './historico/acoes.js';
-import { createLogGroupCard, rebuildGroupFromSaved, roundMetaHtml, hidratarGruposRestaurados } from './historico/cards.js';
+import { createLogGroupCard, rebuildGroupFromSaved, roundMetaHtml, hidratarGruposRestaurados, sincronizarLogsComHistorico } from './historico/cards.js';
 import { epochDeId } from './historico/checkpoint.js';
 import { fetchSessionHistoryData, saveCurrentTurnSession, agendarAutosaveDoTurno, pararAutosaveDoTurno, serializeGroupLeve } from './historico/estado.js';
 import { prefetchSessionDetails, preloadSessionHistory } from './historico/painel.js';
@@ -642,6 +642,19 @@ function _balaoValido() {
 }
 
 function _initCurrentGroupBalloon(titleText, isAnalysis) {
+    const turno = state.currentTurnId || '';
+    if (turno) {
+        const existente = [...(state.currentTurnLogs || []), ...(window.sessionLogsData || [])]
+            .find((g) => g && g.turnId === turno && g.timeSpan && g.titleSpan);
+        if (existente) {
+            currentGroupBalloon = existente;
+            window.currentActiveLogGroup = currentGroupBalloon;
+            window.currentGroupBalloon = currentGroupBalloon;
+            if (!(state.currentTurnLogs || []).includes(currentGroupBalloon)) state.currentTurnLogs.push(currentGroupBalloon);
+            setLogsLoading(true);
+            return;
+        }
+    }
     const now = new Date();
     const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     currentGroupBalloon = {
@@ -698,6 +711,7 @@ function restaurarLogsDaLimite(guardados) {
         if (!salvo || !salvo.id) return;
         const grupo = rebuildGroupFromSaved({
             id: salvo.id,
+            turnId: salvo.turnId || '',
             timestamp: salvo.timestamp,
             commit: salvo.commit,
             duration: salvo.duration,
@@ -716,6 +730,7 @@ function restaurarLogsDaLimite(guardados) {
     const primeiro = currentLogsWrapper.querySelector('.log-card');
     if (primeiro) primeiro.classList.add('log-card-active');
     hidratarGruposRestaurados(window.sessionLogsData);
+    sincronizarLogsComHistorico();
 }
 
 
@@ -1270,8 +1285,14 @@ async function tratar_done(data) {
         currentGroupBalloon.titleSpan.innerHTML = roundMetaHtml(currentGroupBalloon);
         currentGroupBalloon.titleSpan.className = 'text-[11px] text-[var(--text-mutado)] truncate leading-tight pr-6';
         if (currentGroupBalloon.spinner) currentGroupBalloon.spinner.classList.add('hidden');
+        if (!(state.currentTurnLogs || []).includes(currentGroupBalloon)) {
+            const mesmaVolta = state.currentTurnLogs.findIndex((g) => g && currentGroupBalloon.turnId && g.turnId === currentGroupBalloon.turnId);
+            if (mesmaVolta >= 0) state.currentTurnLogs[mesmaVolta] = currentGroupBalloon;
+            else state.currentTurnLogs.push(currentGroupBalloon);
+        }
     }
     await saveCurrentTurnSession(areaDoTurno);
+    setTimeout(() => { sincronizarLogsComHistorico(); }, 60);
     if (window.pendingContextClear) {
         window.pendingContextClear = false;
         try {

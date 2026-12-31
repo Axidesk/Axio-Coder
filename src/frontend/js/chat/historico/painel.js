@@ -6,7 +6,7 @@ import { syncMenuIcons } from '../ui.js';
 import { setHistoryActionButtonsVisible, updateActionButtons } from './acoes.js';
 import { abrirColunasDoHistorico } from './busca.js';
 import { atualizarHistoricoAntigo, carregarRepositorio, montarHistoricoAntigo } from './antigos.js';
-import { ensureSessionDetailsLoaded, loadDayRoundCards, mountCollapsibleCard, sincronizarEtiquetasNosCards, talvezLembrarDeGuardar } from './cards.js';
+import { ensureSessionDetailsLoaded, loadDayRoundCards, mountCollapsibleCard, sincronizarEtiquetasNosCards, talvezLembrarDeGuardar, sincronizarLogsComHistorico } from './cards.js';
 import { fetchSessionHistoryData } from './estado.js';
 
 const { historyLogsWrapper, panelTitle } = dom;
@@ -106,6 +106,7 @@ const { historyLogsWrapper, panelTitle } = dom;
         fetchSessionHistoryData()
             .then(() => {
                 prefetchSessionDetails();
+                sincronizarLogsComHistorico();
             })
             .catch(() => {
                 if (state.historyPreloadTimer) return;
