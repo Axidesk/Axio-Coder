@@ -36,20 +36,22 @@ def listar(forcar=False):
                 and agora - _CACHE["quando"] < _CACHE_SEGUNDOS):
             return guardadas
     notas = []
-    for nome in os.listdir(pasta):
-        if not nome.endswith(".md"):
+    try:
+        entradas = list(os.scandir(pasta))
+    except OSError:
+        return []
+    for entrada in entradas:
+        if not entrada.name.endswith(".md"):
             continue
-        caminho = os.path.join(pasta, nome)
         try:
-            quando = os.path.getmtime(caminho)
-            tamanho = os.path.getsize(caminho)
+            info = entrada.stat()
         except OSError:
             continue
         notas.append({
-            "titulo": nome[:-3],
-            "data": time.strftime("%d/%m/%Y", time.localtime(quando)),
-            "quando": quando,
-            "kb": round(tamanho / 1024, 1),
+            "titulo": entrada.name[:-3],
+            "data": time.strftime("%d/%m/%Y", time.localtime(info.st_mtime)),
+            "quando": info.st_mtime,
+            "kb": round(info.st_size / 1024, 1),
         })
     notas.sort(key=lambda n: n["quando"], reverse=True)
     with _CACHE_TRAVA:

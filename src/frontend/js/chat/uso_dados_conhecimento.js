@@ -1,14 +1,27 @@
 import { showAlert } from './ui.js';
 import { linhaDeOpcao } from './memorias.js';
+import { lerDoCache, pedirEmCache } from './precarga.js';
+import { escapeHtml } from './escape.js';
+
+const ENDERECO = '/api/memorias/conhecimento';
 
 let _expandido = false;
 let _notaAberta = null;
 let _editandoNota = false;
 let _notas = null;
 let _texto = '';
+let _assinatura = '';
+let _quando = 0;
+let _pedido = null;
+let _listaDom = null;
+let _listaAssinatura = '';
 
 export function conhecimentoOcupado() {
     return _expandido || _editandoNota;
+}
+
+export function precarregarConhecimento() {
+    return pedirEmCache(ENDERECO).catch(() => null);
 }
 
 export function fecharConhecimento() {
@@ -16,6 +29,7 @@ export function fecharConhecimento() {
     _expandido = false;
     _notaAberta = null;
     _editandoNota = false;
+    marcarAberta(null);
     const clip = document.getElementById('dados-conhecimento-clip');
     if (clip) clip.classList.remove('aberto');
     const lista = listaDeNotas();
@@ -62,7 +76,6 @@ export function pintarConhecimento(bloco) {
     _expandido = false;
     _notaAberta = null;
     _editandoNota = false;
-    _notas = null;
     const alvo = document.getElementById('dados-conhecimento');
     if (!alvo) return;
     alvo.innerHTML = '';
@@ -103,45 +116,106 @@ async function alternar() {
     await carregarNotas();
 }
 
-async function carregarNotas() {
+async function carregarNotas(forcar = false) {
     const corpo = document.querySelector('#dados-conhecimento-clip .dados-conhecimento-corpo');
     if (!corpo) return;
-    corpo.innerHTML = '';
-    const aviso = document.createElement('div');
-    aviso.className = 'dados-vazio';
-    aviso.textContent = 'A carregar...';
-    corpo.appendChild(aviso);
-    try {
-        const resp = await fetch('/api/memorias/conhecimento');
-        const r = await resp.json();
-        if (!resp.ok || !r.ok) throw new Error((r && r.erro) || 'falha ao ler');
-        _notas = r.notas || [];
-    } catch (e) {
-        showAlert('N\u00e3o consegui ler as notas: ' + e.message);
-        corpo.innerHTML = '';
-        return;
+    if (!_notas) {
+        const guardadas = lerDoCache(ENDERECO);
+        if (guardadas && guardadas.ok) {
+            _notas = guardadas.notas || [];
+            _assinatura = JSON.stringify(_notas);
+        }
     }
-    desenhar(corpo);
+    if (_notas) {
+        if (!listaDeNotas()) desenhar(corpo);
+    } else {
+        corpo.innerHTML = '';
+        const aviso = document.createElement('div');
+        aviso.className = 'dados-vazio';
+        aviso.textContent = 'A carregar...';
+        corpo.appendChild(aviso);
+    }
+    if (_pedido) return _pedido;
+    if (!forcar && _notas && Date.now() - _quando < 1500) return;
+    _pedido = (async () => {
+        try {
+            const resp = await fetch(ENDERECO, { cache: 'no-store' });
+            const r = await resp.json();
+            if (!resp.ok || !r.ok) throw new Error((r && r.erro) || 'falha ao ler');
+            _quando = Date.now();
+            const assinatura = JSON.stringify(r.notas || []);
+            if (_notas && assinatura === _assinatura) return;
+            _assinatura = assinatura;
+            _notas = r.notas || [];
+            if (!_expandido) return;
+            const antes = listaDeNotas();
+            const rolado = antes ? antes.scrollTop : 0;
+            const alvo = document.querySelector('#dados-conhecimento-clip .dados-conhecimento-corpo');
+            if (!alvo) return;
+            desenhar(alvo);
+            const depois = listaDeNotas();
+            if (depois) depois.scrollTop = rolado;
+        } catch (e) {
+            if (_notas) return;
+            showAlert('Não consegui ler as notas: ' + e.message);
+            const alvo = document.querySelector('#dados-conhecimento-clip .dados-conhecimento-corpo');
+            if (alvo) alvo.innerHTML = '';
+        } finally {
+            _pedido = null;
+        }
+    })();
+    return _pedido;
 }
 
 function desenhar(corpo) {
     corpo.innerHTML = '';
     if (!_notas || !_notas.length) {
+        _listaDom = null;
+        _listaAssinatura = '';
         const vazio = document.createElement('div');
         vazio.className = 'dados-vazio';
         vazio.textContent = 'Nenhuma nota ainda. Eu escrevo aqui o que aprendo do projeto.';
         corpo.appendChild(vazio);
         return;
     }
-    const lista = document.createElement('div');
-    lista.className = 'dados-notas';
-    for (const nota of _notas) lista.appendChild(caixaDaNota(nota));
-    corpo.appendChild(lista);
+    if (!_listaDom || _listaAssinatura !== _assinatura) {
+        _listaDom = montarListaDeNotas(_notas);
+        _listaAssinatura = _assinatura;
+    }
+    corpo.appendChild(_listaDom);
     if (_notaAberta) {
-        const existe = Array.from(lista.children).some((c) => c.dataset.titulo === _notaAberta);
-        if (existe) abrirNota(_notaAberta);
+        if (caixaDe(_notaAberta)) abrirNota(_notaAberta);
         else _notaAberta = null;
     }
+}
+
+function montarListaDeNotas(notas) {
+    const lista = document.createElement('div');
+    lista.className = 'dados-notas';
+    lista.innerHTML = notas.map((nota) => {
+        const titulo = escapeHtml(String(nota.titulo || ''));
+        const meta = escapeHtml(String(nota.data || '')) + ' · ' + String(nota.kb).replace('.', ',') + ' KB';
+        return '<div class="dados-nota-caixa" data-titulo="' + titulo + '">'
+            + '<div class="dados-nota">'
+            + '<div class="dados-nota-nome">' + titulo + '</div>'
+            + '<div class="dados-nota-meta">' + meta + '</div>'
+            + '<button type="button" class="conectores-botao dados-nota-editar" title="Editar o texto da nota">Editar</button>'
+            + '</div></div>';
+    }).join('');
+    lista.addEventListener('click', (e) => {
+        const caixa = e.target.closest('.dados-nota-caixa');
+        if (!caixa) return;
+        const titulo = caixa.dataset.titulo;
+        if (e.target.closest('.dados-nota-editar')) {
+            if (_notaAberta === titulo) entrarEmEdicaoDaNota();
+            return;
+        }
+        if (_editandoNota) return;
+        if (e.target.closest('.dados-nota-corpo')) return;
+        if (_notaAberta === titulo) fecharNota();
+        else abrirNota(titulo);
+    });
+    return lista;
 }
 
 function caixaDe(titulo) {
@@ -150,43 +224,19 @@ function caixaDe(titulo) {
         .find((c) => c.dataset.titulo === titulo) || null;
 }
 
-function caixaDaNota(nota) {
-    const caixa = document.createElement('div');
-    caixa.className = 'dados-nota-caixa' + (nota.titulo === _notaAberta ? ' aberta' : '');
-    caixa.dataset.titulo = nota.titulo;
-    const cabeca = document.createElement('div');
-    cabeca.className = 'dados-nota';
-    const nome = document.createElement('div');
-    nome.className = 'dados-nota-nome';
-    nome.textContent = nota.titulo;
-    const meta = document.createElement('div');
-    meta.className = 'dados-nota-meta';
-    meta.textContent = `${nota.data} \u00b7 ${String(nota.kb).replace('.', ',')} KB`;
-    const editar = document.createElement('button');
-    editar.type = 'button';
-    editar.className = 'conectores-botao dados-nota-editar';
-    editar.textContent = 'Editar';
-    editar.title = 'Editar o texto da nota';
-    editar.addEventListener('click', (e) => {
-        e.stopPropagation();
-        entrarEmEdicaoDaNota();
-    });
-    cabeca.append(nome, meta, editar);
-    cabeca.addEventListener('click', () => {
-        if (_editandoNota) return;
-        if (_notaAberta === nota.titulo) fecharNota();
-        else abrirNota(nota.titulo);
-    });
+function corpoDaCaixa(caixa) {
+    let corpo = caixa.querySelector('.dados-nota-corpo');
+    if (corpo) return corpo;
     const clip = document.createElement('div');
     clip.className = 'dados-nota-clip';
     const interno = document.createElement('div');
     interno.className = 'dados-nota-inner';
-    const corpo = document.createElement('div');
+    corpo = document.createElement('div');
     corpo.className = 'dados-nota-corpo';
     interno.appendChild(corpo);
     clip.appendChild(interno);
-    caixa.append(cabeca, clip);
-    return caixa;
+    caixa.appendChild(clip);
+    return corpo;
 }
 
 function marcarAberta(titulo) {
@@ -209,7 +259,7 @@ async function abrirNota(titulo) {
     const caixa = caixaDe(titulo);
     if (!caixa) return;
     marcarAberta(titulo);
-    const corpo = caixa.querySelector('.dados-nota-corpo');
+    const corpo = corpoDaCaixa(caixa);
     corpo.innerHTML = '';
     const aviso = document.createElement('div');
     aviso.className = 'dados-vazio';
@@ -223,7 +273,7 @@ async function abrirNota(titulo) {
         if (_notaAberta !== titulo) return;
         _texto = r.texto || '';
     } catch (e) {
-        showAlert('N\u00e3o consegui ler a nota: ' + e.message);
+        showAlert('Não consegui ler a nota: ' + e.message);
         fecharNota();
         return;
     }
@@ -233,7 +283,7 @@ async function abrirNota(titulo) {
 function mostrarNota() {
     const caixa = caixaDe(_notaAberta);
     if (!caixa) return;
-    const corpo = caixa.querySelector('.dados-nota-corpo');
+    const corpo = corpoDaCaixa(caixa);
     corpo.innerHTML = '';
     const texto = document.createElement('div');
     texto.className = 'dados-nota-texto';
@@ -251,7 +301,7 @@ function entrarEmEdicaoDaNota() {
     const caixa = caixaDe(_notaAberta);
     if (!caixa) return;
     _editandoNota = true;
-    const corpo = caixa.querySelector('.dados-nota-corpo');
+    const corpo = corpoDaCaixa(caixa);
     corpo.innerHTML = '';
     const area = document.createElement('textarea');
     area.className = 'dados-editor dados-nota-editor';
@@ -263,7 +313,7 @@ function entrarEmEdicaoDaNota() {
     acoes.className = 'dados-editor-acoes';
     const dica = document.createElement('span');
     dica.className = 'dados-editor-dica';
-    dica.textContent = 'Guardar atualiza a nota e volta a index\u00e1-la na mem\u00f3ria.';
+    dica.textContent = 'Guardar atualiza a nota e volta a indexá-la na memória.';
     const cancelar = document.createElement('button');
     cancelar.type = 'button';
     cancelar.className = 'conectores-botao';
@@ -303,8 +353,8 @@ async function salvarNota(area) {
         if (!resp.ok || !r.ok) throw new Error((r && r.erro) || 'falha ao gravar');
         _texto = area.value;
         _editandoNota = false;
-        await carregarNotas();
+        await carregarNotas(true);
     } catch (e) {
-        showAlert('N\u00e3o consegui gravar: ' + e.message);
+        showAlert('Não consegui gravar: ' + e.message);
     }
 }

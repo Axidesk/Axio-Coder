@@ -2340,7 +2340,7 @@ a.mcp-menu-item.hidden,
     text-overflow: ellipsis;
     white-space: nowrap;
     font-size: 0.73rem;
-    color: var(--text-suave);
+    color: var(--text-branco);
 }
 
 .dados-nota-meta {

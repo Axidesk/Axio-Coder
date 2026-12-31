@@ -9,6 +9,7 @@ let _ultimo = null;
 let _vigia = null;
 let _aberto = null;
 let _editando = false;
+let _pedidoEmVoo = false;
 
 function emMil(n) {
     const v = Number(n) || 0;
@@ -553,6 +554,8 @@ document.addEventListener('visibilitychange', () => {
 
 export async function carregarMemorias(forcar = false) {
     vigiarMemorias();
+    if (_pedidoEmVoo && !forcar) return;
+    _pedidoEmVoo = true;
     if (!ocupado() && !forcar && _ultimo && JSON.stringify(_ultimo) !== _assinatura) pintar(_ultimo);
     try {
         const resp = await fetch('/api/memorias');
@@ -564,6 +567,8 @@ export async function carregarMemorias(forcar = false) {
         pintar(dados);
     } catch (e) {
         if (!_assinatura && !_ultimo) pintar(null);
+    } finally {
+        _pedidoEmVoo = false;
     }
 }
 
