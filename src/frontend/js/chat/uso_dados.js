@@ -1,6 +1,12 @@
 import { openClearContextPopup, showAlert, showConfirm } from './ui.js';
 import { contar } from './texto.js';
 import { svgDaLixeira } from './icones.js';
+import { trocarVista } from './troca_suave.js';
+
+const ICONE_DO_MODELO = {
+    deepseek: '/icons/deepseek.png',
+    gemini: '/icons/nano-banana.png',
+};
 
 let _assinatura = '';
 let _ultimo = null;
@@ -68,6 +74,17 @@ function formatarTokens(n) {
     return emMil(n) + ' tokens';
 }
 
+async function gravarOpcaoDeUsoDados(chave, valor) {
+    const resp = await fetch('/api/uso_dados/preferencia', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chave, valor }),
+    });
+    const r = await resp.json();
+    if (!resp.ok || !r.ok) throw new Error((r && r.erro) || 'falha ao gravar');
+    return r;
+}
+
 function linhaDeOpcao(dados, chave, nome) {
     const linha = linhaBase('dados-opcao');
     const detalhe = chave === 'usar_preferencias'
@@ -92,14 +109,7 @@ function linhaDeOpcao(dados, chave, nome) {
         const valor = !botao.classList.contains('on');
         pintarBotao(valor);
         try {
-            const resp = await fetch('/api/uso_dados/preferencia', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ chave, valor }),
-            });
-            const r = await resp.json();
-            if (!resp.ok || !r.ok) throw new Error((r && r.erro) || 'falha ao gravar');
-            pintar(r);
+            pintar(await gravarOpcaoDeUsoDados(chave, valor));
         } catch (e) {
             pintarBotao(!valor);
             showAlert('Não consegui gravar: ' + e.message);
@@ -115,6 +125,13 @@ function linhaDoModelo(m, hist) {
 
     const topo = document.createElement('div');
     topo.className = 'dados-modelo-topo';
+    const icone = document.createElement('span');
+    icone.className = 'dados-modelo-icone';
+    const imagem = document.createElement('img');
+    imagem.src = ICONE_DO_MODELO[m.id] || '';
+    imagem.alt = '';
+    icone.appendChild(imagem);
+    topo.appendChild(icone);
     const caixa = document.createElement('div');
     caixa.className = 'skills-texto';
     const nome = document.createElement('div');
@@ -171,14 +188,7 @@ function linhaDoModelo(m, hist) {
     slide.addEventListener('change', async () => {
         const alvo = Number(slide.value);
         try {
-            const resp = await fetch('/api/uso_dados/preferencia', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ chave: m.chave, valor: alvo }),
-            });
-            const r = await resp.json();
-            if (!resp.ok || !r.ok) throw new Error((r && r.erro) || 'falha ao gravar');
-            pintar(r);
+            pintar(await gravarOpcaoDeUsoDados(m.chave, alvo));
         } catch (e) {
             slide.value = String(m.teto);
             pintarPreenchimento();
@@ -277,14 +287,11 @@ function pintar(dados) {
     _ultimo = dados;
     const contexto = document.getElementById('dados-contexto');
     const caches = document.getElementById('dados-caches');
-    const area = document.getElementById('dados-area');
+    const globais = document.getElementById('dados-globais');
     if (!contexto || !caches) return;
     contexto.innerHTML = '';
     caches.innerHTML = '';
-    if (area) {
-        area.textContent = (dados && dados.ok && dados.area)
-            ? 'Nesta área: ' + (dados.area.nome || dados.area.chave) : '';
-    }
+    if (globais) globais.innerHTML = '';
     if (!dados || !dados.ok) {
         const vazio = document.createElement('div');
         vazio.className = 'dados-vazio';
@@ -292,13 +299,28 @@ function pintar(dados) {
         contexto.appendChild(vazio);
         return;
     }
-    contexto.appendChild(linhaDeOpcao(dados.preferencias, 'usar_preferencias', 'Preferências de layout'));
-    contexto.appendChild(linhaDeOpcao(dados.glossario, 'usar_glossario', 'Glossário de termos'));
+    if (globais) {
+        globais.appendChild(linhaDeOpcao(dados.preferencias, 'usar_preferencias', 'Preferências de layout'));
+        globais.appendChild(linhaDeOpcao(dados.glossario, 'usar_glossario', 'Glossário de termos'));
+    }
     contexto.appendChild(cartaoDoHistorico(dados.historico, dados.modelos));
     for (const p of (dados.pastas || [])) {
         caches.appendChild(linhaDaPasta(p));
     }
 }
+
+function mostrarAbaDeDados(alvo) {
+    const escolhida = ['projeto', 'global'].includes(alvo) ? alvo : 'projeto';
+    document.querySelectorAll('[data-dados-aba]').forEach((botao) => {
+        botao.classList.toggle('ativa', botao.dataset.dadosAba === escolhida);
+    });
+    const vistas = ['projeto', 'global'].map((nome) => document.getElementById('dados-vista-' + nome));
+    trocarVista(vistas, document.getElementById('dados-vista-' + escolhida));
+}
+
+document.querySelectorAll('[data-dados-aba]').forEach((botao) => {
+    botao.addEventListener('click', () => mostrarAbaDeDados(botao.dataset.dadosAba));
+});
 
 function painelVisivel() {
     const painel = document.querySelector('[data-settings-panel="dados"]');

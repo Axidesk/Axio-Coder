@@ -1223,10 +1223,18 @@
                             e liberta o espaço.
                         </div>
                     </div>
-                    <div id="dados-area" class="dados-area"></div>
-                    <div id="dados-contexto" class="dados-lista"></div>
-                    <div class="dados-secao">Cache e arquivos temporários</div>
-                    <div id="dados-caches" class="dados-lista"></div>
+                    <div id="dados-abas" class="conectores-abas">
+                        <button type="button" class="conectores-aba ativa" data-dados-aba="projeto">Projeto</button>
+                        <button type="button" class="conectores-aba" data-dados-aba="global">Global</button>
+                    </div>
+                    <div id="dados-vista-projeto" class="dados-vista">
+                        <div id="dados-contexto" class="dados-lista"></div>
+                        <div class="dados-secao">Cache e arquivos temporários</div>
+                        <div id="dados-caches" class="dados-lista"></div>
+                    </div>
+                    <div id="dados-vista-global" class="dados-vista hidden">
+                        <div id="dados-globais" class="dados-lista dados-globais"></div>
+                    </div>
                 </div>
             </div>
         </div>
