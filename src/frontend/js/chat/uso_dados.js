@@ -139,6 +139,16 @@ function colunaDeOpcao(dados, chave, nome) {
         corpo.title = 'Ver o texto';
         corpo.addEventListener('click', () => alternarVista(qual));
     }
+    const editar = document.createElement('button');
+    editar.type = 'button';
+    editar.className = 'conectores-botao dados-editar-cartao';
+    editar.textContent = 'Editar';
+    editar.title = 'Editar o texto';
+    editar.addEventListener('click', (e) => {
+        e.stopPropagation();
+        entrarEmEdicao(qual);
+    });
+    linha.insertBefore(editar, linha.lastElementChild);
     coluna.appendChild(linha);
 
     const clip = document.createElement('div');
@@ -330,7 +340,7 @@ function ajustarAlturaDoEditor() {
     const modal = document.getElementById('settings-modal-content');
     const limite = (modal ? modal.getBoundingClientRect().bottom : window.innerHeight) - 12;
     if (_editando) {
-        colunasGlobais().forEach((coluna) => {
+        colunasGlobais().filter((coluna) => coluna.classList.contains('editando')).forEach((coluna) => {
             const clip = coluna.querySelector('.dados-editor-clip');
             const area = clip && clip.querySelector('textarea');
             const acoes = clip && clip.querySelector('.dados-editor-acoes');
@@ -392,36 +402,30 @@ function alternarVista(qual) {
     abrirVista(qual);
 }
 
-async function entrarEmEdicao() {
+async function entrarEmEdicao(qual) {
     if (_editando) return;
-    const colunas = colunasGlobais();
-    if (!colunas.length) return;
+    const coluna = colunasGlobais().find((c) => c.dataset.qual === qual);
+    if (!coluna) return;
     fecharAberto(false);
     _editando = true;
-    const botao = document.getElementById('btn-dados-editar');
-    if (botao) botao.classList.add('hidden');
-    await Promise.all(colunas.map(async (coluna) => {
-        const qual = coluna.dataset.qual;
-        const clip = coluna.querySelector('.dados-editor-clip');
-        const area = clip && clip.querySelector('textarea');
-        coluna.classList.add('editando', 'aberta');
-        if (clip) clip.classList.add('aberto');
-        try {
-            const resp = await fetch('/api/uso_dados/texto?qual=' + encodeURIComponent(qual));
-            const r = await resp.json();
-            if (!resp.ok || !r.ok) throw new Error((r && r.erro) || 'falha ao ler');
-            if (area) area.value = r.texto || '';
-        } catch (e) {
-            showAlert('Não consegui ler: ' + e.message);
-        }
-    }));
+    const clip = coluna.querySelector('.dados-editor-clip');
+    const area = clip && clip.querySelector('textarea');
+    coluna.classList.add('editando', 'aberta');
+    if (clip) clip.classList.add('aberto');
+    try {
+        const resp = await fetch('/api/uso_dados/texto?qual=' + encodeURIComponent(qual));
+        const r = await resp.json();
+        if (!resp.ok || !r.ok) throw new Error((r && r.erro) || 'falha ao ler');
+        if (area) area.value = r.texto || '';
+    } catch (e) {
+        showAlert('Não consegui ler: ' + e.message);
+    }
     if (!_editando) return;
     ajustarAlturaDoEditor();
-    const primeira = colunas[0].querySelector('textarea');
-    if (primeira) {
-        primeira.focus();
-        primeira.setSelectionRange(0, 0);
-        primeira.scrollTop = 0;
+    if (area) {
+        area.focus();
+        area.setSelectionRange(0, 0);
+        area.scrollTop = 0;
     }
 }
 
@@ -436,8 +440,6 @@ function sairDeEdicao(verQual) {
         const area = clip.querySelector('textarea');
         if (area) setTimeout(() => { if (!clip.classList.contains('aberto')) area.value = ''; }, 320);
     });
-    const botao = document.getElementById('btn-dados-editar');
-    if (botao) botao.classList.remove('hidden');
     if (verQual) abrirVista(verQual);
     else carregarUsoDados(true);
 }
@@ -463,8 +465,6 @@ export function fecharVistaDeDados() {
             const clip = coluna.querySelector('.dados-editor-clip');
             if (clip) clip.classList.remove('aberto');
         });
-        const botao = document.getElementById('btn-dados-editar');
-        if (botao) botao.classList.remove('hidden');
     }
     fecharAberto(false);
 }
@@ -684,8 +684,6 @@ function mostrarAbaDeDados(alvo) {
     document.querySelectorAll('[data-dados-aba]').forEach((botao) => {
         botao.classList.toggle('ativa', botao.dataset.dadosAba === escolhida);
     });
-    const btnEditar = document.getElementById('btn-dados-editar');
-    if (btnEditar) btnEditar.classList.toggle('hidden', escolhida !== 'global');
     if (escolhida !== 'global') {
         if (_editando) sairDeEdicao();
         if (_aberto) fecharAberto(false);
@@ -697,9 +695,6 @@ function mostrarAbaDeDados(alvo) {
 document.querySelectorAll('[data-dados-aba]').forEach((botao) => {
     botao.addEventListener('click', () => mostrarAbaDeDados(botao.dataset.dadosAba));
 });
-
-const btnEditarDados = document.getElementById('btn-dados-editar');
-if (btnEditarDados) btnEditarDados.addEventListener('click', entrarEmEdicao);
 
 function painelVisivel() {
     const painel = document.querySelector('[data-settings-panel="dados"]');

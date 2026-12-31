@@ -580,12 +580,10 @@ def gravar_glossario_do_texto(texto, chave_area=None):
                     entrada["localizacao"] = {"arquivo": novo_arquivo}
                 else:
                     entrada["localizacao"] = local
-            igual = ((antigo.get("descricao") or "").strip() == entrada.get("descricao", "")
+            igual = (" ".join((antigo.get("descricao") or "").split()) == entrada.get("descricao", "")
                      and (antigo.get("aliases") or []) == entrada.get("aliases", [])
                      and categoria_do_termo(antigo) == entrada["categoria"])
             entrada["atualizado"] = _atualizado_do_glossario(antigo) if igual else agora
-            if not entrada["atualizado"]:
-                entrada["atualizado"] = agora
         else:
             entrada["atualizado"] = agora
         saida.append(entrada)

@@ -1992,10 +1992,18 @@ a.mcp-menu-item.hidden,
     background: rgba(255, 255, 255, 0.075);
 }
 
-.dados-editar-topo {
+.dados-editar-cartao {
+    display: none;
     flex: 0 0 auto;
     margin-left: auto;
-    margin-right: calc(var(--cfg-calha) * -1);
+}
+
+.dados-coluna.aberta .dados-editar-cartao {
+    display: inline-flex;
+}
+
+.dados-coluna.editando .dados-editar-cartao {
+    display: none;
 }
 
 .dados-vista {
