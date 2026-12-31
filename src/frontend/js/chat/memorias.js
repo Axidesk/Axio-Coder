@@ -1,7 +1,6 @@
 import { showAlert } from './ui.js';
 import { contar } from './texto.js';
 import { trocarVista } from './troca_suave.js';
-import { linhaBase } from './uso_dados.js';
 import { pintarConhecimento, conhecimentoOcupado, abrirConhecimento, fecharEdicaoDaNota, editarNotaSelecionada } from './uso_dados_conhecimento.js';
 import { escapeHtml } from './escape.js';
 
@@ -86,36 +85,18 @@ async function gravarOpcaoDeMemorias(chave, valor) {
     return r;
 }
 
-export function linhaDeOpcao(dados, chave) {
-    const linha = linhaBase('dados-opcao');
-    textoDoContador(linha, detalheDeOpcao(dados, chave));
-    if (dados.descricao) linha.title = dados.descricao;
-    return linha;
+export function contadorDeOpcao(dados, chave) {
+    const contador = document.createElement('div');
+    contador.className = 'memorias-contador';
+    contador.textContent = detalheDeOpcao(dados, chave);
+    if (dados.descricao) contador.title = dados.descricao;
+    return contador;
 }
 
-function textoDoContador(linha, detalhe) {
-    const caixa = document.createElement('div');
-    caixa.className = 'skills-texto';
-    const texto = document.createElement('div');
-    texto.className = 'skills-descricao dados-contador';
-    texto.textContent = detalhe;
-    caixa.appendChild(texto);
-    linha.appendChild(caixa);
-    return caixa;
-}
-
-function colunaDeOpcao(dados, qual, nome, chave) {
+function colunaDeOpcao(qual, nome) {
     const coluna = document.createElement('div');
     coluna.className = 'dados-coluna';
     coluna.dataset.qual = qual;
-    const linha = linhaDeOpcao(dados, chave);
-    const corpo = linha.querySelector('.skills-texto');
-    if (corpo) {
-        corpo.classList.add('dados-clicavel');
-        corpo.title = 'Ver o texto';
-        corpo.addEventListener('click', () => alternarVista(qual));
-    }
-    coluna.appendChild(linha);
 
     const clip = document.createElement('div');
     clip.className = 'dados-editor-clip';
@@ -566,14 +547,21 @@ function pintar(dados) {
         return;
     }
     pintarConhecimento(dados.projeto ? dados.projeto.conhecimento : null);
+    const montarOpcao = (alvo, bloco, qual, nome, chave) => {
+        const contador = contadorDeOpcao(bloco, chave);
+        contador.classList.add('dados-clicavel');
+        contador.title = bloco.descricao || 'Ver o texto';
+        contador.addEventListener('click', () => alternarVista(qual));
+        alvo.append(contador, colunaDeOpcao(qual, nome));
+    };
     if (dados.global && dados.global.preferencias) {
-        globais.appendChild(colunaDeOpcao(dados.global.preferencias, 'preferencias', 'Preferências globais', 'usar_preferencias'));
+        montarOpcao(globais, dados.global.preferencias, 'preferencias', 'Preferências globais', 'usar_preferencias');
     }
     if (dados.projeto && dados.projeto.preferencias) {
-        prefProjeto.appendChild(colunaDeOpcao(dados.projeto.preferencias, 'preferencias_projeto', 'Preferências do projeto', 'usar_preferencias_projeto'));
+        montarOpcao(prefProjeto, dados.projeto.preferencias, 'preferencias_projeto', 'Preferências do projeto', 'usar_preferencias_projeto');
     }
     if (dados.projeto && dados.projeto.glossario) {
-        glossario.appendChild(colunaDeOpcao(dados.projeto.glossario, 'glossario', 'Glossário de termos', 'usar_glossario'));
+        montarOpcao(glossario, dados.projeto.glossario, 'glossario', 'Glossário de termos', 'usar_glossario');
     }
     pintarBotaoAtivar();
     abrirCartaoDaAba(abaAtivaDeMemorias());

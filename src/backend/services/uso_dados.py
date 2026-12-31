@@ -163,6 +163,27 @@ def teto_do_modelo(modelo):
 
 
 _cache_hist = {}
+_cache_tokens_por_texto = {}
+
+
+def _tokens_do_texto(texto):
+    achado = _cache_tokens_por_texto.get(texto)
+    if achado is not None:
+        return achado
+    from src.backend.ai.context import contar_tokens
+    valor = contar_tokens(texto)
+    if len(_cache_tokens_por_texto) > 4000:
+        _cache_tokens_por_texto.clear()
+    _cache_tokens_por_texto[texto] = valor
+    return valor
+
+
+def _contar_conversas():
+    from src.backend.services.historico_chat import PASTA_DO_HISTORICO
+    try:
+        return sum(1 for nome in os.listdir(PASTA_DO_HISTORICO) if nome.endswith(".json"))
+    except OSError:
+        return 0
 
 
 def _medir_historico(chave):
@@ -185,7 +206,7 @@ def _medir_historico(chave):
             return 0, 0, []
     if _cache_hist.get("assinatura") == assinatura:
         return _cache_hist["mensagens"], _cache_hist["tokens"], _cache_hist["por_mensagem"]
-    por_mensagem = [contar_tokens(t) for t in textos]
+    por_mensagem = [_tokens_do_texto(t) for t in textos]
     tokens = sum(por_mensagem)
     _cache_hist.update({"assinatura": assinatura, "mensagens": len(textos), "tokens": tokens,
                         "por_mensagem": por_mensagem})
@@ -252,6 +273,7 @@ def retrato():
     mensagens_hist, tokens_hist, por_mensagem = _medir_historico(area_chave)
     pastas = _retrato_das_pastas(PASTAS)
     pastas_globais = _retrato_das_pastas(PASTAS_GLOBAIS)
+    conversas = _contar_conversas()
     cfg = opcoes()
     modelos = []
     for chave_modelo, info in MODELOS.items():
@@ -285,6 +307,7 @@ def retrato():
                 "tokens_resumo": tokens_resumo,
                 "total": tokens_hist,
                 "no_teto": no_teto,
+                "conversas": conversas,
             },
         })
     area = workspace_atual()
@@ -297,7 +320,7 @@ def retrato():
         "ok": True,
         "area": {"chave": area_chave, "nome": area.nome or area_chave},
         "modelos": modelos,
-        "historico": {"mensagens": mensagens_hist, "tokens": tokens_hist,
+        "historico": {"mensagens": mensagens_hist, "tokens": tokens_hist, "conversas": conversas,
                       "descricao": "A conversa guardada desta área, que todos os modelos leem.",
                       "caminho": hist_abrir, "local": arquivo_hist,
                       "selecionar": hist_selecionar},

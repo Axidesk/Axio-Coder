@@ -1,5 +1,5 @@
 import { showAlert } from './ui.js';
-import { linhaDeOpcao } from './memorias.js';
+import { contadorDeOpcao } from './memorias.js';
 import { lerDoCache, pedirEmCache } from './precarga.js';
 import { escapeHtml } from './escape.js';
 
@@ -162,16 +162,13 @@ export function pintarConhecimento(bloco) {
     if (!alvo) return;
     alvo.innerHTML = '';
     if (!bloco) return;
+    const contador = contadorDeOpcao(bloco, 'usar_conhecimento');
+    contador.classList.add('dados-clicavel');
+    contador.title = 'Ver as notas do conhecimento';
+    contador.addEventListener('click', () => alternar());
+    alvo.appendChild(contador);
     const cartao = document.createElement('div');
     cartao.className = 'dados-cartao dados-cartao-conhecimento';
-    const linha = linhaDeOpcao(bloco, 'usar_conhecimento');
-    const caixa = linha.querySelector('.skills-texto');
-    if (caixa) {
-        caixa.classList.add('dados-clicavel');
-        caixa.title = 'Ver as notas do conhecimento';
-        caixa.addEventListener('click', () => alternar());
-    }
-    cartao.appendChild(linha);
     const clip = document.createElement('div');
     clip.className = 'dados-editor-clip';
     clip.id = 'dados-conhecimento-clip';

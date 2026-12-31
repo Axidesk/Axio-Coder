@@ -8,8 +8,27 @@ const ICONE_DO_MODELO = {
     gemini: '/icons/nano-banana.png',
 };
 
+const CHAVE_DO_CACHE = 'axio-uso-dados';
+
+function lerCacheLocal() {
+    try {
+        const guardado = localStorage.getItem(CHAVE_DO_CACHE);
+        return guardado ? JSON.parse(guardado) : null;
+    } catch (e) {
+        return null;
+    }
+}
+
+function guardarCacheLocal(dados) {
+    try {
+        localStorage.setItem(CHAVE_DO_CACHE, JSON.stringify(dados));
+    } catch (e) {
+        return;
+    }
+}
+
 let _assinatura = '';
-let _ultimo = null;
+let _ultimo = lerCacheLocal();
 let _vigia = null;
 
 export function linhaBase(classe) {
@@ -178,20 +197,36 @@ function textoDoHistoricoDoModelo(alvo, m, hist) {
     const mensagens = h.mensagens != null ? h.mensagens : (hist ? hist.mensagens : 0);
     const total = h.mensagens_total != null ? h.mensagens_total : mensagens;
     const resumidas = Math.max(0, total - mensagens);
-    if (!h.no_teto || resumidas <= 0) {
-        alvo.textContent = contar(mensagens, 'mensagem', 'mensagens') + ' · ' + formatarTokens(h.tokens);
-        if (h.no_teto) alvo.textContent += ' (no teto)';
-        return;
-    }
-    const tokensRecentes = Number(h.tokens_recentes != null ? h.tokens_recentes : h.tokens) || 0;
     const tokensResumo = Number(h.tokens_resumo) || 0;
-    const inteiras = document.createElement('span');
-    inteiras.textContent = contar(mensagens, 'mensagem', 'mensagens');
-    inteiras.title = formatarTokens(tokensRecentes);
-    const antigas = document.createElement('span');
-    antigas.textContent = tokensResumo > 0 ? resumidas + ' (resumo)' : '0 (resumo)';
-    antigas.title = tokensResumo > 0 ? formatarTokens(tokensResumo) : 'sem resumo ainda';
-    alvo.append(inteiras, document.createTextNode(' + '), antigas);
+    const tokensTotal = Number(h.total != null ? h.total : (hist ? hist.tokens : h.tokens)) || 0;
+    const conversas = Number(h.conversas != null ? h.conversas : (hist && hist.conversas)) || 0;
+
+    const contador = document.createElement('div');
+    contador.className = 'dados-modelo-contador';
+    if (h.no_teto && resumidas > 0 && tokensResumo > 0) {
+        const inteiras = document.createElement('span');
+        inteiras.textContent = contar(mensagens, 'mensagem', 'mensagens');
+        const antigas = document.createElement('span');
+        antigas.textContent = resumidas + ' (resumo)';
+        antigas.title = formatarTokens(tokensResumo);
+        contador.append(inteiras, document.createTextNode(' + '), antigas);
+    } else {
+        contador.textContent = contar(mensagens, 'mensagem', 'mensagens');
+    }
+    alvo.appendChild(contador);
+
+    const info = document.createElement('div');
+    info.className = 'dados-modelo-info';
+    const linhaDosTokens = document.createElement('div');
+    linhaDosTokens.textContent = formatarTokens(tokensTotal) + ' no total'
+        + (tokensResumo > 0 ? ' · ' + formatarTokens(tokensResumo) + ' em resumo' : '');
+    info.appendChild(linhaDosTokens);
+    if (conversas > 0) {
+        const linhaDasConversas = document.createElement('div');
+        linhaDasConversas.textContent = contar(conversas, 'conversa', 'conversas');
+        info.appendChild(linhaDasConversas);
+    }
+    alvo.appendChild(info);
 }
 
 function baloesDosModelos(hist, modelos) {
@@ -236,6 +271,7 @@ function linhaDaPasta(p) {
 function pintar(dados) {
     _assinatura = JSON.stringify(dados);
     _ultimo = dados;
+    if (dados && dados.ok) guardarCacheLocal(dados);
     const contexto = document.getElementById('dados-contexto');
     const caches = document.getElementById('dados-caches');
     if (!contexto || !caches) return;
@@ -330,6 +366,8 @@ export function precarregarUsoDados() {
     return fetch('/api/uso_dados')
         .then((resp) => resp.json())
         .then((dados) => {
+            if (!dados || !dados.ok) return;
             _ultimo = dados;
+            guardarCacheLocal(dados);
         });
 }

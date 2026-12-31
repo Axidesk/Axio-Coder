@@ -1010,22 +1010,23 @@ a.mcp-menu-item.hidden,
     margin-top: 0;
 }
 
-.memorias-editar {
+.memorias-acoes {
     margin-left: auto;
 }
 
-.memorias-ativar.aceso {
-    color: var(--oliva);
-    background: var(--oliva-22);
+.memorias-ativar.aceso,
+.memorias-ativar.aceso:hover {
+    background: var(--oliva);
+    color: #ffffff;
+    font-weight: 600;
 }
 
-.dados-contador {
-    margin-top: 0;
-}
-
-.dados-opcao .skills-texto {
-    margin-left: auto;
+.memorias-contador {
+    margin: 0 2px;
+    font-size: 0.76rem;
+    line-height: 1.35;
     text-align: right;
+    color: var(--text-suave);
 }
 
 .mcp-busca {
@@ -2056,11 +2057,8 @@ a.mcp-menu-item.hidden,
     background: rgba(255, 255, 255, 0.075);
 }
 
-.dados-coluna > .dados-linha,
-.dados-coluna > .dados-linha:hover {
-    padding: 0;
-    border-radius: 0;
-    background: transparent;
+.dados-coluna:not(.aberta) {
+    display: none;
 }
 
 
@@ -2461,6 +2459,16 @@ a.mcp-menu-item.hidden,
     align-items: flex-start;
     gap: 12px;
     flex: 1 1 auto;
+}
+
+.dados-modelo-info {
+    margin-top: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 0.72rem;
+    line-height: 1.35;
+    color: var(--text-mutado);
 }
 
 .dados-controle {
