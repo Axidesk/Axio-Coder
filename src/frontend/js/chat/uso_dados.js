@@ -301,22 +301,6 @@ function corDaCategoria(chave, usadas) {
     return livre;
 }
 
-function _contraste(cor) {
-    const c = String(cor || '');
-    let l = 0.5;
-    if (c.startsWith('#')) {
-        const h = c.slice(1);
-        const r = parseInt(h.slice(0, 2), 16) / 255;
-        const g = parseInt(h.slice(2, 4), 16) / 255;
-        const b = parseInt(h.slice(4, 6), 16) / 255;
-        l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    } else if (c.startsWith('hsl')) {
-        const partes = c.match(/([\d.]+)%/g) || [];
-        l = partes.length >= 2 ? Number(String(partes[1]).replace('%', '')) / 100 : 0.5;
-    }
-    return l > 0.6 ? '#0f1414' : '#ffffff';
-}
-
 function _pctDe(tokens, total) {
     const p = total ? (Number(tokens) * 100) / total : 0;
     return p.toFixed(1).replace('.', ',') + '%';
@@ -327,6 +311,15 @@ function _caminhoDaFatia(cx, cy, r, inicio, fim) {
     const x2 = cx + r * Math.cos(fim), y2 = cy + r * Math.sin(fim);
     const grande = (fim - inicio) > Math.PI ? 1 : 0;
     return `M ${cx} ${cy} L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 ${grande} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z`;
+}
+
+function _medidaDoRotulo(fracao, raio) {
+    const sen = fracao <= 0.5 ? Math.sin(fracao * Math.PI) : 1;
+    const dentro = (raio * sen) / (1 + sen);
+    return {
+        fonte: Math.min(24, dentro * 0.5),
+        distancia: sen > 0.0001 ? dentro / sen : raio * 0.5,
+    };
 }
 
 function _pizza(itens, total, opcoes) {
@@ -355,18 +348,23 @@ function _pizza(itens, total, opcoes) {
             const fim = angulo + fracao * Math.PI * 2;
             el = document.createElementNS(svgNS, 'path');
             el.setAttribute('d', _caminhoDaFatia(cx, cy, r, angulo, fim));
-            if (conf.rotulos && fracao >= 0.08) {
-                const meio = angulo + fracao * Math.PI;
-                rotulos.push({
-                    x: cx + Math.cos(meio) * r * 0.64,
-                    y: cy + Math.sin(meio) * r * 0.64 + 4,
-                    texto: (fracao * 100).toFixed(1).replace('.', ',') + '%',
-                    cor: _contraste(cor),
-                });
+            if (conf.rotulos) {
+                const medida = _medidaDoRotulo(fracao, r);
+                if (medida.fonte >= 9) {
+                    const meio = angulo + fracao * Math.PI;
+                    rotulos.push({
+                        x: cx + Math.cos(meio) * medida.distancia,
+                        y: cy + Math.sin(meio) * medida.distancia,
+                        texto: (fracao * 100).toFixed(1).replace('.', ',') + '%',
+                        fonte: medida.fonte,
+                    });
+                }
             }
             angulo = fim;
         }
         el.setAttribute('fill', cor);
+        el.setAttribute('stroke', cor);
+        el.setAttribute('stroke-width', '1');
         el.classList.add('dados-fatia');
         if (conf.aoClicar) {
             el.classList.add('dados-fatia-clicavel');
@@ -389,7 +387,9 @@ function _pizza(itens, total, opcoes) {
         texto.setAttribute('x', rotulo.x.toFixed(1));
         texto.setAttribute('y', rotulo.y.toFixed(1));
         texto.setAttribute('text-anchor', 'middle');
-        texto.setAttribute('fill', rotulo.cor);
+        texto.setAttribute('dominant-baseline', 'central');
+        texto.setAttribute('font-size', rotulo.fonte.toFixed(1));
+        texto.setAttribute('fill', '#ffffff');
         texto.classList.add('dados-fatia-rotulo');
         texto.textContent = rotulo.texto;
         svg.appendChild(texto);

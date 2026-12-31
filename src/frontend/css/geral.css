@@ -2550,7 +2550,6 @@ a.mcp-menu-item.hidden,
 }
 
 .dados-fatia {
-    stroke: none;
     transition: filter var(--dur-3) var(--ease-fluid);
 }
 
@@ -2563,10 +2562,13 @@ a.mcp-menu-item.hidden,
 }
 
 .dados-fatia-rotulo {
-    font-size: 15px;
     font-weight: 700;
     pointer-events: none;
     font-variant-numeric: tabular-nums;
+    paint-order: stroke fill;
+    stroke: rgba(0, 0, 0, 0.28);
+    stroke-width: 0.16em;
+    stroke-linejoin: round;
 }
 
 .dados-mapa-legenda {
