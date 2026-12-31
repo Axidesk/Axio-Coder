@@ -18,7 +18,45 @@ export function fecharConhecimento() {
     _editandoNota = false;
     const clip = document.getElementById('dados-conhecimento-clip');
     if (clip) clip.classList.remove('aberto');
+    const lista = listaDeNotas();
+    if (lista) lista.style.maxHeight = '';
 }
+
+function listaDeNotas() {
+    return document.querySelector('#dados-conhecimento-clip .dados-notas');
+}
+
+function limiteDaJanela() {
+    const modal = document.getElementById('settings-modal-content');
+    return (modal ? modal.getBoundingClientRect().bottom : window.innerHeight) - 12;
+}
+
+function ajustarAlturaDaLista() {
+    if (!_expandido) return;
+    const lista = listaDeNotas();
+    if (!lista) return;
+    if (!_notaAberta) {
+        lista.style.maxHeight = '';
+        return;
+    }
+    const topo = lista.getBoundingClientRect().top;
+    lista.style.maxHeight = Math.max(240, Math.floor(limiteDaJanela() - topo - 10)) + 'px';
+}
+
+function ajustarAlturaDoEditorDaNota() {
+    if (!_expandido || !_editandoNota) return;
+    const area = document.querySelector('#dados-conhecimento-clip .dados-nota-editor');
+    if (!area) return;
+    const acoes = area.parentElement.querySelector('.dados-editor-acoes');
+    const topo = area.getBoundingClientRect().top;
+    const abaixo = 8 + (acoes ? acoes.getBoundingClientRect().height : 32) + 12;
+    area.style.height = Math.max(240, Math.floor(limiteDaJanela() - topo - abaixo)) + 'px';
+}
+
+window.addEventListener('resize', () => {
+    ajustarAlturaDaLista();
+    ajustarAlturaDoEditorDaNota();
+});
 
 export function pintarConhecimento(bloco) {
     _expandido = false;
@@ -79,7 +117,7 @@ async function carregarNotas() {
         if (!resp.ok || !r.ok) throw new Error((r && r.erro) || 'falha ao ler');
         _notas = r.notas || [];
     } catch (e) {
-        showAlert('Não consegui ler as notas: ' + e.message);
+        showAlert('N\u00e3o consegui ler as notas: ' + e.message);
         corpo.innerHTML = '';
         return;
     }
@@ -97,66 +135,87 @@ function desenhar(corpo) {
     }
     const lista = document.createElement('div');
     lista.className = 'dados-notas';
-    for (const nota of _notas) lista.appendChild(linhaDaNota(nota));
+    for (const nota of _notas) lista.appendChild(caixaDaNota(nota));
     corpo.appendChild(lista);
-    const painel = document.createElement('div');
-    painel.className = 'dados-nota-painel oculto';
-    painel.id = 'dados-nota-painel';
-    corpo.appendChild(painel);
-    if (_notaAberta) abrirNota(_notaAberta);
+    if (_notaAberta) {
+        const existe = Array.from(lista.children).some((c) => c.dataset.titulo === _notaAberta);
+        if (existe) abrirNota(_notaAberta);
+        else _notaAberta = null;
+    }
 }
 
-function linhaDaNota(nota) {
-    const linha = document.createElement('div');
-    linha.className = 'dados-nota' + (nota.titulo === _notaAberta ? ' selecionada' : '');
-    linha.dataset.titulo = nota.titulo;
+function caixaDe(titulo) {
+    if (!titulo) return null;
+    return Array.from(document.querySelectorAll('#dados-conhecimento-clip .dados-nota-caixa'))
+        .find((c) => c.dataset.titulo === titulo) || null;
+}
+
+function caixaDaNota(nota) {
+    const caixa = document.createElement('div');
+    caixa.className = 'dados-nota-caixa' + (nota.titulo === _notaAberta ? ' aberta' : '');
+    caixa.dataset.titulo = nota.titulo;
+    const cabeca = document.createElement('div');
+    cabeca.className = 'dados-nota';
     const nome = document.createElement('div');
     nome.className = 'dados-nota-nome';
     nome.textContent = nota.titulo;
     const meta = document.createElement('div');
     meta.className = 'dados-nota-meta';
-    meta.textContent = `${nota.data} · ${String(nota.kb).replace('.', ',')} KB`;
-    linha.append(nome, meta);
-    linha.addEventListener('click', () => {
-        if (_editandoNota) return;
-        if (_notaAberta === nota.titulo) {
-            fecharNota();
-            return;
-        }
-        abrirNota(nota.titulo);
+    meta.textContent = `${nota.data} \u00b7 ${String(nota.kb).replace('.', ',')} KB`;
+    const editar = document.createElement('button');
+    editar.type = 'button';
+    editar.className = 'conectores-botao dados-nota-editar';
+    editar.textContent = 'Editar';
+    editar.title = 'Editar o texto da nota';
+    editar.addEventListener('click', (e) => {
+        e.stopPropagation();
+        entrarEmEdicaoDaNota();
     });
-    return linha;
+    cabeca.append(nome, meta, editar);
+    cabeca.addEventListener('click', () => {
+        if (_editandoNota) return;
+        if (_notaAberta === nota.titulo) fecharNota();
+        else abrirNota(nota.titulo);
+    });
+    const clip = document.createElement('div');
+    clip.className = 'dados-nota-clip';
+    const interno = document.createElement('div');
+    interno.className = 'dados-nota-inner';
+    const corpo = document.createElement('div');
+    corpo.className = 'dados-nota-corpo';
+    interno.appendChild(corpo);
+    clip.appendChild(interno);
+    caixa.append(cabeca, clip);
+    return caixa;
 }
 
-function marcarSelecionada() {
-    document.querySelectorAll('#dados-conhecimento-clip .dados-nota').forEach((el) => {
-        el.classList.toggle('selecionada', el.dataset.titulo === _notaAberta);
+function marcarAberta(titulo) {
+    document.querySelectorAll('#dados-conhecimento-clip .dados-nota-caixa').forEach((el) => {
+        el.classList.toggle('aberta', el.dataset.titulo === titulo);
     });
 }
 
 function fecharNota() {
     _notaAberta = null;
     _editandoNota = false;
-    const painel = document.getElementById('dados-nota-painel');
-    if (painel) {
-        painel.classList.add('oculto');
-        painel.innerHTML = '';
-    }
-    marcarSelecionada();
+    marcarAberta(null);
+    const lista = listaDeNotas();
+    if (lista) lista.style.maxHeight = '';
 }
 
 async function abrirNota(titulo) {
     _notaAberta = titulo;
     _editandoNota = false;
-    marcarSelecionada();
-    const painel = document.getElementById('dados-nota-painel');
-    if (!painel) return;
-    painel.classList.remove('oculto');
-    painel.innerHTML = '';
+    const caixa = caixaDe(titulo);
+    if (!caixa) return;
+    marcarAberta(titulo);
+    const corpo = caixa.querySelector('.dados-nota-corpo');
+    corpo.innerHTML = '';
     const aviso = document.createElement('div');
     aviso.className = 'dados-vazio';
     aviso.textContent = 'A carregar...';
-    painel.appendChild(aviso);
+    corpo.appendChild(aviso);
+    ajustarAlturaDaLista();
     try {
         const resp = await fetch('/api/memorias/conhecimento/nota?titulo=' + encodeURIComponent(titulo));
         const r = await resp.json();
@@ -164,7 +223,7 @@ async function abrirNota(titulo) {
         if (_notaAberta !== titulo) return;
         _texto = r.texto || '';
     } catch (e) {
-        showAlert('Não consegui ler a nota: ' + e.message);
+        showAlert('N\u00e3o consegui ler a nota: ' + e.message);
         fecharNota();
         return;
     }
@@ -172,22 +231,10 @@ async function abrirNota(titulo) {
 }
 
 function mostrarNota() {
-    const painel = document.getElementById('dados-nota-painel');
-    if (!painel) return;
-    painel.innerHTML = '';
-    const topo = document.createElement('div');
-    topo.className = 'dados-nota-topo';
-    const nome = document.createElement('div');
-    nome.className = 'dados-nota-titulo';
-    nome.textContent = _notaAberta || '';
-    const editar = document.createElement('button');
-    editar.type = 'button';
-    editar.className = 'conectores-botao dados-nota-editar';
-    editar.textContent = 'Editar';
-    editar.title = 'Editar o texto da nota';
-    editar.addEventListener('click', () => entrarEmEdicaoDaNota());
-    topo.append(nome, editar);
-    painel.appendChild(topo);
+    const caixa = caixaDe(_notaAberta);
+    if (!caixa) return;
+    const corpo = caixa.querySelector('.dados-nota-corpo');
+    corpo.innerHTML = '';
     const texto = document.createElement('div');
     texto.className = 'dados-nota-texto';
     if (_texto.trim()) {
@@ -196,14 +243,16 @@ function mostrarNota() {
         texto.textContent = '(nota vazia)';
         texto.classList.add('vazia');
     }
-    painel.appendChild(texto);
+    corpo.appendChild(texto);
+    ajustarAlturaDaLista();
 }
 
 function entrarEmEdicaoDaNota() {
-    const painel = document.getElementById('dados-nota-painel');
-    if (!painel || !_notaAberta) return;
+    const caixa = caixaDe(_notaAberta);
+    if (!caixa) return;
     _editandoNota = true;
-    painel.innerHTML = '';
+    const corpo = caixa.querySelector('.dados-nota-corpo');
+    corpo.innerHTML = '';
     const area = document.createElement('textarea');
     area.className = 'dados-editor dados-nota-editor';
     area.spellcheck = false;
@@ -214,12 +263,13 @@ function entrarEmEdicaoDaNota() {
     acoes.className = 'dados-editor-acoes';
     const dica = document.createElement('span');
     dica.className = 'dados-editor-dica';
-    dica.textContent = 'Guardar atualiza a nota e volta a indexá-la na memória.';
+    dica.textContent = 'Guardar atualiza a nota e volta a index\u00e1-la na mem\u00f3ria.';
     const cancelar = document.createElement('button');
     cancelar.type = 'button';
     cancelar.className = 'conectores-botao';
     cancelar.textContent = 'Cancelar';
-    cancelar.addEventListener('click', () => {
+    cancelar.addEventListener('click', (e) => {
+        e.stopPropagation();
         _editandoNota = false;
         mostrarNota();
     });
@@ -227,9 +277,14 @@ function entrarEmEdicaoDaNota() {
     salvar.type = 'button';
     salvar.className = 'conectores-botao';
     salvar.textContent = 'Guardar';
-    salvar.addEventListener('click', () => salvarNota(area));
+    salvar.addEventListener('click', (e) => {
+        e.stopPropagation();
+        salvarNota(area);
+    });
     acoes.append(dica, cancelar, salvar);
-    painel.append(area, acoes);
+    corpo.append(area, acoes);
+    ajustarAlturaDaLista();
+    ajustarAlturaDoEditorDaNota();
     area.focus();
     area.setSelectionRange(0, 0);
     area.scrollTop = 0;
@@ -250,6 +305,6 @@ async function salvarNota(area) {
         _editandoNota = false;
         await carregarNotas();
     } catch (e) {
-        showAlert('Não consegui gravar: ' + e.message);
+        showAlert('N\u00e3o consegui gravar: ' + e.message);
     }
 }

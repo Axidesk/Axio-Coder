@@ -116,7 +116,9 @@ function colunaDeOpcao(dados, qual, nome, chave) {
         e.stopPropagation();
         entrarEmEdicao(qual);
     });
-    linha.insertBefore(editar, linha.lastElementChild);
+    const liga = linha.querySelector('.settings-toggle');
+    if (liga) linha.insertBefore(editar, liga);
+    else linha.appendChild(editar);
     coluna.appendChild(linha);
 
     const clip = document.createElement('div');
@@ -492,7 +494,7 @@ function pintar(dados) {
     }
     pintarConhecimento(dados.projeto ? dados.projeto.conhecimento : null);
     if (dados.global && dados.global.preferencias) {
-        globais.appendChild(colunaDeOpcao(dados.global.preferencias, 'preferencias', 'Preferências', 'usar_preferencias'));
+        globais.appendChild(colunaDeOpcao(dados.global.preferencias, 'preferencias', 'Preferências globais', 'usar_preferencias'));
     }
     if (dados.projeto && dados.projeto.preferencias) {
         doProjeto.appendChild(colunaDeOpcao(dados.projeto.preferencias, 'preferencias_projeto', 'Preferências do projeto', null));

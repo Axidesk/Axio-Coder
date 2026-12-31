@@ -2041,7 +2041,7 @@ a.mcp-menu-item.hidden,
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
-    align-items: stretch;
+    align-items: start;
 }
 
 .dados-coluna {
@@ -2065,10 +2065,6 @@ a.mcp-menu-item.hidden,
     background: transparent;
 }
 
-.dados-globais:has(.dados-coluna.editando),
-.dados-globais:has(.dados-coluna.aberta) {
-    align-items: start;
-}
 
 .dados-editor-clip {
     display: grid;
@@ -2315,22 +2311,27 @@ a.mcp-menu-item.hidden,
     padding-right: 4px;
 }
 
+.dados-nota-caixa {
+    display: flex;
+    flex-direction: column;
+    border-radius: 10px;
+    transition: background var(--dur-3) var(--ease-fluid);
+}
+
+.dados-nota-caixa:hover {
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.dados-nota-caixa.aberta {
+    background: rgba(255, 255, 255, 0.07);
+}
+
 .dados-nota {
     display: flex;
     align-items: center;
     gap: 10px;
     padding: 6px 10px;
-    border-radius: 10px;
     cursor: pointer;
-    transition: background var(--dur-3) var(--ease-fluid);
-}
-
-.dados-nota:hover {
-    background: rgba(255, 255, 255, 0.06);
-}
-
-.dados-nota.selecionada {
-    background: rgba(255, 255, 255, 0.09);
 }
 
 .dados-nota-nome {
@@ -2351,37 +2352,38 @@ a.mcp-menu-item.hidden,
     white-space: nowrap;
 }
 
-.dados-nota-painel {
+.dados-nota-editar {
+    display: none;
+    flex: 0 0 auto;
+}
+
+.dados-nota-caixa.aberta .dados-nota-editar {
+    display: inline-flex;
+}
+
+.dados-nota-clip {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows var(--dur-5) var(--ease-fluid);
+}
+
+.dados-nota-caixa.aberta .dados-nota-clip {
+    grid-template-rows: 1fr;
+}
+
+.dados-nota-inner {
+    overflow: hidden;
+    min-height: 0;
+}
+
+.dados-nota-corpo {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    padding: 10px 12px;
-    border-radius: 12px;
-    background: rgba(255, 255, 255, 0.04);
-}
-
-.dados-nota-painel.oculto {
-    display: none;
-}
-
-.dados-nota-topo {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-.dados-nota-titulo {
-    flex: 1;
-    min-width: 0;
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--text-claro);
-    word-break: break-word;
+    padding: 0 10px 10px;
 }
 
 .dados-nota-texto {
-    max-height: 320px;
-    overflow-y: auto;
     white-space: pre-wrap;
     word-break: break-word;
     font-size: 0.72rem;
