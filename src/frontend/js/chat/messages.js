@@ -3,7 +3,7 @@ import * as dom from './dom.js';
 import { renderImagePreviews } from './attach.js';
 import { atualizarBotoesUndoRedo, createChildBalloon, gerarSnippetHtml, restaurarPastaSelecionada, sincronizarArquivosEmTempoReal } from './files.js';
 import { repintarCol3Aberta } from './historico/acoes.js';
-import { createLogGroupCard, rebuildGroupFromSaved, roundMetaHtml, hidratarGroup, hidratarGruposRestaurados, sincronizarLogsComHistorico, atualizarMetaDosCardsDoHistorico, registarSalvoLocal } from './historico/cards.js';
+import { createLogGroupCard, rebuildGroupFromSaved, roundMetaHtml, hidratarGroup, hidratarGruposRestaurados, sincronizarLogsComHistorico, atualizarMetaDosCardsDoHistorico, registarSalvoLocal, nomeDoCardDoLog } from './historico/cards.js';
 import { epochDeId } from './historico/checkpoint.js';
 import { fetchSessionHistoryData, saveCurrentTurnSession, agendarAutosaveDoTurno, pararAutosaveDoTurno, serializeGroupLeve } from './historico/estado.js';
 import { prefetchSessionDetails, preloadSessionHistory } from './historico/painel.js';
@@ -733,7 +733,10 @@ function restaurarLogsDaLimite(guardados) {
             id: salvo.id,
             turnId: salvo.turnId || '',
             timestamp: salvo.timestamp,
+            name: salvo.name || '',
+            displayName: salvo.displayName || '',
             commit: salvo.commit,
+            commit_nome: salvo.commit_nome || '',
             duration: salvo.duration,
             nFerramentas: salvo.nFerramentas,
             files: (salvo.arquivos || []).map((f) => ({ name: f.name, deleted: !!f.deleted, pendente: true }))
@@ -742,6 +745,7 @@ function restaurarLogsDaLimite(guardados) {
         grupo.__saved = { id: salvo.id, __leve: true, __session: salvo.sessao || '', __area: window.__axioAreaAtiva ? window.__axioAreaAtiva() : '' };
         const card = createLogGroupCard(grupo);
         grupo.timeSpan.textContent = grupo.timestamp || '';
+        grupo.nameSpan.textContent = nomeDoCardDoLog(grupo);
         grupo.titleSpan.innerHTML = roundMetaHtml(grupo);
         grupo.titleSpan.className = 'text-[11px] text-[var(--text-mutado)] truncate leading-tight pr-6';
         currentLogsWrapper.insertBefore(card, currentLogsWrapper.firstChild);
@@ -1300,6 +1304,8 @@ async function tratar_cancel() {
 }
 async function tratar_done(data) {
     pararAutosaveDoTurno();
+    let resolverFimDoTurno = null;
+    window.__axioFimDoTurno = new Promise((resolve) => { resolverFimDoTurno = resolve; });
     const avisoDeReinicio = data && data.reinicio_pendente ? String(data.reinicio_pendente) : '';
     window.__axioReinicioPendente = avisoDeReinicio;
     if (avisoDeReinicio) {
@@ -1379,6 +1385,10 @@ async function tratar_done(data) {
     window.currentAIMessageDiv = null;
     window.currentGroupBalloon = null;
     guardarConversa();
+    if (resolverFimDoTurno) {
+        resolverFimDoTurno();
+        window.__axioFimDoTurno = null;
+    }
     if (data && data.reiniciar) {
         window.__axioReinicioPendente = '';
         lblStatus.textContent = 'Reiniciando a interface — a conversa continua aqui.';
@@ -1389,6 +1399,12 @@ async function tratar_done(data) {
 function tratar_reinicio_da_interface() {
     window.__axioReinicioPendente = '';
     lblStatus.textContent = 'Reiniciando a interface — a conversa continua aqui.';
+    const fim = window.__axioFimDoTurno;
+    if (fim && typeof fim.then === 'function') {
+        Promise.race([Promise.resolve(fim).catch(() => {}), new Promise((r) => setTimeout(r, 8000))])
+            .then(() => setTimeout(() => reiniciarAInterface(), 300));
+        return;
+    }
     setTimeout(() => reiniciarAInterface(), 700);
 }
 
