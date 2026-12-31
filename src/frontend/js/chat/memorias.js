@@ -1,7 +1,7 @@
 import { showAlert } from './ui.js';
 import { contar } from './texto.js';
 import { trocarVista } from './troca_suave.js';
-import { linhaBase, textoSemCaixa } from './uso_dados.js';
+import { linhaBase } from './uso_dados.js';
 import { pintarConhecimento, conhecimentoOcupado, abrirConhecimento, fecharEdicaoDaNota } from './uso_dados_conhecimento.js';
 import { escapeHtml } from './escape.js';
 
@@ -85,10 +85,9 @@ async function gravarOpcaoDeMemorias(chave, valor) {
     return r;
 }
 
-export function linhaDeOpcao(dados, chave, nome) {
+export function linhaDeOpcao(dados, chave) {
     const linha = linhaBase('dados-opcao');
-    const detalhe = detalheDeOpcao(dados, chave);
-    textoSemCaixa(linha, nome, detalhe);
+    textoDoContador(linha, detalheDeOpcao(dados, chave));
     if (dados.descricao) linha.title = dados.descricao;
     const botao = document.createElement('button');
     botao.type = 'button';
@@ -117,18 +116,29 @@ export function linhaDeOpcao(dados, chave, nome) {
     return linha;
 }
 
-function linhaDeTexto(dados, chave, nome) {
+function linhaDeTexto(dados, chave) {
     const linha = linhaBase('dados-opcao');
-    textoSemCaixa(linha, nome, detalheDeOpcao(dados, chave));
+    textoDoContador(linha, detalheDeOpcao(dados, chave));
     if (dados.descricao) linha.title = dados.descricao;
     return linha;
+}
+
+function textoDoContador(linha, detalhe) {
+    const caixa = document.createElement('div');
+    caixa.className = 'skills-texto';
+    const texto = document.createElement('div');
+    texto.className = 'skills-descricao dados-contador';
+    texto.textContent = detalhe;
+    caixa.appendChild(texto);
+    linha.appendChild(caixa);
+    return caixa;
 }
 
 function colunaDeOpcao(dados, qual, nome, chave) {
     const coluna = document.createElement('div');
     coluna.className = 'dados-coluna';
     coluna.dataset.qual = qual;
-    const linha = chave ? linhaDeOpcao(dados, chave, nome) : linhaDeTexto(dados, qual, nome);
+    const linha = chave ? linhaDeOpcao(dados, chave) : linhaDeTexto(dados, qual);
     const corpo = linha.querySelector('.skills-texto');
     if (corpo) {
         corpo.classList.add('dados-clicavel');
@@ -351,7 +361,13 @@ function ajustarAlturaDoEditor() {
         const vista = clip && clip.querySelector('.dados-md');
         if (!vista || vista.offsetParent === null) return;
         const padraoDaColuna = parseFloat(getComputedStyle(coluna).paddingBottom) || 0;
-        vista.style.maxHeight = Math.max(240, Math.floor(fundo - padraoDoPainel - padraoDaColuna - vista.getBoundingClientRect().top)) + 'px';
+        const altura = Math.max(240, Math.floor(fundo - padraoDoPainel - padraoDaColuna - vista.getBoundingClientRect().top));
+        if (coluna.dataset.qual === 'glossario') {
+            vista.style.height = altura + 'px';
+            vista.style.maxHeight = 'none';
+        } else {
+            vista.style.maxHeight = altura + 'px';
+        }
     });
 }
 
@@ -526,7 +542,7 @@ async function salvarEditor(qual) {
 const ABAS_DE_MEMORIA = ['preferencias_projeto', 'glossario', 'conhecimento', 'global'];
 
 function abaAtivaDeMemorias() {
-    const ativa = document.querySelector('#memorias-abas .conectores-aba.ativa');
+    const ativa = document.querySelector('[data-memorias-aba].ativa');
     return ativa ? ativa.dataset.memoriasAba : ABAS_DE_MEMORIA[0];
 }
 

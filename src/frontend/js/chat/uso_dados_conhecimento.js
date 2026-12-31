@@ -164,7 +164,7 @@ export function pintarConhecimento(bloco) {
     if (!bloco) return;
     const cartao = document.createElement('div');
     cartao.className = 'dados-cartao dados-cartao-conhecimento';
-    const linha = linhaDeOpcao(bloco, 'usar_conhecimento', 'Conhecimento');
+    const linha = linhaDeOpcao(bloco, 'usar_conhecimento');
     const caixa = linha.querySelector('.skills-texto');
     if (caixa) {
         caixa.classList.add('dados-clicavel');

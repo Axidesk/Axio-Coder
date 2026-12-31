@@ -1010,6 +1010,14 @@ a.mcp-menu-item.hidden,
     margin-top: 0;
 }
 
+.memorias-abas-global {
+    margin-left: auto;
+}
+
+.dados-contador {
+    margin-top: 0;
+}
+
 .mcp-busca {
     flex: 1 1 auto;
     min-width: 0;
@@ -2015,19 +2023,28 @@ a.mcp-menu-item.hidden,
 }
 
 .dados-editar-cartao {
-    display: none;
+    display: inline-flex;
     flex: 0 0 auto;
     margin-left: auto;
+    opacity: 0;
+    transition: opacity var(--dur-3) var(--ease-fluid);
 }
 
-.dados-coluna.aberta .dados-editar-cartao,
-.dados-cartao.aberta .dados-editar-cartao {
-    display: inline-flex;
+.dados-coluna.aberta:hover .dados-editar-cartao,
+.dados-cartao.aberta:hover .dados-editar-cartao {
+    opacity: 1;
 }
 
 .dados-coluna.editando .dados-editar-cartao,
 .dados-cartao.editando .dados-editar-cartao {
     display: none;
+}
+
+@media (hover: none) {
+    .dados-coluna.aberta .dados-editar-cartao,
+    .dados-cartao.aberta .dados-editar-cartao {
+        opacity: 1;
+    }
 }
 
 .dados-vista {
