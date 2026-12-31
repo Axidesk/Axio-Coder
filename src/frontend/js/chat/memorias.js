@@ -3,6 +3,7 @@ import { contar } from './texto.js';
 import { trocarVista } from './troca_suave.js';
 import { linhaBase, textoSemCaixa } from './uso_dados.js';
 import { pintarConhecimento, conhecimentoOcupado, fecharConhecimento } from './uso_dados_conhecimento.js';
+import { escapeHtml } from './escape.js';
 
 let _assinatura = '';
 let _ultimo = null;
@@ -10,6 +11,33 @@ let _vigia = null;
 let _aberto = null;
 let _editando = false;
 let _pedidoEmVoo = false;
+const _textos = new Map();
+
+function textoDoCache(qual) {
+    if (_textos.has(qual)) return _textos.get(qual);
+    try {
+        const guardado = localStorage.getItem('axio-memoria-texto:' + qual);
+        if (guardado !== null) {
+            _textos.set(qual, guardado);
+            return guardado;
+        }
+    } catch (e) {
+        return null;
+    }
+    return null;
+}
+
+const _vistas = new Map();
+
+function guardarTextoNoCache(qual, texto) {
+    _textos.set(qual, texto);
+    if (_vistas.has(qual) && _vistas.get(qual).texto !== texto) _vistas.delete(qual);
+    try {
+        if (texto && texto.length < 700000) localStorage.setItem('axio-memoria-texto:' + qual, texto);
+    } catch (e) {
+        return;
+    }
+}
 
 function emMil(n) {
     const v = Number(n) || 0;
@@ -129,6 +157,12 @@ function colunaDeOpcao(dados, qual, nome, chave) {
     interno.className = 'dados-editor-inner';
     const vista = document.createElement('div');
     vista.className = 'dados-md';
+    vista.addEventListener('click', (e) => {
+        const cabeca = e.target.closest('.md-area');
+        if (!cabeca) return;
+        const bloco = cabeca.closest('.md-bloco');
+        if (bloco) bloco.classList.toggle('aberto');
+    });
     interno.appendChild(vista);
     const caixa = document.createElement('div');
     caixa.className = 'dados-editor-caixa';
@@ -163,22 +197,6 @@ function colunaDeOpcao(dados, qual, nome, chave) {
     return coluna;
 }
 
-function blocoDeArea(nome) {
-    const bloco = document.createElement('div');
-    bloco.className = 'md-bloco';
-    const cabeca = document.createElement('div');
-    cabeca.className = 'md-area';
-    cabeca.textContent = nome;
-    const recorte = document.createElement('div');
-    recorte.className = 'md-corpo-clip';
-    const corpo = document.createElement('div');
-    corpo.className = 'md-corpo';
-    recorte.appendChild(corpo);
-    bloco.append(cabeca, recorte);
-    cabeca.addEventListener('click', () => bloco.classList.toggle('aberto'));
-    return { bloco, corpo };
-}
-
 function nomeDeAreaDaLinha(linha) {
     const grupo = linha.match(/^####\s+(.*?\S)\s*####\s*$/) || linha.match(/^##(?!#)\s+(.*\S)\s*$/);
     return grupo ? (grupo[1] || grupo[2]).toUpperCase() : '';
@@ -190,94 +208,78 @@ function separarData(cabeca) {
     return { titulo: achado[1].trim(), data: achado[2] };
 }
 
-function dataDaCabeca(destino, data) {
-    if (!data) return;
-    const marca = document.createElement('span');
-    marca.className = 'md-data';
-    marca.textContent = data;
-    destino.appendChild(marca);
-}
-
-function renderizarPreferencias(texto, vista) {
-    let area = null;
-    let item = null;
+function htmlDePreferencias(texto) {
+    const partes = [];
+    let temItem = false;
+    let areaAberta = false;
+    let topicos = [];
     const fecharItem = () => {
-        if (!item) return;
-        if (item.topicos.length) {
-            const lista = document.createElement('ul');
-            lista.className = 'md-topicos';
-            for (const textoDoTopico of item.topicos) {
-                const li = document.createElement('li');
-                li.textContent = textoDoTopico;
-                lista.appendChild(li);
-            }
-            item.el.appendChild(lista);
+        if (!temItem) return;
+        if (topicos.length) {
+            partes.push('<ul class="md-topicos">');
+            for (const topico of topicos) partes.push('<li>' + escapeHtml(topico) + '</li>');
+            partes.push('</ul>');
         }
-        item = null;
+        partes.push('</div>');
+        temItem = false;
+        topicos = [];
     };
     for (const bruta of (texto || '').split('\n')) {
         const linha = bruta.replace(/\r/g, '');
         const nomeArea = nomeDeAreaDaLinha(linha);
         if (nomeArea) {
             fecharItem();
-            area = blocoDeArea(nomeArea);
-            vista.appendChild(area.bloco);
+            if (areaAberta) partes.push('</div></div></div>');
+            partes.push('<div class="md-bloco"><div class="md-area">' + escapeHtml(nomeArea)
+                + '</div><div class="md-corpo-clip"><div class="md-corpo">');
+            areaAberta = true;
             continue;
         }
-        if (!area) continue;
+        if (!areaAberta) continue;
         const cabeca = linha.match(/^###\s+(.*\S)\s*$/);
         if (cabeca) {
             fecharItem();
-            const partes = separarData(cabeca[1]);
-            item = { topicos: [], el: document.createElement('div') };
-            item.el.className = 'md-item';
-            const titulo = document.createElement('div');
-            titulo.className = 'md-titulo';
-            const nome = document.createElement('span');
-            nome.textContent = partes.titulo;
-            titulo.appendChild(nome);
-            dataDaCabeca(titulo, partes.data);
-            item.el.appendChild(titulo);
-            area.corpo.appendChild(item.el);
+            const partesDaCabeca = separarData(cabeca[1]);
+            partes.push('<div class="md-item"><div class="md-titulo"><span>' + escapeHtml(partesDaCabeca.titulo) + '</span>');
+            if (partesDaCabeca.data) partes.push('<span class="md-data">' + escapeHtml(partesDaCabeca.data) + '</span>');
+            partes.push('</div>');
+            temItem = true;
+            topicos = [];
             continue;
         }
-        if (!item) continue;
+        if (!temItem) continue;
         const conteudo = linha.trim();
         if (!conteudo) continue;
-        const topico = conteudo.match(/^[-*\u2022]\s+(.*)$/);
-        item.topicos.push(topico ? topico[1] : conteudo);
+        const topico = conteudo.match(/^[-*•]\s+(.*)$/);
+        topicos.push(topico ? topico[1] : conteudo);
     }
     fecharItem();
+    if (areaAberta) partes.push('</div></div></div>');
+    return partes.join('');
 }
 
 const CAMPOS_DO_TERMO = ['identificador', 'arquivo', 'aliases', 'descricao'];
 
-function renderizarGlossario(texto, vista) {
-    let area = null;
-    let termo = null;
+function htmlDoGlossario(texto) {
+    const partes = [];
+    let areaAberta = false;
+    let termoAberto = false;
     let campos = [];
     const fecharTermo = () => {
-        if (termo) {
-            const valor = (nome) => {
-                const achado = campos.find((c) => c.nome === nome);
-                return achado ? achado.valor : '';
-            };
-            CAMPOS_DO_TERMO.forEach((nome) => {
-                const v = valor(nome);
-                if (!v) return;
-                const fila = document.createElement('div');
-                fila.className = 'md-campo';
-                const rot = document.createElement('span');
-                rot.className = 'md-campo-nome';
-                rot.textContent = nome;
-                const val = document.createElement('span');
-                val.className = 'md-campo-valor' + (nome === 'identificador' || nome === 'arquivo' ? ' md-mono' : '');
-                val.textContent = v;
-                fila.append(rot, val);
-                termo.appendChild(fila);
-            });
+        if (!termoAberto) return;
+        const valor = (nome) => {
+            const achado = campos.find((c) => c.nome === nome);
+            return achado ? achado.valor : '';
+        };
+        for (const nome of CAMPOS_DO_TERMO) {
+            const v = valor(nome);
+            if (!v) continue;
+            const mono = (nome === 'identificador' || nome === 'arquivo') ? ' md-mono' : '';
+            partes.push('<div class="md-campo"><span class="md-campo-nome">' + nome
+                + '</span><span class="md-campo-valor' + mono + '">' + escapeHtml(v) + '</span></div>');
         }
-        termo = null;
+        partes.push('</div>');
+        termoAberto = false;
         campos = [];
     };
     for (const bruta of (texto || '').split('\n')) {
@@ -285,29 +287,26 @@ function renderizarGlossario(texto, vista) {
         const nomeArea = nomeDeAreaDaLinha(linha);
         if (nomeArea) {
             fecharTermo();
-            area = blocoDeArea(nomeArea);
-            vista.appendChild(area.bloco);
+            if (areaAberta) partes.push('</div></div></div>');
+            partes.push('<div class="md-bloco"><div class="md-area">' + escapeHtml(nomeArea)
+                + '</div><div class="md-corpo-clip"><div class="md-corpo">');
+            areaAberta = true;
             continue;
         }
-        if (!area) continue;
+        if (!areaAberta) continue;
         const achado = linha.match(/^(?:###\s*)?termo\s*(\d*)\s*:\s*(.*)$/i);
         if (achado) {
             fecharTermo();
-            const partes = separarData(achado[2]);
-            termo = document.createElement('div');
-            termo.className = 'md-termo';
-            const cabeca = document.createElement('div');
-            cabeca.className = 'md-termo-cabeca';
-            const nome = document.createElement('span');
-            nome.className = 'md-termo-nome';
-            nome.textContent = achado[1] ? `${achado[1]} - ${partes.titulo}` : partes.titulo;
-            cabeca.appendChild(nome);
-            dataDaCabeca(cabeca, partes.data);
-            termo.appendChild(cabeca);
-            area.corpo.appendChild(termo);
+            const partesDaCabeca = separarData(achado[2]);
+            const nome = achado[1] ? `${achado[1]} - ${partesDaCabeca.titulo}` : partesDaCabeca.titulo;
+            partes.push('<div class="md-termo"><div class="md-termo-cabeca"><span class="md-termo-nome">' + escapeHtml(nome) + '</span>');
+            if (partesDaCabeca.data) partes.push('<span class="md-data">' + escapeHtml(partesDaCabeca.data) + '</span>');
+            partes.push('</div>');
+            termoAberto = true;
+            campos = [];
             continue;
         }
-        if (!termo) continue;
+        if (!termoAberto) continue;
         const campo = linha.match(/^([A-Za-z_]+)\s*:\s*(.*)$/);
         if (campo) {
             campos.push({ nome: campo[1].toLowerCase(), valor: campo[2].trim() });
@@ -318,6 +317,8 @@ function renderizarGlossario(texto, vista) {
         if (campos.length) campos[campos.length - 1].valor = (campos[campos.length - 1].valor + ' ' + resto).trim();
     }
     fecharTermo();
+    if (areaAberta) partes.push('</div></div></div>');
+    return partes.join('');
 }
 
 function colunasDeMemoria() {
@@ -343,11 +344,18 @@ function ajustarAlturaDoEditor() {
     const clip = document.getElementById('dados-editor-' + _aberto);
     if (!clip) return;
     const vista = clip.querySelector('.dados-md');
-    if (vista) vista.style.maxHeight = Math.max(240, Math.floor(limite - clip.getBoundingClientRect().top - 10 - 10)) + 'px';
+    if (!vista) return;
+    const painel = document.querySelector('[data-settings-panel="memorias"]');
+    const padraoDoPainel = painel ? parseFloat(getComputedStyle(painel).paddingBottom) || 0 : 0;
+    const coluna = clip.closest('.dados-coluna');
+    const padraoDaColuna = coluna ? parseFloat(getComputedStyle(coluna).paddingBottom) || 0 : 0;
+    const fundo = painel ? painel.getBoundingClientRect().bottom : limite + 12;
+    vista.style.maxHeight = Math.max(240, Math.floor(fundo - padraoDoPainel - padraoDaColuna - vista.getBoundingClientRect().top)) + 'px';
 }
 
 async function abrirVista(qual) {
     if (_editando) return;
+    fecharConhecimento();
     if (_aberto && _aberto !== qual) fecharAberto(false);
     if (_aberto === qual) return;
     const clip = document.getElementById('dados-editor-' + qual);
@@ -357,9 +365,38 @@ async function abrirVista(qual) {
     if (coluna) coluna.classList.add('aberta');
     clip.classList.add('aberto');
     const vista = clip.querySelector('.dados-md');
+    const pintarTexto = (texto) => {
+        if (!vista) return;
+        vista.classList.remove('carregando');
+        if (vista.__textoAtual === texto) {
+            ajustarAlturaDoEditor();
+            return;
+        }
+        const html = qual === 'glossario' ? htmlDoGlossario(texto) : htmlDePreferencias(texto);
+        vista.innerHTML = html;
+        vista.__textoAtual = texto;
+        _vistas.set(qual, { texto, html });
+        ajustarAlturaDoEditor();
+    };
+    const guardado = textoDoCache(qual);
     if (vista) {
-        vista.classList.add('carregando');
-        vista.textContent = 'A carregar...';
+        if (guardado !== null) {
+            const emCache = _vistas.get(qual);
+            if (vista.__textoAtual === guardado) {
+                vista.classList.remove('carregando');
+                ajustarAlturaDoEditor();
+            } else if (emCache && emCache.texto === guardado) {
+                vista.classList.remove('carregando');
+                vista.innerHTML = emCache.html;
+                vista.__textoAtual = guardado;
+                ajustarAlturaDoEditor();
+            } else {
+                pintarTexto(guardado);
+            }
+        } else {
+            vista.classList.add('carregando');
+            vista.textContent = 'A carregar...';
+        }
     }
     try {
         const resp = await fetch('/api/memorias/texto?qual=' + encodeURIComponent(qual));
@@ -367,18 +404,14 @@ async function abrirVista(qual) {
         if (!resp.ok || !r.ok) throw new Error((r && r.erro) || 'falha ao ler');
         if (_aberto !== qual || _editando) return;
         const texto = r.texto || '';
-        if (vista) {
-            vista.classList.remove('carregando');
-            vista.innerHTML = '';
-            if (qual === 'glossario') renderizarGlossario(texto, vista);
-            else renderizarPreferencias(texto, vista);
-        }
+        if (guardado !== null && texto === guardado) return;
+        guardarTextoNoCache(qual, texto);
+        pintarTexto(texto);
     } catch (e) {
+        if (guardado !== null) return;
         showAlert('Não consegui ler: ' + e.message);
         fecharAberto();
-        return;
     }
-    ajustarAlturaDoEditor();
 }
 
 function alternarVista(qual) {
@@ -400,13 +433,25 @@ async function entrarEmEdicao(qual) {
     const area = clip && clip.querySelector('textarea');
     coluna.classList.add('editando', 'aberta');
     if (clip) clip.classList.add('aberto');
+    const guardado = textoDoCache(qual);
+    if (area && guardado !== null) area.value = guardado;
+    if (area && guardado !== null) {
+        ajustarAlturaDoEditor();
+        area.focus();
+        area.setSelectionRange(0, 0);
+        area.scrollTop = 0;
+    }
     try {
         const resp = await fetch('/api/memorias/texto?qual=' + encodeURIComponent(qual));
         const r = await resp.json();
         if (!resp.ok || !r.ok) throw new Error((r && r.erro) || 'falha ao ler');
-        if (area) area.value = r.texto || '';
+        const texto = r.texto || '';
+        const anterior = textoDoCache(qual);
+        if (guardado !== null && texto === anterior) return;
+        guardarTextoNoCache(qual, texto);
+        if (_editando && area && (guardado === null || area.value === guardado)) area.value = texto;
     } catch (e) {
-        showAlert('Não consegui ler: ' + e.message);
+        if (guardado === null) showAlert('Não consegui ler: ' + e.message);
     }
     if (!_editando) return;
     ajustarAlturaDoEditor();
@@ -445,6 +490,11 @@ function fecharAberto(recarregar = true) {
     if (recarregar) carregarMemorias(true);
 }
 
+export function fecharOpcoesAbertas() {
+    if (_editando) return;
+    fecharAberto(false);
+}
+
 export function fecharVistaDeMemorias() {
     if (_editando) {
         _editando = false;
@@ -472,6 +522,7 @@ async function salvarEditor(qual) {
         });
         const r = await resp.json();
         if (!resp.ok || !r.ok) throw new Error((r && r.erro) || 'falha ao gravar');
+        guardarTextoNoCache(qual, area.value);
         sairDeEdicao(qual);
     } catch (e) {
         showAlert('Não consegui gravar: ' + e.message);
@@ -576,4 +627,19 @@ export function precarregarMemorias() {
     return fetch('/api/memorias')
         .then((resp) => resp.json())
         .then((dados) => { _ultimo = dados; });
+}
+
+export async function precarregarTextosDeMemorias() {
+    const quais = ['preferencias', 'preferencias_projeto', 'glossario'];
+    await Promise.all(quais.map(async (qual) => {
+        try {
+            const resp = await fetch('/api/memorias/texto?qual=' + encodeURIComponent(qual));
+            const r = await resp.json();
+            if (!resp.ok || !r.ok) return;
+            const texto = r.texto || '';
+            if (textoDoCache(qual) !== texto) guardarTextoNoCache(qual, texto);
+        } catch (e) {
+            return;
+        }
+    }));
 }

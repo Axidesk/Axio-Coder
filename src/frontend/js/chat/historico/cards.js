@@ -141,6 +141,26 @@ let cacheDoUltimoEnviadoValida = false;
             + agora.getFullYear();
     }
     let _assinaturaDoDiaVista = '';
+    let _atualizadorDoPainel = null;
+    let _reagruparEmVoo = null;
+
+    function registrarAtualizadorDoPainel(fn) {
+        _atualizadorDoPainel = fn;
+    }
+
+    function _atualizarPainelDoHistorico() {
+        if (_atualizadorDoPainel) return _atualizadorDoPainel();
+        return reagruparPilhaDoDia().catch(() => {});
+    }
+
+    function agendarAtualizacaoDoHistorico() {
+        if (!isHistoryOpen()) return;
+        if (_reagruparEmVoo) return;
+        _reagruparEmVoo = setTimeout(() => {
+            _reagruparEmVoo = null;
+            if (isHistoryOpen()) _atualizarPainelDoHistorico();
+        }, 400);
+    }
 
     function _assinaturaDosLogs(logs) {
         return (logs || []).map((r) => [
@@ -211,7 +231,7 @@ let cacheDoUltimoEnviadoValida = false;
             + '|em-curso:' + (state.isGenerating ? String(state.currentTurnId || '') : '');
         if (isHistoryOpen() && assinatura !== _assinaturaDoDiaVista) {
             _assinaturaDoDiaVista = assinatura;
-            reagruparPilhaDoDia().catch(() => {});
+            _atualizarPainelDoHistorico();
         }
     }
     function _vivoDoGrupo(group) {
@@ -1065,5 +1085,8 @@ export {
     reagruparPilhaDoDia,
     nomeDoCardDoLog,
     sincronizarLogsComHistorico,
-    atualizarMetaDosCardsDoHistorico
+    atualizarMetaDosCardsDoHistorico,
+    registrarAtualizadorDoPainel,
+    agendarAtualizacaoDoHistorico,
+    _hojeEmDiaMesAno
 };

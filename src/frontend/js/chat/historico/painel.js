@@ -6,7 +6,7 @@ import { syncMenuIcons } from '../ui.js';
 import { setHistoryActionButtonsVisible, updateActionButtons } from './acoes.js';
 import { abrirColunasDoHistorico } from './busca.js';
 import { atualizarHistoricoAntigo, carregarRepositorio, montarHistoricoAntigo } from './antigos.js';
-import { ensureSessionDetailsLoaded, loadDayRoundCards, mountCollapsibleCard, sincronizarEtiquetasNosCards, talvezLembrarDeGuardar, sincronizarLogsComHistorico } from './cards.js';
+import { ensureSessionDetailsLoaded, loadDayRoundCards, mountCollapsibleCard, sincronizarEtiquetasNosCards, talvezLembrarDeGuardar, sincronizarLogsComHistorico, reagruparPilhaDoDia, registrarAtualizadorDoPainel, _hojeEmDiaMesAno } from './cards.js';
 import { fetchSessionHistoryData } from './estado.js';
 
 const { historyLogsWrapper, panelTitle } = dom;
@@ -101,6 +101,20 @@ const { historyLogsWrapper, panelTitle } = dom;
         }
         await loadSessionHistoryList({ silent: temListaEmCache });
     }
+    function atualizarPainelDoHistorico() {
+        if (!isHistoryOpen()) return;
+        if (!historyLogsWrapper || !historyLogsWrapper.querySelector('.session-history-card')) {
+            renderHistoryCards();
+            const cards = historyLogsWrapper ? Array.from(historyLogsWrapper.querySelectorAll('.session-history-card')) : [];
+            const hoje = cards.find((c) => c.dataset.dia === _hojeEmDiaMesAno()) || cards[0];
+            const header = hoje ? hoje.querySelector('.session-history-header') : null;
+            if (header) header.click();
+            return;
+        }
+        reagruparPilhaDoDia().catch(() => {});
+    }
+    registrarAtualizadorDoPainel(atualizarPainelDoHistorico);
+
     function preloadSessionHistory() {
         if (state.sessionHistoryLoaded) return;
         fetchSessionHistoryData()

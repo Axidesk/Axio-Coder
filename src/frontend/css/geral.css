@@ -2020,11 +2020,13 @@ a.mcp-menu-item.hidden,
     margin-left: auto;
 }
 
-.dados-coluna.aberta .dados-editar-cartao {
+.dados-coluna.aberta .dados-editar-cartao,
+.dados-cartao.aberta .dados-editar-cartao {
     display: inline-flex;
 }
 
-.dados-coluna.editando .dados-editar-cartao {
+.dados-coluna.editando .dados-editar-cartao,
+.dados-cartao.editando .dados-editar-cartao {
     display: none;
 }
 
@@ -2309,6 +2311,7 @@ a.mcp-menu-item.hidden,
     max-height: 290px;
     overflow-y: auto;
     padding-right: 4px;
+    scrollbar-gutter: stable;
 }
 
 .dados-nota-caixa {
@@ -2350,15 +2353,6 @@ a.mcp-menu-item.hidden,
     color: var(--text-mutado);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
-}
-
-.dados-nota-editar {
-    display: none;
-    flex: 0 0 auto;
-}
-
-.dados-nota-caixa.aberta .dados-nota-editar {
-    display: inline-flex;
 }
 
 .dados-nota-clip {

@@ -590,21 +590,48 @@ def gravar_glossario_do_texto(texto):
     return len(saida)
 
 
+_CACHE_TEXTOS = {}
+
+
+def _assinatura_do_arquivo(caminho):
+    try:
+        st = os.stat(caminho)
+        return (st.st_mtime_ns, st.st_size)
+    except OSError:
+        return None
+
+
+def _texto_com_cache(chave, caminho, montar):
+    assinatura = _assinatura_do_arquivo(caminho)
+    guardado = _CACHE_TEXTOS.get(chave)
+    if guardado is not None and guardado[0] == assinatura:
+        return guardado[1]
+    texto = montar()
+    _CACHE_TEXTOS[chave] = (assinatura, texto)
+    return texto
+
+
 def texto_editavel(qual):
     if qual == "preferencias":
-        return texto_das_preferencias("global")
+        return _texto_com_cache(("preferencias", "global"), preferencias.caminho("global"),
+                                lambda: texto_das_preferencias("global"))
     if qual == "preferencias_projeto":
-        return texto_das_preferencias("projeto")
+        return _texto_com_cache(("preferencias", "projeto"), preferencias.caminho("projeto"),
+                                lambda: texto_das_preferencias("projeto"))
     if qual == "glossario":
-        return texto_do_glossario()
+        from src.backend.memory.glossary import caminho_do_glossario
+        return _texto_com_cache(("glossario",), caminho_do_glossario(), texto_do_glossario)
     raise ValueError("texto desconhecido")
 
 
 def gravar_texto_editavel(qual, texto):
     if qual == "preferencias":
+        _CACHE_TEXTOS.pop(("preferencias", "global"), None)
         return gravar_preferencias_do_texto(texto, "global")
     if qual == "preferencias_projeto":
+        _CACHE_TEXTOS.pop(("preferencias", "projeto"), None)
         return gravar_preferencias_do_texto(texto, "projeto")
     if qual == "glossario":
+        _CACHE_TEXTOS.pop(("glossario",), None)
         return gravar_glossario_do_texto(texto)
     raise ValueError("texto desconhecido")

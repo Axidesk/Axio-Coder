@@ -7,6 +7,8 @@ from src.backend.memory.store import garantir_pasta_knowledge, nome_arquivo_segu
 _CACHE = {"pasta": "", "quando": 0.0, "notas": None}
 _CACHE_SEGUNDOS = 5.0
 _CACHE_TRAVA = threading.Lock()
+_CACHE_LIDAS = {}
+_CACHE_LIDAS_MAX = 300
 
 
 def invalidar_cache():
@@ -71,10 +73,20 @@ def resumo():
 
 def ler(titulo):
     caminho = _caminho(titulo)
-    if not os.path.isfile(caminho):
+    try:
+        st = os.stat(caminho)
+    except OSError:
         raise FileNotFoundError("nota nao encontrada")
+    assinatura = (st.st_mtime_ns, st.st_size)
+    guardada = _CACHE_LIDAS.get(caminho)
+    if guardada is not None and guardada[0] == assinatura:
+        return guardada[1]
     with open(caminho, "r", encoding="utf-8") as f:
-        return f.read()
+        texto = f.read()
+    if len(_CACHE_LIDAS) >= _CACHE_LIDAS_MAX:
+        _CACHE_LIDAS.clear()
+    _CACHE_LIDAS[caminho] = (assinatura, texto)
+    return texto
 
 
 def gravar(titulo, conteudo):

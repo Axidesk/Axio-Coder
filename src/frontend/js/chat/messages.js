@@ -3,7 +3,8 @@ import * as dom from './dom.js';
 import { renderImagePreviews } from './attach.js';
 import { atualizarBotoesUndoRedo, createChildBalloon, gerarSnippetHtml, restaurarPastaSelecionada, sincronizarArquivosEmTempoReal } from './files.js';
 import { repintarCol3Aberta } from './historico/acoes.js';
-import { createLogGroupCard, rebuildGroupFromSaved, roundMetaHtml, hidratarGroup, hidratarGruposRestaurados, sincronizarLogsComHistorico, atualizarMetaDosCardsDoHistorico, registarSalvoLocal, nomeDoCardDoLog } from './historico/cards.js';
+import { createLogGroupCard, rebuildGroupFromSaved, roundMetaHtml, hidratarGroup, hidratarGruposRestaurados, sincronizarLogsComHistorico, atualizarMetaDosCardsDoHistorico, registarSalvoLocal, nomeDoCardDoLog, agendarAtualizacaoDoHistorico } from './historico/cards.js';
+import { isHistoryOpen } from './layout.js';
 import { epochDeId } from './historico/checkpoint.js';
 import { fetchSessionHistoryData, saveCurrentTurnSession, agendarAutosaveDoTurno, pararAutosaveDoTurno, serializeGroupLeve } from './historico/estado.js';
 import { prefetchSessionDetails, preloadSessionHistory } from './historico/painel.js';
@@ -169,7 +170,7 @@ async function sendMessage() {
         state.currentTurnSummary = text;
         window.pendingUserQuestion = text;
         
-        if (state.isShowingSessionHistory) {
+        if (state.isShowingSessionHistory && !isHistoryOpen()) {
             state.isShowingSessionHistory = false;
             renderCurrentSessionLogs({ fecharColunas: false });
         }
@@ -669,6 +670,7 @@ function _adotarBalaoDoTurno(turno) {
             .catch(() => {});
     }
     setLogsLoading(true);
+    agendarAtualizacaoDoHistorico();
     return currentGroupBalloon;
 }
 
@@ -718,6 +720,7 @@ function _initCurrentGroupBalloon(titleText, isAnalysis) {
         }
     }
     setLogsLoading(true);
+    agendarAtualizacaoDoHistorico();
 }
 
 function capturarLogsDaLimite(quantas) {
@@ -781,6 +784,7 @@ async function tratar_turno_em_curso(data) {
     _adotarBalaoDoTurno(turno);
     atualizarMetaDosCardsDoHistorico();
     agendarSincronizacaoDoHistorico();
+    agendarAtualizacaoDoHistorico();
 }
 
 
