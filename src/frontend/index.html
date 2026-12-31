@@ -1226,18 +1226,19 @@
                         <div class="settings-info-text-inner">
                             O que eu guardo entre conversas. As preferências globais valem em qualquer
                             projeto; as do projeto, o glossário e o conhecimento só carregam quando esse
-                            projeto está aberto. Cada aba mostra o seu cartão; Editar abre a edição do
-                            cartão da aba aberta.
+                            projeto está aberto. Ativar liga ou desliga a memória da aba aberta; Editar
+                            abre a edição do texto dela.
                         </div>
                     </div>
                     <div class="mcp-topo dados-topo">
                         <div id="memorias-abas" class="conectores-abas">
                             <button type="button" class="conectores-aba ativa" data-memorias-aba="preferencias_projeto">Preferências</button>
                             <button type="button" class="conectores-aba" data-memorias-aba="preferencias">Preferências globais</button>
-                            <button type="button" class="conectores-aba" data-memorias-aba="glossario">Glossário de termos</button>
                             <button type="button" class="conectores-aba" data-memorias-aba="conhecimento">Conhecimento</button>
+                            <button type="button" class="conectores-aba" data-memorias-aba="glossario">Glossário de termos</button>
                         </div>
                         <button type="button" id="memorias-editar" class="conectores-botao memorias-editar">Editar</button>
+                        <button type="button" id="memorias-ativar" class="conectores-botao memorias-ativar" aria-pressed="false" title="Ativar esta memória">Ativar</button>
                     </div>
                     <div id="memorias-vista-preferencias_projeto" class="dados-vista">
                         <div class="settings-secao">Preferências</div>
@@ -1269,12 +1270,15 @@
                     </div>
                     <div class="mcp-topo dados-topo">
                         <div id="dados-abas" class="conectores-abas">
-                            <button type="button" class="conectores-aba ativa" data-dados-aba="historico">Histórico</button>
-                            <button type="button" class="conectores-aba" data-dados-aba="cache">Cache e arquivos temporários</button>
+                            <button type="button" class="conectores-aba ativa" data-dados-aba="historico">Histórico da conversa</button>
+                            <button type="button" class="conectores-aba" data-dados-aba="cache">Cache</button>
                         </div>
                     </div>
                     <div id="dados-vista-historico" class="dados-vista">
-                        <div class="dados-secao dados-secao-inicio">Histórico</div>
+                        <div class="dados-cabecalho">
+                            <div class="dados-secao dados-secao-inicio">Histórico</div>
+                            <button type="button" id="dados-historico-limpar" class="skills-acao" title="Apagar o histórico desta conversa"></button>
+                        </div>
                         <div id="dados-contexto" class="dados-lista"></div>
                     </div>
                     <div id="dados-vista-cache" class="dados-vista hidden">

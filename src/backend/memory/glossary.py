@@ -227,6 +227,10 @@ def _variantes_do_identificador(identificador):
     alvo = _alvo_do_identificador(identificador)
     if alvo and alvo not in variantes:
         variantes.append(alvo)
+    for dentro in re.findall(r"\[([^\]]+)\]", texto):
+        dentro = dentro.strip()
+        if dentro and dentro not in variantes:
+            variantes.append(dentro)
     for parte in texto.split(" / ")[1:]:
         parte = parte.strip()
         if parte and parte not in variantes:

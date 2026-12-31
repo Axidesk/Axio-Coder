@@ -90,37 +90,6 @@ export function linhaDeOpcao(dados, chave) {
     const linha = linhaBase('dados-opcao');
     textoDoContador(linha, detalheDeOpcao(dados, chave));
     if (dados.descricao) linha.title = dados.descricao;
-    const botao = document.createElement('button');
-    botao.type = 'button';
-    botao.className = 'settings-toggle';
-    botao.setAttribute('role', 'switch');
-    const pino = document.createElement('span');
-    pino.className = 'settings-toggle-knob';
-    botao.appendChild(pino);
-    const pintarBotao = (ligado) => {
-        botao.classList.toggle('on', !!ligado);
-        botao.setAttribute('aria-checked', ligado ? 'true' : 'false');
-        botao.title = ligado ? 'Desativar' : 'Ativar';
-    };
-    pintarBotao(dados.ligado);
-    botao.addEventListener('click', async () => {
-        const valor = !botao.classList.contains('on');
-        pintarBotao(valor);
-        try {
-            aplicarDados(await gravarOpcaoDeMemorias(chave, valor));
-        } catch (e) {
-            pintarBotao(!valor);
-            showAlert('Não consegui gravar: ' + e.message);
-        }
-    });
-    linha.appendChild(botao);
-    return linha;
-}
-
-function linhaDeTexto(dados, chave) {
-    const linha = linhaBase('dados-opcao');
-    textoDoContador(linha, detalheDeOpcao(dados, chave));
-    if (dados.descricao) linha.title = dados.descricao;
     return linha;
 }
 
@@ -139,7 +108,7 @@ function colunaDeOpcao(dados, qual, nome, chave) {
     const coluna = document.createElement('div');
     coluna.className = 'dados-coluna';
     coluna.dataset.qual = qual;
-    const linha = chave ? linhaDeOpcao(dados, chave) : linhaDeTexto(dados, qual);
+    const linha = linhaDeOpcao(dados, chave);
     const corpo = linha.querySelector('.skills-texto');
     if (corpo) {
         corpo.classList.add('dados-clicavel');
@@ -524,11 +493,37 @@ async function salvarEditor(qual) {
     }
 }
 
-const ABAS_DE_MEMORIA = ['preferencias_projeto', 'preferencias', 'glossario', 'conhecimento'];
+const ABAS_DE_MEMORIA = ['preferencias_projeto', 'preferencias', 'conhecimento', 'glossario'];
+
+const CHAVE_DA_ABA = {
+    preferencias_projeto: 'usar_preferencias_projeto',
+    preferencias: 'usar_preferencias',
+    conhecimento: 'usar_conhecimento',
+    glossario: 'usar_glossario',
+};
 
 function abaAtivaDeMemorias() {
     const ativa = document.querySelector('[data-memorias-aba].ativa');
     return ativa ? ativa.dataset.memoriasAba : ABAS_DE_MEMORIA[0];
+}
+
+function blocoDaAba(dados, aba) {
+    if (!dados || !dados.ok) return null;
+    if (aba === 'preferencias') return dados.global && dados.global.preferencias;
+    if (aba === 'preferencias_projeto') return dados.projeto && dados.projeto.preferencias;
+    if (aba === 'glossario') return dados.projeto && dados.projeto.glossario;
+    if (aba === 'conhecimento') return dados.projeto && dados.projeto.conhecimento;
+    return null;
+}
+
+function pintarBotaoAtivar() {
+    const botao = document.getElementById('memorias-ativar');
+    if (!botao) return;
+    const bloco = blocoDaAba(_ultimo, abaAtivaDeMemorias());
+    const ligado = !!(bloco && bloco.ligado);
+    botao.classList.toggle('aceso', ligado);
+    botao.setAttribute('aria-pressed', ligado ? 'true' : 'false');
+    botao.title = ligado ? 'Desativar esta memória' : 'Ativar esta memória';
 }
 
 function qualDaAba(aba) {
@@ -580,6 +575,7 @@ function pintar(dados) {
     if (dados.projeto && dados.projeto.glossario) {
         glossario.appendChild(colunaDeOpcao(dados.projeto.glossario, 'glossario', 'Glossário de termos', 'usar_glossario'));
     }
+    pintarBotaoAtivar();
     abrirCartaoDaAba(abaAtivaDeMemorias());
 }
 
@@ -591,6 +587,7 @@ export function mostrarAbaDeMemorias(alvo) {
     });
     const vistas = ABAS_DE_MEMORIA.map((nome) => document.getElementById('memorias-vista-' + nome));
     trocarVista(vistas, document.getElementById('memorias-vista-' + escolhida));
+    pintarBotaoAtivar();
     abrirCartaoDaAba(escolhida);
 }
 
@@ -615,6 +612,23 @@ document.querySelectorAll('[data-memorias-aba]').forEach((botao) => {
 const botaoEditarDeMemorias = document.getElementById('memorias-editar');
 if (botaoEditarDeMemorias) {
     botaoEditarDeMemorias.addEventListener('click', () => editarDaAba(abaAtivaDeMemorias()));
+}
+const botaoAtivarDeMemorias = document.getElementById('memorias-ativar');
+if (botaoAtivarDeMemorias) {
+    botaoAtivarDeMemorias.addEventListener('click', async () => {
+        const aba = abaAtivaDeMemorias();
+        const chave = CHAVE_DA_ABA[aba];
+        const bloco = blocoDaAba(_ultimo, aba);
+        if (!chave || !bloco) return;
+        const valor = !bloco.ligado;
+        botaoAtivarDeMemorias.classList.toggle('aceso', valor);
+        try {
+            aplicarDados(await gravarOpcaoDeMemorias(chave, valor));
+        } catch (e) {
+            showAlert('Não consegui gravar: ' + e.message);
+        }
+        pintarBotaoAtivar();
+    });
 }
 
 function painelVisivel() {

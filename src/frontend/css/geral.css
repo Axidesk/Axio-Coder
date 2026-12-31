@@ -1014,8 +1014,18 @@ a.mcp-menu-item.hidden,
     margin-left: auto;
 }
 
+.memorias-ativar.aceso {
+    color: var(--oliva);
+    background: var(--oliva-22);
+}
+
 .dados-contador {
     margin-top: 0;
+}
+
+.dados-opcao .skills-texto {
+    margin-left: auto;
+    text-align: right;
 }
 
 .mcp-busca {
@@ -2382,17 +2392,24 @@ a.mcp-menu-item.hidden,
     height: 260px;
 }
 
-#dados-contexto .skills-acao,
-#dados-caches .skills-acao {
+.dados-cabecalho {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+#dados-caches .skills-acao,
+.dados-cabecalho .skills-acao {
     opacity: 0;
     pointer-events: none;
     transition: opacity var(--dur-3) var(--ease-fluid), background var(--dur-3) var(--ease-fluid), color var(--dur-3) var(--ease-fluid);
 }
 
-#dados-contexto .dados-cartao:hover .skills-acao,
 #dados-caches .dados-linha:hover .skills-acao,
-#dados-contexto .skills-acao:focus-visible,
-#dados-caches .skills-acao:focus-visible {
+.dados-cabecalho:hover .skills-acao,
+#dados-caches .skills-acao:focus-visible,
+.dados-cabecalho .skills-acao:focus-visible {
     opacity: 1;
     pointer-events: auto;
 }
@@ -2401,17 +2418,18 @@ a.mcp-menu-item.hidden,
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
-    margin-top: 10px;
+    margin-top: 0;
 }
 
 .dados-modelo {
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 10px 12px;
-    border-radius: 12px;
-    background: rgba(255, 255, 255, 0.04);
+    gap: 10px;
+    min-height: 150px;
+    padding: 14px;
+    border-radius: 18px;
+    background: var(--cfg-cartao-fundo);
 }
 
 .dados-modelo-icone {
@@ -2419,16 +2437,16 @@ a.mcp-menu-item.hidden,
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
     background: rgba(255, 255, 255, 0.06);
     overflow: hidden;
 }
 
 .dados-modelo-icone img {
-    width: 20px;
-    height: 20px;
+    width: 34px;
+    height: 34px;
     display: block;
     object-fit: contain;
 }
@@ -2440,8 +2458,9 @@ a.mcp-menu-item.hidden,
 
 .dados-modelo-topo {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 12px;
+    flex: 1 1 auto;
 }
 
 .dados-controle {

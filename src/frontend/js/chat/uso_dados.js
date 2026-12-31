@@ -194,31 +194,11 @@ function textoDoHistoricoDoModelo(alvo, m, hist) {
     alvo.append(inteiras, document.createTextNode(' + '), antigas);
 }
 
-function linhaDoHistorico(hist) {
-    const linha = linhaBase('dados-historico-linha');
-    const caixa = document.createElement('div');
-    caixa.className = 'skills-texto';
-    const titulo = document.createElement('div');
-    titulo.className = 'skills-nome';
-    titulo.textContent = 'Histórico da conversa';
-    clicavel(titulo, hist.caminho, hist.selecionar, hist.descricao);
-    caixa.appendChild(titulo);
-    linha.appendChild(caixa);
-    const lixo = botaoLixeira('Apagar o histórico desta conversa');
-    lixo.addEventListener('click', () => openClearContextPopup());
-    linha.appendChild(lixo);
-    return linha;
-}
-
-function cartaoDoHistorico(hist, modelos) {
-    const cartao = document.createElement('div');
-    cartao.className = 'dados-cartao';
-    cartao.appendChild(linhaDoHistorico(hist));
+function baloesDosModelos(hist, modelos) {
     const lado = document.createElement('div');
     lado.className = 'dados-modelos';
     for (const m of (modelos || [])) lado.appendChild(linhaDoModelo(m, hist));
-    cartao.appendChild(lado);
-    return cartao;
+    return lado;
 }
 
 function linhaDaPasta(p) {
@@ -268,7 +248,7 @@ function pintar(dados) {
         contexto.appendChild(vazio);
         return;
     }
-    contexto.appendChild(cartaoDoHistorico(dados.historico, dados.modelos));
+    contexto.appendChild(baloesDosModelos(dados.historico, dados.modelos));
     for (const p of [...(dados.pastas || []), ...(dados.pastas_globais || [])]) {
         caches.appendChild(linhaDaPasta(p));
     }
@@ -286,6 +266,12 @@ function mostrarAbaDeDados(alvo) {
 document.querySelectorAll('[data-dados-aba]').forEach((botao) => {
     botao.addEventListener('click', () => mostrarAbaDeDados(botao.dataset.dadosAba));
 });
+
+const botaoLimparHistorico = document.getElementById('dados-historico-limpar');
+if (botaoLimparHistorico) {
+    botaoLimparHistorico.innerHTML = svgDaLixeira();
+    botaoLimparHistorico.addEventListener('click', () => openClearContextPopup());
+}
 
 function painelVisivel() {
     const painel = document.querySelector('[data-settings-panel="dados"]');
