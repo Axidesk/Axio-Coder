@@ -50,4 +50,34 @@ def salvar_texto_editavel():
         return jsonify({"ok": False, "erro": str(e)}), 400
 
 
+@uso_dados_bp.route('/api/uso_dados/conhecimento', methods=['GET'])
+def listar_conhecimento():
+    from src.backend.services import conhecimento
+    try:
+        return jsonify({"ok": True, "notas": conhecimento.listar()})
+    except Exception as e:
+        return jsonify({"ok": False, "erro": str(e)}), 500
+
+
+@uso_dados_bp.route('/api/uso_dados/conhecimento/nota', methods=['GET'])
+def ler_nota_conhecimento():
+    from src.backend.services import conhecimento
+    try:
+        titulo = request.args.get("titulo", "")
+        return jsonify({"ok": True, "titulo": titulo, "texto": conhecimento.ler(titulo)})
+    except Exception as e:
+        return jsonify({"ok": False, "erro": str(e)}), 400
+
+
+@uso_dados_bp.route('/api/uso_dados/conhecimento/nota', methods=['POST'])
+def gravar_nota_conhecimento():
+    from src.backend.services import conhecimento
+    dados = request.json or {}
+    try:
+        r = conhecimento.gravar(dados.get("titulo", ""), dados.get("texto", ""))
+        return jsonify({"ok": True, "vetor": r.get("vetor", "")})
+    except Exception as e:
+        return jsonify({"ok": False, "erro": str(e)}), 400
+
+
 

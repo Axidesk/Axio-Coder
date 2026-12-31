@@ -2299,6 +2299,105 @@ a.mcp-menu-item.hidden,
     background: transparent;
 }
 
+.dados-conhecimento-corpo {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 10px;
+}
+
+.dados-notas {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-height: 290px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.dados-nota {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background var(--dur-3) var(--ease-fluid);
+}
+
+.dados-nota:hover {
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.dados-nota.selecionada {
+    background: rgba(255, 255, 255, 0.09);
+}
+
+.dados-nota-nome {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.73rem;
+    color: var(--text-suave);
+}
+
+.dados-nota-meta {
+    flex: 0 0 auto;
+    margin-left: auto;
+    font-size: 0.66rem;
+    color: var(--text-mutado);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.dados-nota-painel {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.dados-nota-painel.oculto {
+    display: none;
+}
+
+.dados-nota-topo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.dados-nota-titulo {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-claro);
+    word-break: break-word;
+}
+
+.dados-nota-texto {
+    max-height: 320px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-size: 0.72rem;
+    line-height: 1.5;
+    color: var(--text-suave);
+}
+
+.dados-nota-texto.vazia {
+    color: var(--text-mutado);
+    font-style: italic;
+}
+
+.dados-nota-editor {
+    height: 260px;
+}
+
 #dados-contexto .skills-acao,
 #dados-caches .skills-acao {
     opacity: 0;

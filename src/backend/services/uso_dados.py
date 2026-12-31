@@ -9,7 +9,7 @@ import time
 import unicodedata
 
 from src.backend.config import APP_ROOT, caminho_data
-from src.backend.services import materiais, preferencias
+from src.backend.services import conhecimento, materiais, preferencias
 from src.backend.services.settings import atualizar_settings, load_settings
 from src.backend.services.transferencia import ancestral_existente
 from src.backend.state import estado
@@ -105,6 +105,7 @@ def _limpar_pasta(caminho):
 PADRAO = {
     "usar_preferencias": True,
     "usar_glossario": True,
+    "usar_conhecimento": True,
     "teto_gemini": 30000,
     "teto_deepseek": 74000,
 }
@@ -140,6 +141,7 @@ def opcoes(chave_area=None):
             base[chave] = da_area[chave]
     base["usar_preferencias"] = bool(base["usar_preferencias"])
     base["usar_glossario"] = bool(base["usar_glossario"])
+    base["usar_conhecimento"] = bool(base["usar_conhecimento"])
     for info in MODELOS.values():
         chave = info["chave"]
         try:
@@ -288,6 +290,7 @@ def retrato():
         hist_abrir, hist_selecionar = arquivo_hist, True
     else:
         hist_abrir, hist_selecionar = os.path.dirname(arquivo_hist), False
+    conhec = conhecimento.resumo()
     return {
         "ok": True,
         "area": {"chave": area_chave, "nome": area.nome or area_chave},
@@ -303,6 +306,12 @@ def retrato():
                       "descricao": "Termos leigos convertidos em termos técnicos.",
                       "caminho": gloss_abrir,
                       "selecionar": gloss_selecionar},
+        "conhecimento": {"ligado": bool(cfg.get("usar_conhecimento", True)),
+                         "notas": conhec["notas"],
+                         "kb": conhec["kb"],
+                         "descricao": conhec["descricao"],
+                         "caminho": conhec["caminho"],
+                         "selecionar": False},
         "modelos": modelos,
         "historico": {"mensagens": mensagens_hist, "tokens": tokens_hist,
                       "descricao": "A conversa guardada desta área, que todos os modelos leem.",

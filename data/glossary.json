@@ -1778,10 +1778,10 @@
       "categoria": "ESTILO",
       "localizacao": {
         "arquivo": "src/frontend/css/geral.css",
-        "linha": 372,
+        "linha": 373,
         "conferido": [
-          1798687526.697,
-          58321
+          1798688424.47,
+          60180
         ]
       },
       "atualizado": "2026-12-31 01:39:50"
@@ -2270,8 +2270,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 544,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -2293,8 +2293,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 603,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -2315,8 +2315,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 591,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -2336,8 +2336,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 590,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -2358,8 +2358,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 225,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -2382,8 +2382,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 262,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -2404,8 +2404,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 135,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -2426,8 +2426,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 482,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -2449,7 +2449,11 @@
       "categoria": "TELA",
       "localizacao": {
         "arquivo": "src/frontend/index.html",
-        "linha": 464
+        "linha": 464,
+        "conferido": [
+          1798688424.341,
+          134261
+        ]
       },
       "atualizado": "2026-12-31 03:32:09"
     },
@@ -2469,8 +2473,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 654,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -2499,8 +2503,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 643,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -2521,8 +2525,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 291,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -2544,8 +2548,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 577,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -2568,8 +2572,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 140,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -2591,8 +2595,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 474,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -2617,8 +2621,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 465,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -2640,8 +2644,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 921,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -2663,8 +2667,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 339,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -2685,8 +2689,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 231,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -2708,8 +2712,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 329,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -2732,8 +2736,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 533,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -2756,8 +2760,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 588,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -2779,8 +2783,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 237,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -2800,8 +2804,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 251,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -2823,8 +2827,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 346,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -2846,8 +2850,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 315,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -2868,8 +2872,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 228,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -2890,8 +2894,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 300,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -2914,8 +2918,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 819,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -2937,8 +2941,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 574,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -2960,8 +2964,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 294,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -2983,8 +2987,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 336,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -3006,8 +3010,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 181,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -3031,8 +3035,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 203,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -3056,8 +3060,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 150,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -3127,8 +3131,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 637,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -3151,8 +3155,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 854,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -3175,8 +3179,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 839,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -3200,8 +3204,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 852,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -3223,8 +3227,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 848,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -3246,8 +3250,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 835,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -3269,8 +3273,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 759,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -3293,8 +3297,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 498,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -3316,8 +3320,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 494,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -3338,8 +3342,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 486,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -3362,8 +3366,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 673,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -3383,8 +3387,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 662,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -3406,8 +3410,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 555,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -3430,8 +3434,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 629,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -3476,8 +3480,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 30,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -3498,8 +3502,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 803,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -3600,8 +3604,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 675,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -3623,8 +3627,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 910,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -3645,8 +3649,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 796,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -3670,8 +3674,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 173,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -3747,8 +3751,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 145,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -3772,8 +3776,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 146,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -3797,8 +3801,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 649,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -3816,8 +3820,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 636,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -3841,8 +3845,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 859,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -3910,8 +3914,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 529,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -3932,8 +3936,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 599,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -3960,8 +3964,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 35,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -3984,8 +3988,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 1142,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -4007,8 +4011,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 355,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -4026,8 +4030,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 304,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ]
       },
       "atualizado": "2026-12-31 01:39:27"
@@ -4049,8 +4053,8 @@
         "arquivo": "src/frontend/index.html",
         "linha": 882,
         "conferido": [
-          1798685058.101,
-          134111
+          1798688424.341,
+          134261
         ],
         "ausente": true
       },
@@ -5988,8 +5992,8 @@
         "arquivo": "src/backend/services/settings.py",
         "linha": 202,
         "conferido": [
-          1798358551.176,
-          10569
+          1798688359.162,
+          10596
         ]
       },
       "atualizado": "2026-12-27 08:02:31"
@@ -7356,6 +7360,22 @@
         ]
       },
       "atualizado": "2025-08-15 02:53:09"
+    },
+    {
+      "termo": "tooltip",
+      "aliases": [],
+      "identificador": "#icon-tooltip",
+      "descricao": "Balão arredondado que mostra uma dica curta ao passar o mouse sobre um ícone ou botão.",
+      "detalhe": "Elemento unico #icon-tooltip criado no body em src/frontend/js/chat/ui.js:204 (iconTooltip.id = 'icon-tooltip') e estilizado em src/frontend/css/geral.css:36. O title nativo do browser nao aparece: o JS troca o title do alvo por data-ajuda ao mostrar o balao. Aparece ~500ms depois do hover, com fade + translateY curto. Posicao e estilo seguem a preferencia 'tooltip'. NAO confundir com #glossary-chip (o balao que sugere um termo do glossario acima do campo de mensagem).",
+      "atualizado": "2026-12-31 03:39:03",
+      "localizacao": {
+        "arquivo": "src/frontend/css/geral.css",
+        "linha": 36,
+        "conferido": [
+          1798688424.47,
+          60180
+        ]
+      }
     }
   ]
 }

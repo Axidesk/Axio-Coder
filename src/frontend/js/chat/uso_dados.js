@@ -2,6 +2,7 @@ import { openClearContextPopup, showAlert, showConfirm } from './ui.js';
 import { contar } from './texto.js';
 import { svgDaLixeira } from './icones.js';
 import { trocarVista } from './troca_suave.js';
+import { pintarConhecimento, conhecimentoOcupado, fecharConhecimento } from './uso_dados_conhecimento.js';
 
 const ICONE_DO_MODELO = {
     deepseek: '/icons/deepseek.png',
@@ -87,11 +88,9 @@ async function gravarOpcaoDeUsoDados(chave, valor) {
     return r;
 }
 
-function linhaDeOpcao(dados, chave, nome) {
+export function linhaDeOpcao(dados, chave, nome) {
     const linha = linhaBase('dados-opcao');
-    const detalhe = chave === 'usar_preferencias'
-        ? `${contar(dados.areas, 'área', 'áreas')} · ${formatarTokens(dados.tokens)}`
-        : `${contar(dados.termos, 'termo', 'termos')} · ${formatarTokens(dados.tokens)}`;
+    const detalhe = detalheDeOpcao(dados, chave);
     textoSemCaixa(linha, nome, detalhe);
     if (dados.descricao) linha.title = dados.descricao;
     const botao = document.createElement('button');
@@ -121,9 +120,29 @@ function linhaDeOpcao(dados, chave, nome) {
     return linha;
 }
 
+function formatarTamanhoEmKb(kb) {
+    const v = Number(kb) || 0;
+    if (v >= 1024) return (v / 1024).toFixed(1).replace('.', ',') + ' MB';
+    return String(Math.round(v * 10) / 10).replace('.', ',') + ' KB';
+}
+
+function detalheDeOpcao(dados, chave) {
+    if (chave === 'usar_preferencias') {
+        return `${contar(dados.areas, 'área', 'áreas')} · ${formatarTokens(dados.tokens)}`;
+    }
+    if (chave === 'usar_glossario') {
+        return `${contar(dados.termos, 'termo', 'termos')} · ${formatarTokens(dados.tokens)}`;
+    }
+    return `${contar(dados.notas || 0, 'nota', 'notas')} · ${formatarTamanhoEmKb(dados.kb)}`;
+}
+
+function ocupado() {
+    return !!(_aberto || _editando || conhecimentoOcupado());
+}
+
 function aplicarDados(dados) {
     _ultimo = dados;
-    if (_aberto || _editando) return;
+    if (ocupado()) return;
     pintar(dados);
 }
 
@@ -483,6 +502,7 @@ export function fecharVistaDeDados() {
             if (clip) clip.classList.remove('aberto');
         });
     }
+    fecharConhecimento();
     fecharAberto(false);
 }
 
@@ -679,6 +699,7 @@ function pintar(dados) {
     contexto.innerHTML = '';
     caches.innerHTML = '';
     if (globais) globais.innerHTML = '';
+    pintarConhecimento(dados && dados.ok ? dados.conhecimento : null);
     if (!dados || !dados.ok) {
         const vazio = document.createElement('div');
         vazio.className = 'dados-vazio';
@@ -704,6 +725,7 @@ function mostrarAbaDeDados(alvo) {
     if (escolhida !== 'global') {
         if (_editando) sairDeEdicao();
         if (_aberto) fecharAberto(false);
+        fecharConhecimento();
     }
     const vistas = ['projeto', 'global'].map((nome) => document.getElementById('dados-vista-' + nome));
     trocarVista(vistas, document.getElementById('dados-vista-' + escolhida));
@@ -734,7 +756,7 @@ function vigiarUsoDados() {
             _vigia = null;
             return;
         }
-        if (campoEmEdicao() || _editando) return;
+        if (campoEmEdicao() || ocupado()) return;
         carregarUsoDados();
     }, 2000);
 }
@@ -753,12 +775,12 @@ document.addEventListener('visibilitychange', () => {
 
 export async function carregarUsoDados(forcar = false) {
     vigiarUsoDados();
-    if (!_aberto && !_editando && !forcar && _ultimo && JSON.stringify(_ultimo) !== _assinatura) pintar(_ultimo);
+    if (!ocupado() && !forcar && _ultimo && JSON.stringify(_ultimo) !== _assinatura) pintar(_ultimo);
     try {
         const resp = await fetch('/api/uso_dados');
         const dados = await resp.json();
         _ultimo = dados;
-        if (_aberto || _editando) return;
+        if (ocupado()) return;
         const assinatura = JSON.stringify(dados);
         if (!forcar && assinatura === _assinatura) return;
         pintar(dados);
