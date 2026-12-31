@@ -21,7 +21,6 @@ import { formatMessage } from './markdown.js';
 import { abaAtiva, criarFiltro } from './filtro_lista.js';
 
 const { btnRevealKeys, inputDeepseekKey, inputGeminiKey, inputTavilyKey } = dom;
-const inputNanoKey = document.getElementById('input-nano-key');
 const inputVideoKey = document.getElementById('input-video-key');
 const inputCloudConta = document.getElementById('input-cloud-conta');
 const inputCloudChave = document.getElementById('input-cloud-chave');
@@ -85,7 +84,6 @@ const inputCloudChave = document.getElementById('input-cloud-chave');
         _preencherCampo(dom.inputGeminiKey, state.settingsStudioApiKey || '');
         _preencherCampo(dom.inputVertexKey, state.settingsVertexJsonName || '');
         _preencherCampo(dom.inputTavilyKey, tv.api_key || '');
-        _preencherCampo(inputNanoKey, state.settingsStudioApiKey || '');
         _preencherCampo(inputVideoKey, vd.api_key || '');
         aplicarEstadoToggleVertex(state.settingsVertexMode);
         aplicarEstadoToggleDeepseek(state.settingsDeepseekEnabled);
@@ -318,7 +316,6 @@ const inputCloudChave = document.getElementById('input-cloud-chave');
     }
     const CAMPOS_DO_SERVICO = {
         busca: () => [inputTavilyKey],
-        imagem: () => [inputNanoKey],
         cloudflare: () => [inputCloudConta, inputCloudChave],
         video: () => [inputVideoKey]
     };
@@ -328,6 +325,7 @@ const inputCloudChave = document.getElementById('input-cloud-chave');
             if (botao) {
                 botao.classList.toggle('on', !!ativo);
                 botao.setAttribute('aria-pressed', ativo ? 'true' : 'false');
+                botao.textContent = ativo ? 'Desativar GPU' : 'Ativar GPU';
             }
         }
         const campos = CAMPOS_DO_SERVICO[nome];
@@ -441,7 +439,7 @@ const inputCloudChave = document.getElementById('input-cloud-chave');
     }
     function atualizarTipoInputs() {
         const revelar = state.settingsRevealKeys;
-        const campos = [inputDeepseekKey, inputTavilyKey, inputGeminiKey, inputNanoKey, inputVideoKey, inputCloudChave];
+        const campos = [inputDeepseekKey, inputTavilyKey, inputGeminiKey, inputVideoKey, inputCloudChave];
         campos.forEach((campo) => {
             if (campo) campo.type = revelar ? 'text' : 'password';
         });
@@ -457,7 +455,7 @@ const inputCloudChave = document.getElementById('input-cloud-chave');
         state.settingsRevealKeys = !!ativo;
         localStorage.setItem('axio-reveal-keys', state.settingsRevealKeys ? '1' : '0');
         _pintarOlhinhoDasChaves();
-        const inputs = [inputDeepseekKey, inputTavilyKey, inputGeminiKey, inputNanoKey, inputVideoKey, inputCloudChave];
+        const inputs = [inputDeepseekKey, inputTavilyKey, inputGeminiKey, inputVideoKey, inputCloudChave];
         const elegiveis = inputs.filter(Boolean);
         const ghosts = [];
         elegiveis.forEach((inp) => {
@@ -554,8 +552,8 @@ function mostrarAbaDeApis(alvo) {
     const vistas = ['deepseek', 'google'].map((nome) => document.getElementById('api-vista-' + nome));
     trocarVista(vistas, document.getElementById('api-vista-' + escolhida));
     pintarBaloes();
-    const seta = document.getElementById('btn-opcionais-seta');
-    if (seta) seta.classList.toggle('hidden', escolhida !== 'deepseek');
+    const btnOpcionais = document.getElementById('btn-opcionais');
+    if (btnOpcionais) btnOpcionais.classList.toggle('hidden', escolhida !== 'deepseek');
 }
 
 function ajustarAlturaDoTopoDasApis() {
@@ -1131,10 +1129,9 @@ const SERVICOS = {
         por: (ligado) => aplicarImagensPremium(ligado),
         corpo: (ligado) => ({ imagens: { premium: ligado } }),
         falta: () => {
-            const nano = inputNanoKey ? inputNanoKey.value.trim() : '';
             const studio = dom.inputGeminiKey ? dom.inputGeminiKey.value.trim() : '';
-            if (nano || studio || state.settingsVertexJsonData) return '';
-            return 'Insira a chave do Nano Banana antes de ligar a geração de imagens.';
+            if (studio || state.settingsVertexJsonData) return '';
+            return 'Insira a chave do Gemini antes de ligar a geração de imagens.';
         }
     },
     cloudflare: {
@@ -1208,7 +1205,7 @@ const BALOES = {
         ativo: () => state.settingsBuscaProvedor === 'auto'
     },
     imagem: {
-        temChave: () => !!((inputNanoKey && inputNanoKey.value.trim()) || (dom.inputGeminiKey && dom.inputGeminiKey.value.trim()) || state.settingsVertexJsonData),
+        temChave: () => !!((dom.inputGeminiKey && dom.inputGeminiKey.value.trim()) || state.settingsVertexJsonData),
         ativo: () => !!state.settingsImagensPremium
     },
     cloudflare: {
@@ -1218,6 +1215,10 @@ const BALOES = {
     video: {
         temChave: () => !!(inputVideoKey && inputVideoKey.value.trim()),
         ativo: () => !!state.settingsVideosAtivo
+    },
+    vertex: {
+        temChave: () => !!state.settingsVertexJsonData,
+        ativo: () => true
     }
 };
 
@@ -1252,7 +1253,7 @@ function pintarBaloes() {
 
 function abrirEntradaDoBalao(nome) {
     const balao = balaoDe(nome);
-    if (!balao) return;
+    if (!balao || !balao.querySelector('.settings-balao-entrada')) return;
     limparErroServico();
     limparErroDeepseek();
     limparErroGemini();
@@ -1280,7 +1281,7 @@ async function voltarDoBalao(nome) {
         limparErroDeepseek();
         aplicarEstadoToggleDeepseek(true);
     } else if (nome === 'google') {
-        if (!validarChaveStudio(dom.inputGeminiKey.value.trim())) {
+        if (!state.settingsVertexJsonData && !validarChaveStudio(dom.inputGeminiKey.value.trim())) {
             balao.dataset.estado = 'entrada';
             pintarBalao(nome);
             mostrarErroGemini();
@@ -1292,10 +1293,6 @@ async function voltarDoBalao(nome) {
         limparErroServico();
         state.settingsBuscaProvedor = 'auto';
         aplicarServico('busca', true);
-    } else if (nome === 'imagem') {
-        limparErroServico();
-        state.settingsImagensPremium = true;
-        aplicarImagensPremium(true);
     } else if (nome === 'cloudflare') {
         limparErroServico();
         await salvarCloudflare();
@@ -1340,7 +1337,7 @@ async function alternarChaveDoBalao(nome) {
         return;
     }
     if (nome === 'google') {
-        if (ligar && !validarChaveStudio(dom.inputGeminiKey.value.trim())) {
+        if (ligar && !state.settingsVertexJsonData && !validarChaveStudio(dom.inputGeminiKey.value.trim())) {
             mostrarErroGemini();
             return;
         }
@@ -1378,6 +1375,11 @@ Object.keys(BALOES).forEach((nome) => {
                 fecharMenus();
                 conectar.classList.remove('aberto');
                 conectar.setAttribute('aria-expanded', 'false');
+                if (nome === 'imagem') {
+                    mostrarAbaDeApis('google');
+                    abrirEntradaDoBalao('google');
+                    return;
+                }
                 abrirEntradaDoBalao(nome);
             });
         }
@@ -1398,16 +1400,52 @@ Object.keys(BALOES).forEach((nome) => {
 
 pintarBaloes();
 
+const balaoVertex = balaoDe('vertex');
+const anexarVertex = balaoVertex ? balaoVertex.querySelector('[data-acao="anexar-chave"]') : null;
+const vertexJsonInput = document.getElementById('vertex-json-input');
+if (anexarVertex && vertexJsonInput) {
+    anexarVertex.addEventListener('click', (evento) => {
+        evento.stopPropagation();
+        fecharMenus();
+        const botao = balaoVertex.querySelector('.settings-balao-conectar');
+        if (botao) {
+            botao.classList.remove('aberto');
+            botao.setAttribute('aria-expanded', 'false');
+        }
+        vertexJsonInput.click();
+    });
+    vertexJsonInput.addEventListener('change', () => {
+        const file = vertexJsonInput.files && vertexJsonInput.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async () => {
+            try {
+                const json = JSON.parse(reader.result);
+                state.settingsVertexJsonName = file.name;
+                state.settingsVertexJsonData = json;
+                state.settingsVertexMode = true;
+                limparErroGemini();
+                aplicarEstadoToggleGemini(true);
+                pintarBaloes();
+                await salvarConfiguracoes({ alertar: false });
+            } catch (erro) {
+                showAlert('Ficheiro JSON inválido. Selecione a conta de serviço do Vertex AI.');
+            }
+            vertexJsonInput.value = '';
+        };
+        reader.readAsText(file);
+    });
+}
+
 const blocoOpcionais = document.getElementById('bloco-api-opcionais');
-const btnSetaOpcionais = document.getElementById('btn-opcionais-seta');
+const btnOpcionais = document.getElementById('btn-opcionais');
 
 function alternarOpcionais() {
-    if (!blocoOpcionais || !btnSetaOpcionais) return;
+    if (!blocoOpcionais || !btnOpcionais) return;
     const aberto = !blocoOpcionais.classList.contains('aberto');
     blocoOpcionais.classList.toggle('aberto', aberto);
-    btnSetaOpcionais.classList.toggle('aberto', aberto);
-    btnSetaOpcionais.setAttribute('aria-expanded', aberto ? 'true' : 'false');
-    btnSetaOpcionais.title = aberto ? 'Ocultar APIs opcionais' : 'Mostrar APIs opcionais';
+    btnOpcionais.setAttribute('aria-expanded', aberto ? 'true' : 'false');
+    btnOpcionais.title = aberto ? 'Ocultar as APIs opcionais' : 'Mostrar as APIs opcionais';
     if (aberto) {
         pintarBaloes();
         return;
@@ -1423,7 +1461,7 @@ function alternarOpcionais() {
     });
 }
 
-if (btnSetaOpcionais) btnSetaOpcionais.addEventListener('click', alternarOpcionais);
+if (btnOpcionais) btnOpcionais.addEventListener('click', alternarOpcionais);
 
 
 async function salvarCloudflare() {
@@ -1466,31 +1504,18 @@ async function _lerCloudflare() {
     }
 }
 
-function espelharChave(origem, destino) {
-    if (!origem || !destino) return;
-    origem.addEventListener('input', () => {
-        if (destino.value !== origem.value) destino.value = origem.value;
-    });
-    destino.addEventListener('input', () => {
-        if (origem.value !== destino.value) origem.value = destino.value;
-    });
-}
-
-espelharChave(inputNanoKey, dom.inputGeminiKey);
-
-[inputNanoKey, inputVideoKey].forEach((campo) => {
-    if (!campo) return;
-    campo.addEventListener('change', async () => {
+if (inputVideoKey) {
+    inputVideoKey.addEventListener('change', async () => {
         await salvarConfiguracoes({ alertar: false });
     });
-});
+}
 
 [inputCloudConta, inputCloudChave].forEach((campo) => {
     if (!campo) return;
     campo.addEventListener('change', salvarCloudflare);
 });
 
-[dom.inputTavilyKey, inputNanoKey, inputVideoKey].forEach((campo) => {
+[dom.inputTavilyKey, inputVideoKey].forEach((campo) => {
     if (!campo) return;
     campo.addEventListener('input', limparErroServico);
 });

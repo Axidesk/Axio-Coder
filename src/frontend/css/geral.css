@@ -688,42 +688,11 @@ a.mcp-menu-item,
     min-height: 0;
 }
 
-.api-opcionais-seta {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    padding: 0;
-    border: 0;
-    border-radius: 9999px;
-    background: rgba(255, 255, 255, 0.05);
-    color: var(--text-suave);
-    cursor: pointer;
-    transition: background var(--dur-3) var(--ease-fluid), color var(--dur-3) var(--ease-fluid);
-}
-
-.api-opcionais-seta:hover {
-    background: var(--bg-hover-suave);
-    color: var(--text);
-}
-
-.api-opcionais-seta svg {
-    width: 14px;
-    height: 14px;
-    transition: transform var(--dur-3) var(--ease-fluid);
-}
-
-.api-opcionais-seta.aberto {
-    color: var(--oliva);
-}
-
-.api-opcionais-seta.aberto svg {
-    transform: rotate(180deg);
-}
-
-.api-gpu {
+.api-acoes {
     margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
 }
 
 .api-vista .settings-secao-acoes {
