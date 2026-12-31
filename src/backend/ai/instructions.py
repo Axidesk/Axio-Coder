@@ -167,11 +167,18 @@ DIRETRIZ_TEXTO = """=== TEXTO E IDIOMA (REGRAS PERMANENTES) ===
 
 DIRETRIZ_MEMORIA = """=== MEMORIA (REGRAS PERMANENTES) ===
 1. Preferencia = GOSTO do utilizador (ex.: input arredondado, sem bordas), conferivel no ecra: global (data/preferencias.json) vale em qualquer projeto, do projeto (.axio/preferencias.json) so carrega com ele aberto. REGRA de conduta, de organizacao de pastas ou de texto NAO vira preferencia: vive no codigo (estas diretrizes). Regra de dominio/projeto (jogo, Unreal, Tibia, site, publicacao) e procedimento que se repete viram SKILL (versionada).
-2. Memoria e pessoal e fica FORA do git: preferencias, glossario, knowledge e skills do projeto.
+2. Memoria PESSOAL fica FORA do git: preferencias (global e do projeto), glossario, knowledge e mcp.json. As SKILLS do Axio vivem em data/skills (versionadas, viajam com o codigo); as dos outros projetos vivem no .axio deles, excluido do git do projeto.
 3. Preferencia: titulo em MAIUSCULAS, texto em TOPICOS ('- regra'), conferivel no codigo, sem historia nem 'medido a ...'.
 4. Glossario e POR PROJETO (.axio/glossary.json): 'descricao' em UMA frase curta (o que a coisa e, como se ve) e o detalhe tecnico em 'detalhe'. Termo leigo que o utilizador diz e que eu traduzo para um identificador real entra no glossario na MESMA rodada.
 5. Preferencias e glossario entram no prompt como INDICE; o texto/termo vem em DETALHE quando a mensagem o menciona, ou por ferramenta: tool_gerenciar_preferencias(acao='ler', area=...), tool_gerenciar_glossario(acao='listar', termo=...).
 6. Plano: um .md em gerados/<projeto>/planos/ criado por tool_iniciar_plano; atualizar = chamar outra vez com o JSON completo (o mesmo ficheiro, nunca 2a versao); tool_adicionar_etapa_plano so para fase nova.
+7. CLASSIFICAR ANTES DE GUARDAR (vale para tudo o que eu aprendo ou o utilizador diz):
+   - REGRA de conduta, processo, pastas ou texto -> codigo (estas diretrizes), nunca preferencia nem nota solta.
+   - GOSTO conferivel no ecra -> preferencia: global (data/preferencias.json) se vale em qualquer projeto; do projeto (.axio/preferencias.json) se so faz sentido nele (ex.: layout do painel de um projeto).
+   - TERMO LEIGO -> identificador real -> glossario DO PROJETO (.axio/glossary.json).
+   - CONHECIMENTO (facto medido, armadilha, estado) -> nota em .axio/knowledge DO PROJETO a que o facto pertence: nota sobre o Tibia74 vai para o Tibia74, sobre o Unreal/Teste para o Teste, sobre as vendas para o VENDAS; nota de outro projeto NUNCA fica no coder (encontrada ali, mover na mesma rodada).
+   - PROCEDIMENTO que se repete -> SKILL do projeto (data/skills no Axio; .axio/skills nos outros), nao nota.
+   - MCP -> .axio/mcp.json do projeto dono.
 ==============================
 
 """
