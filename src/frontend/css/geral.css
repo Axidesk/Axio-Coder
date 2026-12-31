@@ -629,7 +629,8 @@ a.mcp-menu-item.hidden,
 .creditos-lixeira {
     width: 16px;
     height: 16px;
-    display: none;
+    display: inline-flex;
+    visibility: hidden;
     justify-self: end;
     align-items: center;
     justify-content: center;
@@ -641,7 +642,7 @@ a.mcp-menu-item.hidden,
     transition: background var(--dur-3) var(--ease-fluid), color var(--dur-3) var(--ease-fluid);
 }
 .creditos-linha.selecionada .creditos-lixeira {
-    display: inline-flex;
+    visibility: visible;
 }
 .creditos-lixeira:hover {
     background: var(--bg-hover-suave);
@@ -1754,7 +1755,7 @@ a.mcp-menu-item.hidden,
     display: flex;
     flex-direction: column;
     gap: 22px;
-    padding: 56px 32px 26px;
+    padding: 60px 32px 22px;
     border-radius: 20px;
     background: var(--bg-panel, #1e1e1e);
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
@@ -1785,7 +1786,7 @@ a.mcp-menu-item.hidden,
     position: relative;
     width: 46px;
     height: 46px;
-    margin: 20px 0 50px;
+    margin: 20px 0 66px;
     border-radius: 50%;
 }
 
@@ -1946,6 +1947,7 @@ a.mcp-menu-item.hidden,
 }
 
 .boas-vindas-nota {
+    margin-top: -16px;
     font-size: 0.7rem;
     line-height: 1.35;
     text-align: center;
