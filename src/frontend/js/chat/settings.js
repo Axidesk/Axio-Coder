@@ -582,7 +582,7 @@ function ajustarAlturaDoTopoDasApis() {
         if (topo) {
             const antes = topo.style.minHeight;
             topo.style.minHeight = '0px';
-            maior = Math.max(maior, topo.offsetHeight);
+            maior = Math.max(maior, topo.getBoundingClientRect().height);
             topo.style.minHeight = antes;
         }
         if (eraEscondida) {
@@ -594,7 +594,7 @@ function ajustarAlturaDoTopoDasApis() {
         el.classList.add(classe);
         el.style.transition = transicao;
     });
-    if (maior > 0) document.documentElement.style.setProperty('--cfg-api-topo', maior + 'px');
+    if (maior > 0) document.documentElement.style.setProperty('--cfg-api-topo', Math.round(maior * 100) / 100 + 'px');
 }
 
 function cartaoDeSkill(skill) {
@@ -1241,7 +1241,7 @@ function pintarBalao(nome) {
     if (link) link.classList.toggle('hidden', temChave);
     if (alternar) {
         alternar.classList.toggle('hidden', !temChave);
-        alternar.textContent = ativo ? 'Desconectar' : 'Conectar';
+        alternar.textContent = ativo ? 'Desativar' : 'Ativar';
     }
     if (selo) selo.classList.toggle('hidden', !(temChave && ativo));
 }

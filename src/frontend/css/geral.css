@@ -432,6 +432,11 @@ body.inspect-mode * {
 .settings-info-balao-pe > .conectores-botao {
     height: 32px;
 }
+.settings-info-balao-pe > a.conectores-botao {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+}
 .settings-balao-conectar.hidden,
 .settings-balao-entrada.hidden,
 .settings-balao-link.hidden,
@@ -661,6 +666,11 @@ a.mcp-menu-item,
     display: flex;
     flex-direction: column;
     min-height: var(--cfg-api-topo);
+}
+
+.api-topo > .settings-secao + .settings-info-balao,
+.api-topo > .settings-secao + .settings-info-baloes {
+    margin-top: 12px;
 }
 
 .api-opcionais-clip {
