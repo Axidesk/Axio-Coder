@@ -86,3 +86,11 @@ texto diz o que se ve, a tabela diz o que se constroi).
 Whisper `small` num video de 4 minutos custa minutos de GPU; a medicao do audio custa
 ~1 segundo e responde "nao vale a pena" com numeros. A folha de contacto custa ~2
 segundos e responde o que o video MOSTRA, que e a pergunta na maioria das vezes.
+
+## VER VIDEO/IMAGEM PELO GOOGLE MODO IA NO PREVIEW (movido das preferencias, 31/12/2026)
+
+- SEMPRE que eu precisar de ajuda para VER/analisar vídeo, imagem ou ficheiro (conteúdo, tempos, descrição, sincronia) — em qualquer projeto — usar o Google Modo IA no navegador do preview do Axio (grátis e melhor) em vez da API paga.
+- PADRÃO: abrir uma aba nova no preview (`+` #preview-nova → cai em https://www.google.com/) → `tool_operar_preview(acao='ficheiro', alvo='<caminho>')` (o input[type=file] já está no DOM, escondido; não é preciso abrir o menu) → clicar no chip "Perguntar sobre ficheiros" (`[data-azi="7"]`; este clique limpa o campo) → escrever o prompt no textarea `#ti6dpd` → Enter → navega para google.com/search?...&udm=50 (Modo IA) e responde em ~10–15 s, aceitando vídeos de qualquer duração.
+- O prompt vai sempre na MESMA mensagem do ficheiro já anexado.
+- O Gemini (gemini.google.com) fica só para IMAGEM (anexar em input[type=file][accept*="image"] → prompt em div.ql-editor[contenteditable="true"] → button[aria-label="Enviar mensagem"]); no Gemini web vídeo está limitado a 10 s.
+- Para operar o preview de OUTRA área, usar ponte_preview.pedir(..., area='<chave>'); não usar "carregar" de outra área com o mesmo site de uma aba fixa.

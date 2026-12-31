@@ -52,3 +52,9 @@ Os ficheiros são a memória medida completa (números, causas, receitas). Ler s
 - Imagens de prova: `gerados\unreal\imagens\`.
 - GASP 5.8: `D:\Programas\UE4\PROJETOS\GASP` (copiado para `Teste\Content\Characters\UEFN_Mannequin`).
 - Commit só de sucesso no Teste; registro em skill/plano/memória.
+
+## Mais uma referencia (movida das preferencias, 31/12/2026)
+
+| assunto | ler |
+|---|---|
+| regras duras do Unreal: pesquisa antes do codigo, MCP primeiro, Live Coding vs build, nao fechar sem .dll, janela intacta, valor acima de 90 graus, gravar descoberta na skill | `references/08-regras-de-trabalho.md` |

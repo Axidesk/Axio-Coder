@@ -194,7 +194,7 @@ function colunaDeOpcao(dados, chave, nome) {
 
 function blocoDeArea(nome) {
     const bloco = document.createElement('div');
-    bloco.className = 'md-bloco aberto';
+    bloco.className = 'md-bloco';
     const cabeca = document.createElement('div');
     cabeca.className = 'md-area';
     cabeca.textContent = nome;
@@ -294,15 +294,9 @@ function renderizarGlossario(texto, vista) {
             termo.className = 'md-termo';
             const cabeca = document.createElement('div');
             cabeca.className = 'md-termo-cabeca';
-            if (achado[1]) {
-                const numero = document.createElement('span');
-                numero.className = 'md-termo-num';
-                numero.textContent = achado[1];
-                cabeca.appendChild(numero);
-            }
             const nome = document.createElement('span');
             nome.className = 'md-termo-nome';
-            nome.textContent = partes.titulo;
+            nome.textContent = achado[1] ? `${achado[1]} - ${partes.titulo}` : partes.titulo;
             cabeca.appendChild(nome);
             dataDaCabeca(cabeca, partes.data);
             termo.appendChild(cabeca);
@@ -670,7 +664,7 @@ function pintar(dados) {
         return;
     }
     if (globais) {
-        globais.appendChild(colunaDeOpcao(dados.preferencias, 'usar_preferencias', 'Preferências de layout'));
+        globais.appendChild(colunaDeOpcao(dados.preferencias, 'usar_preferencias', 'Preferências'));
         globais.appendChild(colunaDeOpcao(dados.glossario, 'usar_glossario', 'Glossário de termos'));
     }
     contexto.appendChild(cartaoDoHistorico(dados.historico, dados.modelos));

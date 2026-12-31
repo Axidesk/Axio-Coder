@@ -107,3 +107,9 @@ data; o caminho e gerar, apagar, relancar e MEDIR os pixeis.
 | maos e dedos, HD, regra dos eixos Mixamo, camara de perto, ordem de calibracao, mocap do Mocai | `references/08-maos-posicao-e-mocap.md` |
 
 Os ficheiros sao a memoria medida completa (numeros, causas, receitas). Ler so o que a tarefa pede.
+
+## Mais uma referencia (movida das preferencias, 31/12/2026)
+
+| assunto | ler |
+|---|---|
+| fps e placa antes de testar, receita UE5 para placa fraca, ajustes de valor em txt | `references/09-otimizar-e-ajustar-valores.md` |

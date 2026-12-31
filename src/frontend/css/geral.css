@@ -2227,14 +2227,6 @@ a.mcp-menu-item.hidden,
     color: var(--text-claro);
 }
 
-.md-termo-num {
-    flex: 0 0 auto;
-    font-size: 0.64rem;
-    letter-spacing: 0.04em;
-    color: var(--text-mutado);
-    font-variant-numeric: tabular-nums;
-}
-
 .md-termo-nome {
     min-width: 0;
 }

@@ -12,7 +12,7 @@ from src.backend.tools.registry import register
 
 @register(
     "tool_gerenciar_preferencias",
-    "Le, grava e remove as preferencias PERMANENTES de layout e estilo do utilizador (valem em qualquer projeto). 'listar' da o indice por categoria; 'ler' devolve o texto de uma area (area=...) ou de uma categoria (categoria=...); 'escrever' grava (a 'area' e a chave - substitui; 'titulo' MAIUSCULAS; 'categoria' agrupa); 'acrescentar' junta um paragrafo; 'remover' apaga. O texto e em TOPICOS ('- regra'), curto e acionavel. LEIA O MANUAL: tool_manual('tool_gerenciar_preferencias').",
+    "Le, grava e remove as preferencias PERMANENTES do utilizador: so o que vale em QUALQUER projeto (regra de dominio ou projeto vive numa skill). 'listar' da o indice por categoria; 'ler' devolve o texto de uma area (area=...) ou de uma categoria (categoria=...); 'escrever' grava (a 'area' e a chave - substitui; 'titulo' MAIUSCULAS; 'categoria' agrupa); 'acrescentar' junta um paragrafo; 'remover' apaga. O texto e em TOPICOS ('- regra'), curto e acionavel. LEIA O MANUAL: tool_manual('tool_gerenciar_preferencias').",
     {
         "acao": {
             "tipo": "STRING",
@@ -37,7 +37,7 @@ from src.backend.tools.registry import register
         },
         "categoria": {
             "tipo": "STRING",
-            "desc": "Categoria no indice (INTERFACE, TEXTO E IDIOMA, METODO, MEMORIA E PLANOS, CONFIGURACOES, PREVIEW E FERRAMENTAS, JOGOS E UNREAL, PUBLICACAO E VIDEO, ARQUIVOS E PASTAS, SITES E LANDING). Em 'ler', le a categoria inteira.",
+            "desc": "Categoria no indice (INTERFACE, TEXTO E IDIOMA, METODO, MEMORIA E PLANOS, CONFIGURACOES, ARQUIVOS E PASTAS). Em 'ler', le a categoria inteira.",
             "padrao": "",
         },
     },

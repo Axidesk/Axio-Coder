@@ -1,6 +1,9 @@
 # tool_gerenciar_preferencias
 
-Lê e escreve as preferências PERMANENTES de layout e estilo do utilizador.
+Lê e escreve as preferências PERMANENTES do utilizador: só o que vale em
+QUALQUER projeto (gosto e regra global). Regra de um domínio ou projeto (jogo,
+Unreal, Tibia, site/landing, publicação, vídeo, preview, ferramenta do Axio)
+NÃO vira preferência: vive numa SKILL (criar ou editar a existente).
 
 O que entra no prompt de cada rodada e o INDICE (categoria -> area · titulo); o texto
 de uma area vem por `ler` ou em DETALHE quando a mensagem cita o assunto da area.
@@ -24,8 +27,10 @@ O armazem vive no DATA_DIR do Axio e vale em qualquer projeto.
   conferível no código. Sem história do bug, sem exemplo decorativo, sem "medido a ...".
   Texto corrido não entra; se passar de ~5 tópicos, condense.
 - `categoria`: uma de INTERFACE, TEXTO E IDIOMA, METODO, MEMORIA E PLANOS,
-  CONFIGURACOES, PREVIEW E FERRAMENTAS, JOGOS E UNREAL, PUBLICACAO E VIDEO,
-  ARQUIVOS E PASTAS, SITES E LANDING (sem ela entra em OUTROS).
+  CONFIGURACOES, ARQUIVOS E PASTAS (sem ela entra em OUTROS). Categoria nova só
+  quando o assunto não couber em nenhuma.
+- Antes de gravar, perguntar: isto vale num projeto de outro tipo? Se não, é
+  SKILL, não preferência.
 
 ## Parâmetros
 

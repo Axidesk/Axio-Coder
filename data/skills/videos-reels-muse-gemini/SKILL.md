@@ -346,3 +346,9 @@ Comenta qual animal eu abro amanhã.
 - Áudio dos clipes Muse: cenas 1-4 vêm a ~-17 dB (mais altas que a voz!) → medir e baixar sempre na montagem.
 - Depois de publicar, **não deixar conversas/fluxos abertos**: fechar abas extras do preview e apagar ficheiros temporários (mosaico, trecho de validação).
 - **O teste em `conteudo/teste/` (beija-flor, 66,5 s) é só referência de montagem — NÃO se publica.**
+
+## Antes de publicar: assistir o video de ponta a ponta (movido das preferencias, 31/12/2026)
+
+- NUNCA publicar video (TikTok, Instagram, YouTube) sem antes ABRIR o arquivo final e assistir/olhar de ponta a ponta: conferir que e animacao de verdade e nao slideshow de imagens estaticas com narracao.
+- Video montado so com imagens paradas + TTS NAO serve como entrega e nao se publica.
+- A nomenclatura tem de ser honesta: se e rascunho/montagem, dizer 'rascunho', nunca 'episodio final'.

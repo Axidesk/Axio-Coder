@@ -51,11 +51,7 @@ CATEGORIAS = (
     "METODO",
     "MEMORIA E PLANOS",
     "CONFIGURACOES",
-    "PREVIEW E FERRAMENTAS",
-    "JOGOS E UNREAL",
-    "PUBLICACAO E VIDEO",
     "ARQUIVOS E PASTAS",
-    "SITES E LANDING",
     "OUTROS",
 )
 
@@ -209,9 +205,10 @@ def bloco(mensagem=""):
             texto = texto[:900].rstrip() + "..."
         detalhe.append(f"- {item.get('area')}: {texto}")
     saida = [
-        "=== PREFERENCIAS DE LAYOUT DO USUARIO (indice; valem em qualquer projeto) ===",
-        "Aplique-as SEM esperar que ele as repita. Texto de uma area: "
-        "tool_gerenciar_preferencias(acao='ler', area='<area>').",
+        "=== PREFERENCIAS DO USUARIO (indice; so o que vale em qualquer projeto) ===",
+        "Aplique-as SEM esperar que ele as repita. Regra que so vale num dominio ou "
+        "projeto (jogo, site, publicacao, ferramenta) vive numa SKILL, nunca aqui. "
+        "Texto de uma area: tool_gerenciar_preferencias(acao='ler', area='<area>').",
         *linhas,
     ]
     if detalhe:

@@ -1,0 +1,48 @@
+# Landing nasce bonita e vendedora
+
+- PAGINA DE APRESENTACAO (LANDING) DE UM PRODUTO/SaaS - nasce BONITA e nasce VENDEDORA.
+- Vale em qualquer projeto, do primeiro esboco: mesmo quando o escopo ainda e pequeno, o que se entrega primeiro ja tem de ter cara de produto acabado (efeitos de botao, transicoes, hierarquia, respiro), nunca cara de experiencia ou de teste interno.
+- 0.
+- ENTREGA-SE O CONJUNTO, NAO UMA PECA.
+- Pedido de SaaS/produto/site com pagina inicial = entregar LOGO a landing completa (heroi com frase de venda, seccoes curtas, rodape de empresa), a pagina de login e a de contacto - mesmo que o escopo seja minimo.
+- O escopo pequeno limita o CONTEUDO, nunca o ACABAMENTO: efeitos, transicoes e hierarquia sao a mesma quantidade de codigo feita ao contrario.
+- 1.
+- TEXTO DE CAPTACAO, NAO MANUAL.
+- A landing nao explica como o programa funciona por dentro.
+- Ela fala com QUEM CHEGA: o que ele ganha, em que situacao ele se reconhece.
+- Frase de impacto e concreta no titulo; o detalhe tecnico vai para o "Como funciona", curto, em cartoes.
+- Regra pratica: se a frase descreve uma FUNCAO, sai; se faz o visitante pensar "isto e para mim", fica.
+- Nada de explicar o mecanismo onde a pagina existe para VENDER ("o contato e pelo formulario", "acertada caso a caso com a nossa equipe" e "Cadastro simples do carro: modelo, matricula e o seu telefone" -> so "Cadastro simples").
+- O detalhe vive no painel, no balao de ajuda ou na janela - nunca na landing.
+- Exemplo bom (Vitrine): "Milhares de viagens.
+- A sua marca em cada uma." / "Sua marca na tela de cada viagem".
+- Exemplo mau: "sistema com registo encadeado e assinatura por aparelho".
+- 2.
+- NADA DE JARGAO INTERNO NA PAGINA.
+- Codigo, "encadeado", "corrente integra", "cronograma", codigos de identificacao, nomes de ficheiros ou de tabelas nao aparecem.
+- Se o termo precisa de explicacao, nao vai para a landing.
+- 3.
+- NEM "i".
+- O "i" (explicacao recolhida) e das JANELAS DE PAINEL, nunca de uma landing.
+- Landing nao leva "i" nem paragrafo explicativo solto.
+- 4.
+- UMA SO INTENCAO POR BOTAO, e a mesma ordem em todas as telas do produto.
+- Os botoes do topo, os do formulario e os do login dizem o MESMO e estao na MESMA ordem (no Vitrine: Tenho uma frota - Quero anunciar - Sou motorista).
+- O botao aceso (verde da casa) e o primeiro da fila.
+- Clicar num botao leva a acao ja com a intencao escolhida (ex: /contato?tipo=frota abre o formulario daquele perfil), nunca a uma pagina que obriga a escolher outra vez.
+- 5.
+- UM PRODUTO, UM NOME proprio no topo e no rodape (no Vitrine e "Vitrine"), nunca o nome provisorio nem uma letra solta.
+- Slogan de uma linha por baixo.
+- 6.
+- RODAPE de empresa de verdade, igual em TODAS as paginas (login incluido): colunas Produto/Empresa/Ajuda/Legal, linha de copyright com NIF e cidade, "Todos os direitos reservados", e as redes sociais so com ICONE (sem rotulo).
+- No celular: marca sozinha e centrada, descricao por baixo, icones das redes logo abaixo e centrados, depois as colunas em duas de cada vez.
+- 7.
+- CELULAR: os campos de um formulario ficam em UMA coluna (rotulo por cima do campo).
+- Duas colunas (rotulo a esquerda) so no PC - no telefone o rotulo come metade do ecra.
+- Botoes de acao ocupam a largura toda; grupos de 3 botoes ficam os 3 na mesma linha, com min-width:0 (botoes que quebram para a linha de baixo sao defeito, nao preferencia).
+- 8.
+- A prova e a midia vivem na pagina: capturas reais do produto e o aparelho interativo valem mais que imagem de banco.
+- A imagem de fundo/mockup nunca e cortada nem encostada a borda.
+- 9.
+- FORMULARIO DE CONTATO mostra so os campos de quem chega: escolhido o perfil (frota/anunciante/motorista), os campos que nao se aplicam aquele caso desaparecem (empresa e quantidade de carros nao se pedem a um motorista).
+- Nasce recolhido e abre com a escolha; o botao de enviar nasce desativado e liga quando ha conteudo.

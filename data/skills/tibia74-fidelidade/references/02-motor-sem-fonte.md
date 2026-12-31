@@ -1,0 +1,29 @@
+# Motor do jogo: sem fonte, nao entra
+
+- MOTOR DO JOGO - REGRA DURA (pedida, ampliada, depois de eu dizer duas vezes que algo "nao existia" quando existia).
+- 1.
+- Nenhum numero, prazo, duracao, contagem de ticks, chance ou formula entra no motor por parecer razoavel.
+- Sem fonte, NAO ENTRA.
+- 2.
+- ANTES DE TOCAR NO MOTOR: varrer o projeto TODO, ficheiro a ficheiro, desde a raiz, pelo SIMBOLO e pelos nomes vizinhos - o que falta quase nunca falta.
+- Procurar tambem branch vazio, TODO, 'else if' sem corpo, e campo que se escreve e nunca se le.
+- Seguir a cadeia: quem ESCREVE -> quem LE -> quem DECIDE -> quem LIMPA.
+- 3.
+- AUSENCIA NAO SE PROVA COM VARREDURA TRUNCADA OU PARADA NO TETO.
+- Se a ferramenta avisar que cortou a saida ou parou no limite, repetir antes de dizer que nao existe.
+- Vale igual para busca fora do projeto (as gravacoes .rec vivem em D:\0.
+- BACKUPS, noutra unidade: uma busca vazia no perfil do utilizador nao prova nada).
+- 4.
+- Criar mecanica nova no motor SO com autorizacao dele, dita ANTES, com o custo: quantos monstros/magias sao afetados e o que muda neles.
+- Preferir SEMPRE reusar o mecanismo que o motor ja tem (ex: o ConditionSpeed sorteia a variacao no startCondition) a inventar outro.
+- 5.
+- Preferir a formula que o original declara (o total min/max do .mon) a um valor fixo escrito a mao.
+- Valor fixo meu e invencao disfarcada de correcao.
+- 6.
+- Mostrar a procedencia de CADA numero e dizer explicitamente o que e deducao minha.
+- 7.
+- Se se descobrir que um numero foi inventado, corrigir na MESMA rodada e dizer em voz alta que foi invencao - nunca reescrever a historia como se tivesse sido sempre medido.
+- 8.
+- Mudanca cirurgica e guardada por condicao: um atributo novo que so entra quando o XML o pede NAO pode alterar o caminho de quem nao o usa - e isso prova-se lendo a linha do codigo e varrendo os XML, nunca afirmando.
+- 9.
+- No fim de mexer no motor: build com /WX a 0 avisos e 0 erros, e dizer COMO ele verifica em jogo (ex: a janela de skills do cliente mostra o skill a cair e a voltar; o log do painel mostra a linha do carregamento).

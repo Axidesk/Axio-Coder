@@ -51,3 +51,11 @@ Caminho para achar um carro de marca **real e texturizado** (o `ferrari.glb` ant
 - "Adicionar ao projeto" às vezes para a meio sem erro — medir no disco e copiar com robocopy.
 - `City Sample Crowd` não tem cidade nem animações de carro (locomoção + facial).
 - O pack Downtown West tem 1 dependência em falta ao abrir o demo (`/Game/ProceduralNtr_vol2/.../wind_normal`) — usar `T_wind_normal` do próprio pack.
+
+## Projeto de jogo/cena 3D: procurar pack antes de modelar (movido das preferencias, 31/12/2026)
+
+- Jogo/cena 3D/mundo aberto/cidade: ANTES de modelar ou montar do zero, procurar SEMPRE na Fab (fab.com) um pacote gratuito de alta qualidade pronto (ex.: Downtown West Modular Pack, City Sample Buildings, Modular Building Set, City Sample Vehicles/Crowd, packs PurePolygons).
+- O Epic Games Launcher ja esta logado nesta maquina - eu baixo sozinho por UI Automation (tool_operar_janela/tool_computador) ou pelo MCP oficial (FabToolset: search_fab_listings/install_fab_listing).
+- A biblioteca do Fab vive no D: (D:\Programas\UE4\PROJETOS\FabLibrary; configurar em Fab > engrenagem > Baixar) - nunca no C:.
+- "Adicionar ao projeto" as vezes para a meio: copiar com robocopy /MT:16 e pôr no .gitignore.
+- Antes de baixar, medir requisitos (o City Sample completo exige 12 nucleos/64GB/8GB VRAM e nao roda nesta maquina de 6GB).
