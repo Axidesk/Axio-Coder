@@ -143,6 +143,7 @@ const inputCloudChave = document.getElementById('input-cloud-chave');
         if (!dados || !dados.ok) return;
         _pintarSaldoDeCreditos(dados.saldo);
         _pintarListasDeGastos(dados);
+        ajustarAlturaDoTopoDasApis();
     }
 
     function _pintarListasDeGastos(dados) {
@@ -609,6 +610,7 @@ function ajustarAlturaDoTopoDasApis() {
     painel.offsetHeight;
     let maior = 0;
     let maiorBalao = 0;
+    let maiorCartao = 0;
     ['deepseek', 'google'].forEach((nome) => {
         const vista = document.getElementById('api-vista-' + nome);
         if (!vista) return;
@@ -631,6 +633,12 @@ function ajustarAlturaDoTopoDasApis() {
             maiorBalao = Math.max(maiorBalao, baloes.getBoundingClientRect().height);
             baloes.style.minHeight = antesBaloes;
         }
+        vista.querySelectorAll('.api-cartao').forEach((cartao) => {
+            const antesCartao = cartao.style.minHeight;
+            cartao.style.minHeight = '0px';
+            maiorCartao = Math.max(maiorCartao, cartao.getBoundingClientRect().height);
+            cartao.style.minHeight = antesCartao;
+        });
         if (eraEscondida) {
             vista.classList.add('hidden');
             vista.style.visibility = '';
@@ -642,6 +650,9 @@ function ajustarAlturaDoTopoDasApis() {
     });
     if (maiorBalao > 0) {
         document.documentElement.style.setProperty('--cfg-api-balao', Math.ceil(maiorBalao * 100) / 100 + 'px');
+    }
+    if (maiorCartao > 0) {
+        document.documentElement.style.setProperty('--cfg-api-cartao', Math.ceil(maiorCartao * 100) / 100 + 'px');
     }
     if (maior > 0) {
         const novo = Math.ceil(maior * 100) / 100 + 'px';

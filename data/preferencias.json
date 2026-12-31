@@ -554,6 +554,11 @@
       "area": "boas-vindas",
       "texto": "JANELA DE BOAS-VINDAS (31/12): quando o utilizador envia uma mensagem e NÃO há chave de API nenhuma (DeepSeek vazia e Google sem chave nem JSON do Vertex), o envio não acontece — abre o popup #boas-vindas (src/frontend/js/chat/boas_vindas.js, gate em messages.js:sendMessage via garantirChaveDeApi). Desenho no estilo do popup de conectar do Muse: bolha pulsante do Axio no topo (animação bv-nucleo/bv-aura, a mesma da paginaDeEspera), título \"Bem-vindo ao Axio\", 3 balões de instruções (chave, saldo, colar), abas DeepSeek|Google, input da chave, botão Obter chave (link do site) e \"Ativar e começar\". Ativar grava a chave com enabled=true pelo caminho normal (ativarChaveDoBoasVindas em settings.js), fica também visível nas Configurações, fecha o popup e reenvia a mensagem pendente. Sem chave = só bloqueia; com qualquer chave configurada o envio segue normal.",
       "atualizado": "2026-12-31 00:40:04"
+    },
+    {
+      "area": "simetria",
+      "texto": "SIMETRIA (pedido do utilizador a 2026-12-31: \"vc ja reparou q gosto de simetria ne?\"): elementos que se repetem - cartoes lado a lado, abas, botoes, baloes, campos - tem de ter a MESMA altura, largura e origem. O mais curto estica para igualar o maior: min-height calculado do pior caso (ex.: o cartao do Saldo com o valor em destaque) e medido em runtime quando a fonte ou o conteudo podem variar, guardado num token --cfg-* (ex.: .api-cartao { min-height: var(--cfg-api-cartao, 128px) }). Diferencas de 2-5 px contam: medir os dois no DOM e igualar antes de dar por pronto. Vale em qualquer projeto.",
+      "atualizado": "2026-12-31 00:53:19"
     }
   ]
 }

@@ -522,6 +522,10 @@ a.mcp-menu-item,
     text-decoration: none;
     color: var(--text-claro);
 }
+a.mcp-menu-item.hidden,
+.settings-info-text a.mcp-menu-item.hidden {
+    display: none;
+}
 .settings-info-text a.mcp-menu-item:hover {
     color: var(--text-branco);
 }
@@ -722,7 +726,7 @@ a.mcp-menu-item,
     display: flex;
     flex-direction: column;
     gap: 8px;
-    min-height: 128px;
+    min-height: var(--cfg-api-cartao, 128px);
     padding: 14px;
     border-radius: 18px;
     background: rgba(255, 255, 255, 0.05);
