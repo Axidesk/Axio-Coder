@@ -2,6 +2,7 @@ import { esconderIconTooltip, mostrarIconTooltip, openClearContextPopup, showAle
 import { contar, formatarTamanhoEmKb } from './texto.js';
 import { svgDaLixeira } from './icones.js';
 import { escapeHtml } from './escape.js';
+import { formatMessage } from './markdown.js';
 
 const ICONE_DO_MODELO = {
     deepseek: '/icons/deepseek.png',
@@ -260,6 +261,7 @@ function numeroComVirgula(n) {
 }
 
 let _categoriaDoMapaAberta = '';
+let _detalheDoMapaIniciado = false;
 
 function _hslDeHex(hex) {
     const h = String(hex || '').replace('#', '');
@@ -503,6 +505,11 @@ function cartaoDoMapa(mapa) {
     const usadas = new Set();
     const categorias = (mapa.categorias || []).map((c) => ({ ...c, cor: corDaCategoria(c.chave, usadas) }));
     const totalGeral = Number(mapa.total) || categorias.reduce((a, c) => a + (Number(c.tokens) || 0), 0) || 1;
+    if (!_detalheDoMapaIniciado) {
+        const maior = categorias.slice().sort((a, b) => (Number(b.tokens) || 0) - (Number(a.tokens) || 0))[0];
+        _categoriaDoMapaAberta = maior ? maior.chave : '';
+        _detalheDoMapaIniciado = true;
+    }
 
     const legenda = document.createElement('div');
     legenda.className = 'dados-mapa-legenda principal';
@@ -720,6 +727,12 @@ function linhaDaPasta(p) {
     return linha;
 }
 
+let _historicoAberto = '';
+let _historicoCorpo = null;
+let _historicoCorpoDe = '';
+let _historicoAssinatura = '';
+let _historicoEmEdicao = false;
+
 function pintarArquivosDoHistorico(alvo, arquivos) {
     const contador = document.querySelector('[data-contador="arquivos_historico"]');
     const todosKb = arquivos.reduce((a, f) => a + (Number(f.kb) || 0), 0);
@@ -732,6 +745,12 @@ function pintarArquivosDoHistorico(alvo, arquivos) {
         vazio.textContent = 'Nenhuma conversa guardada.';
         alvo.appendChild(vazio);
         return;
+    }
+    const assinatura = arquivos.map((f) => [f.chave, f.mensagens, f.kb].join(':')).join(',');
+    if (assinatura !== _historicoAssinatura) {
+        _historicoAssinatura = assinatura;
+        _historicoCorpo = null;
+        _historicoCorpoDe = '';
     }
     const cartao = document.createElement('div');
     cartao.className = 'dados-cartao';
@@ -750,12 +769,264 @@ function pintarArquivosDoHistorico(alvo, arquivos) {
     lista.addEventListener('click', (e) => {
         const caixa = e.target.closest('.dados-nota-caixa');
         if (!caixa) return;
-        const f = arquivos.find((x) => String(x.chave) === caixa.dataset.chave);
-        if (f) abrirLocal(f.caminho, true);
+        if (_historicoEmEdicao) return;
+        if (e.target.closest('.dados-nota-clip')) return;
+        if (_historicoAberto === caixa.dataset.chave) fecharHistoricoNaCaixa(caixa);
+        else abrirHistoricoNaCaixa(caixa);
     });
     cartao.appendChild(lista);
     alvo.appendChild(cartao);
+    if (_historicoAberto) {
+        const caixa = lista.querySelector('.dados-nota-caixa[data-chave="' + _historicoAberto + '"]');
+        if (caixa) abrirHistoricoNaCaixa(caixa);
+    }
 }
+
+function corpoDaCaixaDoHistorico(caixa) {
+    let clip = caixa.querySelector('.dados-nota-clip');
+    if (clip) return clip.querySelector('.dados-nota-corpo');
+    clip = document.createElement('div');
+    clip.className = 'dados-nota-clip';
+    const interno = document.createElement('div');
+    interno.className = 'dados-nota-inner';
+    const corpo = document.createElement('div');
+    corpo.className = 'dados-nota-corpo dados-historico-corpo';
+    interno.appendChild(corpo);
+    clip.appendChild(interno);
+    caixa.appendChild(clip);
+    return corpo;
+}
+
+function fecharHistoricoNaCaixa(caixa) {
+    _historicoAberto = '';
+    caixa.classList.remove('aberta');
+}
+
+function dataDoHistorico(segundos) {
+    const quando = Number(segundos) || 0;
+    if (!quando) return '';
+    const d = new Date(quando * 1000);
+    if (Number.isNaN(d.getTime())) return '';
+    const dois = (n) => String(n).padStart(2, '0');
+    return dois(d.getDate()) + '/' + dois(d.getMonth() + 1) + '/' + d.getFullYear()
+        + ' ' + dois(d.getHours()) + ':' + dois(d.getMinutes());
+}
+
+function montarVisualizadorDoHistorico(texto) {
+    const bloco = document.createElement('div');
+    bloco.className = 'dados-historico';
+    let dados = null;
+    try {
+        dados = JSON.parse(texto);
+    } catch (e) {
+        dados = null;
+    }
+    if (!dados || !Array.isArray(dados.mensagens)) {
+        const aviso = document.createElement('div');
+        aviso.className = 'dados-vazio';
+        aviso.textContent = 'Não consegui ler o histórico.';
+        bloco.appendChild(aviso);
+        return bloco;
+    }
+    const mensagens = dados.mensagens;
+    const info = document.createElement('div');
+    info.className = 'dados-historico-info';
+    const quando = dataDoHistorico(dados.atualizado);
+    info.textContent = contar(mensagens.length, 'mensagem', 'mensagens')
+        + (quando ? ' · atualizado ' + quando : '')
+        + (dados.pasta ? ' · ' + dados.pasta : '');
+    bloco.appendChild(info);
+
+    const lista = document.createElement('div');
+    lista.className = 'dados-historico-lista';
+    lista.innerHTML = mensagens.map((m, i) => {
+        const doModelo = !!(m && m.role === 'model');
+        const resumo = String((m && m.text) || '').replace(/\s+/g, ' ').trim();
+        return '<div class="dados-historico-msg" data-indice="' + i + '">'
+            + '<button type="button" class="dados-historico-cabeca">'
+            + '<span class="dados-historico-papel' + (doModelo ? ' axio' : '') + '">'
+            + (doModelo ? 'Axio' : 'Você') + '</span>'
+            + '<span class="dados-historico-resumo">' + escapeHtml(resumo.slice(0, 140) || '(vazia)') + '</span>'
+            + '</button>'
+            + '<div class="md-corpo-clip"><div class="md-corpo"><div class="dados-historico-texto"></div></div></div>'
+            + '</div>';
+    }).join('');
+    lista.addEventListener('click', (e) => {
+        const copiar = e.target.closest('.copy-code-btn');
+        if (copiar) {
+            e.stopPropagation();
+            const codigo = copiar.closest('.code-block-container').querySelector('code');
+            if (codigo && navigator.clipboard) navigator.clipboard.writeText(codigo.textContent);
+            return;
+        }
+        const cabeca = e.target.closest('.dados-historico-cabeca');
+        if (!cabeca) return;
+        const msg = cabeca.closest('.dados-historico-msg');
+        if (!msg) return;
+        const abriu = msg.classList.toggle('aberto');
+        const alvo = msg.querySelector('.dados-historico-texto');
+        if (!abriu || !alvo || alvo.dataset.pronto) return;
+        const m = mensagens[Number(msg.dataset.indice)] || {};
+        alvo.innerHTML = formatMessage(String(m.text || ''), m.role !== 'model');
+        alvo.dataset.pronto = '1';
+    });
+    bloco.appendChild(lista);
+    return bloco;
+}
+
+async function abrirHistoricoNaCaixa(caixa) {
+    const chave = caixa.dataset.chave || '';
+    const marca = chave + '|' + _historicoAssinatura;
+    _historicoAberto = chave;
+    caixa.classList.add('aberta');
+    const corpo = corpoDaCaixaDoHistorico(caixa);
+    if (_historicoCorpo && _historicoCorpoDe === marca) {
+        if (corpo.firstElementChild !== _historicoCorpo) {
+            corpo.innerHTML = '';
+            corpo.appendChild(_historicoCorpo);
+        }
+        ajustarAlturaDoHistorico();
+        return;
+    }
+    corpo.innerHTML = '';
+    const aviso = document.createElement('div');
+    aviso.className = 'dados-vazio';
+    aviso.textContent = 'A carregar...';
+    corpo.appendChild(aviso);
+    try {
+        const resp = await fetch('/api/memorias/texto?qual=historico', { cache: 'no-store' });
+        const r = await resp.json();
+        if (!resp.ok || !r.ok) throw new Error((r && r.erro) || 'falha ao ler');
+        if (_historicoAberto !== chave || _historicoEmEdicao) return;
+        _historicoCorpo = montarVisualizadorDoHistorico(r.texto || '');
+        _historicoCorpoDe = marca;
+        corpo.innerHTML = '';
+        corpo.appendChild(_historicoCorpo);
+        ajustarAlturaDoHistorico();
+    } catch (e) {
+        if (_historicoAberto !== chave) return;
+        corpo.innerHTML = '';
+        const erro = document.createElement('div');
+        erro.className = 'dados-vazio';
+        erro.textContent = 'Não consegui ler o histórico: ' + e.message;
+        corpo.appendChild(erro);
+    }
+}
+
+function ajustarAlturaDoHistorico() {
+    const lista = document.querySelector('#dados-historico-arquivos .dados-historico-lista');
+    if (!lista || lista.offsetParent === null) return;
+    const painel = document.querySelector('[data-settings-panel="memorias"]');
+    if (!painel) return;
+    const caixa = painel.getBoundingClientRect();
+    if (!caixa.height) return;
+    const folga = (parseFloat(getComputedStyle(painel).paddingBottom) || 0) + 12;
+    const topo = lista.getBoundingClientRect().top;
+    lista.style.height = Math.max(160, Math.floor(caixa.bottom - folga - topo)) + 'px';
+}
+
+export function historicoOcupado() {
+    return _historicoEmEdicao;
+}
+
+export async function editarHistoricoDaConversa() {
+    if (_historicoEmEdicao) return;
+    const alvo = document.getElementById('dados-historico-arquivos');
+    if (!alvo) return;
+    _historicoEmEdicao = true;
+    _historicoAberto = '';
+    let texto = '';
+    try {
+        const resp = await fetch('/api/memorias/texto?qual=historico', { cache: 'no-store' });
+        const r = await resp.json();
+        if (!resp.ok || !r.ok) throw new Error((r && r.erro) || 'falha ao ler');
+        texto = r.texto || '';
+    } catch (e) {
+        _historicoEmEdicao = false;
+        showAlert('Não consegui ler o histórico: ' + e.message);
+        return;
+    }
+    alvo.innerHTML = '';
+    const cartao = document.createElement('div');
+    cartao.className = 'dados-cartao dados-historico-editor-cartao';
+    const area = document.createElement('textarea');
+    area.className = 'dados-editor dados-historico-editor';
+    area.spellcheck = false;
+    area.setAttribute('autocomplete', 'off');
+    area.setAttribute('autocapitalize', 'off');
+    area.setAttribute('aria-label', 'Histórico da conversa');
+    area.value = texto;
+    const acoes = document.createElement('div');
+    acoes.className = 'dados-editor-acoes';
+    const dica = document.createElement('span');
+    dica.className = 'dados-editor-dica';
+    dica.textContent = "O histórico é o JSON com a lista 'mensagens' (role user/model e text). Guardar substitui a conversa guardada.";
+    const cancelar = document.createElement('button');
+    cancelar.type = 'button';
+    cancelar.className = 'conectores-botao';
+    cancelar.textContent = 'Cancelar';
+    cancelar.addEventListener('click', () => sairDaEdicaoDoHistorico());
+    const salvar = document.createElement('button');
+    salvar.type = 'button';
+    salvar.className = 'conectores-botao';
+    salvar.textContent = 'Guardar';
+    salvar.addEventListener('click', () => salvarHistoricoEditado(area));
+    acoes.append(dica, cancelar, salvar);
+    cartao.append(area, acoes);
+    alvo.appendChild(cartao);
+    ajustarAlturaDoEditorDoHistorico();
+    area.focus();
+    area.setSelectionRange(0, 0);
+    area.scrollTop = 0;
+}
+
+function ajustarAlturaDoEditorDoHistorico() {
+    const area = document.querySelector('#dados-historico-arquivos .dados-historico-editor');
+    if (!area || area.offsetParent === null) return;
+    const painel = document.querySelector('[data-settings-panel="memorias"]');
+    if (!painel) return;
+    const caixa = painel.getBoundingClientRect();
+    if (!caixa.height) return;
+    const acoes = area.parentElement.querySelector('.dados-editor-acoes');
+    const folga = (parseFloat(getComputedStyle(painel).paddingBottom) || 0) + 12
+        + (acoes ? acoes.getBoundingClientRect().height : 32);
+    const topo = area.getBoundingClientRect().top;
+    area.style.height = Math.max(240, Math.floor(caixa.bottom - folga - topo)) + 'px';
+}
+
+function limparEstadoDoHistorico() {
+    _historicoEmEdicao = false;
+    _historicoAberto = '';
+    _historicoCorpo = null;
+    _historicoCorpoDe = '';
+    _historicoAssinatura = '';
+}
+
+function sairDaEdicaoDoHistorico() {
+    limparEstadoDoHistorico();
+    if (_ultimo) pintar(_ultimo);
+}
+
+async function salvarHistoricoEditado(area) {
+    try {
+        const resp = await fetch('/api/memorias/texto', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ qual: 'historico', texto: area.value }),
+        });
+        const r = await resp.json();
+        if (!resp.ok || !r.ok) throw new Error((r && r.erro) || 'falha ao gravar');
+        limparEstadoDoHistorico();
+        await carregarUsoDados(true);
+    } catch (e) {
+        showAlert('Não consegui gravar: ' + e.message);
+    }
+}
+
+window.addEventListener('resize', () => {
+    ajustarAlturaDoHistorico();
+    ajustarAlturaDoEditorDoHistorico();
+});
 
 function pintar(dados) {
     _assinatura = JSON.stringify(dados);
@@ -769,7 +1040,7 @@ function pintar(dados) {
     contexto.innerHTML = '';
     caches.innerHTML = '';
     if (mapaAlvo) mapaAlvo.innerHTML = '';
-    if (arquivos) arquivos.innerHTML = '';
+    if (arquivos && !_historicoEmEdicao) arquivos.innerHTML = '';
     if (!dados || !dados.ok) {
         const vazio = document.createElement('div');
         vazio.className = 'dados-vazio';
@@ -783,7 +1054,7 @@ function pintar(dados) {
         mapaAlvo.appendChild(cartao);
         requestAnimationFrame(() => { if (cartao.ajustarDetalhe) cartao.ajustarDetalhe(); });
     }
-    if (arquivos) pintarArquivosDoHistorico(arquivos, dados.arquivos_do_historico || []);
+    if (arquivos && !_historicoEmEdicao) pintarArquivosDoHistorico(arquivos, dados.arquivos_do_historico || []);
     for (const p of [...(dados.pastas || []), ...(dados.pastas_globais || [])]) {
         caches.appendChild(linhaDaPasta(p));
     }
@@ -809,7 +1080,9 @@ function painelVisivel() {
 
 function campoEmEdicao() {
     const ativo = document.activeElement;
-    if (!ativo || !ativo.closest || !ativo.closest('#dados-contexto')) return false;
+    if (!ativo || !ativo.closest) return false;
+    if (!ativo.closest('#dados-contexto') && !ativo.closest('#dados-historico-arquivos')) return false;
+    if (ativo.tagName === 'TEXTAREA') return true;
     return ativo.tagName === 'INPUT' && ativo.type !== 'checkbox';
 }
 

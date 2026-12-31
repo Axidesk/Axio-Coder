@@ -2407,6 +2407,105 @@ a.mcp-menu-item.hidden,
     height: 260px;
 }
 
+.dados-historico-corpo {
+    min-height: 0;
+}
+
+.dados-historico {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+}
+
+.dados-historico-info {
+    font-size: 0.68rem;
+    line-height: 1.35;
+    color: var(--text-mutado);
+    word-break: break-word;
+}
+
+.dados-historico-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 4px;
+    scrollbar-gutter: stable;
+}
+
+.dados-historico-msg {
+    border-radius: 10px;
+    transition: background var(--dur-3) var(--ease-fluid);
+}
+
+.dados-historico-msg:hover,
+.dados-historico-msg.aberto {
+    background: rgba(255, 255, 255, 0.045);
+}
+
+.dados-historico-cabeca {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+}
+
+.dados-historico-papel {
+    flex: 0 0 auto;
+    font-size: 0.64rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-claro);
+}
+
+.dados-historico-papel.axio {
+    color: var(--oliva);
+}
+
+.dados-historico-resumo {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.72rem;
+    color: var(--text-mutado);
+}
+
+.dados-historico-msg.aberto .md-corpo-clip {
+    grid-template-rows: 1fr;
+}
+
+.dados-historico-texto {
+    padding: 0 8px 10px;
+    font-size: 0.74rem;
+    line-height: 1.5;
+    color: var(--text-suave);
+    word-break: break-word;
+}
+
+.dados-historico-editor-cartao {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.dados-historico-editor-cartao:hover {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.dados-historico-editor {
+    height: 320px;
+}
+
 #dados-caches .skills-acao,
 .memorias-cabecalho-fim .skills-acao {
     opacity: 0;

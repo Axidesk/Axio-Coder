@@ -88,6 +88,26 @@ def guardar(chave, pasta, historico):
     return len(mensagens)
 
 
+def substituir(chave, pasta, mensagens):
+    """Grava a conversa da area com as mensagens editadas a mao."""
+    if not pasta:
+        pasta = str((_ler_ficheiro(caminho_do_historico(chave)) or {}).get("pasta") or "")
+    limpas = []
+    for item in mensagens or []:
+        texto = (item or {}).get("text") or ""
+        if not texto.strip():
+            continue
+        papel = (item or {}).get("role") or "user"
+        limpas.append({"role": papel, "text": texto})
+    dados = {"chave": chave, "pasta": pasta or "", "atualizado": time.time(), "mensagens": limpas}
+    gravar_json_atomico(caminho_do_historico(chave), dados)
+    try:
+        os.unlink(_caminho_do_marcador(chave))
+    except OSError:
+        pass
+    return len(limpas)
+
+
 def _ler_ficheiro(caminho):
     try:
         with open(caminho, "r", encoding="utf-8") as f:

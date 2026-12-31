@@ -180,10 +180,10 @@ def _tokens_do_texto(texto):
     return valor
 
 
-def _contar_conversas():
-    from src.backend.services.historico_chat import PASTA_DO_HISTORICO
+def _contar_conversas(area_chave=None):
+    from src.backend.services.historico_chat import caminho_do_historico
     try:
-        return sum(1 for nome in os.listdir(PASTA_DO_HISTORICO) if nome.endswith(".json"))
+        return 1 if os.path.isfile(caminho_do_historico(_area_das_opcoes(area_chave))) else 0
     except OSError:
         return 0
 
@@ -216,8 +216,9 @@ def _medir_historico(chave):
 
 
 def resumo_do_historico(chave_area=None):
-    mensagens, tokens, _ = _medir_historico(chave_area or _area_das_opcoes())
-    return {"mensagens": mensagens, "tokens": tokens, "conversas": _contar_conversas()}
+    area = chave_area or _area_das_opcoes()
+    mensagens, tokens, _ = _medir_historico(area)
+    return {"mensagens": mensagens, "tokens": tokens, "conversas": _contar_conversas(area)}
 
 
 def _historico_do_contexto(area_chave):
@@ -284,7 +285,7 @@ def vista_do_modelo(chave_modelo, area_chave=None, cfg=None, medido=None, conver
     if medido is None:
         medido = _medir_historico(area_chave)
     if conversas is None:
-        conversas = _contar_conversas()
+        conversas = _contar_conversas(area_chave)
     mensagens_hist, tokens_hist, por_mensagem = medido
     teto = cfg.get(info["chave"], info["padrao"])
     no_teto = tokens_hist > teto
@@ -340,9 +341,15 @@ def _contar_mensagens_do_arquivo(caminho, mtime_ns, tamanho):
 
 
 def arquivos_do_historico(area_chave=None):
-    from src.backend.services.historico_chat import PASTA_DO_HISTORICO
+    from src.backend.services.historico_chat import caminho_do_historico
     from src.backend.state import ler_workspaces_guardados
 
+    chave = _area_das_opcoes(area_chave)
+    caminho = caminho_do_historico(chave)
+    try:
+        info = os.stat(caminho)
+    except OSError:
+        return []
     nomes = {}
     try:
         for area in (ler_workspaces_guardados() or {}).get("areas") or []:
@@ -350,40 +357,17 @@ def arquivos_do_historico(area_chave=None):
                 nomes[str(area["chave"])] = str(area.get("nome") or area["chave"])
     except Exception:
         nomes = {}
-    try:
-        entradas = list(os.scandir(PASTA_DO_HISTORICO))
-    except OSError:
-        return []
-    achados = []
-    for entrada in entradas:
-        if not entrada.name.endswith(".json"):
-            continue
-        try:
-            if not entrada.is_file():
-                continue
-            info = entrada.stat()
-        except OSError:
-            continue
-        chave = entrada.name[:-5]
-        achados.append({
-            "chave": chave,
-            "nome": nomes.get(chave) or chave,
-            "mensagens": _contar_mensagens_do_arquivo(entrada.path, info.st_mtime_ns, info.st_size),
-            "kb": round(info.st_size / 1024, 1),
-            "data": time.strftime("%d/%m/%Y", time.localtime(info.st_mtime)),
-            "caminho": entrada.path,
-            "selecionar": True,
-            "atual": bool(area_chave) and chave == area_chave,
-            "_quando": info.st_mtime,
-        })
-    achados.sort(key=lambda a: -a["_quando"])
-    for item in achados:
-        item.pop("_quando", None)
-    return achados
+    return [{
+        "chave": chave,
+        "nome": nomes.get(chave) or chave,
+        "mensagens": _contar_mensagens_do_arquivo(caminho, info.st_mtime_ns, info.st_size),
+        "kb": round(info.st_size / 1024, 1),
+        "data": time.strftime("%d/%m/%Y", time.localtime(info.st_mtime)),
+        "atual": True,
+    }]
 
 
 def retrato():
-    from src.backend.services.historico_chat import caminho_do_historico
     from src.backend.services.mapa_contexto import mapa_do_contexto
     from src.backend.state import chave_do_workspace, workspace_atual
 
@@ -391,24 +375,17 @@ def retrato():
     medido = _medir_historico(area_chave)
     pastas = _retrato_das_pastas(PASTAS)
     pastas_globais = _retrato_das_pastas(PASTAS_GLOBAIS)
-    conversas = _contar_conversas()
+    conversas = _contar_conversas(area_chave)
     cfg = opcoes()
     modelos = [vista_do_modelo(chave_modelo, area_chave, cfg, medido, conversas) for chave_modelo in MODELOS]
     mensagens_hist, tokens_hist, _por_mensagem = medido
     area = workspace_atual()
-    arquivo_hist = caminho_do_historico(area_chave)
-    if os.path.isfile(arquivo_hist):
-        hist_abrir, hist_selecionar = arquivo_hist, True
-    else:
-        hist_abrir, hist_selecionar = os.path.dirname(arquivo_hist), False
     return {
         "ok": True,
         "area": {"chave": area_chave, "nome": area.nome or area_chave},
         "modelos": modelos,
         "historico": {"mensagens": mensagens_hist, "tokens": tokens_hist, "conversas": conversas,
-                      "descricao": "A conversa guardada desta área, que todos os modelos leem.",
-                      "caminho": hist_abrir, "local": arquivo_hist,
-                      "selecionar": hist_selecionar},
+                      "descricao": "A conversa guardada desta área, que todos os modelos leem."},
         "pastas": pastas,
         "pastas_globais": pastas_globais,
         "arquivos_do_historico": arquivos_do_historico(area_chave),
@@ -740,6 +717,56 @@ def _texto_com_cache(chave, caminho, montar):
     return texto
 
 
+def _ler_texto_do_arquivo(caminho):
+    try:
+        with open(caminho, "r", encoding="utf-8") as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def _mensagens_do_historico_editado(texto):
+    try:
+        dados = json.loads(texto)
+    except ValueError as erro:
+        raise ValueError("JSON inválido: " + str(erro))
+    if not isinstance(dados, dict):
+        raise ValueError("O histórico tem de ser um objeto JSON com a chave 'mensagens'.")
+    mensagens = dados.get("mensagens")
+    if not isinstance(mensagens, list):
+        raise ValueError("O histórico precisa de uma lista 'mensagens'.")
+    for indice, item in enumerate(mensagens, 1):
+        if not isinstance(item, dict):
+            raise ValueError(f"A mensagem {indice} não é um objeto.")
+        papel = item.get("role") or "user"
+        if papel not in ("user", "model"):
+            raise ValueError(f"A mensagem {indice} tem um role desconhecido: {papel}.")
+        if not isinstance(item.get("text"), str):
+            raise ValueError(f"A mensagem {indice} não tem texto.")
+    return mensagens
+
+
+def _gravar_historico_do_texto(texto):
+    from google.genai import types
+    from src.backend.services.historico_chat import substituir
+    from src.backend.state import workspace_atual
+
+    ws = workspace_atual()
+    if ws is not None and ws.turno_esta_ocupado():
+        raise ValueError("Há uma rodada a correr: edite o histórico quando ela terminar.")
+    mensagens = _mensagens_do_historico_editado(texto)
+    chave = _area_das_opcoes()
+    total = substituir(chave, estado.get("pasta_raiz") or "", mensagens)
+    _CACHE_TEXTOS.pop(("historico", chave), None)
+    if ws is not None:
+        ws.dados["historico_chat"] = [
+            types.Content(role=(m.get("role") or "user"), parts=[types.Part.from_text(text=m["text"])])
+            for m in mensagens if (m.get("text") or "").strip()
+        ]
+        ws.dados["resumos_do_historico"] = {}
+    return total
+
+
 def texto_editavel(qual):
     if qual == "preferencias":
         return _texto_com_cache(("preferencias", "global"), preferencias.caminho("global"),
@@ -750,6 +777,11 @@ def texto_editavel(qual):
     if qual == "glossario":
         from src.backend.memory.glossary import caminho_do_glossario
         return _texto_com_cache(("glossario",), caminho_do_glossario(), texto_do_glossario)
+    if qual == "historico":
+        from src.backend.services.historico_chat import caminho_do_historico
+        chave = _area_das_opcoes()
+        caminho = caminho_do_historico(chave)
+        return _texto_com_cache(("historico", chave), caminho, lambda: _ler_texto_do_arquivo(caminho))
     raise ValueError("texto desconhecido")
 
 
@@ -763,4 +795,6 @@ def gravar_texto_editavel(qual, texto):
     if qual == "glossario":
         _CACHE_TEXTOS.pop(("glossario",), None)
         return gravar_glossario_do_texto(texto)
+    if qual == "historico":
+        return _gravar_historico_do_texto(texto)
     raise ValueError("texto desconhecido")

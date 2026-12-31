@@ -2,7 +2,7 @@ import { showAlert } from './ui.js';
 import { contar, formatarTamanhoEmKb } from './texto.js';
 import { trocarVista } from './troca_suave.js';
 import { pintarConhecimento, conhecimentoOcupado, abrirConhecimento, fecharEdicaoDaNota, editarNotaSelecionada, alternarConhecimento } from './uso_dados_conhecimento.js';
-import { carregarUsoDados } from './uso_dados.js';
+import { carregarUsoDados, editarHistoricoDaConversa, historicoOcupado } from './uso_dados.js';
 import { escapeHtml } from './escape.js';
 
 let _assinatura = '';
@@ -63,7 +63,7 @@ function detalheDeOpcao(dados, chave) {
 }
 
 function ocupado() {
-    return !!(_editando || conhecimentoOcupado());
+    return !!(_editando || conhecimentoOcupado() || historicoOcupado());
 }
 
 function aplicarDados(dados) {
@@ -585,7 +585,7 @@ export function mostrarAbaDeMemorias(alvo) {
 
 function ajustarBotoesDaAba(aba) {
     const botaoEditar = document.getElementById('memorias-editar');
-    if (botaoEditar) botaoEditar.classList.toggle('hidden', aba === 'historico' || aba === 'contexto');
+    if (botaoEditar) botaoEditar.classList.toggle('hidden', aba === 'contexto');
     const botaoAtivar = document.getElementById('memorias-ativar');
     if (botaoAtivar) botaoAtivar.classList.toggle('hidden', aba === 'contexto');
 }
@@ -599,6 +599,10 @@ export function abrirAbaDeMemorias() {
 function editarDaAba(aba) {
     if (aba === 'conhecimento') {
         editarNotaSelecionada();
+        return;
+    }
+    if (aba === 'historico') {
+        editarHistoricoDaConversa();
         return;
     }
     const qual = qualDaAba(aba);
