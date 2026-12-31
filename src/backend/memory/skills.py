@@ -95,6 +95,10 @@ def _ficheiro_do_estado():
     return caminho_estado_projeto("skills_estado.json") or caminho_data("skills_estado.json")
 
 
+def caminho_do_estado():
+    return _ficheiro_do_estado()
+
+
 def _ler_estado():
     vazio = {"desligadas": [], "travada": False}
     caminho = _ficheiro_do_estado()

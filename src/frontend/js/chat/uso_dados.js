@@ -249,6 +249,8 @@ const CORES_DO_MAPA = {
     sistema: '#2dd4bf',
 };
 
+const PALETA_DO_MAPA = ['#c084fc', '#4ade80', '#fbbf24', '#38bdf8', '#f87171', '#a3e635', '#e879f9', '#67e8f9'];
+
 function formatarNumero(n) {
     return Math.round(Number(n) || 0).toLocaleString('pt-BR');
 }
@@ -285,6 +287,18 @@ function tomDaCor(base, indice, total) {
     const passo = total <= 2 ? 12 : Math.min(8, 32 / (total - 1));
     const l = Math.max(28, 58 - passo * indice);
     return `hsl(${h} ${Math.min(88, Math.max(30, s))}% ${Math.round(l)}%)`;
+}
+
+function corDaCategoria(chave, usadas) {
+    const fixa = CORES_DO_MAPA[chave];
+    if (fixa) {
+        usadas.add(fixa);
+        return fixa;
+    }
+    const livre = PALETA_DO_MAPA.find((cor) => !usadas.has(cor))
+        || PALETA_DO_MAPA[usadas.size % PALETA_DO_MAPA.length];
+    usadas.add(livre);
+    return livre;
 }
 
 function _contraste(cor) {
@@ -414,7 +428,7 @@ function _fita(itens, total, opcoes) {
 }
 
 function _agruparDetalhes(categoria) {
-    const base = CORES_DO_MAPA[categoria.chave] || '#94a3b8';
+    const base = categoria.cor || CORES_DO_MAPA[categoria.chave] || '#94a3b8';
     const partes = (categoria.detalhes || [])
         .filter((d) => Number(d.tokens) > 0)
         .map((d) => ({ nome: String(d.nome || ''), tokens: Number(d.tokens) || 0 }))
@@ -452,7 +466,8 @@ function cartaoDoMapa(mapa) {
     cabecalho.append(titulo, total);
     bloco.appendChild(cabecalho);
 
-    const categorias = (mapa.categorias || []).map((c) => ({ ...c, cor: CORES_DO_MAPA[c.chave] || '#94a3b8' }));
+    const usadas = new Set();
+    const categorias = (mapa.categorias || []).map((c) => ({ ...c, cor: corDaCategoria(c.chave, usadas) }));
     const totalGeral = Number(mapa.total) || categorias.reduce((a, c) => a + (Number(c.tokens) || 0), 0) || 1;
 
     const legenda = document.createElement('div');

@@ -1,5 +1,6 @@
 """Mapa do contexto: quanto cada memoria e bloco de instrucoes custa por chamada."""
 
+import os
 import re
 import threading
 import time
@@ -38,7 +39,7 @@ _FAMILIAS = (
     )),
 )
 
-_VALIDADE = 30.0
+_VALIDADE = 180.0
 _TRAVA = threading.Lock()
 _CACHE = {"chave": None, "valores": None, "quando": 0.0, "em_curso": None}
 
@@ -291,13 +292,66 @@ def _recalcular(chave, use_deepseek, ai_model):
         _CACHE["em_curso"] = None
 
 
-def _chave_de(use_deepseek, ai_model, cfg):
+def _marca_de_caminho(caminho):
+    try:
+        st = os.stat(caminho)
+    except OSError:
+        return "-"
+    return f"{st.st_mtime_ns}:{st.st_size}"
+
+
+def _marcas_de_skills(pasta, pasta_estado):
+    marcas = [_marca_de_caminho(pasta_estado)]
+    try:
+        nomes = sorted(os.listdir(pasta))
+    except OSError:
+        return marcas
+    for nome in nomes:
+        if nome.startswith("."):
+            continue
+        marcas.append(nome + "=" + _marca_de_caminho(os.path.join(pasta, nome, "SKILL.md")))
+    return marcas
+
+
+def _assinatura_das_fontes():
+    from src.backend.config import APP_ROOT
+    from src.backend.memory import glossary
+    from src.backend.memory import skills as _skills
+    from src.backend.services import conhecimento as _conhecimento
+    from src.backend.services import mcp as _mcp
+    from src.backend.services import preferencias as _pref
+    from src.backend.state import no_diretorio_do_axio, projetos_ja_abertos
+
+    marcas = [
+        _marca_de_caminho(_pref.caminho("global")),
+        _marca_de_caminho(_pref.caminho("projeto")),
+        _marca_de_caminho(glossary.caminho_do_glossario()),
+        _marca_de_caminho(_mcp.caminho_do_mcp()),
+        _marca_de_caminho(os.path.join(APP_ROOT, "src", "backend", "ai", "instructions.py")),
+    ]
+    marcas.extend(_marcas_de_skills(_skills.pasta_skills(criar=False), _skills.caminho_do_estado()))
+    if no_diretorio_do_axio():
+        aqui = os.path.normcase(os.path.abspath(APP_ROOT))
+        for raiz in projetos_ja_abertos():
+            if os.path.normcase(os.path.abspath(raiz)) == aqui:
+                continue
+            base = os.path.join(raiz, ".axio")
+            marcas.extend(_marcas_de_skills(os.path.join(base, "skills"),
+                                            os.path.join(base, "skills_estado.json")))
+    notas = _conhecimento.listar()
+    ultimo = max((n.get("quando") or 0 for n in notas), default=0)
+    marcas.append(f"notas:{len(notas)}:{ultimo}")
+    return "|".join(marcas)
+
+
+def _chave_de(use_deepseek, ai_model, cfg, fontes=""):
     return (
         bool(use_deepseek), str(ai_model),
         bool(cfg.get("usar_preferencias", True)),
         bool(cfg.get("usar_preferencias_projeto", True)),
         bool(cfg.get("usar_glossario", True)),
         bool(cfg.get("usar_conhecimento", True)),
+        str(fontes or ""),
     )
 
 
@@ -310,7 +364,7 @@ def mapa_do_contexto(chave_modelo=None):
     ai_model = str(ultimo.get("ai_model") or ("deepseek-flash" if use_deepseek else "gemini-3.1-pro-preview-customtools"))
     if chave_modelo is None:
         chave_modelo = "deepseek" if use_deepseek else "gemini"
-    chave = _chave_de(use_deepseek, ai_model, cfg)
+    chave = _chave_de(use_deepseek, ai_model, cfg, _assinatura_das_fontes())
 
     arrancar = False
     with _TRAVA:
@@ -333,11 +387,16 @@ def mapa_do_contexto(chave_modelo=None):
 
     categorias = []
     if valores:
-        for chave_cat, nome in _NOMES:
+        nomes = dict(_NOMES)
+        ordem = [c for c, _ in _NOMES if c in valores]
+        ordem += [c for c in sorted(valores) if c not in nomes]
+        for chave_cat in ordem:
             tokens = int(valores.get(chave_cat) or 0)
-            if tokens > 0:
-                partes = sorted(detalhes.get(chave_cat) or [], key=lambda i: -int(i.get("tokens") or 0))
-                categorias.append({"chave": chave_cat, "nome": nome, "tokens": tokens, "detalhes": partes})
+            if tokens <= 0:
+                continue
+            nome = nomes.get(chave_cat) or _titulo_legivel(chave_cat)
+            partes = sorted(detalhes.get(chave_cat) or [], key=lambda i: -int(i.get("tokens") or 0))
+            categorias.append({"chave": chave_cat, "nome": nome, "tokens": tokens, "detalhes": partes})
     if tokens_hist:
         partes = []
         recentes = int(historico.get("tokens_recentes") or 0)

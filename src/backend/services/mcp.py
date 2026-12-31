@@ -32,6 +32,10 @@ def _ficheiro():
     return caminho_estado_projeto("mcp.json") or caminho_data("mcp.json")
 
 
+def caminho_do_mcp():
+    return _ficheiro()
+
+
 def _vazio():
     return {"travada": False, "servidores": []}
 
