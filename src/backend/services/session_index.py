@@ -134,6 +134,7 @@ def rodada_completa_de_log(pasta_logs, nome_log, turn_id):
         return None
     return {
         "id": grupo.get("id"),
+        "turnId": grupo.get("turnId") or "",
         "files": grupo.get("files") or [],
         "snapshot": grupo.get("snapshot") or {},
         "tools": grupo.get("tools") or [],

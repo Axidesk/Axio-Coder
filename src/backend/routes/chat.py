@@ -1,3 +1,4 @@
+import json
 import os
 import subprocess
 import time
@@ -12,7 +13,7 @@ from src.backend.state import (estado, emit_event, caminho_estado_projeto, regis
                                ligar_workspace, desligar_workspace, chave_do_workspace,
                                listar_workspaces, fechar_workspace, nomear_workspace,
                                guardar_workspaces_abertas, ler_workspaces_guardados,
-                               CHAVE_DO_PRINCIPAL)
+                               turnos_em_curso, CHAVE_DO_PRINCIPAL)
 from src.backend.services.process_manager import pty_lock, pty_kill_locked
 from src.backend.tools.process import parar_processo_reg
 from src.backend.services.session import criar_sessao_vazia, migrar_session_logs_antigos
@@ -33,6 +34,13 @@ def stream():
         fila = registrar_subscriber()
         try:
             medir_contexto()
+            for em_curso in turnos_em_curso():
+                if em_curso.get("turn_id"):
+                    yield "data: " + json.dumps({
+                        "type": "turno_em_curso",
+                        "turn_id": em_curso["turn_id"],
+                        "workspace": em_curso["chave"],
+                    }) + "\n\n"
             while True:
                 try:
                     yield fila.get(timeout=1)
@@ -178,6 +186,7 @@ def correr_loop(mensagem, modo, imagens_b64, use_deepseek, turn_id, ai_model="ge
 
     ligar_workspace(chave_ws)
     estado["turno_ocupado"] = True
+    estado["turno_turn_id"] = str(turn_id or "")
     estado["turno_inicio"] = time.time()
     estado["turno_sinal"] = time.time()
     inicio = time.time()
@@ -198,6 +207,7 @@ def correr_loop(mensagem, modo, imagens_b64, use_deepseek, turn_id, ai_model="ge
     finally:
         try:
             estado["turno_ocupado"] = False
+            estado["turno_turn_id"] = ""
             estado["turno_inicio"] = 0.0
             estado["turno_sinal"] = 0.0
         finally:

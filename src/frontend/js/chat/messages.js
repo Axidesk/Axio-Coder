@@ -556,6 +556,7 @@ function startSSE() {
             }
         }
         agendarAutosaveDoTurno();
+        if (state.isGenerating) agendarSincronizacaoDoHistorico();
     };
     state.eventSource.onopen = function() {
         restaurarPastaSelecionada();
@@ -641,30 +642,40 @@ function _balaoValido() {
     return !!(b && b.id && b.timeSpan && b.titleSpan);
 }
 
-function _initCurrentGroupBalloon(titleText, isAnalysis) {
-    const turno = state.currentTurnId || '';
-    if (turno) {
-        const existente = [...(state.currentTurnLogs || []), ...(window.sessionLogsData || [])]
-            .find((g) => g && g.turnId === turno && g.timeSpan && g.titleSpan);
-        if (existente) {
-            currentGroupBalloon = existente;
-            window.currentActiveLogGroup = currentGroupBalloon;
-            window.currentGroupBalloon = currentGroupBalloon;
-            if (!(state.currentTurnLogs || []).includes(currentGroupBalloon)) state.currentTurnLogs.push(currentGroupBalloon);
-            if (currentGroupBalloon.domElement && currentLogsWrapper) {
-                currentLogsWrapper.querySelectorAll('.log-card').forEach(el => el.classList.remove('log-card-active'));
-                currentGroupBalloon.domElement.classList.add('log-card-active');
-            }
-            if (!currentGroupBalloon.__hidratando && currentGroupBalloon.__saved && !currentGroupBalloon.__hidratado) {
-                currentGroupBalloon.__hidratando = hidratarGroup(currentGroupBalloon)
-                    .then(() => { currentGroupBalloon.__hidratado = true; })
-                    .catch(() => {});
-            }
-            setLogsLoading(true);
-            return;
-        }
+function _adotarBalaoDoTurno(turno) {
+    if (!turno) return null;
+    const candidatos = [...(state.currentTurnLogs || []), ...(window.sessionLogsData || [])];
+    let existente = candidatos.find((g) => g && g.turnId === turno && g.timeSpan && g.titleSpan);
+    if (!existente) {
+        const inicio = epochDeId(turno);
+        existente = candidatos
+            .filter((g) => g && !g.turnId && g.timeSpan && g.titleSpan)
+            .sort((a, b) => epochDeId(b.id) - epochDeId(a.id))
+            .find((g) => !inicio || epochDeId(g.id) >= inicio - 1000);
+        if (existente) existente.turnId = turno;
     }
-    const now = new Date();
+    if (!existente) return null;
+    currentGroupBalloon = existente;
+    window.currentActiveLogGroup = currentGroupBalloon;
+    window.currentGroupBalloon = currentGroupBalloon;
+    if (!(state.currentTurnLogs || []).includes(currentGroupBalloon)) state.currentTurnLogs.push(currentGroupBalloon);
+    if (currentGroupBalloon.domElement && currentLogsWrapper) {
+        currentLogsWrapper.querySelectorAll('.log-card').forEach(el => el.classList.remove('log-card-active'));
+        currentGroupBalloon.domElement.classList.add('log-card-active');
+    }
+    if (!currentGroupBalloon.__hidratando && currentGroupBalloon.__saved && !currentGroupBalloon.__hidratado) {
+        currentGroupBalloon.__hidratando = hidratarGroup(currentGroupBalloon)
+            .then(() => { currentGroupBalloon.__hidratado = true; })
+            .catch(() => {});
+    }
+    setLogsLoading(true);
+    return currentGroupBalloon;
+}
+
+function _initCurrentGroupBalloon(titleText, isAnalysis) {
+    if (_adotarBalaoDoTurno(state.currentTurnId || '')) return;
+    const inicioDoTurno = epochDeId(state.currentTurnId || '');
+    const now = inicioDoTurno && inicioDoTurno <= Date.now() ? new Date(inicioDoTurno) : new Date();
     const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     currentGroupBalloon = {
         id: 'session-' + Date.now(),
@@ -740,6 +751,31 @@ function restaurarLogsDaLimite(guardados) {
     if (primeiro) primeiro.classList.add('log-card-active');
     hidratarGruposRestaurados(window.sessionLogsData);
     sincronizarLogsComHistorico();
+}
+
+let _syncDoHistoricoTimer = null;
+
+function agendarSincronizacaoDoHistorico() {
+    if (_syncDoHistoricoTimer) return;
+    _syncDoHistoricoTimer = setTimeout(() => {
+        _syncDoHistoricoTimer = null;
+        if (state.isGenerating) sincronizarLogsComHistorico();
+    }, 6000);
+}
+
+async function tratar_turno_em_curso(data) {
+    const turno = String((data && data.turn_id) || '');
+    if (!turno) return;
+    if (state.isGenerating && state.currentTurnId && state.currentTurnId !== turno) return;
+    state.currentTurnId = turno;
+    const inicio = epochDeId(turno);
+    if (inicio && !window.currentRoundStartedAt) window.currentRoundStartedAt = inicio;
+    state.isGenerating = true;
+    setStopButton();
+    setLogsLoading(true);
+    atualizarTravaDoEnvio();
+    _adotarBalaoDoTurno(turno);
+    agendarSincronizacaoDoHistorico();
 }
 
 
@@ -1576,6 +1612,7 @@ const HANDLERS = {
     despertador: tratarDespertador,
     persistente: tratarPersistente,
     reinicio_da_interface: tratar_reinicio_da_interface,
+    turno_em_curso: tratar_turno_em_curso,
 };
 
 function resetEstadoDoTurno() {

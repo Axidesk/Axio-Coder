@@ -38,6 +38,7 @@ def _estado_novo():
         "urls_navegadas_turno": set(),
         "vetor_ocupado": {},
         "turno_ocupado": False,
+        "turno_turn_id": "",
         "turno_inicio": 0.0,
         "turno_sinal": 0.0,
         "etiquetando": False,
@@ -169,6 +170,22 @@ def nomear_workspace(chave, nome):
 def listar_workspaces():
     with _workspaces_lock:
         return [ws.retrato() for ws in _workspaces.values()]
+
+
+def turnos_em_curso():
+    """Areas com rodada a correr agora: chave, turn_id e inicio (para o cliente que reconecta)."""
+    agora = []
+    with _workspaces_lock:
+        lista = list(_workspaces.values())
+    for ws in lista:
+        if not ws.turno_esta_ocupado():
+            continue
+        agora.append({
+            "chave": ws.chave,
+            "turn_id": ws.dados.get("turno_turn_id") or "",
+            "inicio": ws.dados.get("turno_inicio") or 0.0,
+        })
+    return agora
 
 
 def dados_de_todos_os_workspaces():

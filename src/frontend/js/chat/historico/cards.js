@@ -2,6 +2,7 @@ import { state } from '../state.js';
 import * as dom from '../dom.js';
 import { createChildBalloon } from '../files.js';
 import { vistaDe } from '../colunas.js';
+import { isHistoryOpen } from '../layout.js';
 import { escapeHtml, showQuestionPanel } from '../messages.js';
 import { openFilesPanel, selectHistoryTask, updateActionButtons } from './acoes.js';
 import { epochDeId, estadoAplicado, marcarCheckpoint } from './checkpoint.js';
@@ -136,11 +137,20 @@ let cacheDoUltimoEnviadoValida = false;
             + String(agora.getMonth() + 1).padStart(2, '0') + '/'
             + agora.getFullYear();
     }
+    let _assinaturaDoDiaVista = '';
+
+    function _assinaturaDosLogs(logs) {
+        return (logs || []).map((r) => [
+            r.id, r.timestamp, r.duration, r.nFerramentas, r.name,
+            r.displayName, r.commit, (r.files || []).length, r.turnId
+        ].join(':')).sort().join('|');
+    }
+
     async function sincronizarLogsComHistorico() {
         const wrapper = dom.currentLogsWrapper;
         if (!wrapper) return;
         try {
-            if (!state.sessionHistoryLoaded) await fetchSessionHistoryData();
+            await fetchSessionHistoryData();
             await carregarIndiceDeSessoes();
         } catch (erroDeSync) {
             console.error('Falha ao sincronizar os cards do log com o historico:', erroDeSync);
@@ -193,6 +203,11 @@ let cacheDoUltimoEnviadoValida = false;
             if (grupo && grupo.domElement) wrapper.appendChild(grupo.domElement);
         });
         lista.forEach(_pintarCardDoLog);
+        const assinatura = _assinaturaDosLogs(logsDeHoje);
+        if (isHistoryOpen() && assinatura !== _assinaturaDoDiaVista) {
+            _assinaturaDoDiaVista = assinatura;
+            reagruparPilhaDoDia().catch(() => {});
+        }
     }
     function roundMetaHtml(group) {
         const fileCount = (group.files || []).length;
@@ -703,6 +718,7 @@ let cacheDoUltimoEnviadoValida = false;
                 if (resp.status === 404) return saved;
                 const data = await resp.json();
                 if (data && !data.error) {
+                    if (!saved.turnId && data.turnId) saved.turnId = data.turnId;
                     saved.files = data.files || [];
                     saved.snapshot = data.snapshot || {};
                     saved.tools = data.tools || [];
@@ -727,6 +743,7 @@ let cacheDoUltimoEnviadoValida = false;
         if (!group.__session && group.__saved.__session) group.__session = group.__saved.__session;
         const saved = await carregarRodadaCompleta(group.__saved);
         if (!saved || saved.__leve) return group;
+        group.turnId = group.turnId || saved.turnId || '';
         group.snapshot = saved.snapshot || {};
         group.aiResponse = saved.aiResponse || '';
         group.tools = saved.tools || [];
