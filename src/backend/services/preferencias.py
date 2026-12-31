@@ -220,7 +220,7 @@ def _detalhe_de(itens, mensagem):
     return detalhe
 
 
-def bloco(mensagem=""):
+def bloco(mensagem="", incluir_global=True, incluir_projeto=True):
     """Indice das preferencias para o prompt; o texto de cada area vai por ferramenta.
 
     O indice custa uma linha por area: o texto completo (dezenas de milhares de
@@ -228,8 +228,8 @@ def bloco(mensagem=""):
     uma area, o texto dela entra em DETALHE no fim do bloco. As globais entram
     sempre; as do projeto entram quando ha projeto aberto e tem item.
     """
-    globais = carregar("global")["itens"]
-    do_projeto = carregar("projeto")["itens"]
+    globais = carregar("global")["itens"] if incluir_global else []
+    do_projeto = carregar("projeto")["itens"] if incluir_projeto else []
     if not globais and not do_projeto:
         return ""
     saida = []

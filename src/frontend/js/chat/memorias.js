@@ -2,7 +2,7 @@ import { showAlert } from './ui.js';
 import { contar } from './texto.js';
 import { trocarVista } from './troca_suave.js';
 import { linhaBase } from './uso_dados.js';
-import { pintarConhecimento, conhecimentoOcupado, abrirConhecimento, fecharEdicaoDaNota } from './uso_dados_conhecimento.js';
+import { pintarConhecimento, conhecimentoOcupado, abrirConhecimento, fecharEdicaoDaNota, editarNotaSelecionada } from './uso_dados_conhecimento.js';
 import { escapeHtml } from './escape.js';
 
 let _assinatura = '';
@@ -55,7 +55,8 @@ function formatarTamanhoEmKb(kb) {
 }
 
 function detalheDeOpcao(dados, chave) {
-    if (chave === 'usar_preferencias' || chave === 'preferencias' || chave === 'preferencias_projeto') {
+    if (chave === 'usar_preferencias' || chave === 'usar_preferencias_projeto'
+        || chave === 'preferencias' || chave === 'preferencias_projeto') {
         return `${contar(dados.areas, 'área', 'áreas')} · ${formatarTokens(dados.tokens)}`;
     }
     if (chave === 'usar_glossario') {
@@ -145,18 +146,6 @@ function colunaDeOpcao(dados, qual, nome, chave) {
         corpo.title = 'Ver o texto';
         corpo.addEventListener('click', () => alternarVista(qual));
     }
-    const editar = document.createElement('button');
-    editar.type = 'button';
-    editar.className = 'conectores-botao dados-editar-cartao';
-    editar.textContent = 'Editar';
-    editar.title = 'Editar o texto';
-    editar.addEventListener('click', (e) => {
-        e.stopPropagation();
-        entrarEmEdicao(qual);
-    });
-    const liga = linha.querySelector('.settings-toggle');
-    if (liga) linha.insertBefore(editar, liga);
-    else linha.appendChild(editar);
     coluna.appendChild(linha);
 
     const clip = document.createElement('div');
@@ -535,25 +524,17 @@ async function salvarEditor(qual) {
     }
 }
 
-const ABAS_DE_MEMORIA = ['preferencias_projeto', 'glossario', 'conhecimento'];
-const VISTAS_DE_MEMORIA = ['preferencias_projeto', 'glossario', 'conhecimento', 'global'];
-let _preferenciasNoGlobal = false;
+const ABAS_DE_MEMORIA = ['preferencias_projeto', 'preferencias', 'glossario', 'conhecimento'];
 
 function abaAtivaDeMemorias() {
     const ativa = document.querySelector('[data-memorias-aba].ativa');
     return ativa ? ativa.dataset.memoriasAba : ABAS_DE_MEMORIA[0];
 }
 
-function vistaDaAba(aba) {
-    if (aba === 'preferencias_projeto' && _preferenciasNoGlobal) return 'global';
-    return aba;
-}
-
 function qualDaAba(aba) {
-    const vista = vistaDaAba(aba);
-    if (vista === 'preferencias_projeto') return 'preferencias_projeto';
-    if (vista === 'glossario') return 'glossario';
-    if (vista === 'global') return 'preferencias';
+    if (aba === 'preferencias_projeto') return 'preferencias_projeto';
+    if (aba === 'preferencias') return 'preferencias';
+    if (aba === 'glossario') return 'glossario';
     return '';
 }
 
@@ -594,7 +575,7 @@ function pintar(dados) {
         globais.appendChild(colunaDeOpcao(dados.global.preferencias, 'preferencias', 'Preferências globais', 'usar_preferencias'));
     }
     if (dados.projeto && dados.projeto.preferencias) {
-        prefProjeto.appendChild(colunaDeOpcao(dados.projeto.preferencias, 'preferencias_projeto', 'Preferências do projeto', null));
+        prefProjeto.appendChild(colunaDeOpcao(dados.projeto.preferencias, 'preferencias_projeto', 'Preferências do projeto', 'usar_preferencias_projeto'));
     }
     if (dados.projeto && dados.projeto.glossario) {
         glossario.appendChild(colunaDeOpcao(dados.projeto.glossario, 'glossario', 'Glossário de termos', 'usar_glossario'));
@@ -602,27 +583,14 @@ function pintar(dados) {
     abrirCartaoDaAba(abaAtivaDeMemorias());
 }
 
-function mostrarSubabasDePreferencias(mostrar) {
-    const grupo = document.getElementById('memorias-abas-global');
-    if (grupo) grupo.classList.toggle('hidden', !mostrar);
-    document.querySelectorAll('[data-memorias-subaba]').forEach((botao) => {
-        const global = botao.dataset.memoriasSubaba === 'global';
-        botao.classList.toggle('ativa', global === _preferenciasNoGlobal);
-    });
-}
-
 export function mostrarAbaDeMemorias(alvo) {
-    let escolhida = ABAS_DE_MEMORIA.includes(alvo) ? alvo : ABAS_DE_MEMORIA[0];
-    if (alvo === 'global') {
-        _preferenciasNoGlobal = true;
-        escolhida = 'preferencias_projeto';
-    }
+    const escolhida = ABAS_DE_MEMORIA.includes(alvo) ? alvo
+        : (alvo === 'global' ? 'preferencias' : ABAS_DE_MEMORIA[0]);
     document.querySelectorAll('[data-memorias-aba]').forEach((botao) => {
         botao.classList.toggle('ativa', botao.dataset.memoriasAba === escolhida);
     });
-    mostrarSubabasDePreferencias(escolhida === 'preferencias_projeto');
-    const vistas = VISTAS_DE_MEMORIA.map((nome) => document.getElementById('memorias-vista-' + nome));
-    trocarVista(vistas, document.getElementById('memorias-vista-' + vistaDaAba(escolhida)));
+    const vistas = ABAS_DE_MEMORIA.map((nome) => document.getElementById('memorias-vista-' + nome));
+    trocarVista(vistas, document.getElementById('memorias-vista-' + escolhida));
     abrirCartaoDaAba(escolhida);
 }
 
@@ -630,18 +598,24 @@ export function abrirAbaDeMemorias() {
     abrirCartaoDaAba(abaAtivaDeMemorias());
 }
 
+function editarDaAba(aba) {
+    if (aba === 'conhecimento') {
+        editarNotaSelecionada();
+        return;
+    }
+    const qual = qualDaAba(aba);
+    if (qual) entrarEmEdicao(qual);
+}
+
 document.querySelectorAll('[data-memorias-aba]').forEach((botao) => {
     botao.addEventListener('click', () => {
-        if (botao.dataset.memoriasAba === 'preferencias_projeto') _preferenciasNoGlobal = false;
         mostrarAbaDeMemorias(botao.dataset.memoriasAba);
     });
 });
-document.querySelectorAll('[data-memorias-subaba]').forEach((botao) => {
-    botao.addEventListener('click', () => {
-        _preferenciasNoGlobal = botao.dataset.memoriasSubaba === 'global';
-        mostrarAbaDeMemorias('preferencias_projeto');
-    });
-});
+const botaoEditarDeMemorias = document.getElementById('memorias-editar');
+if (botaoEditarDeMemorias) {
+    botaoEditarDeMemorias.addEventListener('click', () => editarDaAba(abaAtivaDeMemorias()));
+}
 
 function painelVisivel() {
     const painel = document.querySelector('[data-settings-panel="memorias"]');

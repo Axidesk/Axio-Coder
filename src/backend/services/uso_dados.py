@@ -109,6 +109,7 @@ def _limpar_pasta(caminho):
 
 PADRAO = {
     "usar_preferencias": True,
+    "usar_preferencias_projeto": True,
     "usar_glossario": True,
     "usar_conhecimento": True,
     "teto_gemini": 30000,
@@ -145,6 +146,7 @@ def opcoes(chave_area=None):
         if chave in da_area:
             base[chave] = da_area[chave]
     base["usar_preferencias"] = bool(base["usar_preferencias"])
+    base["usar_preferencias_projeto"] = bool(base["usar_preferencias_projeto"])
     base["usar_glossario"] = bool(base["usar_glossario"])
     base["usar_conhecimento"] = bool(base["usar_conhecimento"])
     for info in MODELOS.values():

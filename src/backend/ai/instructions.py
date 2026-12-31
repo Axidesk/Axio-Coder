@@ -772,10 +772,12 @@ AUTONOMIA TECNOLOGICA:
         _cfg_dados = {}
     usar_glossario = bool(_cfg_dados.get("usar_glossario", True))
     usar_preferencias = bool(_cfg_dados.get("usar_preferencias", True))
+    usar_preferencias_projeto = bool(_cfg_dados.get("usar_preferencias_projeto", True))
     glossario = _formatar_glossario(mensagem_usuario) if usar_glossario else ""
     bloco_glossario = (f"=== GLOSSÁRIO (termo leigo → código) ===\n{glossario}\n"
                        if usar_glossario and glossario else "")
-    bloco_preferencias = preferencias.bloco(mensagem_usuario) if usar_preferencias else ""
+    bloco_preferencias = (preferencias.bloco(mensagem_usuario, usar_preferencias, usar_preferencias_projeto)
+                          if (usar_preferencias or usar_preferencias_projeto) else "")
     bloco_pendencias = _bloco_pendencias()
     bloco_arrumacao = _bloco_arrumacao()
     bloco_anexos = _bloco_anexos()

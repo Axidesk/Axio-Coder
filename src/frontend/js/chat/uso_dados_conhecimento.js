@@ -171,29 +171,6 @@ export function pintarConhecimento(bloco) {
         caixa.title = 'Ver as notas do conhecimento';
         caixa.addEventListener('click', () => alternar());
     }
-    const editar = document.createElement('button');
-    editar.type = 'button';
-    editar.className = 'conectores-botao dados-editar-cartao';
-    editar.textContent = 'Editar';
-    editar.title = 'Editar a nota selecionada';
-    editar.addEventListener('click', async (e) => {
-        e.stopPropagation();
-        if (_editandoNota) return;
-        if (!_notaAberta) {
-            if (!_notas) await carregarNotas();
-            const primeira = (_notas || [])[0];
-            if (!primeira) {
-                showAlert('Nenhuma nota para editar.');
-                return;
-            }
-            await abrirNota(primeira.titulo);
-            if (!_notaAberta) return;
-        }
-        entrarEmEdicaoDaNota();
-    });
-    const liga = linha.querySelector('.settings-toggle');
-    if (liga) linha.insertBefore(editar, liga);
-    else linha.appendChild(editar);
     cartao.appendChild(linha);
     const clip = document.createElement('div');
     clip.className = 'dados-editor-clip';
@@ -447,6 +424,22 @@ function entrarEmEdicaoDaNota() {
     area.focus();
     area.setSelectionRange(0, 0);
     area.scrollTop = 0;
+}
+
+export async function editarNotaSelecionada() {
+    if (_editandoNota) return;
+    if (!_expandido) abrirConhecimento();
+    if (!_notaAberta) {
+        if (!_notas) await carregarNotas();
+        const primeira = (_notas || [])[0];
+        if (!primeira) {
+            showAlert('Nenhuma nota para editar.');
+            return;
+        }
+        await abrirNota(primeira.titulo);
+        if (!_notaAberta) return;
+    }
+    entrarEmEdicaoDaNota();
 }
 
 async function salvarNota(area) {

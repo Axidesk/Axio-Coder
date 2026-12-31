@@ -53,7 +53,7 @@ def retrato():
                           "caminho": arquivo_gloss,
                           "selecionar": selecionar_gloss},
             "preferencias": {
-                **_preferencias("projeto", True),
+                **_preferencias("projeto", bool(cfg.get("usar_preferencias_projeto", True))),
                 "descricao": "Gostos que so valem neste projeto.",
             },
         },

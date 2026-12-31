@@ -1010,7 +1010,7 @@ a.mcp-menu-item.hidden,
     margin-top: 0;
 }
 
-.memorias-abas-global {
+.memorias-editar {
     margin-left: auto;
 }
 
@@ -2022,31 +2022,6 @@ a.mcp-menu-item.hidden,
     background: rgba(255, 255, 255, 0.075);
 }
 
-.dados-editar-cartao {
-    display: inline-flex;
-    flex: 0 0 auto;
-    margin-left: auto;
-    opacity: 0;
-    transition: opacity var(--dur-3) var(--ease-fluid);
-}
-
-.dados-coluna.aberta:hover .dados-editar-cartao,
-.dados-cartao.aberta:hover .dados-editar-cartao {
-    opacity: 1;
-}
-
-.dados-coluna.editando .dados-editar-cartao,
-.dados-cartao.editando .dados-editar-cartao {
-    visibility: hidden;
-    pointer-events: none;
-}
-
-@media (hover: none) {
-    .dados-coluna.aberta .dados-editar-cartao,
-    .dados-cartao.aberta .dados-editar-cartao {
-        opacity: 1;
-    }
-}
 
 .dados-vista {
     display: flex;
@@ -2356,7 +2331,7 @@ a.mcp-menu-item.hidden,
     text-overflow: ellipsis;
     white-space: nowrap;
     font-size: 0.73rem;
-    color: var(--text-suave);
+    color: var(--text);
 }
 
 .dados-nota-meta {
