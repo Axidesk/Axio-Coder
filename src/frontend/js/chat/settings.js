@@ -594,8 +594,6 @@ function mostrarAbaDeApis(alvo) {
     const vistas = ['deepseek', 'google'].map((nome) => document.getElementById('api-vista-' + nome));
     trocarVista(vistas, document.getElementById('api-vista-' + escolhida));
     pintarBaloes();
-    const btnOpcionais = document.getElementById('btn-opcionais');
-    if (btnOpcionais) btnOpcionais.classList.toggle('hidden', escolhida !== 'deepseek');
 }
 
 function ajustarAlturaDoTopoDasApis() {
@@ -626,12 +624,12 @@ function ajustarAlturaDoTopoDasApis() {
             maior = Math.max(maior, topo.getBoundingClientRect().height);
             topo.style.minHeight = antes;
         }
-        const balao = vista.querySelector('.settings-balao-api');
-        if (balao) {
-            const antesBalao = balao.style.minHeight;
-            balao.style.minHeight = '0px';
-            maiorBalao = Math.max(maiorBalao, balao.getBoundingClientRect().height);
-            balao.style.minHeight = antesBalao;
+        const baloes = vista.querySelector('.settings-info-baloes');
+        if (baloes) {
+            const antesBaloes = baloes.style.minHeight;
+            baloes.style.minHeight = '0px';
+            maiorBalao = Math.max(maiorBalao, baloes.getBoundingClientRect().height);
+            baloes.style.minHeight = antesBaloes;
         }
         if (eraEscondida) {
             vista.classList.add('hidden');
@@ -1297,12 +1295,14 @@ function pintarBalao(nome) {
     const conectar = balao.querySelector('.settings-balao-conectar');
     const entrada = balao.querySelector('.settings-balao-entrada');
     const link = balao.querySelector('.settings-balao-link');
+    const inserir = balao.querySelector('[data-acao="inserir-chave"]');
     const alternar = balao.querySelector('.settings-balao-toggle');
     const selo = balao.querySelector('.settings-balao-estado');
     const ativo = !!info.ativo();
     if (conectar) conectar.classList.toggle('hidden', estado === 'entrada');
     if (entrada) entrada.classList.toggle('hidden', estado !== 'entrada');
     if (link) link.classList.toggle('hidden', temChave);
+    if (inserir) inserir.classList.toggle('hidden', temChave && ativo);
     if (alternar) {
         alternar.classList.toggle('hidden', !temChave);
         alternar.textContent = ativo ? 'Desativar' : 'Ativar';
@@ -1449,12 +1449,11 @@ Object.keys(BALOES).forEach((nome) => {
         const link = menu.querySelector('.settings-balao-link');
         if (link) link.addEventListener('click', () => fecharMenus());
         if (alternar) {
-            alternar.addEventListener('click', (evento) => {
+            alternar.addEventListener('click', async (evento) => {
                 evento.stopPropagation();
-                fecharMenus();
-                conectar.classList.remove('aberto');
-                conectar.setAttribute('aria-expanded', 'false');
-                alternarChaveDoBalao(nome);
+                await alternarChaveDoBalao(nome);
+                pintarBaloes();
+                if (!menu.classList.contains('hidden')) posicionarMenuDoBalao(conectar, menu);
             });
         }
     }
@@ -1501,15 +1500,16 @@ if (anexarVertex && vertexJsonInput) {
 }
 
 const blocoOpcionais = document.getElementById('bloco-api-opcionais');
-const btnOpcionais = document.getElementById('btn-opcionais');
+const btnOpcionais = document.getElementById('btn-explorar-opcionais');
 
-function alternarOpcionais() {
+function alternarOpcionais(abrir) {
     if (!blocoOpcionais || !btnOpcionais) return;
-    const aberto = !blocoOpcionais.classList.contains('aberto');
+    const aberto = typeof abrir === 'boolean' ? abrir : !blocoOpcionais.classList.contains('aberto');
     blocoOpcionais.classList.toggle('aberto', aberto);
     btnOpcionais.classList.toggle('on', aberto);
+    btnOpcionais.textContent = aberto ? 'Ocultar' : 'Explorar';
     btnOpcionais.setAttribute('aria-expanded', aberto ? 'true' : 'false');
-    btnOpcionais.title = aberto ? 'Ocultar as APIs opcionais' : 'Mostrar as APIs opcionais';
+    btnOpcionais.title = aberto ? 'Ocultar os serviços opcionais' : 'Mostrar os serviços opcionais';
     if (aberto) {
         pintarBaloes();
         return;
@@ -1525,7 +1525,7 @@ function alternarOpcionais() {
     });
 }
 
-if (btnOpcionais) btnOpcionais.addEventListener('click', alternarOpcionais);
+if (btnOpcionais) btnOpcionais.addEventListener('click', () => alternarOpcionais());
 
 
 async function salvarCloudflare() {

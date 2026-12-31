@@ -673,7 +673,6 @@ a.mcp-menu-item,
     margin-top: 12px;
 }
 
-.api-topo > .settings-balao-api,
 .api-topo > .settings-info-baloes {
     flex: 1;
     min-height: var(--cfg-api-balao, 0px);

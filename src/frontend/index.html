@@ -982,17 +982,22 @@
                             <button type="button" class="conectores-aba" data-api-aba="google">Google</button>
                         </div>
                         <div class="api-acoes">
-                            <button type="button" id="btn-opcionais" class="conectores-botao api-opcionais-btn" aria-expanded="false" aria-controls="bloco-api-opcionais" title="Mostrar as APIs opcionais">Opcionais</button>
                             <button type="button" id="btn-servico-gpu" class="conectores-botao settings-servico api-gpu" aria-pressed="false" title="Aceleração por GPU para OCR, visão e memória.">Ativar GPU</button>
                         </div>
                     </div>
                     <div id="api-vista-deepseek" class="api-vista">
                         <div class="api-topo">
                         <div class="settings-secao">DeepSeek</div>
+                        <div class="settings-info-baloes dois">
                         <div class="settings-info-balao settings-balao-api" data-balao="deepseek">
 <div class="settings-info-balao-topo"><span class="conectores-cartao-icone"><img src="/icons/deepseek.png" alt=""></span><div class="settings-info-balao-corpo"><strong class="settings-info-balao-titulo">DeepSeek</strong><span class="settings-info-balao-texto">Chave da API da DeepSeek, usada para conversar e pesquisar. Gere a chave em platform.deepseek.com, no menu API Keys.</span></div><span class="settings-balao-estado hidden">Ativo</span></div>
 <div class="settings-info-balao-pe"><button type="button" class="conectores-botao mcp-menu-botao settings-balao-conectar" aria-haspopup="true" aria-expanded="false"><span>Começar</span><span class="mcp-menu-seta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button><div class="mcp-menu settings-balao-menu hidden" role="menu"><a class="mcp-menu-item settings-balao-link" href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener">Obter chave</a><button type="button" class="mcp-menu-item" data-acao="inserir-chave">Inserir chave</button><button type="button" class="mcp-menu-item settings-balao-toggle hidden" data-acao="alternar-chave">Ativar</button></div><div class="settings-balao-entrada hidden"><div class="settings-balao-campos"><div class="settings-input-wrap"><input id="input-deepseek-key" type="password" placeholder="sk-..." autocomplete="off" class="settings-input" /></div></div><button type="button" class="settings-balao-voltar" title="Voltar" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg></button></div></div>
 </div>
+                        <div class="settings-info-balao settings-balao-opcionais">
+<div class="settings-info-balao-topo"><span class="conectores-cartao-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h18v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9Z"/><path d="M3 9V6a1 1 0 0 1 1-1h4l2 2h4"/><path d="M9 14h6"/></svg></span><div class="settings-info-balao-corpo"><strong class="settings-info-balao-titulo">Opcionais</strong><span class="settings-info-balao-texto">Conecte serviços extras à DeepSeek e explore mais funcionalidades: pesquisa na web com o Tavily, imagens com o Nano Banana ou o Cloudflare, e vídeo com o fal.ai.</span></div></div>
+<div class="settings-info-balao-pe"><button type="button" id="btn-explorar-opcionais" class="conectores-botao api-opcionais-btn" aria-expanded="false" aria-controls="bloco-api-opcionais" title="Mostrar os serviços opcionais">Explorar</button></div>
+                        </div>
+                        </div>
                         <div id="deepseek-error" class="settings-input-error hidden">Digite uma chave API válida.</div>
                         <div id="bloco-api-opcionais" class="api-opcionais-clip">
                         <div class="api-opcionais-inner">
