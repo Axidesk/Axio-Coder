@@ -71,6 +71,44 @@ def _partir_em_segmentos(texto):
     return segmentos
 
 
+_REGRA_NUMERADA = re.compile(r"^(\d{1,2})\.\s+\S")
+
+
+def _separar_listas(titulo, texto):
+    blocos = [{"titulo": titulo, "linhas": [], "inicio": None, "fim": None}]
+    ultimo = None
+    for linha in texto.split("\n"):
+        achado = _REGRA_NUMERADA.match(linha)
+        numero = int(achado.group(1)) if achado else None
+        reinicia = numero is not None and (
+            numero <= ultimo if ultimo is not None else numero != 1)
+        if reinicia:
+            atual = blocos[-1]
+            nome = None
+            for i in range(len(atual["linhas"]) - 1, -1, -1):
+                if not atual["linhas"][i].strip():
+                    continue
+                nome = _titulo_de_lista(atual["linhas"][i])
+                if nome:
+                    del atual["linhas"][i]
+                break
+            blocos.append({"titulo": nome or "", "linhas": [], "inicio": numero, "fim": None})
+        bloco = blocos[-1]
+        bloco["linhas"].append(linha)
+        if numero is not None:
+            ultimo = numero
+            if bloco["inicio"] is None:
+                bloco["inicio"] = numero
+            bloco["fim"] = numero
+    saida = []
+    for bloco in blocos:
+        nome = bloco["titulo"]
+        if not nome:
+            nome = f"Regras {bloco['inicio']}–{bloco['fim']}"
+        saida.append((nome, "\n".join(bloco["linhas"])))
+    return saida
+
+
 _PEQUENAS = {"de", "do", "da", "dos", "das", "e", "a", "o", "as", "os", "para", "com", "em",
              "no", "na", "nos", "nas", "ou", "que", "por", "ao", "aos", "um", "uma"}
 _EXATAS = {"mcps": "MCPs"}
@@ -94,6 +132,13 @@ def _titulo_legivel(titulo):
         else:
             partes.append(palavra.capitalize())
     return " ".join(partes) or "Abertura"
+
+
+def _titulo_de_lista(linha):
+    t = linha.strip()
+    if len(t) > 12 and t.endswith(":") and t == t.upper() and not t[0].isdigit():
+        return t[:-1]
+    return None
 
 
 def _repartir(pares, total, sobra_nome="Cabeçalho e orientações"):
@@ -189,9 +234,11 @@ def _contar(instrucao, texto_ferramentas, ferramentas=None):
     brutos = {}
     for titulo, texto in _partir_em_segmentos(instrucao):
         chave = _categoria(titulo)
-        tokens = contar_tokens(texto)
-        valores[chave] = valores.get(chave, 0) + tokens
-        brutos.setdefault(chave, []).append((titulo, texto, tokens))
+        pedacos = _separar_listas(titulo, texto) if chave == "instrucoes" else [(titulo, texto)]
+        for nome, corpo in pedacos:
+            tokens = contar_tokens(corpo)
+            valores[chave] = valores.get(chave, 0) + tokens
+            brutos.setdefault(chave, []).append((nome, corpo, tokens))
     sobra = contar_tokens(instrucao) - sum(valores.values())
     if sobra:
         valores["instrucoes"] = valores.get("instrucoes", 0) + sobra
