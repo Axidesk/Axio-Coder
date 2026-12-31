@@ -3,7 +3,7 @@ import * as dom from './dom.js';
 import { renderImagePreviews } from './attach.js';
 import { atualizarBotoesUndoRedo, createChildBalloon, gerarSnippetHtml, restaurarPastaSelecionada, sincronizarArquivosEmTempoReal } from './files.js';
 import { repintarCol3Aberta } from './historico/acoes.js';
-import { createLogGroupCard, rebuildGroupFromSaved, roundMetaHtml, hidratarGroup, hidratarGruposRestaurados, sincronizarLogsComHistorico } from './historico/cards.js';
+import { createLogGroupCard, rebuildGroupFromSaved, roundMetaHtml, hidratarGroup, hidratarGruposRestaurados, sincronizarLogsComHistorico, atualizarMetaDosCardsDoHistorico } from './historico/cards.js';
 import { epochDeId } from './historico/checkpoint.js';
 import { fetchSessionHistoryData, saveCurrentTurnSession, agendarAutosaveDoTurno, pararAutosaveDoTurno, serializeGroupLeve } from './historico/estado.js';
 import { prefetchSessionDetails, preloadSessionHistory } from './historico/painel.js';
@@ -775,6 +775,7 @@ async function tratar_turno_em_curso(data) {
     setLogsLoading(true);
     atualizarTravaDoEnvio();
     _adotarBalaoDoTurno(turno);
+    atualizarMetaDosCardsDoHistorico();
     agendarSincronizacaoDoHistorico();
 }
 
@@ -1340,6 +1341,7 @@ async function tratar_done(data) {
         try { await currentGroupBalloon.__hidratando; } catch (e) { /* a gravacao segue com o que houver */ }
     }
     await saveCurrentTurnSession(areaDoTurno);
+    atualizarMetaDosCardsDoHistorico();
     setTimeout(() => { sincronizarLogsComHistorico(); }, 60);
     if (window.pendingContextClear) {
         window.pendingContextClear = false;

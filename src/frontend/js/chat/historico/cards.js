@@ -113,11 +113,14 @@ let cacheDoUltimoEnviadoValida = false;
         if (!group) return;
         if (group.timeSpan) group.timeSpan.textContent = group.timestamp || '';
         if (group.nameSpan) group.nameSpan.textContent = nomeDoCardDoLog(group);
-        const vivo = (state.currentTurnLogs || []).includes(group);
-        if (group.titleSpan && !vivo) {
-            group.titleSpan.innerHTML = roundMetaHtml(group);
-            group.titleSpan.className = 'text-[11px] text-[var(--text-mutado)] truncate leading-tight pr-6';
+        if (!group.titleSpan) return;
+        if (_turnoEmCurso(group)) {
+            group.titleSpan.textContent = 'Analisando...';
+            group.titleSpan.className = 'text-[11px] text-[var(--text-mutado)] truncate leading-tight pr-6 italic';
+            return;
         }
+        group.titleSpan.innerHTML = roundMetaHtml(group);
+        group.titleSpan.className = 'text-[11px] text-[var(--text-mutado)] truncate leading-tight pr-6';
     }
     function _aplicarSalvoNoLog(group, salvo) {
         group.timestamp = salvo.timestamp || group.timestamp;
@@ -203,16 +206,73 @@ let cacheDoUltimoEnviadoValida = false;
             if (grupo && grupo.domElement) wrapper.appendChild(grupo.domElement);
         });
         lista.forEach(_pintarCardDoLog);
-        const assinatura = _assinaturaDosLogs(logsDeHoje);
+        atualizarMetaDosCardsDoHistorico();
+        const assinatura = _assinaturaDosLogs(logsDeHoje)
+            + '|em-curso:' + (state.isGenerating ? String(state.currentTurnId || '') : '');
         if (isHistoryOpen() && assinatura !== _assinaturaDoDiaVista) {
             _assinaturaDoDiaVista = assinatura;
             reagruparPilhaDoDia().catch(() => {});
         }
     }
+    function _vivoDoGrupo(group) {
+        if (!group) return null;
+        const id = String(group.id || '');
+        const turno = String(group.turnId || '');
+        const vivos = (state.currentTurnLogs || []).concat(window.currentGroupBalloon ? [window.currentGroupBalloon] : []);
+        return vivos.find((g) => g && ((id && String(g.id) === id) || (turno && g.turnId && String(g.turnId) === turno))) || null;
+    }
+    function _turnoEmCurso(group) {
+        if (!group || !state.isGenerating) return false;
+        const turno = String(state.currentTurnId || '');
+        const doGrupo = String(group.turnId || '');
+        if (turno && doGrupo && doGrupo === turno) return true;
+        const atual = window.currentGroupBalloon || null;
+        return !!(atual && atual.id && String(group.id || '') === String(atual.id));
+    }
+    function _espelhosEmCurso() {
+        if (!state.isGenerating) return [];
+        return (state.currentTurnLogs || [])
+            .concat(window.currentGroupBalloon ? [window.currentGroupBalloon] : [])
+            .filter((g, i, arr) => g && g.id && arr.indexOf(g) === i && _turnoEmCurso(g))
+            .map((g) => ({
+                id: g.id,
+                turnId: g.turnId || state.currentTurnId || '',
+                timestamp: g.timestamp || '',
+                title: g.title || '',
+                name: g.name || '',
+                displayName: g.displayName || '',
+                __session: g.__session || '',
+                __date: '',
+                __emCurso: true,
+                snapshot: g.snapshot || {},
+                aiResponse: g.aiResponse || '',
+                salvo: false,
+                commit: g.commit || '',
+                commitNome: g.commitNome || '',
+                duration: g.duration || 0,
+                nFerramentas: (g.tools || []).length || g.nFerramentas || 0,
+                tools: g.tools || [],
+                thoughts: g.thoughts || [],
+                questions: g.questions || [],
+                files: g.files || []
+            }));
+    }
+    function atualizarMetaDosCardsDoHistorico() {
+        document.querySelectorAll('.history-round-card').forEach((el) => {
+            const grupo = el._group;
+            if (!grupo) return;
+            const alvo = _vivoDoGrupo(grupo) || grupo;
+            const meta = el.querySelector('.history-round-meta');
+            if (!meta) return;
+            const emCurso = _turnoEmCurso(alvo);
+            meta.textContent = roundMetaHtml(alvo);
+            meta.classList.toggle('italic', emCurso);
+        });
+    }
     function roundMetaHtml(group) {
         const fileCount = (group.files || []).length;
         const toolCount = (group.tools || []).length || group.nFerramentas || 0;
-        const duracao = formatRoundDuration(group.duration);
+        const duracao = _turnoEmCurso(group) ? 'Analisando...' : formatRoundDuration(group.duration);
         const textoArquivos = fileCount === 1 ? '1 arquivo' : `${fileCount} arquivos`;
         const textoFerramentas = toolCount === 1 ? '1 ferramenta' : `${toolCount} ferramentas`;
         return `${textoArquivos} - ${textoFerramentas} - ${duracao}`;
@@ -228,19 +288,25 @@ let cacheDoUltimoEnviadoValida = false;
         const sub = document.createElement('div');
         sub.className = 'history-round-card relative flex flex-col gap-1 w-full text-left px-3.5 py-2.5 rounded-[10px] cursor-pointer text-sm'
             + (absorvido ? ' history-round-card-absorvido' : '');
-        const hora = group.timestamp ? escapeHtml(group.timestamp) : '—';
-        const data = group.__date ? ' - ' + escapeHtml(group.__date) : '';
         const nome = escapeHtml(tituloDaTarefa(group));
         const content = document.createElement('div');
         content.className = 'flex-1 min-w-0';
-        const meta = absorvido ? '' : `<div class="text-[11px] text-[var(--text-mutado)] truncate leading-tight">${roundMetaHtml(group)}</div>`;
         content.innerHTML = `
             <div class="text-[13px] leading-tight">
                 <span class="history-round-name font-bold text-[var(--text-code-dark)]">${nome}</span>
             </div>
-            ${meta}
-            <div class="text-[11px] text-[var(--text-mutado)] leading-tight">${hora}${data}</div>
         `;
+        if (!absorvido) {
+            const meta = document.createElement('div');
+            meta.className = 'history-round-meta text-[11px] text-[var(--text-mutado)] truncate leading-tight'
+                + (_turnoEmCurso(group) ? ' italic' : '');
+            meta.textContent = roundMetaHtml(group);
+            content.appendChild(meta);
+        }
+        const rodape = document.createElement('div');
+        rodape.className = 'text-[11px] text-[var(--text-mutado)] leading-tight';
+        rodape.textContent = `${group.timestamp || '—'}${group.__date ? ' - ' + group.__date : ''}`;
+        content.appendChild(rodape);
         const row = document.createElement('div');
         row.className = 'flex items-start gap-2';
         row.appendChild(content);
@@ -883,6 +949,11 @@ let cacheDoUltimoEnviadoValida = false;
         }
         nomearTurnosDoDia(savedLogs);
         const groups = savedLogs.map(saved => rebuildGroupFromSaved(saved));
+        _espelhosEmCurso().forEach((espelho) => {
+            const i = groups.findIndex(g => String(g.id) === String(espelho.id));
+            if (i >= 0) groups.splice(i, 1, espelho);
+            else groups.push(espelho);
+        });
         groups.sort((a, b) => epochDeId(b.id) - epochDeId(a.id));
         const visiveis = aplicarAbsorvidos(groups);
         body.innerHTML = '';
@@ -940,5 +1011,6 @@ export {
     talvezLembrarDeGuardar,
     reagruparPilhaDoDia,
     nomeDoCardDoLog,
-    sincronizarLogsComHistorico
+    sincronizarLogsComHistorico,
+    atualizarMetaDosCardsDoHistorico
 };
