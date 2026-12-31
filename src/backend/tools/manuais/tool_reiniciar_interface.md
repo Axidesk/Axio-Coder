@@ -7,7 +7,9 @@ vigor.
 - Mexeste no processo principal (`src/main.js`, `preview-cdp.js`, `overlay.js`,
   `raciocinio_preload.js`): fecha e REABRE a aplicação inteira, porque o Ctrl+Shift+B
   não relê esses ficheiros.
-- A conversa volta nos dois casos.
+- A conversa volta nos dois casos; um turno que ainda esteja a correr continua no
+  mesmo card do log da sessao (a janela reconhece-o pelo turn_id que o servidor
+  anuncia ao religar).
 
 Use no fim de uma rodada que melhorou alguma ferramenta tua; NÃO use a meio do
 trabalho. O texto da resposta tem de estar entregue antes do reinício (ele apaga a
