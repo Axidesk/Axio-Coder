@@ -2252,13 +2252,6 @@ a.mcp-menu-item.hidden,
     min-width: 0;
 }
 
-.md-termo-desc {
-    margin-top: 3px;
-    font-size: 0.73rem;
-    line-height: 1.45;
-    color: var(--text-suave);
-}
-
 .md-termo .md-campo {
     margin-top: 3px;
 }

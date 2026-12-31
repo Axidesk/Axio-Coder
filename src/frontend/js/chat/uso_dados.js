@@ -279,7 +279,7 @@ function renderizarPreferencias(texto, vista) {
     fecharItem();
 }
 
-const CAMPOS_DO_TERMO = ['identificador', 'detalhe', 'aliases', 'arquivo'];
+const CAMPOS_DO_TERMO = ['descricao', 'identificador', 'arquivo', 'aliases', 'detalhe'];
 
 function renderizarGlossario(texto, vista) {
     let area = null;
@@ -291,13 +291,6 @@ function renderizarGlossario(texto, vista) {
                 const achado = campos.find((c) => c.nome === nome);
                 return achado ? achado.valor : '';
             };
-            const descricao = valor('descricao');
-            if (descricao) {
-                const p = document.createElement('div');
-                p.className = 'md-termo-desc';
-                p.textContent = descricao;
-                termo.appendChild(p);
-            }
             CAMPOS_DO_TERMO.forEach((nome) => {
                 const v = valor(nome);
                 if (!v) return;
