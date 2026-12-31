@@ -105,9 +105,12 @@ let cacheDoUltimoEnviadoValida = false;
         return card;
     }
     function nomeDoCardDoLog(group) {
-        const base = (group && (group.displayName || group.name)) || '';
-        if (!base) return '';
-        return comporTitulo(base, resumoDoCommit(group && (group.commitNome || group.commit_nome)));
+        const salvo = group ? _salvoDoTurno(group) : null;
+        const base = (group && (group.displayName || group.name))
+            || (salvo && (salvo.displayName || salvo.name)) || '';
+        const resumo = (group && (group.commitNome || group.commit_nome))
+            || (salvo && salvo.commit_nome) || '';
+        return comporTitulo(base, resumoDoCommit(resumo));
     }
     function _pintarCardDoLog(group) {
         if (!group) return;
@@ -346,11 +349,11 @@ let cacheDoUltimoEnviadoValida = false;
         const duracao = emCurso ? 'Analisando...' : formatRoundDuration(duracaoMs);
         const textoArquivos = fileCount === 1 ? '1 arquivo' : `${fileCount} arquivos`;
         const textoFerramentas = toolCount === 1 ? '1 ferramenta' : `${toolCount} ferramentas`;
-        return `${textoArquivos} - ${textoFerramentas} - ${duracao}`;
+        return [textoArquivos, textoFerramentas, duracao].filter(Boolean).join(' - ');
     }
     function formatRoundDuration(duration) {
         const ms = Number(duration) || 0;
-        if (ms <= 0 || ms > 24 * 3600 * 1000) return '—';
+        if (ms <= 0 || ms > 24 * 3600 * 1000) return '';
         const sec = Math.round(ms / 1000);
         return `${Math.max(1, Math.round(sec / 60))}min`;
     }

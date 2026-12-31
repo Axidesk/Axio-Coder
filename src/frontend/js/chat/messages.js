@@ -1358,7 +1358,11 @@ async function tratar_done(data) {
         if (currentGroupBalloon.titleSpan) currentGroupBalloon.titleSpan.innerHTML = roundMetaHtml(currentGroupBalloon);
     }
     atualizarMetaDosCardsDoHistorico();
-    sincronizarLogsComHistorico();
+    try {
+        await sincronizarLogsComHistorico();
+    } catch (erroDeSincronia) {
+        console.error('Falha ao sincronizar os cards no fim do turno:', erroDeSincronia);
+    }
     if (window.pendingContextClear) {
         window.pendingContextClear = false;
         try {
@@ -1400,16 +1404,36 @@ async function tratar_done(data) {
     }
 }
 
+function _esperarOGuardaDoFimDoTurno() {
+    return new Promise((resolve) => {
+        const limite = Date.now() + 300000;
+        const espiar = () => {
+            const fim = window.__axioFimDoTurno;
+            if (fim && typeof fim.then === 'function') {
+                Promise.resolve(fim).then(() => resolve(), () => resolve());
+                return;
+            }
+            if (!state.isGenerating) {
+                resolve();
+                return;
+            }
+            if (Date.now() > limite) {
+                resolve();
+                return;
+            }
+            setTimeout(espiar, 150);
+        };
+        espiar();
+    });
+}
+
 function tratar_reinicio_da_interface() {
     window.__axioReinicioPendente = '';
-    lblStatus.textContent = 'Reiniciando a interface — a conversa continua aqui.';
-    const fim = window.__axioFimDoTurno;
-    if (fim && typeof fim.then === 'function') {
-        Promise.race([Promise.resolve(fim).catch(() => {}), new Promise((r) => setTimeout(r, 8000))])
-            .then(() => setTimeout(() => reiniciarAInterface(), 300));
-        return;
-    }
-    setTimeout(() => reiniciarAInterface(), 700);
+    lblStatus.textContent = 'Guardando a rodada antes de reiniciar…';
+    _esperarOGuardaDoFimDoTurno().then(() => {
+        lblStatus.textContent = 'Reiniciando a interface — a conversa continua aqui.';
+        setTimeout(() => reiniciarAInterface(), 300);
+    });
 }
 
 function _rotuloDaFerramenta(nome) {
