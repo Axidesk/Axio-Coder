@@ -479,11 +479,9 @@ function pintar(dados) {
     _assinatura = JSON.stringify(dados);
     _ultimo = dados;
     const globais = document.getElementById('memorias-globais');
-    const glossario = document.getElementById('memorias-glossario');
-    const doProjeto = document.getElementById('memorias-preferencias-projeto');
-    if (!globais || !glossario || !doProjeto) return;
+    const doProjeto = document.getElementById('memorias-do-projeto');
+    if (!globais || !doProjeto) return;
     globais.innerHTML = '';
-    glossario.innerHTML = '';
     doProjeto.innerHTML = '';
     if (!dados || !dados.ok) {
         const vazio = document.createElement('div');
@@ -496,11 +494,11 @@ function pintar(dados) {
     if (dados.global && dados.global.preferencias) {
         globais.appendChild(colunaDeOpcao(dados.global.preferencias, 'preferencias', 'Preferências', 'usar_preferencias'));
     }
-    if (dados.projeto && dados.projeto.glossario) {
-        glossario.appendChild(colunaDeOpcao(dados.projeto.glossario, 'glossario', 'Glossário de termos', 'usar_glossario'));
-    }
     if (dados.projeto && dados.projeto.preferencias) {
         doProjeto.appendChild(colunaDeOpcao(dados.projeto.preferencias, 'preferencias_projeto', 'Preferências do projeto', null));
+    }
+    if (dados.projeto && dados.projeto.glossario) {
+        doProjeto.appendChild(colunaDeOpcao(dados.projeto.glossario, 'glossario', 'Glossário de termos', 'usar_glossario'));
     }
 }
 

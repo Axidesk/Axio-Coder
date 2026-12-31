@@ -64,13 +64,16 @@ def _blocos_extras(caminho):
 
 
 def pasta_skills(criar=True):
-    """Biblioteca de skills GLOBAL (DATA_DIR do Axio), igual em qualquer projeto.
+    """Biblioteca de skills do projeto aberto.
 
-    Vive fora da pasta aberta de proposito: uma skill e uma receita do
-    utilizador, nao um dado do projeto - a mesma "como publicar no git" serve
-    no Axio, no Tibia74 e em qualquer pasta que ele abrir amanha.
+    No proprio Axio e data/skills (viaja com o codigo); noutro projeto e o
+    .axio/skills dele - as receitas de um projeto nao seguem para o seguinte.
     """
-    pasta = caminho_data("skills")
+    from src.backend.state import caminho_estado_projeto, no_diretorio_do_axio
+    if no_diretorio_do_axio():
+        pasta = caminho_data("skills")
+    else:
+        pasta = caminho_estado_projeto("skills") or caminho_data("skills")
     if criar and not os.path.isdir(pasta):
         os.makedirs(pasta, exist_ok=True)
     return pasta
@@ -86,7 +89,10 @@ def nome_de_skill(texto):
 
 
 def _ficheiro_do_estado():
-    return caminho_data("skills_estado.json")
+    from src.backend.state import caminho_estado_projeto, no_diretorio_do_axio
+    if no_diretorio_do_axio():
+        return caminho_data("skills_estado.json")
+    return caminho_estado_projeto("skills_estado.json") or caminho_data("skills_estado.json")
 
 
 def _ler_estado():
@@ -394,43 +400,23 @@ def _descricao_para_prompt(descricao):
     return texto[:LIMITE_DESCRICAO_NO_PROMPT - 1].rstrip() + "…"
 
 
-def _do_projeto(skill, projeto):
-    if not projeto:
-        return False
-    alvo = projeto.strip().lower()
-    if (skill.get("projeto") or "").strip().lower() == alvo:
-        return True
-    return alvo in (skill.get("nome") or "").lower()
-
-
 def bloco_para_prompt():
-    """Texto injetado por rodada: SO as skills ligadas, nome e descricao.
-
-    O corpo nao entra: e o mesmo principio da divulgacao progressiva das notas
-    (o indice custa ~300 tokens, o acervo custa centenas de milhares). Aqui a
-    diferenca e que a lista e ESCOLHIDA pelo utilizador - desligada nao aparece.
-    """
+    """Texto injetado por rodada: SO as skills ligadas do projeto aberto, nome e descricao."""
     skills = [s for s in listar_skills() if s["ligada"]]
     if not skills:
         return ""
+    from src.backend.state import no_diretorio_do_axio
     pasta = pasta_skills(criar=False)
-    projeto = nome_do_projeto_atual()
+    relativa = "data/skills" if no_diretorio_do_axio() else ".axio/skills"
     linhas = [
-        "=== SKILLS LIGADAS (biblioteca do utilizador, vale em qualquer projeto) ===",
+        "=== SKILLS LIGADAS (biblioteca do projeto aberto) ===",
         f"Pasta: {pasta}",
         "COMO USAR: antes de comecar a tarefa, compare o pedido com a lista; se uma skill cobrir o assunto "
         "(pelo nome ou pelo 'Usar quando...' da descricao), ABRA O CORPO DELA PRIMEIRO com "
-        "tool_ler_arquivo('data/skills/<nome>/SKILL.md') e siga a receita dela em vez de inventar o passo. "
+        f"tool_ler_arquivo('{relativa}/<nome>/SKILL.md') e siga a receita dela em vez de inventar o passo. "
         "Ler so a que o pedido pedir - o indice dela diz quando abrir references/<NN>.md.",
     ]
-    do_projeto = [s for s in skills if _do_projeto(s, projeto)]
-    outras = [s for s in skills if s not in do_projeto]
-    if do_projeto:
-        linhas.append(f"DO PROJETO ABERTO ({projeto}) - usar SEMPRE que o pedido tocar estes assuntos:")
-        for s in do_projeto:
-            linhas.append(f"- {s['nome']}: {_descricao_para_prompt(s['descricao'])}")
-        linhas.append("OUTRAS SKILLS LIGADAS:")
-    for s in outras:
+    for s in skills:
         linhas.append(f"- {s['nome']}: {_descricao_para_prompt(s['descricao'])}")
     if esta_travada():
         linhas.append(

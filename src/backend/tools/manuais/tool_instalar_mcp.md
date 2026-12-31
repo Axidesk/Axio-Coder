@@ -1,15 +1,15 @@
 # tool_instalar_mcp
 
-Instala um MCP do registry oficial (`registry.modelcontextprotocol.io`) em `data/mcp.json`.
+Instala um MCP do registry oficial (`registry.modelcontextprotocol.io`) no `mcp.json` do projeto aberto (`data/mcp.json` no proprio Axio; `.axio/mcp.json` noutro projeto).
 
 ## Parametros
 
 - `nome`: nome exato do registry ou um termo. Termo ambiguo instala o primeiro que casar - por isso, quando o assunto importa, `tool_buscar_mcp` primeiro e copiar o `nome` inteiro (`namespace/nome`). Tambem aceita o que nao esta no catalogo: um `nome` que comece por `url:` (servidor remoto por endereco) ou `comando:` (servidor local por linha de comando), tal como a caixa de busca da janela os cria quando se cola um link ou um comando.
 - `testar` (padrao true): arranca o servidor, faz o handshake e lista as ferramentas. E a prova de que a instalacao presta.
 
-## GLOBAL, MAS SEM PASTA FIXA
+## POR PROJETO, MAS SEM PASTA FIXA
 
-`data/mcp.json` vive no DATA_DIR do Axio, logo o que se instala aqui vale em QUALQUER projeto aberto - como as skills. O que NAO era global era o argumento: um servidor instalado com `D:\...\coder` escrito a mao aponta para aquela pasta em todos os projetos, para sempre.
+O `mcp.json` e do projeto aberto (`data/mcp.json` no proprio Axio; `.axio/mcp.json` em cada outro projeto): cada projeto tem os seus servidores e os de um nao aparecem no outro. Dentro do mesmo projeto, o argumento continua a ser o risco: um servidor instalado com `D:\...\coder` escrito a mao aponta para aquela pasta em todos os projetos, para sempre.
 
 A cura e o marcador `{projeto}` no campo `argumentos` (Configurar, na janela). Ele e trocado, no instante de arrancar o servidor, pela pasta do projeto ABERTA:
 

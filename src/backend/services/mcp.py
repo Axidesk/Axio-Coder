@@ -26,7 +26,10 @@ _runtimes = (0.0, {})
 
 
 def _ficheiro():
-    return caminho_data("mcp.json")
+    from src.backend.state import caminho_estado_projeto, no_diretorio_do_axio
+    if no_diretorio_do_axio():
+        return caminho_data("mcp.json")
+    return caminho_estado_projeto("mcp.json") or caminho_data("mcp.json")
 
 
 def _vazio():

@@ -443,7 +443,7 @@ def tool_buscar_mcp(termo="", limite=20):
 
 @register(
     "tool_instalar_mcp",
-    "Instala um MCP no Axio a partir do registry: grava o comando/URL em data/mcp.json e testa a ligacao listando as ferramentas dele. Aceita o nome exato do registry ou um termo que o encontre ('blender' acha o MCP do Blender). Ja com o nome ou um termo, use esta direto, sem tool_buscar_mcp antes. Com o cadeado FECHADO recusa. LEIA O MANUAL: tool_manual('tool_instalar_mcp').",
+    "Instala um MCP no Axio a partir do registry: grava o comando/URL no mcp.json do projeto aberto e testa a ligacao listando as ferramentas dele. Aceita o nome exato do registry ou um termo que o encontre ('blender' acha o MCP do Blender). Ja com o nome ou um termo, use esta direto, sem tool_buscar_mcp antes. Com o cadeado FECHADO recusa. LEIA O MANUAL: tool_manual('tool_instalar_mcp').",
     {
         "nome": {"tipo": "STRING", "desc": "Nome do registry ('com.blenderbridge/blender-bridge') ou termo que o encontre ('blender bridge').", "obrig": True},
         "testar": {"tipo": "BOOLEAN", "desc": "Se True (padrao) arranca o servidor e lista as ferramentas.", "padrao": True},
@@ -486,7 +486,7 @@ def tool_instalar_mcp(nome, testar=True):
 
 @register(
     "tool_remover_mcp",
-    "Desinstala um MCP do Axio (tira de data/mcp.json). Com o cadeado FECHADO recusa.",
+    "Desinstala um MCP do Axio (tira do mcp.json do projeto aberto). Com o cadeado FECHADO recusa.",
     {
         "nome": {"tipo": "STRING", "desc": "Nome ou parte do titulo do MCP instalado.", "obrig": True},
     },
