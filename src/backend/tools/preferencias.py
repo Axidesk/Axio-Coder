@@ -43,7 +43,7 @@ from src.backend.tools.registry import register
         },
         "categoria": {
             "tipo": "STRING",
-            "desc": "Categoria no indice (INTERFACE, TEXTO E IDIOMA, METODO, MEMORIA E PLANOS, CONFIGURACOES, ARQUIVOS E PASTAS). Em 'ler', le a categoria inteira.",
+            "desc": "Categoria no indice (INTERFACE e o gosto visual global; categoria nova so quando o assunto nao couber). Em 'ler', le a categoria inteira.",
             "padrao": "",
         },
     },

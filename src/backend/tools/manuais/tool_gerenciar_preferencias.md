@@ -26,11 +26,15 @@ O armazem vive no DATA_DIR do Axio e vale em qualquer projeto.
 - `texto`: EM TÓPICOS — um por linha começando por `- `, cada tópico UMA regra acionável e
   conferível no código. Sem história do bug, sem exemplo decorativo, sem "medido a ...".
   Texto corrido não entra; se passar de ~5 tópicos, condense.
-- `categoria`: uma de INTERFACE, TEXTO E IDIOMA, METODO, MEMORIA E PLANOS,
-  CONFIGURACOES, ARQUIVOS E PASTAS (sem ela entra em OUTROS). Categoria nova só
-  quando o assunto não couber em nenhuma.
+- `categoria`: hoje o gosto visual global vive em `INTERFACE` (sem ela entra em
+  OUTROS). Categoria nova só quando o assunto não couber em nenhuma.
 - Antes de gravar, perguntar: isto vale num projeto de outro tipo? Se não, é
   SKILL, não preferência.
+- CONDUTA, ORGANIZACAO DE PASTAS, TEXTO/IDIOMA e MEMORIA nÃO são preferencia:
+  são REGRA e vivem no código (DIRETRIZ_CONDUTA, DIRETRIZ_ARQUIVOS,
+  DIRETRIZ_TEXTO e DIRETRIZ_MEMORIA em src/backend/ai/instructions.py). Preferência
+  é GOSTO do utilizador (ex.: input arredondado, sem bordas), conferível no ecrã.
+- O que é do projeto aberto (padrao da janela do Axio) vai com `escopo='projeto'`.
 
 ## Parâmetros
 

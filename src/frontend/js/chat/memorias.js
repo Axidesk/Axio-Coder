@@ -564,3 +564,9 @@ export async function carregarMemorias(forcar = false) {
         if (!_assinatura && !_ultimo) pintar(null);
     }
 }
+
+export function precarregarMemorias() {
+    return fetch('/api/memorias')
+        .then((resp) => resp.json())
+        .then((dados) => { _ultimo = dados; });
+}

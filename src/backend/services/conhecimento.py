@@ -1,7 +1,17 @@
 import os
+import threading
 import time
 
 from src.backend.memory.store import garantir_pasta_knowledge, nome_arquivo_seguro
+
+_CACHE = {"pasta": "", "quando": 0.0, "notas": None}
+_CACHE_SEGUNDOS = 5.0
+_CACHE_TRAVA = threading.Lock()
+
+
+def invalidar_cache():
+    with _CACHE_TRAVA:
+        _CACHE["notas"] = None
 
 
 def _pasta():
@@ -15,10 +25,16 @@ def _caminho(titulo):
     return os.path.join(pasta, nome_arquivo_seguro(str(titulo or "")) + ".md")
 
 
-def listar():
+def listar(forcar=False):
     pasta = _pasta()
     if not pasta or not os.path.isdir(pasta):
         return []
+    agora = time.time()
+    with _CACHE_TRAVA:
+        guardadas = _CACHE["notas"]
+        if (not forcar and guardadas is not None and _CACHE["pasta"] == pasta
+                and agora - _CACHE["quando"] < _CACHE_SEGUNDOS):
+            return guardadas
     notas = []
     for nome in os.listdir(pasta):
         if not nome.endswith(".md"):
@@ -36,6 +52,8 @@ def listar():
             "kb": round(tamanho / 1024, 1),
         })
     notas.sort(key=lambda n: n["quando"], reverse=True)
+    with _CACHE_TRAVA:
+        _CACHE.update({"pasta": pasta, "quando": agora, "notas": notas})
     return notas
 
 
@@ -65,5 +83,6 @@ def gravar(titulo, conteudo):
     texto = str(conteudo if conteudo is not None else "")
     with open(caminho, "w", encoding="utf-8") as f:
         f.write(texto)
+    invalidar_cache()
     from src.backend.memory.vector import salvar_memoria_no_vetor
     return {"vetor": str(salvar_memoria_no_vetor(titulo, texto))}

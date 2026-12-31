@@ -6,7 +6,7 @@ import { contar } from './texto.js';
 import { carregarCofre, ligarEventosCofre, precarregarCofre } from './cofre.js';
 import { carregarMcp, precarregarMcp, fecharMenus, ajustarRecuoDasAcoes } from './mcp.js';
 import { carregarUsoDados, precarregarUsoDados } from './uso_dados.js';
-import { carregarMemorias, fecharVistaDeMemorias } from './memorias.js';
+import { carregarMemorias, fecharVistaDeMemorias, precarregarMemorias } from './memorias.js';
 import { carregarConectores, precarregarConectores } from './conectores.js';
 import { carregarCatalogoSkills, precarregarCatalogoSkills } from './skills_catalogo.js';
 import { lerDoCache, pedirEmCache, precarregar } from './precarga.js';
@@ -1602,4 +1602,4 @@ ligarEventosCofre();
 _pintarOlhinhoDasChaves();
 atualizarTipoInputs();
 
-precarregar([precarregarSettings, precarregarCofre, precarregarSkills, precarregarCatalogoSkills, precarregarMcp, precarregarConectores, precarregarUsoDados]);
+precarregar([precarregarSettings, precarregarCofre, precarregarSkills, precarregarCatalogoSkills, precarregarMcp, precarregarConectores, precarregarUsoDados, precarregarMemorias]);

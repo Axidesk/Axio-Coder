@@ -39,6 +39,8 @@ def tool_gerenciar_memoria(acao: str, titulo: str = None, conteudo: str = None, 
             return duplicata
         with open(os.path.join(pasta, f"{nome_seguro}.md"), "w", encoding="utf-8") as f:
             f.write(conteudo)
+        from src.backend.services import conhecimento as _conhecimento
+        _conhecimento.invalidar_cache()
         status_vetor = salvar_memoria_no_vetor(titulo, conteudo)
         if status_vetor == "ok":
             return f"Memória '{titulo}' atualizada e gravada no mempalace."
@@ -68,6 +70,8 @@ def tool_gerenciar_memoria(acao: str, titulo: str = None, conteudo: str = None, 
         if not os.path.exists(caminho):
             return "Nota não encontrada."
         os.remove(caminho)
+        from src.backend.services import conhecimento as _conhecimento
+        _conhecimento.invalidar_cache()
         status_vetor = excluir_memoria_do_vetor(titulo)
         if status_vetor == "ok":
             return f"Memória '{titulo}' excluída (.md) e removida do mempalace."
@@ -95,6 +99,8 @@ def tool_gerenciar_memoria(acao: str, titulo: str = None, conteudo: str = None, 
         with open(destino, "w", encoding="utf-8") as f:
             f.write(texto)
         os.remove(origem)
+        from src.backend.services import conhecimento as _conhecimento
+        _conhecimento.invalidar_cache()
         status_novo = salvar_memoria_no_vetor(novo_titulo, texto)
         status_antigo = excluir_memoria_do_vetor(titulo)
         return (f"Nota renomeada: '{titulo}' -> '{novo_titulo}'. "
