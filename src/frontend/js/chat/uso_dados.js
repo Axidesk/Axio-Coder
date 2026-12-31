@@ -1,7 +1,6 @@
 import { esconderIconTooltip, mostrarIconTooltip, openClearContextPopup, showAlert, showConfirm } from './ui.js';
 import { contar } from './texto.js';
 import { svgDaLixeira } from './icones.js';
-import { trocarVista } from './troca_suave.js';
 
 const ICONE_DO_MODELO = {
     deepseek: '/icons/deepseek.png',
@@ -361,6 +360,7 @@ function _pizza(itens, total, opcoes) {
                         y: cy + Math.sin(meio) * medida.distancia,
                         texto: (fracao * 100).toFixed(1).replace('.', ',') + '%',
                         fonte: medida.fonte,
+                        chave: item.chave || '',
                     });
                 }
             }
@@ -396,6 +396,7 @@ function _pizza(itens, total, opcoes) {
         texto.setAttribute('font-size', rotulo.fonte.toFixed(1));
         texto.setAttribute('fill', '#ffffff');
         texto.classList.add('dados-fatia-rotulo');
+        if (rotulo.chave) texto.setAttribute('data-chave', rotulo.chave);
         texto.textContent = rotulo.texto;
         grupoDosRotulos.appendChild(texto);
     });
@@ -512,17 +513,26 @@ function cartaoDoMapa(mapa) {
         const svg = corpo.querySelector('.dados-pizza');
         if (!svg) return;
         const grupoDasFatias = svg.querySelector('.dados-fatias');
+        const grupoDosRotulos = svg.querySelector('.dados-rotulos');
         const escolhida = _categoriaDoMapaAberta
             ? svg.querySelector('.dados-fatia[data-chave="' + _categoriaDoMapaAberta + '"]')
             : null;
         svg.classList.toggle('com-ativa', !!escolhida);
         svg.querySelectorAll('.dados-fatia.ativa').forEach((el) => el.classList.remove('ativa'));
+        svg.querySelectorAll('.dados-fatia-rotulo.ativa').forEach((el) => el.classList.remove('ativa'));
         if (!escolhida) return;
         if (grupoDasFatias && grupoDasFatias.lastElementChild !== escolhida) {
             grupoDasFatias.appendChild(escolhida);
             void escolhida.getBoundingClientRect();
         }
         escolhida.classList.add('ativa');
+        const rotulo = svg.querySelector('.dados-fatia-rotulo[data-chave="' + _categoriaDoMapaAberta + '"]');
+        if (!rotulo) return;
+        if (grupoDosRotulos && grupoDosRotulos.lastElementChild !== rotulo) {
+            grupoDosRotulos.appendChild(rotulo);
+            void rotulo.getBoundingClientRect();
+        }
+        rotulo.classList.add('ativa');
     }
 
     let limiteDeItens = 0;
@@ -586,11 +596,6 @@ function cartaoDoMapa(mapa) {
         detalhe.appendChild(corpoDetalhe);
         requestAnimationFrame(() => ajustarRotulosDaFita(detalhe));
 
-        const rodape = document.createElement('div');
-        rodape.className = 'dados-mapa-reserva';
-        rodape.textContent = emMil(categoria.tokens) + ' tokens · ' + _pctDe(categoria.tokens, totalGeral)
-            + ' do total por chamada';
-        detalhe.appendChild(rodape);
         if (categoria.chave === 'historico' && mapa.teto_do_historico) {
             const h = mapa.historico || {};
             const teto = document.createElement('div');
@@ -736,19 +741,6 @@ function pintar(dados) {
     }
 }
 
-function mostrarAbaDeDados(alvo) {
-    const escolhida = ['historico', 'cache'].includes(alvo) ? alvo : 'historico';
-    document.querySelectorAll('[data-dados-aba]').forEach((botao) => {
-        botao.classList.toggle('ativa', botao.dataset.dadosAba === escolhida);
-    });
-    const vistas = ['historico', 'cache'].map((nome) => document.getElementById('dados-vista-' + nome));
-    trocarVista(vistas, document.getElementById('dados-vista-' + escolhida));
-}
-
-document.querySelectorAll('[data-dados-aba]').forEach((botao) => {
-    botao.addEventListener('click', () => mostrarAbaDeDados(botao.dataset.dadosAba));
-});
-
 const botaoLimparHistorico = document.getElementById('dados-historico-limpar');
 if (botaoLimparHistorico) {
     botaoLimparHistorico.innerHTML = svgDaLixeira();
@@ -756,10 +748,14 @@ if (botaoLimparHistorico) {
 }
 
 function painelVisivel() {
-    const painel = document.querySelector('[data-settings-panel="dados"]');
-    if (!painel || painel.classList.contains('hidden')) return false;
-    const caixa = painel.getBoundingClientRect();
-    return caixa.width > 0 && caixa.height > 0;
+    const visivel = (seletor) => {
+        const el = document.querySelector(seletor);
+        if (!el || el.classList.contains('hidden')) return false;
+        const caixa = el.getBoundingClientRect();
+        return caixa.width > 0 && caixa.height > 0;
+    };
+    if (visivel('[data-settings-panel="dados"]')) return true;
+    return visivel('[data-settings-panel="memorias"]') && visivel('#memorias-vista-historico');
 }
 
 function campoEmEdicao() {

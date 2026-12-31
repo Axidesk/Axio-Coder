@@ -108,6 +108,7 @@ def _limpar_pasta(caminho):
 
 
 PADRAO = {
+    "usar_historico": True,
     "usar_preferencias": True,
     "usar_preferencias_projeto": True,
     "usar_glossario": True,
@@ -145,6 +146,7 @@ def opcoes(chave_area=None):
     for chave in PADRAO:
         if chave in da_area:
             base[chave] = da_area[chave]
+    base["usar_historico"] = bool(base["usar_historico"])
     base["usar_preferencias"] = bool(base["usar_preferencias"])
     base["usar_preferencias_projeto"] = bool(base["usar_preferencias_projeto"])
     base["usar_glossario"] = bool(base["usar_glossario"])
@@ -211,6 +213,11 @@ def _medir_historico(chave):
     _cache_hist.update({"assinatura": assinatura, "mensagens": len(textos), "tokens": tokens,
                         "por_mensagem": por_mensagem})
     return len(textos), tokens, por_mensagem
+
+
+def resumo_do_historico(chave_area=None):
+    mensagens, tokens, _ = _medir_historico(chave_area or _area_das_opcoes())
+    return {"mensagens": mensagens, "tokens": tokens, "conversas": _contar_conversas()}
 
 
 def _historico_do_contexto(area_chave):

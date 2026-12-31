@@ -31,7 +31,7 @@ DEFAULT_SETTINGS = {
     "preview": {"abas_fixadas": []},
     "depurador": {"asan": False},
     "gpu": {"local": True},
-    "dados": {"usar_preferencias": True, "usar_preferencias_projeto": True,
+    "dados": {"usar_historico": True, "usar_preferencias": True, "usar_preferencias_projeto": True,
               "usar_glossario": True, "usar_conhecimento": True},
 }
 

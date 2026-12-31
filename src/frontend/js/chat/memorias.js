@@ -2,6 +2,7 @@ import { showAlert } from './ui.js';
 import { contar } from './texto.js';
 import { trocarVista } from './troca_suave.js';
 import { pintarConhecimento, conhecimentoOcupado, abrirConhecimento, fecharEdicaoDaNota, editarNotaSelecionada, alternarConhecimento } from './uso_dados_conhecimento.js';
+import { carregarUsoDados } from './uso_dados.js';
 import { escapeHtml } from './escape.js';
 
 let _assinatura = '';
@@ -60,6 +61,9 @@ function detalheDeOpcao(dados, chave) {
     }
     if (chave === 'usar_glossario') {
         return `${contar(dados.termos, 'termo', 'termos')} · ${formatarTokens(dados.tokens)}`;
+    }
+    if (chave === 'usar_historico') {
+        return `${contar(dados.mensagens || 0, 'mensagem', 'mensagens')} · ${formatarTokens(dados.tokens)}`;
     }
     return `${contar(dados.notas || 0, 'nota', 'notas')} · ${formatarTamanhoEmKb(dados.kb)}`;
 }
@@ -475,9 +479,10 @@ async function salvarEditor(qual) {
     }
 }
 
-const ABAS_DE_MEMORIA = ['preferencias_projeto', 'preferencias', 'conhecimento', 'glossario'];
+const ABAS_DE_MEMORIA = ['historico', 'preferencias_projeto', 'preferencias', 'conhecimento', 'glossario'];
 
 const CHAVE_DA_ABA = {
+    historico: 'usar_historico',
     preferencias_projeto: 'usar_preferencias_projeto',
     preferencias: 'usar_preferencias',
     conhecimento: 'usar_conhecimento',
@@ -491,6 +496,7 @@ function abaAtivaDeMemorias() {
 
 function blocoDaAba(dados, aba) {
     if (!dados || !dados.ok) return null;
+    if (aba === 'historico') return dados.historico;
     if (aba === 'preferencias') return dados.global && dados.global.preferencias;
     if (aba === 'preferencias_projeto') return dados.projeto && dados.projeto.preferencias;
     if (aba === 'glossario') return dados.projeto && dados.projeto.glossario;
@@ -518,6 +524,10 @@ function qualDaAba(aba) {
 function abrirCartaoDaAba(aba) {
     if (aba === 'conhecimento') {
         abrirConhecimento();
+        return;
+    }
+    if (aba === 'historico') {
+        carregarUsoDados();
         return;
     }
     const qual = qualDaAba(aba);
@@ -548,6 +558,7 @@ function pintar(dados) {
         return;
     }
     pintarConhecimento(dados.projeto ? dados.projeto.conhecimento : null);
+    if (dados.historico) preencherContador('historico', dados.historico, 'usar_historico');
     const montarOpcao = (alvo, bloco, qual, nome, chave) => {
         preencherContador(qual, bloco, chave);
         alvo.append(colunaDeOpcao(qual, nome));
@@ -573,6 +584,8 @@ export function mostrarAbaDeMemorias(alvo) {
     });
     const vistas = ABAS_DE_MEMORIA.map((nome) => document.getElementById('memorias-vista-' + nome));
     trocarVista(vistas, document.getElementById('memorias-vista-' + escolhida));
+    const botaoEditar = document.getElementById('memorias-editar');
+    if (botaoEditar) botaoEditar.classList.toggle('hidden', escolhida === 'historico');
     pintarBotaoAtivar();
     abrirCartaoDaAba(escolhida);
 }

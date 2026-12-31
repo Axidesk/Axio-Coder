@@ -479,11 +479,12 @@ def mapa_do_contexto(chave_modelo=None):
     valores = (medido or {}).get("valores")
     detalhes = (medido or {}).get("detalhes") or {}
 
+    usar_historico = bool(cfg.get("usar_historico", True))
     vista = uso_dados.vista_do_modelo(chave_modelo, cfg=cfg)
     historico = vista.get("historico") or {}
-    tokens_hist = int(historico.get("tokens") or 0)
+    tokens_hist = int(historico.get("tokens") or 0) if usar_historico else 0
     teto = int(vista.get("teto") or 0)
-    reservado = int(vista.get("reservado") or 0)
+    reservado = int(vista.get("reservado") or 0) if usar_historico else teto
 
     categorias = []
     if valores:

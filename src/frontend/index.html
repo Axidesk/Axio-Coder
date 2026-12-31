@@ -1224,25 +1224,37 @@
                     </div>
                     <div class="settings-info-text" id="info-memorias">
                         <div class="settings-info-text-inner">
-                            O que eu guardo entre conversas. As preferências globais valem em qualquer
-                            projeto; as do projeto, o glossário e o conhecimento só carregam quando esse
-                            projeto está aberto. Ativar liga ou desliga a memória da aba aberta; Editar
-                            abre a edição do texto dela.
+                            O que eu guardo entre conversas. O histórico é a conversa guardada que vai
+                            para o prompt; as preferências globais valem em qualquer projeto; as do
+                            projeto, o glossário e o conhecimento só carregam quando esse projeto está
+                            aberto. Ativar liga ou desliga a memória da aba aberta; Editar abre a
+                            edição do texto dela.
                         </div>
                     </div>
                     <div class="mcp-topo dados-topo">
                         <div id="memorias-abas" class="conectores-abas">
-                            <button type="button" class="conectores-aba ativa" data-memorias-aba="preferencias_projeto">Preferências</button>
+                            <button type="button" class="conectores-aba ativa" data-memorias-aba="historico">Histórico</button>
+                            <button type="button" class="conectores-aba" data-memorias-aba="preferencias_projeto">Preferências</button>
                             <button type="button" class="conectores-aba" data-memorias-aba="preferencias">Preferências globais</button>
                             <button type="button" class="conectores-aba" data-memorias-aba="conhecimento">Conhecimento</button>
                             <button type="button" class="conectores-aba" data-memorias-aba="glossario">Glossário de termos</button>
                         </div>
                         <div id="memorias-acoes" class="conectores-abas memorias-acoes">
-                            <button type="button" id="memorias-editar" class="conectores-aba memorias-editar">Editar</button>
+                            <button type="button" id="memorias-editar" class="conectores-aba memorias-editar hidden">Editar</button>
                             <button type="button" id="memorias-ativar" class="conectores-aba memorias-ativar" aria-pressed="false" title="Ativar esta memória">Ativar</button>
                         </div>
                     </div>
-                    <div id="memorias-vista-preferencias_projeto" class="dados-vista">
+                    <div id="memorias-vista-historico" class="dados-vista">
+                        <div class="memorias-cabecalho">
+                            <div class="settings-secao">Histórico</div>
+                            <div class="memorias-cabecalho-fim">
+                                <div class="memorias-contador" data-contador="historico"></div>
+                                <button type="button" id="dados-historico-limpar" class="skills-acao" title="Apagar o histórico desta conversa"></button>
+                            </div>
+                        </div>
+                        <div id="dados-contexto" class="dados-lista"></div>
+                    </div>
+                    <div id="memorias-vista-preferencias_projeto" class="dados-vista hidden">
                         <div class="memorias-cabecalho">
                             <div class="settings-secao">Preferências</div>
                             <div class="memorias-contador" data-contador="preferencias_projeto"></div>
@@ -1278,24 +1290,16 @@
                     </div>
                     <div class="settings-info-text" id="info-dados">
                         <div class="settings-info-text-inner">
-                            O histórico da conversa e o que o Axio guarda em cache e em arquivos
-                            temporários. A lixeira apaga os ficheiros da pasta e liberta o espaço.
+                            O que o Axio guarda em cache e em arquivos temporários. A lixeira apaga
+                            os ficheiros da pasta e liberta o espaço.
                         </div>
                     </div>
                     <div class="mcp-topo dados-topo">
                         <div id="dados-abas" class="conectores-abas">
-                            <button type="button" class="conectores-aba ativa" data-dados-aba="historico">Histórico da conversa</button>
-                            <button type="button" class="conectores-aba" data-dados-aba="cache">Cache</button>
+                            <button type="button" class="conectores-aba ativa" data-dados-aba="cache">Cache</button>
                         </div>
                     </div>
-                    <div id="dados-vista-historico" class="dados-vista">
-                        <div class="dados-cabecalho">
-                            <div class="settings-secao">Histórico</div>
-                            <button type="button" id="dados-historico-limpar" class="skills-acao" title="Apagar o histórico desta conversa"></button>
-                        </div>
-                        <div id="dados-contexto" class="dados-lista"></div>
-                    </div>
-                    <div id="dados-vista-cache" class="dados-vista hidden">
+                    <div id="dados-vista-cache" class="dados-vista">
                         <div class="settings-secao">Cache e arquivos temporários</div>
                         <div id="dados-caches" class="dados-lista"></div>
                     </div>

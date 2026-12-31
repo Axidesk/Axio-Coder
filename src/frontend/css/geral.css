@@ -1035,6 +1035,13 @@ a.mcp-menu-item.hidden,
     color: var(--cfg-secao-cor);
 }
 
+.memorias-cabecalho-fim {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+}
+
 .mcp-busca {
     flex: 1 1 auto;
     min-width: 0;
@@ -2396,24 +2403,17 @@ a.mcp-menu-item.hidden,
     height: 260px;
 }
 
-.dados-cabecalho {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-}
-
 #dados-caches .skills-acao,
-.dados-cabecalho .skills-acao {
+.memorias-cabecalho-fim .skills-acao {
     opacity: 0;
     pointer-events: none;
     transition: opacity var(--dur-3) var(--ease-fluid), background var(--dur-3) var(--ease-fluid), color var(--dur-3) var(--ease-fluid);
 }
 
 #dados-caches .dados-linha:hover .skills-acao,
-.dados-cabecalho:hover .skills-acao,
+.memorias-cabecalho:hover .skills-acao,
 #dados-caches .skills-acao:focus-visible,
-.dados-cabecalho .skills-acao:focus-visible {
+.memorias-cabecalho-fim .skills-acao:focus-visible {
     opacity: 1;
     pointer-events: auto;
 }
@@ -2539,7 +2539,7 @@ a.mcp-menu-item.hidden,
     height: 100%;
     min-width: 2px;
     overflow: hidden;
-    transition: filter var(--dur-3) var(--ease-fluid);
+    transition: box-shadow var(--dur-3) var(--ease-fluid);
 }
 
 .dados-fita-rotulo {
@@ -2552,7 +2552,7 @@ a.mcp-menu-item.hidden,
 }
 
 .dados-fita-parte.acesa {
-    filter: brightness(1.2);
+    box-shadow: inset 0 0 0 99px rgba(255, 255, 255, 0.14);
 }
 
 .dados-pizza {
@@ -2564,16 +2564,14 @@ a.mcp-menu-item.hidden,
 .dados-fatia {
     transform-box: view-box;
     transform-origin: 100px 100px;
-    transition: transform var(--dur-5) var(--ease-fluid), filter var(--dur-3) var(--ease-fluid);
+    transition: transform var(--dur-5) var(--ease-fluid);
 }
 
 .dados-fatia-clicavel {
     cursor: pointer;
 }
 
-.dados-fatia.acesa {
-    filter: brightness(1.18);
-}
+
 
 .dados-fatia.ativa {
     transform: scale(1.05);
@@ -2587,6 +2585,17 @@ a.mcp-menu-item.hidden,
     font-weight: 700;
     pointer-events: none;
     font-variant-numeric: tabular-nums;
+    transform-box: view-box;
+    transform-origin: 100px 100px;
+    transition: transform var(--dur-5) var(--ease-fluid);
+}
+
+.dados-fatia-rotulo.ativa {
+    transform: scale(1.05);
+}
+
+.dados-pizza.com-ativa .dados-fatia-rotulo:not(.ativa) {
+    transform: scale(0.955);
 }
 
 .dados-mapa-legenda {

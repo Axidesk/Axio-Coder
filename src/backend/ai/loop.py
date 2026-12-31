@@ -836,7 +836,9 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
                 ))
             partes_usuario.append(types.Part.from_bytes(data=bytes_envio, mime_type=mime_anexo))
         
-    lista_historico = historico_para_o_modelo(use_deepseek=use_deepseek)
+    from src.backend.services.uso_dados import opcoes as _opcoes_do_prompt
+    lista_historico = (historico_para_o_modelo(use_deepseek=use_deepseek)
+                       if _opcoes_do_prompt().get("usar_historico", True) else [])
     historico_sessao = list(lista_historico) + [types.Content(role="user", parts=partes_usuario)]
     _tokens_fixos = contar_tokens(instrucao) + contar_tokens(texto_de_ferramentas(ferramentas_base))
     medir_contexto(historico=historico_sessao, tokens_base=_tokens_fixos, fase="execucao", use_deepseek=use_deepseek)

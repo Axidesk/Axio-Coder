@@ -31,8 +31,16 @@ def retrato():
     bloco_gloss = _ins._formatar_glossario("")
     arquivo_gloss, selecionar_gloss = _onde_abrir(caminho_do_glossario())
     conhec = conhecimento.resumo()
+    historico = uso_dados.resumo_do_historico()
     return {
         "ok": True,
+        "historico": {
+            "ligado": bool(cfg.get("usar_historico", True)),
+            "mensagens": historico["mensagens"],
+            "tokens": historico["tokens"],
+            "conversas": historico["conversas"],
+            "descricao": "A conversa guardada desta área, que vai para o prompt em cada chamada.",
+        },
         "global": {
             "preferencias": {
                 **_preferencias("global", bool(cfg.get("usar_preferencias", True))),
