@@ -691,6 +691,7 @@ function _initCurrentGroupBalloon(titleText, isAnalysis) {
     };
     const card = createLogGroupCard(currentGroupBalloon);
     currentGroupBalloon.timeSpan.textContent = timeStr;
+    if (currentGroupBalloon.nameSpan) currentGroupBalloon.nameSpan.textContent = nomeDoCardDoLog(currentGroupBalloon);
     currentGroupBalloon.titleSpan.textContent = titleText;
     if (isAnalysis) {
         currentGroupBalloon.titleSpan.className = 'text-[11px] text-[var(--text-mutado)] truncate leading-tight pr-6 italic';

@@ -107,7 +107,7 @@ let cacheDoUltimoEnviadoValida = false;
     function nomeDoCardDoLog(group) {
         const salvo = group ? _salvoDoTurno(group) : null;
         const base = (group && (group.displayName || group.name))
-            || (salvo && (salvo.displayName || salvo.name)) || '';
+            || (salvo && (salvo.displayName || salvo.name)) || nomeDoTurnoEmCurso(group);
         const resumo = (group && (group.commitNome || group.commit_nome))
             || (salvo && salvo.commit_nome) || '';
         return comporTitulo(base, resumoDoCommit(resumo));
@@ -142,6 +142,60 @@ let cacheDoUltimoEnviadoValida = false;
         return String(agora.getDate()).padStart(2, '0') + '/'
             + String(agora.getMonth() + 1).padStart(2, '0') + '/'
             + agora.getFullYear();
+    }
+    function _diaDoEpoch(ep) {
+        const d = new Date(ep);
+        return String(d.getDate()).padStart(2, '0') + '/'
+            + String(d.getMonth() + 1).padStart(2, '0') + '/'
+            + d.getFullYear();
+    }
+    function _epochDaRodada(g) {
+        return epochDeId(g && g.turnId) || epochDeId(g && g.id);
+    }
+    function _chavesDaRodada(g) {
+        const chaves = [];
+        if (g && g.turnId) chaves.push('t:' + String(g.turnId));
+        if (g && g.id) chaves.push('i:' + String(g.id));
+        return chaves;
+    }
+    function _turnosDeHoje() {
+        const hoje = _hojeEmDiaMesAno();
+        const vistos = new Set();
+        const lista = [];
+        const juntar = (g) => {
+            if (!g) return;
+            const chaves = _chavesDaRodada(g);
+            if (!chaves.length || chaves.some((c) => vistos.has(c))) return;
+            chaves.forEach((c) => vistos.add(c));
+            lista.push(g);
+        };
+        (state.sessionHistoryList || []).forEach((sessao) => {
+            if (!String(sessao.datetime || '').startsWith(hoje)) return;
+            (state.sessionDetailCache[sessao.filename] || []).forEach(juntar);
+        });
+        const noLog = Array.isArray(window.sessionLogsData) ? window.sessionLogsData : [];
+        noLog.forEach((g) => {
+            const ep = _epochDaRodada(g);
+            if (ep && _diaDoEpoch(ep) !== hoje) return;
+            juntar(g);
+        });
+        return lista;
+    }
+    function nomeDoTurnoEmCurso(group) {
+        if (!group || !state.isGenerating) return '';
+        const turno = String(state.currentTurnId || '');
+        const doGrupo = String(group.turnId || '');
+        const atual = window.currentGroupBalloon || null;
+        const ehOAtual = (turno && doGrupo && doGrupo === turno)
+            || !!(atual && atual.id && String(group.id || '') === String(atual.id));
+        if (!ehOAtual) return '';
+        const minhas = new Set(_chavesDaRodada(group));
+        if (!minhas.size) return '';
+        const todos = _turnosDeHoje().filter((r) => !_chavesDaRodada(r).some((c) => minhas.has(c)));
+        todos.push(group);
+        todos.sort((a, b) => _epochDaRodada(a) - _epochDaRodada(b));
+        const idx = todos.indexOf(group);
+        return idx >= 0 ? 'Tarefa ' + (idx + 1) : '';
     }
     let _assinaturaDoDiaVista = '';
     let _atualizadorDoPainel = null;
@@ -711,7 +765,8 @@ let cacheDoUltimoEnviadoValida = false;
     function tituloDaTarefa(group) {
         const salvo = _salvoDoTurno(group);
         const base = (group && (group.displayName || group.name))
-            || (salvo && (salvo.displayName || salvo.name)) || 'Tarefa';
+            || (salvo && (salvo.displayName || salvo.name))
+            || nomeDoTurnoEmCurso(group) || 'Tarefa';
         const resumo = (group && (group.commitNome || group.commit_nome))
             || (salvo && salvo.commit_nome) || '';
         return comporTitulo(base, resumoDoCommit(resumo));
@@ -759,8 +814,8 @@ let cacheDoUltimoEnviadoValida = false;
         });
     }
     function _ordemDaRodada(a, b) {
-        const ea = epochDeId(a.id);
-        const eb = epochDeId(b.id);
+        const ea = _epochDaRodada(a);
+        const eb = _epochDaRodada(b);
         if (ea && eb) return ea - eb;
         return String(a.timestamp || '').localeCompare(String(b.timestamp || ''));
     }
@@ -1037,7 +1092,7 @@ let cacheDoUltimoEnviadoValida = false;
             if (i >= 0) groups.splice(i, 1, espelho);
             else groups.push(espelho);
         });
-        groups.sort((a, b) => epochDeId(b.id) - epochDeId(a.id));
+        groups.sort((a, b) => _epochDaRodada(b) - _epochDaRodada(a));
         const vistos = new Set();
         const semRepetidos = groups.filter((g) => {
             const chave = g.turnId ? 't:' + g.turnId : 'i:' + g.id;

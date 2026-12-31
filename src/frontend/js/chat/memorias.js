@@ -535,17 +535,25 @@ async function salvarEditor(qual) {
     }
 }
 
-const ABAS_DE_MEMORIA = ['preferencias_projeto', 'glossario', 'conhecimento', 'global'];
+const ABAS_DE_MEMORIA = ['preferencias_projeto', 'glossario', 'conhecimento'];
+const VISTAS_DE_MEMORIA = ['preferencias_projeto', 'glossario', 'conhecimento', 'global'];
+let _preferenciasNoGlobal = false;
 
 function abaAtivaDeMemorias() {
     const ativa = document.querySelector('[data-memorias-aba].ativa');
     return ativa ? ativa.dataset.memoriasAba : ABAS_DE_MEMORIA[0];
 }
 
+function vistaDaAba(aba) {
+    if (aba === 'preferencias_projeto' && _preferenciasNoGlobal) return 'global';
+    return aba;
+}
+
 function qualDaAba(aba) {
-    if (aba === 'preferencias_projeto') return 'preferencias_projeto';
-    if (aba === 'glossario') return 'glossario';
-    if (aba === 'global') return 'preferencias';
+    const vista = vistaDaAba(aba);
+    if (vista === 'preferencias_projeto') return 'preferencias_projeto';
+    if (vista === 'glossario') return 'glossario';
+    if (vista === 'global') return 'preferencias';
     return '';
 }
 
@@ -594,13 +602,27 @@ function pintar(dados) {
     abrirCartaoDaAba(abaAtivaDeMemorias());
 }
 
+function mostrarSubabasDePreferencias(mostrar) {
+    const grupo = document.getElementById('memorias-abas-global');
+    if (grupo) grupo.classList.toggle('hidden', !mostrar);
+    document.querySelectorAll('[data-memorias-subaba]').forEach((botao) => {
+        const global = botao.dataset.memoriasSubaba === 'global';
+        botao.classList.toggle('ativa', global === _preferenciasNoGlobal);
+    });
+}
+
 export function mostrarAbaDeMemorias(alvo) {
-    const escolhida = ABAS_DE_MEMORIA.includes(alvo) ? alvo : ABAS_DE_MEMORIA[0];
+    let escolhida = ABAS_DE_MEMORIA.includes(alvo) ? alvo : ABAS_DE_MEMORIA[0];
+    if (alvo === 'global') {
+        _preferenciasNoGlobal = true;
+        escolhida = 'preferencias_projeto';
+    }
     document.querySelectorAll('[data-memorias-aba]').forEach((botao) => {
         botao.classList.toggle('ativa', botao.dataset.memoriasAba === escolhida);
     });
-    const vistas = ABAS_DE_MEMORIA.map((nome) => document.getElementById('memorias-vista-' + nome));
-    trocarVista(vistas, document.getElementById('memorias-vista-' + escolhida));
+    mostrarSubabasDePreferencias(escolhida === 'preferencias_projeto');
+    const vistas = VISTAS_DE_MEMORIA.map((nome) => document.getElementById('memorias-vista-' + nome));
+    trocarVista(vistas, document.getElementById('memorias-vista-' + vistaDaAba(escolhida)));
     abrirCartaoDaAba(escolhida);
 }
 
@@ -609,7 +631,16 @@ export function abrirAbaDeMemorias() {
 }
 
 document.querySelectorAll('[data-memorias-aba]').forEach((botao) => {
-    botao.addEventListener('click', () => mostrarAbaDeMemorias(botao.dataset.memoriasAba));
+    botao.addEventListener('click', () => {
+        if (botao.dataset.memoriasAba === 'preferencias_projeto') _preferenciasNoGlobal = false;
+        mostrarAbaDeMemorias(botao.dataset.memoriasAba);
+    });
+});
+document.querySelectorAll('[data-memorias-subaba]').forEach((botao) => {
+    botao.addEventListener('click', () => {
+        _preferenciasNoGlobal = botao.dataset.memoriasSubaba === 'global';
+        mostrarAbaDeMemorias('preferencias_projeto');
+    });
 });
 
 function painelVisivel() {
