@@ -332,6 +332,10 @@ function _pizza(itens, total, opcoes) {
     svg.classList.add('dados-pizza');
     const cx = 100, cy = 100, r = 92;
     const soma = Number(total) || itens.reduce((a, i) => a + (Number(i.tokens) || 0), 0) || 1;
+    const grupoDasFatias = document.createElementNS(svgNS, 'g');
+    grupoDasFatias.setAttribute('class', 'dados-fatias');
+    const grupoDosRotulos = document.createElementNS(svgNS, 'g');
+    grupoDosRotulos.setAttribute('class', 'dados-rotulos');
     const rotulos = [];
     let angulo = -Math.PI / 2;
     itens.forEach((item) => {
@@ -366,6 +370,7 @@ function _pizza(itens, total, opcoes) {
         el.setAttribute('stroke', cor);
         el.setAttribute('stroke-width', '1');
         el.classList.add('dados-fatia');
+        if (item.chave) el.setAttribute('data-chave', item.chave);
         if (conf.aoClicar) {
             el.classList.add('dados-fatia-clicavel');
             el.addEventListener('click', () => conf.aoClicar(item));
@@ -380,7 +385,7 @@ function _pizza(itens, total, opcoes) {
                 esconderIconTooltip();
             });
         }
-        svg.appendChild(el);
+        grupoDasFatias.appendChild(el);
     });
     rotulos.forEach((rotulo) => {
         const texto = document.createElementNS(svgNS, 'text');
@@ -392,8 +397,10 @@ function _pizza(itens, total, opcoes) {
         texto.setAttribute('fill', '#ffffff');
         texto.classList.add('dados-fatia-rotulo');
         texto.textContent = rotulo.texto;
-        svg.appendChild(texto);
+        grupoDosRotulos.appendChild(texto);
     });
+    svg.appendChild(grupoDasFatias);
+    svg.appendChild(grupoDosRotulos);
     return svg;
 }
 
@@ -427,20 +434,27 @@ function _fita(itens, total, opcoes) {
     return caixa;
 }
 
-function _agruparDetalhes(categoria) {
+const COR_DA_RESERVA = '#64748b';
+
+function _agruparDetalhes(categoria, limite) {
     const base = categoria.cor || CORES_DO_MAPA[categoria.chave] || '#94a3b8';
     const partes = (categoria.detalhes || [])
         .filter((d) => Number(d.tokens) > 0)
-        .map((d) => ({ nome: String(d.nome || ''), tokens: Number(d.tokens) || 0 }))
-        .sort((a, b) => b.tokens - a.tokens);
+        .map((d) => ({ nome: String(d.nome || ''), tokens: Number(d.tokens) || 0, reserva: !!d.reserva }))
+        .sort((a, b) => (Number(a.reserva) - Number(b.reserva)) || (b.tokens - a.tokens));
     if (!partes.length) return [];
+    const maximo = Math.max(0, Number(limite) || 0);
     let lista = partes;
-    if (partes.length > 16) {
-        const resto = partes.slice(15).reduce((a, d) => a + d.tokens, 0);
-        lista = partes.slice(0, 15);
-        lista.push({ nome: `Outras ${partes.length - 15}`, tokens: resto });
+    if (maximo > 0 && partes.length > maximo) {
+        const n = Math.max(0, maximo - 1);
+        const resto = partes.slice(n).reduce((a, d) => a + d.tokens, 0);
+        lista = partes.slice(0, n);
+        lista.push({ nome: `Outras ${partes.length - n}`, tokens: resto });
     }
-    return lista.map((d, i) => ({ ...d, cor: tomDaCor(base, i, lista.length) }));
+    return lista.map((d, i) => ({
+        ...d,
+        cor: d.reserva ? COR_DA_RESERVA : tomDaCor(base, i, lista.length),
+    }));
 }
 
 function cartaoDoMapa(mapa) {
@@ -480,7 +494,19 @@ function cartaoDoMapa(mapa) {
         legenda.querySelectorAll('.dados-mapa-item').forEach((el) => {
             el.classList.toggle('ativa', el.dataset.chave === _categoriaDoMapaAberta);
         });
+        const svg = corpo.querySelector('.dados-pizza');
+        if (!svg) return;
+        const aberta = !!_categoriaDoMapaAberta;
+        svg.classList.toggle('com-ativa', aberta);
+        const grupoDasFatias = svg.querySelector('.dados-fatias');
+        svg.querySelectorAll('.dados-fatia').forEach((el) => {
+            const ativa = aberta && el.getAttribute('data-chave') === _categoriaDoMapaAberta;
+            el.classList.toggle('ativa', ativa);
+            if (ativa && grupoDasFatias) grupoDasFatias.appendChild(el);
+        });
     }
+
+    let limiteDeItens = 0;
 
     function desenharDetalhe() {
         detalhe.innerHTML = '';
@@ -507,7 +533,7 @@ function cartaoDoMapa(mapa) {
         topo.append(nome, fechar);
         detalhe.appendChild(topo);
 
-        const partes = _agruparDetalhes(categoria);
+        const partes = _agruparDetalhes(categoria, limiteDeItens);
         if (!partes.length) {
             const vazio = document.createElement('div');
             vazio.className = 'dados-mapa-reserva';
@@ -515,27 +541,30 @@ function cartaoDoMapa(mapa) {
             detalhe.appendChild(vazio);
             return;
         }
-        const totalCat = Number(categoria.tokens) || partes.reduce((a, p) => a + p.tokens, 0) || 1;
+        const totalCat = partes.reduce((a, p) => a + p.tokens, 0) || Number(categoria.tokens) || 1;
         const corpoDetalhe = document.createElement('div');
         corpoDetalhe.className = 'dados-mapa-detalhe-corpo';
         corpoDetalhe.appendChild(_fita(partes, totalCat, {
             dica: (i) => formatarTokens(i.tokens),
         }));
         const legendaDetalhe = document.createElement('div');
-        legendaDetalhe.className = 'dados-mapa-legenda';
+        legendaDetalhe.className = 'dados-mapa-legenda detalhe';
         partes.forEach((parte) => {
             const item = document.createElement('div');
             item.className = 'dados-mapa-item';
             const ponto = document.createElement('span');
             ponto.className = 'dados-mapa-ponto';
             ponto.style.background = parte.cor;
+            const texto = document.createElement('span');
+            texto.className = 'dados-mapa-texto';
             const rotulo = document.createElement('span');
             rotulo.className = 'dados-mapa-nome';
             rotulo.textContent = parte.nome;
             const valor = document.createElement('span');
             valor.className = 'dados-mapa-valor';
             valor.textContent = emMil(parte.tokens) + ' · ' + _pctDe(parte.tokens, totalCat);
-            item.append(ponto, rotulo, valor);
+            texto.append(rotulo, valor);
+            item.append(ponto, texto);
             item.addEventListener('mouseenter', () => mostrarIconTooltip(item, formatarTokens(parte.tokens), true));
             item.addEventListener('mouseleave', esconderIconTooltip);
             legendaDetalhe.appendChild(item);
@@ -548,12 +577,53 @@ function cartaoDoMapa(mapa) {
         rodape.textContent = emMil(categoria.tokens) + ' tokens · ' + _pctDe(categoria.tokens, totalGeral)
             + ' do total por chamada';
         detalhe.appendChild(rodape);
+        if (categoria.chave === 'historico' && mapa.teto_do_historico) {
+            const h = mapa.historico || {};
+            const teto = document.createElement('div');
+            teto.className = 'dados-mapa-reserva';
+            teto.textContent = 'Teto do histórico' + (nomeDoModelo ? ' (' + nomeDoModelo + ')' : '')
+                + ': ' + formatarNumero(mapa.teto_do_historico) + ' tokens · '
+                + formatarNumero(h.usado) + ' usados · '
+                + formatarNumero(h.reservado) + ' reservados pelo sistema ('
+                + numeroComVirgula(h.reservado_pct) + '%)';
+            detalhe.appendChild(teto);
+        }
     }
 
     function abrirDetalhe(categoria) {
-        _categoriaDoMapaAberta = _categoriaDoMapaAberta === categoria.chave ? '' : categoria.chave;
+        const abrindo = _categoriaDoMapaAberta !== categoria.chave;
+        _categoriaDoMapaAberta = abrindo ? categoria.chave : '';
+        limiteDeItens = 0;
         desenharDetalhe();
         marcarAtiva();
+        if (abrindo) requestAnimationFrame(ajustarDetalheAoPainel);
+    }
+
+    function ajustarDetalheAoPainel() {
+        if (detalhe.hidden || !_categoriaDoMapaAberta) return;
+        const painel = document.querySelector('[data-settings-panel="dados"]');
+        if (!painel) return;
+        const caixa = painel.getBoundingClientRect();
+        if (!caixa.height) return;
+        const cartao = detalhe.closest('.dados-mapa');
+        const folga = (parseFloat(getComputedStyle(painel).paddingBottom) || 0)
+            + (cartao ? (parseFloat(getComputedStyle(cartao).paddingBottom) || 0) : 0);
+        const limite = caixa.bottom - folga - 1;
+        for (let volta = 0; volta < 24; volta += 1) {
+            const atual = detalhe.getBoundingClientRect();
+            const excesso = atual.bottom - limite;
+            if (excesso <= 0.5) break;
+            const item = detalhe.querySelector('.dados-mapa-legenda .dados-mapa-item');
+            const alturaDaLinha = (item ? item.getBoundingClientRect().height : 40) + 8;
+            const cortar = Math.max(1, Math.ceil(excesso / alturaDaLinha)) * 4;
+            const categoria = categorias.find((c) => c.chave === _categoriaDoMapaAberta);
+            const total = ((categoria && categoria.detalhes) || []).filter((d) => Number(d.tokens) > 0).length;
+            const visiveis = Math.min(total, limiteDeItens > 0 ? limiteDeItens : total);
+            const novo = Math.max(1, visiveis - cortar);
+            if (limiteDeItens > 0 && novo >= limiteDeItens) break;
+            limiteDeItens = novo;
+            desenharDetalhe();
+        }
     }
 
     const corpo = document.createElement('div');
@@ -585,16 +655,8 @@ function cartaoDoMapa(mapa) {
     corpo.appendChild(legenda);
     bloco.appendChild(corpo);
 
-    const hist = mapa.historico || {};
-    const reserva = document.createElement('div');
-    reserva.className = 'dados-mapa-reserva';
-    reserva.textContent = 'Teto do histórico' + (nomeDoModelo ? ' (' + nomeDoModelo + ')' : '')
-        + ': ' + formatarNumero(mapa.teto_do_historico) + ' tokens · '
-        + formatarNumero(hist.usado) + ' usados · '
-        + formatarNumero(hist.reservado) + ' reservados pelo sistema ('
-        + numeroComVirgula(hist.reservado_pct) + '%)';
-    bloco.appendChild(reserva);
     bloco.appendChild(detalhe);
+    bloco.ajustarDetalhe = ajustarDetalheAoPainel;
     desenharDetalhe();
     marcarAtiva();
     return bloco;
@@ -649,7 +711,11 @@ function pintar(dados) {
         return;
     }
     contexto.appendChild(baloesDosModelos(dados.historico, dados.modelos));
-    if (dados.mapa) contexto.appendChild(cartaoDoMapa(dados.mapa));
+    if (dados.mapa) {
+        const cartao = cartaoDoMapa(dados.mapa);
+        contexto.appendChild(cartao);
+        requestAnimationFrame(() => { if (cartao.ajustarDetalhe) cartao.ajustarDetalhe(); });
+    }
     for (const p of [...(dados.pastas || []), ...(dados.pastas_globais || [])]) {
         caches.appendChild(linhaDaPasta(p));
     }

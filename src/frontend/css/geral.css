@@ -2550,7 +2550,9 @@ a.mcp-menu-item.hidden,
 }
 
 .dados-fatia {
-    transition: filter var(--dur-3) var(--ease-fluid);
+    transform-box: view-box;
+    transform-origin: 100px 100px;
+    transition: transform var(--dur-3) var(--ease-fluid), filter var(--dur-3) var(--ease-fluid), opacity var(--dur-3) var(--ease-fluid);
 }
 
 .dados-fatia-clicavel {
@@ -2561,14 +2563,19 @@ a.mcp-menu-item.hidden,
     filter: brightness(1.18);
 }
 
+.dados-fatia.ativa {
+    transform: scale(1.045);
+    filter: brightness(1.06);
+}
+
+.dados-pizza.com-ativa .dados-fatia:not(.ativa) {
+    opacity: 0.68;
+}
+
 .dados-fatia-rotulo {
     font-weight: 700;
     pointer-events: none;
     font-variant-numeric: tabular-nums;
-    paint-order: stroke fill;
-    stroke: rgba(0, 0, 0, 0.28);
-    stroke-width: 0.16em;
-    stroke-linejoin: round;
 }
 
 .dados-mapa-legenda {
@@ -2661,6 +2668,41 @@ button.dados-mapa-item {
 .dados-mapa-legenda.principal .dados-mapa-ponto {
     width: 12px;
     height: 12px;
+}
+
+.dados-mapa-legenda.detalhe {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px 14px;
+}
+
+.dados-mapa-legenda.detalhe .dados-mapa-item {
+    align-items: flex-start;
+    padding: 4px 6px;
+}
+
+.dados-mapa-legenda.detalhe .dados-mapa-ponto {
+    margin-top: 6px;
+}
+
+.dados-mapa-texto {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.dados-mapa-legenda.detalhe .dados-mapa-nome {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text);
+    white-space: normal;
+    overflow: visible;
+}
+
+.dados-mapa-legenda.detalhe .dados-mapa-valor {
+    margin-top: 2px;
+    font-size: 0.76rem;
+    color: var(--text-suave);
 }
 
 .dados-mapa-nome {

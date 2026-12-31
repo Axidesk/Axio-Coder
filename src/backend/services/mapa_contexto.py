@@ -508,6 +508,8 @@ def mapa_do_contexto(chave_modelo=None):
             partes.append({"nome": rotulo, "tokens": recentes})
         if resumo:
             partes.append({"nome": "Resumo das mensagens antigas", "tokens": resumo})
+        if reservado:
+            partes.append({"nome": "Reservado pelo sistema", "tokens": reservado, "reserva": True})
         categorias.append({"chave": "historico", "nome": "Histórico da conversa",
                            "tokens": tokens_hist, "detalhes": partes})
     categorias.sort(key=lambda c: -c["tokens"])
