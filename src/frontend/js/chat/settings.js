@@ -6,7 +6,7 @@ import { contar } from './texto.js';
 import { carregarCofre, ligarEventosCofre, precarregarCofre } from './cofre.js';
 import { carregarMcp, precarregarMcp, fecharMenus, ajustarRecuoDasAcoes } from './mcp.js';
 import { carregarUsoDados, precarregarUsoDados } from './uso_dados.js';
-import { carregarMemorias, fecharVistaDeMemorias, precarregarMemorias, precarregarTextosDeMemorias } from './memorias.js';
+import { carregarMemorias, fecharVistaDeMemorias, abrirAbaDeMemorias, precarregarMemorias, precarregarTextosDeMemorias } from './memorias.js';
 import { precarregarConhecimento } from './uso_dados_conhecimento.js';
 import { carregarConectores, precarregarConectores } from './conectores.js';
 import { carregarCatalogoSkills, precarregarCatalogoSkills } from './skills_catalogo.js';
@@ -45,6 +45,10 @@ const inputCloudChave = document.getElementById('input-cloud-chave');
         if (olhoMcp) olhoMcp.classList.toggle('hidden', aba !== 'mcp');
         if (aba === 'cofre') carregarCofre();
         if (aba === 'conectores') carregarConectores();
+        if (aba === 'memorias') {
+            carregarMemorias();
+            abrirAbaDeMemorias();
+        }
         if (aba === 'apis') ajustarAlturaDoTopoDasApis();
     }
     export function closeSettingsModal() {
@@ -584,6 +588,7 @@ export function mostrarAbaSettings(nome) {
     if (nome === 'memorias') {
         carregarMemorias();
         precarregarTextosDeMemorias();
+        abrirAbaDeMemorias();
     }
     if (nome === 'apis') {
         _pintarCreditos();

@@ -2,14 +2,13 @@ import { showAlert } from './ui.js';
 import { contar } from './texto.js';
 import { trocarVista } from './troca_suave.js';
 import { linhaBase, textoSemCaixa } from './uso_dados.js';
-import { pintarConhecimento, conhecimentoOcupado, fecharConhecimento } from './uso_dados_conhecimento.js';
+import { pintarConhecimento, conhecimentoOcupado, abrirConhecimento, fecharEdicaoDaNota } from './uso_dados_conhecimento.js';
 import { escapeHtml } from './escape.js';
 
 let _assinatura = '';
 let _ultimo = null;
 let _vigia = null;
-let _aberto = null;
-let _editando = false;
+let _editando = null;
 let _pedidoEmVoo = false;
 const _textos = new Map();
 
@@ -66,7 +65,7 @@ function detalheDeOpcao(dados, chave) {
 }
 
 function ocupado() {
-    return !!(_aberto || _editando || conhecimentoOcupado());
+    return !!(_editando || conhecimentoOcupado());
 }
 
 function aplicarDados(dados) {
@@ -328,8 +327,11 @@ function colunasDeMemoria() {
 function ajustarAlturaDoEditor() {
     const modal = document.getElementById('settings-modal-content');
     const limite = (modal ? modal.getBoundingClientRect().bottom : window.innerHeight) - 12;
+    const colunas = colunasDeMemoria();
+    const painel = document.querySelector('[data-settings-panel="memorias"]');
     if (_editando) {
-        colunasDeMemoria().filter((coluna) => coluna.classList.contains('editando')).forEach((coluna) => {
+        colunas.filter((coluna) => coluna.classList.contains('editando')).forEach((coluna) => {
+            if (coluna.offsetParent === null) return;
             const clip = coluna.querySelector('.dados-editor-clip');
             const area = clip && clip.querySelector('textarea');
             const acoes = clip && clip.querySelector('.dados-editor-acoes');
@@ -340,27 +342,40 @@ function ajustarAlturaDoEditor() {
         });
         return;
     }
-    if (!_aberto) return;
-    const clip = document.getElementById('dados-editor-' + _aberto);
+    if (!painel) return;
+    const padraoDoPainel = parseFloat(getComputedStyle(painel).paddingBottom) || 0;
+    const fundo = painel.getBoundingClientRect().bottom;
+    colunas.forEach((coluna) => {
+        if (!coluna.classList.contains('aberta')) return;
+        const clip = coluna.querySelector('.dados-editor-clip');
+        const vista = clip && clip.querySelector('.dados-md');
+        if (!vista || vista.offsetParent === null) return;
+        const padraoDaColuna = parseFloat(getComputedStyle(coluna).paddingBottom) || 0;
+        vista.style.maxHeight = Math.max(240, Math.floor(fundo - padraoDoPainel - padraoDaColuna - vista.getBoundingClientRect().top)) + 'px';
+    });
+}
+
+function clipDe(qual) {
+    return document.getElementById('dados-editor-' + qual);
+}
+
+function estaAberta(qual) {
+    const clip = clipDe(qual);
+    return !!(clip && clip.classList.contains('aberto'));
+}
+
+function fecharVista(qual) {
+    const clip = clipDe(qual);
     if (!clip) return;
-    const vista = clip.querySelector('.dados-md');
-    if (!vista) return;
-    const painel = document.querySelector('[data-settings-panel="memorias"]');
-    const padraoDoPainel = painel ? parseFloat(getComputedStyle(painel).paddingBottom) || 0 : 0;
+    clip.classList.remove('aberto');
     const coluna = clip.closest('.dados-coluna');
-    const padraoDaColuna = coluna ? parseFloat(getComputedStyle(coluna).paddingBottom) || 0 : 0;
-    const fundo = painel ? painel.getBoundingClientRect().bottom : limite + 12;
-    vista.style.maxHeight = Math.max(240, Math.floor(fundo - padraoDoPainel - padraoDaColuna - vista.getBoundingClientRect().top)) + 'px';
+    if (coluna) coluna.classList.remove('aberta');
 }
 
 async function abrirVista(qual) {
     if (_editando) return;
-    fecharConhecimento();
-    if (_aberto && _aberto !== qual) fecharAberto(false);
-    if (_aberto === qual) return;
-    const clip = document.getElementById('dados-editor-' + qual);
+    const clip = clipDe(qual);
     if (!clip) return;
-    _aberto = qual;
     const coluna = clip.closest('.dados-coluna');
     if (coluna) coluna.classList.add('aberta');
     clip.classList.add('aberto');
@@ -402,7 +417,7 @@ async function abrirVista(qual) {
         const resp = await fetch('/api/memorias/texto?qual=' + encodeURIComponent(qual));
         const r = await resp.json();
         if (!resp.ok || !r.ok) throw new Error((r && r.erro) || 'falha ao ler');
-        if (_aberto !== qual || _editando) return;
+        if (!estaAberta(qual) || _editando) return;
         const texto = r.texto || '';
         if (guardado !== null && texto === guardado) return;
         guardarTextoNoCache(qual, texto);
@@ -410,25 +425,27 @@ async function abrirVista(qual) {
     } catch (e) {
         if (guardado !== null) return;
         showAlert('Não consegui ler: ' + e.message);
-        fecharAberto();
+        fecharVista(qual);
     }
 }
 
 function alternarVista(qual) {
     if (_editando) return;
-    if (_aberto === qual) {
-        fecharAberto();
+    if (estaAberta(qual)) {
+        fecharVista(qual);
         return;
     }
     abrirVista(qual);
 }
 
 async function entrarEmEdicao(qual) {
-    if (_editando) return;
+    if (_editando) {
+        if (_editando === qual) return;
+        sairDeEdicao();
+    }
     const coluna = colunasDeMemoria().find((c) => c.dataset.qual === qual);
     if (!coluna) return;
-    fecharAberto(false);
-    _editando = true;
+    _editando = qual;
     const clip = coluna.querySelector('.dados-editor-clip');
     const area = clip && clip.querySelector('textarea');
     coluna.classList.add('editando', 'aberta');
@@ -464,48 +481,25 @@ async function entrarEmEdicao(qual) {
 
 function sairDeEdicao(verQual) {
     if (!_editando) return;
-    _editando = false;
+    _editando = null;
     colunasDeMemoria().forEach((coluna) => {
-        coluna.classList.remove('editando', 'aberta');
+        coluna.classList.remove('editando');
         const clip = coluna.querySelector('.dados-editor-clip');
         if (!clip) return;
-        clip.classList.remove('aberto');
         const area = clip.querySelector('textarea');
-        if (area) setTimeout(() => { if (!clip.classList.contains('aberto')) area.value = ''; }, 320);
+        if (area) setTimeout(() => { if (!coluna.classList.contains('editando')) area.value = ''; }, 320);
     });
-    if (verQual && verQual !== 'preferencias_projeto') abrirVista(verQual);
-    else carregarMemorias(true);
-}
-
-function fecharAberto(recarregar = true) {
-    if (!_aberto) return;
-    const qual = _aberto;
-    _aberto = null;
-    const clip = document.getElementById('dados-editor-' + qual);
-    if (clip) {
-        clip.classList.remove('aberto');
-        const coluna = clip.closest('.dados-coluna');
-        if (coluna) coluna.classList.remove('aberta');
-    }
-    if (recarregar) carregarMemorias(true);
-}
-
-export function fecharOpcoesAbertas() {
-    if (_editando) return;
-    fecharAberto(false);
+    if (verQual) abrirVista(verQual);
+    carregarMemorias(true);
 }
 
 export function fecharVistaDeMemorias() {
     if (_editando) {
-        _editando = false;
-        colunasDeMemoria().forEach((coluna) => {
-            coluna.classList.remove('editando', 'aberta');
-            const clip = coluna.querySelector('.dados-editor-clip');
-            if (clip) clip.classList.remove('aberto');
-        });
+        _editando = null;
+        colunasDeMemoria().forEach((coluna) => coluna.classList.remove('editando'));
     }
-    fecharConhecimento();
-    fecharAberto(false);
+    fecharEdicaoDaNota();
+    ajustarAlturaDoEditor();
 }
 
 window.addEventListener('resize', ajustarAlturaDoEditor);
@@ -529,19 +523,50 @@ async function salvarEditor(qual) {
     }
 }
 
+const ABAS_DE_MEMORIA = ['preferencias_projeto', 'glossario', 'conhecimento', 'global'];
+
+function abaAtivaDeMemorias() {
+    const ativa = document.querySelector('#memorias-abas .conectores-aba.ativa');
+    return ativa ? ativa.dataset.memoriasAba : ABAS_DE_MEMORIA[0];
+}
+
+function qualDaAba(aba) {
+    if (aba === 'preferencias_projeto') return 'preferencias_projeto';
+    if (aba === 'glossario') return 'glossario';
+    if (aba === 'global') return 'preferencias';
+    return '';
+}
+
+function abrirCartaoDaAba(aba) {
+    if (aba === 'conhecimento') {
+        abrirConhecimento();
+        return;
+    }
+    const qual = qualDaAba(aba);
+    if (!qual) return;
+    if (_editando) {
+        ajustarAlturaDoEditor();
+        return;
+    }
+    if (estaAberta(qual)) ajustarAlturaDoEditor();
+    else abrirVista(qual);
+}
+
 function pintar(dados) {
     _assinatura = JSON.stringify(dados);
     _ultimo = dados;
     const globais = document.getElementById('memorias-globais');
-    const doProjeto = document.getElementById('memorias-do-projeto');
-    if (!globais || !doProjeto) return;
-    globais.innerHTML = '';
-    doProjeto.innerHTML = '';
+    const prefProjeto = document.getElementById('memorias-pref-projeto');
+    const glossario = document.getElementById('memorias-glossario');
+    if (!globais || !prefProjeto || !glossario) return;
+    [globais, prefProjeto, glossario].forEach((alvo) => { alvo.innerHTML = ''; });
     if (!dados || !dados.ok) {
-        const vazio = document.createElement('div');
-        vazio.className = 'dados-vazio';
-        vazio.textContent = 'Não consegui ler as memórias.';
-        globais.appendChild(vazio);
+        [globais, prefProjeto, glossario].forEach((alvo) => {
+            const vazio = document.createElement('div');
+            vazio.className = 'dados-vazio';
+            vazio.textContent = 'Não consegui ler as memórias.';
+            alvo.appendChild(vazio);
+        });
         return;
     }
     pintarConhecimento(dados.projeto ? dados.projeto.conhecimento : null);
@@ -549,26 +574,26 @@ function pintar(dados) {
         globais.appendChild(colunaDeOpcao(dados.global.preferencias, 'preferencias', 'Preferências globais', 'usar_preferencias'));
     }
     if (dados.projeto && dados.projeto.preferencias) {
-        doProjeto.appendChild(colunaDeOpcao(dados.projeto.preferencias, 'preferencias_projeto', 'Preferências do projeto', null));
+        prefProjeto.appendChild(colunaDeOpcao(dados.projeto.preferencias, 'preferencias_projeto', 'Preferências do projeto', null));
     }
     if (dados.projeto && dados.projeto.glossario) {
-        doProjeto.appendChild(colunaDeOpcao(dados.projeto.glossario, 'glossario', 'Glossário de termos', 'usar_glossario'));
+        glossario.appendChild(colunaDeOpcao(dados.projeto.glossario, 'glossario', 'Glossário de termos', 'usar_glossario'));
     }
+    abrirCartaoDaAba(abaAtivaDeMemorias());
 }
 
-function mostrarAbaDeMemorias(alvo) {
-    const escolhida = ['projeto', 'global'].includes(alvo) ? alvo : 'projeto';
+export function mostrarAbaDeMemorias(alvo) {
+    const escolhida = ABAS_DE_MEMORIA.includes(alvo) ? alvo : ABAS_DE_MEMORIA[0];
     document.querySelectorAll('[data-memorias-aba]').forEach((botao) => {
         botao.classList.toggle('ativa', botao.dataset.memoriasAba === escolhida);
     });
-    if (escolhida !== 'global') {
-        if (_editando) sairDeEdicao();
-        if (_aberto) fecharAberto(false);
-    } else {
-        fecharConhecimento();
-    }
-    const vistas = ['projeto', 'global'].map((nome) => document.getElementById('memorias-vista-' + nome));
+    const vistas = ABAS_DE_MEMORIA.map((nome) => document.getElementById('memorias-vista-' + nome));
     trocarVista(vistas, document.getElementById('memorias-vista-' + escolhida));
+    abrirCartaoDaAba(escolhida);
+}
+
+export function abrirAbaDeMemorias() {
+    abrirCartaoDaAba(abaAtivaDeMemorias());
 }
 
 document.querySelectorAll('[data-memorias-aba]').forEach((botao) => {

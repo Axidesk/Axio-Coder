@@ -1,5 +1,5 @@
 import { showAlert } from './ui.js';
-import { linhaDeOpcao, fecharOpcoesAbertas } from './memorias.js';
+import { linhaDeOpcao } from './memorias.js';
 import { lerDoCache, pedirEmCache } from './precarga.js';
 import { escapeHtml } from './escape.js';
 
@@ -75,14 +75,20 @@ function guardarTextoDaNota(titulo, texto) {
 }
 
 export function conhecimentoOcupado() {
-    return _expandido || _editandoNota;
+    return _editandoNota;
 }
 
 export function precarregarConhecimento() {
     return pedirEmCache(ENDERECO).catch(() => null);
 }
 
-export function fecharConhecimento() {
+export function fecharEdicaoDaNota() {
+    if (!_editandoNota) return;
+    _editandoNota = false;
+    mostrarNota();
+}
+
+function fecharConhecimento() {
     if (!_expandido) return;
     _expandido = false;
     _notaAberta = null;
@@ -92,12 +98,27 @@ export function fecharConhecimento() {
     if (clip) clip.classList.remove('aberto');
     const cartao = document.querySelector('.dados-cartao-conhecimento');
     if (cartao) cartao.classList.remove('aberta');
-    const lista = listaDeNotas();
-    if (lista) lista.style.maxHeight = '';
+    const corpo = corpoDoConhecimento();
+    if (corpo) corpo.style.height = '';
+}
+
+export function abrirConhecimento() {
+    const cartao = document.querySelector('.dados-cartao-conhecimento');
+    const clip = document.getElementById('dados-conhecimento-clip');
+    if (!cartao || !clip) return;
+    _expandido = true;
+    cartao.classList.add('aberta');
+    clip.classList.add('aberto');
+    carregarNotas();
+    ajustarAlturaDaLista();
 }
 
 function listaDeNotas() {
     return document.querySelector('#dados-conhecimento-clip .dados-notas');
+}
+
+function corpoDoConhecimento() {
+    return document.querySelector('#dados-conhecimento-clip .dados-conhecimento-corpo');
 }
 
 function limiteDaJanela() {
@@ -107,16 +128,16 @@ function limiteDaJanela() {
 
 function ajustarAlturaDaLista() {
     if (!_expandido) return;
-    const lista = listaDeNotas();
-    if (!lista) return;
+    const corpo = corpoDoConhecimento();
+    if (!corpo || corpo.offsetParent === null) return;
     const painel = document.querySelector('[data-settings-panel="memorias"]');
-    const padraoDoPainel = painel ? parseFloat(getComputedStyle(painel).paddingBottom) || 0 : 0;
-    const cartao = lista.closest('.dados-cartao');
+    if (!painel) return;
+    const padraoDoPainel = parseFloat(getComputedStyle(painel).paddingBottom) || 0;
+    const cartao = corpo.closest('.dados-cartao');
     const padraoDoCartao = cartao ? parseFloat(getComputedStyle(cartao).paddingBottom) || 0 : 0;
-    const fundo = painel ? painel.getBoundingClientRect().bottom : limiteDaJanela() + padraoDoPainel;
-    const topo = lista.getBoundingClientRect().top;
-    const disponivel = Math.max(200, Math.floor(fundo - padraoDoPainel - padraoDoCartao - topo - 2));
-    lista.style.maxHeight = disponivel + 'px';
+    const fundo = painel.getBoundingClientRect().bottom;
+    const topo = corpo.getBoundingClientRect().top;
+    corpo.style.height = Math.max(200, Math.floor(fundo - padraoDoPainel - padraoDoCartao - topo - 2)) + 'px';
 }
 
 function ajustarAlturaDoEditorDaNota() {
@@ -136,7 +157,6 @@ window.addEventListener('resize', () => {
 
 export function pintarConhecimento(bloco) {
     _expandido = false;
-    _notaAberta = null;
     _editandoNota = false;
     const alvo = document.getElementById('dados-conhecimento');
     if (!alvo) return;
@@ -180,23 +200,17 @@ export function pintarConhecimento(bloco) {
     clip.appendChild(interno);
     cartao.appendChild(clip);
     alvo.appendChild(cartao);
+    abrirConhecimento();
 }
 
-async function alternar() {
+function alternar() {
     if (_editandoNota) return;
     if (_expandido) {
         fecharConhecimento();
         return;
     }
-    fecharOpcoesAbertas();
-    _expandido = true;
     _notaAberta = null;
-    const cartao = document.querySelector('.dados-cartao-conhecimento');
-    if (cartao) cartao.classList.add('aberta');
-    const clip = document.getElementById('dados-conhecimento-clip');
-    if (clip) clip.classList.add('aberto');
-    await carregarNotas();
-    ajustarAlturaDaLista();
+    abrirConhecimento();
 }
 
 async function carregarNotas(forcar = false) {
@@ -259,6 +273,7 @@ function desenhar(corpo) {
         vazio.className = 'dados-vazio';
         vazio.textContent = 'Nenhuma nota ainda. Eu escrevo aqui o que aprendo do projeto.';
         corpo.appendChild(vazio);
+        ajustarAlturaDaLista();
         return;
     }
     if (!_listaDom || _listaAssinatura !== _assinatura) {
@@ -329,8 +344,6 @@ function fecharNota() {
     _notaAberta = null;
     _editandoNota = false;
     marcarAberta(null);
-    const lista = listaDeNotas();
-    if (lista) lista.style.maxHeight = '';
 }
 
 async function abrirNota(titulo) {

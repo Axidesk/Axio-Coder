@@ -168,7 +168,7 @@ let cacheDoUltimoEnviadoValida = false;
     function _assinaturaDosLogs(logs) {
         return (logs || []).map((r) => [
             r.id, r.timestamp, r.duration, r.nFerramentas, r.name,
-            r.displayName, r.commit, (r.files || []).length, r.turnId
+            r.displayName, r.commit, r.commit_nome, (r.files || []).length, r.turnId
         ].join(':')).sort().join('|');
     }
 
@@ -285,6 +285,7 @@ let cacheDoUltimoEnviadoValida = false;
             const grupo = el._group;
             if (!grupo) return;
             const alvo = _vivoDoGrupo(grupo) || grupo;
+            if (el.nameEl) el.nameEl.textContent = tituloDaTarefa(alvo);
             const meta = el.querySelector('.history-round-meta');
             if (!meta) return;
             const emCurso = _turnoEmCurso(alvo);
@@ -708,8 +709,12 @@ let cacheDoUltimoEnviadoValida = false;
         return String(texto || '').trim().split(/\s+/).join(' ');
     }
     function tituloDaTarefa(group) {
-        const base = (group && (group.displayName || group.name)) || 'Tarefa';
-        return comporTitulo(base, resumoDoCommit(group && group.commitNome));
+        const salvo = _salvoDoTurno(group);
+        const base = (group && (group.displayName || group.name))
+            || (salvo && (salvo.displayName || salvo.name)) || 'Tarefa';
+        const resumo = (group && (group.commitNome || group.commit_nome))
+            || (salvo && salvo.commit_nome) || '';
+        return comporTitulo(base, resumoDoCommit(resumo));
     }
     function partesDoTituloDoCommit(hash, resumoDoPonto) {
         const turno = turnoDoCommit(hash);
@@ -1025,12 +1030,22 @@ let cacheDoUltimoEnviadoValida = false;
         nomearTurnosDoDia(savedLogs);
         const groups = savedLogs.map(saved => rebuildGroupFromSaved(saved));
         _espelhosEmCurso().forEach((espelho) => {
-            const i = groups.findIndex(g => String(g.id) === String(espelho.id));
+            let i = groups.findIndex(g => String(g.id) === String(espelho.id));
+            if (i < 0 && espelho.turnId) {
+                i = groups.findIndex(g => g.turnId && String(g.turnId) === String(espelho.turnId));
+            }
             if (i >= 0) groups.splice(i, 1, espelho);
             else groups.push(espelho);
         });
         groups.sort((a, b) => epochDeId(b.id) - epochDeId(a.id));
-        const visiveis = aplicarAbsorvidos(groups);
+        const vistos = new Set();
+        const semRepetidos = groups.filter((g) => {
+            const chave = g.turnId ? 't:' + g.turnId : 'i:' + g.id;
+            if (vistos.has(chave)) return false;
+            vistos.add(chave);
+            return true;
+        });
+        const visiveis = aplicarAbsorvidos(semRepetidos);
         body.innerHTML = '';
         visiveis.forEach(group => body.appendChild(createHistoryRoundCard(group)));
     }
