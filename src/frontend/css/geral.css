@@ -1917,6 +1917,28 @@ a.mcp-menu-item.hidden,
     display: none;
 }
 
+.boas-vindas-ativar-clip {
+    display: grid;
+    grid-template-rows: 0fr;
+    margin-top: -12px;
+    opacity: 0;
+    visibility: hidden;
+    transition: grid-template-rows var(--dur-5, 250ms) var(--ease-fluid), margin-top var(--dur-5, 250ms) var(--ease-fluid), opacity var(--dur-3, 200ms) var(--ease-fluid), visibility 0s linear var(--dur-5, 250ms);
+}
+
+.boas-vindas-ativar-clip.aberto {
+    grid-template-rows: 1fr;
+    margin-top: 0;
+    opacity: 1;
+    visibility: visible;
+    transition: grid-template-rows var(--dur-5, 250ms) var(--ease-fluid), margin-top var(--dur-5, 250ms) var(--ease-fluid), opacity var(--dur-3, 200ms) var(--ease-fluid), visibility 0s linear 0s;
+}
+
+.boas-vindas-ativar-filho {
+    min-height: 0;
+    overflow: hidden;
+}
+
 .boas-vindas-ativar {
     width: 100%;
     display: flex;
@@ -1930,7 +1952,12 @@ a.mcp-menu-item.hidden,
     font-size: 0.88rem;
     font-weight: 600;
     cursor: pointer;
-    transition: filter var(--dur-3) var(--ease-fluid);
+    transform: translateY(-8px);
+    transition: filter var(--dur-3) var(--ease-fluid), transform var(--dur-5, 250ms) var(--ease-fluid);
+}
+
+.boas-vindas-ativar-clip.aberto .boas-vindas-ativar {
+    transform: none;
 }
 
 .boas-vindas-ativar:hover {
@@ -1940,10 +1967,6 @@ a.mcp-menu-item.hidden,
 .boas-vindas-ativar:disabled {
     opacity: 0.6;
     cursor: default;
-}
-
-.boas-vindas-ativar.hidden {
-    display: none;
 }
 
 .boas-vindas-nota {

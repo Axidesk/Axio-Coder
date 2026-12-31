@@ -79,9 +79,9 @@ async function ativar() {
 
 function atualizarBotaoDeAtivar() {
     const campo = document.getElementById('bv-chave');
-    const botao = document.getElementById('bv-ativar');
-    if (!campo || !botao) return;
-    botao.classList.toggle('hidden', !campo.value.trim());
+    const clip = document.getElementById('bv-ativar-clip');
+    if (!campo || !clip) return;
+    clip.classList.toggle('aberto', Boolean(campo.value.trim()));
 }
 
 (function ligar() {
