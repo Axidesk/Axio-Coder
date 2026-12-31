@@ -418,6 +418,10 @@ function _fita(itens, total, opcoes) {
         parte.className = 'dados-fita-parte';
         parte.style.flex = '0 0 ' + (fracao * 100).toFixed(3) + '%';
         parte.style.background = item.cor || '#94a3b8';
+        const rotulo = document.createElement('span');
+        rotulo.className = 'dados-fita-rotulo';
+        rotulo.textContent = _pctDe(item.tokens, soma);
+        parte.appendChild(rotulo);
         if (conf.dica) {
             parte.addEventListener('mouseenter', () => {
                 parte.classList.add('acesa');
@@ -432,6 +436,17 @@ function _fita(itens, total, opcoes) {
     });
     caixa.appendChild(barra);
     return caixa;
+}
+
+function ajustarRotulosDaFita(caixa) {
+    if (!caixa) return;
+    caixa.querySelectorAll('.dados-fita-parte').forEach((parte) => {
+        const rotulo = parte.querySelector('.dados-fita-rotulo');
+        if (!rotulo) return;
+        rotulo.hidden = false;
+        if (!parte.clientWidth) return;
+        rotulo.hidden = (parte.clientWidth - rotulo.scrollWidth) < 8;
+    });
 }
 
 const COR_DA_RESERVA = '#64748b';
@@ -496,14 +511,18 @@ function cartaoDoMapa(mapa) {
         });
         const svg = corpo.querySelector('.dados-pizza');
         if (!svg) return;
-        const aberta = !!_categoriaDoMapaAberta;
-        svg.classList.toggle('com-ativa', aberta);
         const grupoDasFatias = svg.querySelector('.dados-fatias');
-        svg.querySelectorAll('.dados-fatia').forEach((el) => {
-            const ativa = aberta && el.getAttribute('data-chave') === _categoriaDoMapaAberta;
-            el.classList.toggle('ativa', ativa);
-            if (ativa && grupoDasFatias) grupoDasFatias.appendChild(el);
-        });
+        const escolhida = _categoriaDoMapaAberta
+            ? svg.querySelector('.dados-fatia[data-chave="' + _categoriaDoMapaAberta + '"]')
+            : null;
+        svg.classList.toggle('com-ativa', !!escolhida);
+        svg.querySelectorAll('.dados-fatia.ativa').forEach((el) => el.classList.remove('ativa'));
+        if (!escolhida) return;
+        if (grupoDasFatias && grupoDasFatias.lastElementChild !== escolhida) {
+            grupoDasFatias.appendChild(escolhida);
+            void escolhida.getBoundingClientRect();
+        }
+        escolhida.classList.add('ativa');
     }
 
     let limiteDeItens = 0;
@@ -555,22 +574,17 @@ function cartaoDoMapa(mapa) {
             const ponto = document.createElement('span');
             ponto.className = 'dados-mapa-ponto';
             ponto.style.background = parte.cor;
-            const texto = document.createElement('span');
-            texto.className = 'dados-mapa-texto';
             const rotulo = document.createElement('span');
             rotulo.className = 'dados-mapa-nome';
             rotulo.textContent = parte.nome;
-            const valor = document.createElement('span');
-            valor.className = 'dados-mapa-valor';
-            valor.textContent = emMil(parte.tokens) + ' · ' + _pctDe(parte.tokens, totalCat);
-            texto.append(rotulo, valor);
-            item.append(ponto, texto);
+            item.append(ponto, rotulo);
             item.addEventListener('mouseenter', () => mostrarIconTooltip(item, formatarTokens(parte.tokens), true));
             item.addEventListener('mouseleave', esconderIconTooltip);
             legendaDetalhe.appendChild(item);
         });
         corpoDetalhe.appendChild(legendaDetalhe);
         detalhe.appendChild(corpoDetalhe);
+        requestAnimationFrame(() => ajustarRotulosDaFita(detalhe));
 
         const rodape = document.createElement('div');
         rodape.className = 'dados-mapa-reserva';
@@ -614,7 +628,7 @@ function cartaoDoMapa(mapa) {
             const excesso = atual.bottom - limite;
             if (excesso <= 0.5) break;
             const item = detalhe.querySelector('.dados-mapa-legenda .dados-mapa-item');
-            const alturaDaLinha = (item ? item.getBoundingClientRect().height : 40) + 8;
+            const alturaDaLinha = (item ? item.getBoundingClientRect().height : 28) + 2;
             const cortar = Math.max(1, Math.ceil(excesso / alturaDaLinha)) * 4;
             const categoria = categorias.find((c) => c.chave === _categoriaDoMapaAberta);
             const total = ((categoria && categoria.detalhes) || []).filter((d) => Number(d.tokens) > 0).length;
@@ -624,6 +638,7 @@ function cartaoDoMapa(mapa) {
             limiteDeItens = novo;
             desenharDetalhe();
         }
+        ajustarRotulosDaFita(detalhe);
     }
 
     const corpo = document.createElement('div');

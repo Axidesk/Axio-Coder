@@ -2533,10 +2533,22 @@ a.mcp-menu-item.hidden,
 }
 
 .dados-fita-parte {
-    display: block;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     height: 100%;
     min-width: 2px;
+    overflow: hidden;
     transition: filter var(--dur-3) var(--ease-fluid);
+}
+
+.dados-fita-rotulo {
+    font-size: 0.66rem;
+    font-weight: 700;
+    color: #ffffff;
+    white-space: nowrap;
+    pointer-events: none;
+    font-variant-numeric: tabular-nums;
 }
 
 .dados-fita-parte.acesa {
@@ -2552,7 +2564,7 @@ a.mcp-menu-item.hidden,
 .dados-fatia {
     transform-box: view-box;
     transform-origin: 100px 100px;
-    transition: transform var(--dur-3) var(--ease-fluid), filter var(--dur-3) var(--ease-fluid), opacity var(--dur-3) var(--ease-fluid);
+    transition: transform var(--dur-5) var(--ease-fluid), filter var(--dur-3) var(--ease-fluid);
 }
 
 .dados-fatia-clicavel {
@@ -2564,12 +2576,11 @@ a.mcp-menu-item.hidden,
 }
 
 .dados-fatia.ativa {
-    transform: scale(1.045);
-    filter: brightness(1.06);
+    transform: scale(1.05);
 }
 
 .dados-pizza.com-ativa .dados-fatia:not(.ativa) {
-    opacity: 0.68;
+    transform: scale(0.955);
 }
 
 .dados-fatia-rotulo {
@@ -2672,37 +2683,18 @@ button.dados-mapa-item {
 
 .dados-mapa-legenda.detalhe {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px 14px;
+    gap: 2px 12px;
 }
 
 .dados-mapa-legenda.detalhe .dados-mapa-item {
-    align-items: flex-start;
-    padding: 4px 6px;
-}
-
-.dados-mapa-legenda.detalhe .dados-mapa-ponto {
-    margin-top: 6px;
-}
-
-.dados-mapa-texto {
-    flex: 1 1 auto;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
+    align-items: center;
+    padding: 3px 6px;
 }
 
 .dados-mapa-legenda.detalhe .dados-mapa-nome {
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     font-weight: 600;
     color: var(--text);
-    white-space: normal;
-    overflow: visible;
-}
-
-.dados-mapa-legenda.detalhe .dados-mapa-valor {
-    margin-top: 2px;
-    font-size: 0.76rem;
-    color: var(--text-suave);
 }
 
 .dados-mapa-nome {
@@ -2711,12 +2703,6 @@ button.dados-mapa-item {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-}
-
-.dados-mapa-valor {
-    flex: 0 0 auto;
-    color: var(--text-mutado);
-    font-variant-numeric: tabular-nums;
 }
 
 .dados-mapa-reserva {
