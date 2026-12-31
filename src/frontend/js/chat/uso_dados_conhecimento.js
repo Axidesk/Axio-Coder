@@ -1,5 +1,5 @@
 import { showAlert } from './ui.js';
-import { linhaDeOpcao } from './uso_dados.js';
+import { linhaDeOpcao } from './memorias.js';
 
 let _expandido = false;
 let _notaAberta = null;
@@ -74,7 +74,7 @@ async function carregarNotas() {
     aviso.textContent = 'A carregar...';
     corpo.appendChild(aviso);
     try {
-        const resp = await fetch('/api/uso_dados/conhecimento');
+        const resp = await fetch('/api/memorias/conhecimento');
         const r = await resp.json();
         if (!resp.ok || !r.ok) throw new Error((r && r.erro) || 'falha ao ler');
         _notas = r.notas || [];
@@ -158,7 +158,7 @@ async function abrirNota(titulo) {
     aviso.textContent = 'A carregar...';
     painel.appendChild(aviso);
     try {
-        const resp = await fetch('/api/uso_dados/conhecimento/nota?titulo=' + encodeURIComponent(titulo));
+        const resp = await fetch('/api/memorias/conhecimento/nota?titulo=' + encodeURIComponent(titulo));
         const r = await resp.json();
         if (!resp.ok || !r.ok) throw new Error((r && r.erro) || 'falha ao ler');
         if (_notaAberta !== titulo) return;
@@ -239,7 +239,7 @@ async function salvarNota(area) {
     const titulo = _notaAberta;
     if (!titulo) return;
     try {
-        const resp = await fetch('/api/uso_dados/conhecimento/nota', {
+        const resp = await fetch('/api/memorias/conhecimento/nota', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ titulo, texto: area.value }),

@@ -66,6 +66,13 @@ data/vertex_credentials.json
 # Cofre de credenciais do utilizador (janela de Configuracoes -> Cofre)
 data/cofre.json
 
+# Memorias do utilizador (preferencias e glossario): sao pessoais e ficam so
+# nesta maquina; o que for procedimento vai para as skills (versionadas) e o
+# que for regra fixa vai para o codigo
+data/preferencias.json
+data/glossary.json
+data/glossarios/
+
 # Documentos do titular anexados ao cofre (passaporte, cartao de identidade,
 # comprovativo de morada): dados pessoais, ficam so nesta maquina
 data/cofre_documentos/

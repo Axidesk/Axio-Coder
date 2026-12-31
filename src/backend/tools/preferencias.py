@@ -12,13 +12,19 @@ from src.backend.tools.registry import register
 
 @register(
     "tool_gerenciar_preferencias",
-    "Le, grava e remove as preferencias PERMANENTES do utilizador: so o que vale em QUALQUER projeto (regra de dominio ou projeto vive numa skill). 'listar' da o indice por categoria; 'ler' devolve o texto de uma area (area=...) ou de uma categoria (categoria=...); 'escrever' grava (a 'area' e a chave - substitui; 'titulo' MAIUSCULAS; 'categoria' agrupa); 'acrescentar' junta um paragrafo; 'remover' apaga. O texto e em TOPICOS ('- regra'), curto e acionavel. LEIA O MANUAL: tool_manual('tool_gerenciar_preferencias').",
+    "Le, grava e remove as preferencias PERMANENTES do utilizador. 'escopo'='global' (padrao: vale em QUALQUER projeto) ou 'projeto' (so carrega com este projeto aberto, fica no .axio dele). 'listar' da o indice por categoria; 'ler' le uma area ou categoria; 'escrever' grava (a 'area' e a chave - substitui; 'titulo' MAIUSCULAS; 'categoria' agrupa); 'acrescentar' junta topicos; 'remover' apaga. Texto em TOPICOS ('- regra'). LEIA O MANUAL: tool_manual('tool_gerenciar_preferencias').",
     {
         "acao": {
             "tipo": "STRING",
             "desc": "listar | ler | escrever | acrescentar | remover",
             "enum": ["listar", "ler", "escrever", "acrescentar", "remover"],
             "obrig": True,
+        },
+        "escopo": {
+            "tipo": "STRING",
+            "desc": "global (padrao) ou projeto",
+            "enum": ["global", "projeto"],
+            "padrao": "global",
         },
         "area": {
             "tipo": "STRING",
@@ -42,34 +48,35 @@ from src.backend.tools.registry import register
         },
     },
 )
-def tool_gerenciar_preferencias(acao, area="", texto="", titulo="", categoria=""):
+def tool_gerenciar_preferencias(acao, area="", texto="", titulo="", categoria="", escopo="global"):
     acao = (acao or "").strip().lower()
+    escopo = "projeto" if str(escopo or "").strip().lower() == "projeto" else "global"
     if acao == "listar":
-        return _listar_preferencias(area)
+        return _listar_preferencias(area, escopo)
     if acao == "ler":
-        return _ler_preferencia(area, categoria)
+        return _ler_preferencia(area, categoria, escopo)
     if acao == "escrever":
         try:
-            item = preferencias.escrever(area, texto, titulo, categoria)
+            item = preferencias.escrever(area, texto, titulo, categoria, escopo)
         except ValueError as e:
             return f"ERRO: {e}"
-        return (f"Preferencia registada: [{item['area']}] {preferencias.titulo_de(item)} "
+        return (f"Preferencia registada ({escopo}): [{item['area']}] {preferencias.titulo_de(item)} "
                 f"({preferencias.categoria_de(item)}) - {item['texto']}")
     if acao == "acrescentar":
         try:
-            item = preferencias.acrescentar(area, texto)
+            item = preferencias.acrescentar(area, texto, escopo)
         except ValueError as e:
             return f"ERRO: {e}"
-        return f"Preferencia [{item['area']}] acrescentada ({len(item['texto'])} chars no total)."
+        return f"Preferencia [{item['area']}] acrescentada ({escopo}, {len(item['texto'])} chars no total)."
     if acao == "remover":
-        if not preferencias.remover(area):
-            return f"ERRO: nao ha preferencia na area '{area}'."
-        return f"Preferencia '{area}' removida."
+        if not preferencias.remover(area, escopo):
+            return f"ERRO: nao ha preferencia na area '{area}' ({escopo})."
+        return f"Preferencia '{area}' removida ({escopo})."
     return f"ERRO: acao desconhecida '{acao}'. Use listar, ler, escrever, acrescentar ou remover."
 
 
-def _listar_preferencias(filtro=""):
-    itens = preferencias.carregar()["itens"]
+def _listar_preferencias(filtro="", escopo="global"):
+    itens = preferencias.carregar(escopo)["itens"]
     agulha = (filtro or "").strip().lower()
     if not itens:
         return "Nenhuma preferencia registada."
@@ -94,8 +101,8 @@ def _listar_preferencias(filtro=""):
     return "PREFERENCIAS REGISTADAS:\n" + "\n".join(linhas)
 
 
-def _ler_preferencia(area="", categoria=""):
-    itens = preferencias.carregar()["itens"]
+def _ler_preferencia(area="", categoria="", escopo="global"):
+    itens = preferencias.carregar(escopo)["itens"]
     if not itens:
         return "Nenhuma preferencia registada."
     nome = (area or "").strip().lower()

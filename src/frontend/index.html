@@ -953,6 +953,12 @@
                         </button>
                     </div>
                     <div class="relative flex items-center">
+                        <button class="settings-nav-item w-full text-left px-3 py-2.5 text-sm text-[var(--text-claro)] transition-colors flex items-center gap-3 rounded-[10px]" data-settings-tab="memorias">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-[var(--text-suave)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6a2 2 0 0 1 2 2v14l-5-3-5 3V5a2 2 0 0 1 2-2Z"/></svg>
+                            <span>Memórias</span>
+                        </button>
+                    </div>
+                    <div class="relative flex items-center">
                         <button class="settings-nav-item w-full text-left px-3 py-2.5 text-sm text-[var(--text-claro)] transition-colors flex items-center gap-3 rounded-[10px]" data-settings-tab="dados">
                             <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-[var(--text-suave)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>
                             <span>Uso de dados</span>
@@ -1211,6 +1217,37 @@
                     </div>
                     <div id="conectores-conteudo"></div>
                 </div>
+                <div data-settings-panel="memorias" class="settings-painel hidden overflow-y-auto settings-scroll">
+                    <div class="settings-label-row">
+                        <label class="settings-label">Memórias</label>
+                        <span class="settings-info" data-info-target="info-memorias" title="O que eu guardo entre conversas">i</span>
+                    </div>
+                    <div class="settings-info-text" id="info-memorias">
+                        <div class="settings-info-text-inner">
+                            O que eu guardo entre conversas. As globais valem em qualquer projeto; as do
+                            projeto só carregam quando esse projeto está aberto. Clicar no nome mostra o
+                            texto; Editar abre a edição.
+                        </div>
+                    </div>
+                    <div class="mcp-topo dados-topo">
+                        <div id="memorias-abas" class="conectores-abas">
+                            <button type="button" class="conectores-aba ativa" data-memorias-aba="projeto">Do projeto</button>
+                            <button type="button" class="conectores-aba" data-memorias-aba="global">Global</button>
+                        </div>
+                    </div>
+                    <div id="memorias-vista-projeto" class="dados-vista">
+                        <div class="dados-secao dados-secao-inicio">Conhecimento</div>
+                        <div id="dados-conhecimento" class="dados-lista"></div>
+                        <div class="dados-secao">Glossário</div>
+                        <div id="memorias-glossario" class="dados-lista"></div>
+                        <div class="dados-secao">Preferências do projeto</div>
+                        <div id="memorias-preferencias-projeto" class="dados-lista"></div>
+                    </div>
+                    <div id="memorias-vista-global" class="dados-vista hidden">
+                        <div class="dados-secao dados-secao-inicio">Preferências</div>
+                        <div id="memorias-globais" class="dados-lista dados-globais"></div>
+                    </div>
+                </div>
                 <div data-settings-panel="dados" class="settings-painel hidden overflow-y-auto settings-scroll">
                     <div class="settings-label-row">
                         <label class="settings-label">Uso de dados</label>
@@ -1231,16 +1268,14 @@
 
                     </div>
                     <div id="dados-vista-projeto" class="dados-vista">
-                        <div class="dados-secao dados-secao-inicio">Conhecimento</div>
-                        <div id="dados-conhecimento" class="dados-lista"></div>
-                        <div class="dados-secao">Histórico</div>
+                        <div class="dados-secao dados-secao-inicio">Histórico</div>
                         <div id="dados-contexto" class="dados-lista"></div>
                         <div class="dados-secao">Cache e arquivos temporários</div>
                         <div id="dados-caches" class="dados-lista"></div>
                     </div>
                     <div id="dados-vista-global" class="dados-vista hidden">
-                        <div class="dados-secao dados-secao-inicio">Preferências e glossário</div>
-                        <div id="dados-globais" class="dados-lista dados-globais"></div>
+                        <div class="dados-secao dados-secao-inicio">Cache e arquivos temporários</div>
+                        <div id="dados-caches-globais" class="dados-lista"></div>
                     </div>
                 </div>
             </div>

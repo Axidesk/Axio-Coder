@@ -3,29 +3,18 @@ import json
 import re
 import time
 
-from src.backend.config import APP_ROOT, caminho_data
+from src.backend.config import APP_ROOT
 from src.backend.services.persistencia import gravar_json_atomico
 from src.backend.state import estado, projetos_ja_abertos
 
-def _area_corrente(chave_area=None):
-    if chave_area:
-        return str(chave_area).strip()
-    try:
-        from src.backend.state import chave_do_workspace
-        return chave_do_workspace() or "principal"
-    except Exception:
-        return "principal"
+
+def _glossary_path():
+    from src.backend.state import caminho_estado_projeto
+    return caminho_estado_projeto("glossary.json") or os.path.join(APP_ROOT, ".axio", "glossary.json")
 
 
-def _glossary_path(chave_area=None):
-    chave = _area_corrente(chave_area)
-    if chave == "principal":
-        return caminho_data("glossary.json")
-    return caminho_data("glossarios", chave + ".json")
-
-
-def caminho_do_glossario(chave_area=None):
-    return _glossary_path(chave_area)
+def caminho_do_glossario():
+    return _glossary_path()
 
 
 ORDEM_DAS_CATEGORIAS = (
@@ -78,8 +67,8 @@ def areas_do_glossario(termos):
     return [(c, grupos[c]) for c in ordem]
 
 
-def load_glossary(chave_area=None):
-    caminho = _glossary_path(chave_area)
+def load_glossary():
+    caminho = _glossary_path()
     if not os.path.exists(caminho):
         return {"termos": []}
     try:
@@ -91,7 +80,7 @@ def load_glossary(chave_area=None):
     except Exception:
         return {"termos": []}
 
-def save_glossary(dados, chave_area=None):
+def save_glossary(dados):
     """Grava o glossario de forma ATOMICA.
 
     A auto-curacao escreve este ficheiro em segundo plano enquanto o Flask o le
@@ -99,7 +88,7 @@ def save_glossary(dados, chave_area=None):
     a meio e devolver o glossario vazio naquela rodada. A escrita em si vive em
     gravar_json_atomico, partilhada com o log de sessao e o radar de atrito.
     """
-    caminho = _glossary_path(chave_area)
+    caminho = _glossary_path()
     os.makedirs(os.path.dirname(caminho), exist_ok=True)
     return gravar_json_atomico(caminho, dados)
 
@@ -164,12 +153,11 @@ def _resolver_caminho(arquivo):
 def caminho_do_arquivo(arquivo):
     """Caminho absoluto de um arquivo citado pelo glossario.
 
-    Mede primeiro contra a pasta do projeto aberto (termos do projeto do usuario)
-    e, se ai nao existir, contra a raiz do Axio: o glossario e GLOBAL
-    (data/glossary.json) e a maioria dos alvos sao ficheiros do proprio Axio. Sem
-    a segunda base, abrir qualquer outro projeto fazia `verificar_glossario`
-    marcar as ~46 entradas como "ausente" e encher o bloco de pendencias de ruido
-    em todas as rodadas, apagando a linha conferida de cada termo.
+    Mede primeiro contra a pasta do projeto aberto (onde vive o glossario) e, se
+    ai nao existir, contra a raiz do Axio: o glossario do proprio Axio aponta
+    para ficheiros da raiz, e sem a segunda base `verificar_glossario` marcava as
+    entradas como "ausente" e enchia o bloco de pendencias de ruido em todas as
+    rodadas, apagando a linha conferida de cada termo.
 
     O resultado fica em cache por _CAMINHO_TTL segundos: a curadoria pergunta a
     mesma duzia de ficheiros centenas de vezes na mesma passagem, e cada resposta
@@ -197,9 +185,8 @@ _bases_extra = {"marca": None, "pastas": []}
 def _pastas_de_outros_projetos():
     """As pastas de projeto registadas, lidas uma vez por mudanca do registo.
 
-    O glossario e GLOBAL (data/glossary.json) e tem termos dos varios projetos do
-    utilizador: um alvo do Tibia74 marcado como ausente enquanto o Axio esta aberto
-    enchia o bloco de pendencias de ruido em todas as rodadas.
+    Um termo pode apontar para ficheiro de outro projeto aberto no historico; sem
+    esta procura o alvo ficava marcado como ausente enquanto o Axio estava aberto.
     """
     marca = _marca_dos_projetos()
     if _bases_extra["marca"] != marca:

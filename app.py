@@ -47,6 +47,7 @@ from src.backend.routes.despertador import despertador_bp
 from src.backend.routes.persistente import persistente_bp
 from src.backend.routes.mcp import mcp_bp
 from src.backend.routes.uso_dados import uso_dados_bp
+from src.backend.routes.memorias import memorias_bp
 from src.backend.routes.conectores import conectores_bp
 
 for _stream in (sys.stdout, sys.stderr):
@@ -90,6 +91,7 @@ app.register_blueprint(despertador_bp)
 app.register_blueprint(persistente_bp)
 app.register_blueprint(mcp_bp)
 app.register_blueprint(uso_dados_bp)
+app.register_blueprint(memorias_bp)
 app.register_blueprint(conectores_bp)
 
 log = logging.getLogger('werkzeug')

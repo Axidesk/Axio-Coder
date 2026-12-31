@@ -9,7 +9,7 @@ import time
 import unicodedata
 
 from src.backend.config import APP_ROOT, caminho_data
-from src.backend.services import conhecimento, materiais, preferencias
+from src.backend.services import materiais, preferencias
 from src.backend.services.settings import atualizar_settings, load_settings
 from src.backend.services.transferencia import ancestral_existente
 from src.backend.state import estado
@@ -47,6 +47,11 @@ def _medir_pasta(caminho):
 
 
 LIXEIRA = os.path.join(APP_ROOT, ".axio", "_limpeza")
+
+PASTAS_GLOBAIS = (
+    ("cache_modelos", "Modelos em cache", "Cache de modelos e indexação de IA do Axio.", lambda: caminho_data("cache_modelos")),
+    ("lixeira", "Lixeira", "Ficheiros apagados à espera de saída.", lambda: LIXEIRA),
+)
 
 
 def _apagar_ficheiro_a_ficheiro(caminho):
@@ -223,32 +228,28 @@ def _vista_do_modelo(chave_modelo, area_chave, mensagens_hist, por_mensagem, men
     return mensagens_estimadas, tokens_recentes, 0
 
 
+def _retrato_das_pastas(lista):
+    saida = []
+    for chave, rotulo, descricao, caminho_fn in lista:
+        caminho = caminho_fn()
+        f, b = _medir_pasta(caminho)
+        saida.append({"chave": chave, "rotulo": rotulo, "descricao": descricao, "ficheiros": f,
+                      "mb": round(b / (1024 * 1024), 2),
+                      "local": caminho,
+                      "caminho": ancestral_existente(caminho),
+                      "selecionar": False})
+    return saida
+
+
 def retrato():
-    from src.backend.ai import instructions as _ins
     from src.backend.ai.context import alvo_do_historico, contar_tokens, espaco_das_recentes, recentes_que_cabem
-    from src.backend.memory.glossary import caminho_do_glossario, load_glossary
     from src.backend.services.historico_chat import caminho_do_historico
     from src.backend.state import chave_do_workspace, workspace_atual
 
     area_chave = chave_do_workspace()
-    prefs = preferencias.tamanho()
-    termos = load_glossary(area_chave).get("termos", [])
-    bloco_gloss = _ins._formatar_glossario("")
-    arquivo_gloss = caminho_do_glossario(area_chave)
-    if os.path.isfile(arquivo_gloss):
-        gloss_abrir, gloss_selecionar = arquivo_gloss, True
-    else:
-        gloss_abrir, gloss_selecionar = ancestral_existente(arquivo_gloss), False
     mensagens_hist, tokens_hist, por_mensagem = _medir_historico(area_chave)
-    pastas = []
-    for chave, rotulo, descricao, caminho_fn in PASTAS:
-        caminho = caminho_fn()
-        f, b = _medir_pasta(caminho)
-        pastas.append({"chave": chave, "rotulo": rotulo, "descricao": descricao, "ficheiros": f,
-                       "mb": round(b / (1024 * 1024), 2),
-                       "local": caminho,
-                       "caminho": ancestral_existente(caminho),
-                       "selecionar": False})
+    pastas = _retrato_das_pastas(PASTAS)
+    pastas_globais = _retrato_das_pastas(PASTAS_GLOBAIS)
     cfg = opcoes()
     modelos = []
     for chave_modelo, info in MODELOS.items():
@@ -290,34 +291,16 @@ def retrato():
         hist_abrir, hist_selecionar = arquivo_hist, True
     else:
         hist_abrir, hist_selecionar = os.path.dirname(arquivo_hist), False
-    conhec = conhecimento.resumo()
     return {
         "ok": True,
         "area": {"chave": area_chave, "nome": area.nome or area_chave},
-        "preferencias": {"ligado": bool(cfg.get("usar_preferencias", True)),
-                         "areas": prefs["areas"],
-                         "tokens": round(prefs["chars_compactos"] / 3.2),
-                         "descricao": "Seus gostos e estilos, que eu sigo sempre.",
-                         "caminho": caminho_data(preferencias.NOME_ARQUIVO),
-                         "selecionar": True},
-        "glossario": {"ligado": bool(cfg.get("usar_glossario", True)),
-                      "termos": len(termos),
-                      "tokens": round(len(bloco_gloss) / 3.2),
-                      "descricao": "Termos leigos convertidos em termos técnicos.",
-                      "caminho": gloss_abrir,
-                      "selecionar": gloss_selecionar},
-        "conhecimento": {"ligado": bool(cfg.get("usar_conhecimento", True)),
-                         "notas": conhec["notas"],
-                         "kb": conhec["kb"],
-                         "descricao": conhec["descricao"],
-                         "caminho": conhec["caminho"],
-                         "selecionar": False},
         "modelos": modelos,
         "historico": {"mensagens": mensagens_hist, "tokens": tokens_hist,
                       "descricao": "A conversa guardada desta área, que todos os modelos leem.",
                       "caminho": hist_abrir, "local": arquivo_hist,
                       "selecionar": hist_selecionar},
         "pastas": pastas,
+        "pastas_globais": pastas_globais,
     }
 
 
@@ -338,7 +321,7 @@ def definir(chave, valor, chave_area=None):
 
 
 def limpar(chave):
-    for c, _rotulo, caminho_fn in PASTAS:
+    for c, _rotulo, caminho_fn in PASTAS + PASTAS_GLOBAIS:
         if c == chave:
             f, b = _limpar_pasta(caminho_fn())
             return {"ok": True, "ficheiros": f, "mb": round(b / (1024 * 1024), 2)}
@@ -348,10 +331,10 @@ def limpar(chave):
 CAMPOS_DO_GLOSSARIO = ("termo", "identificador", "arquivo", "aliases", "descricao", "detalhe")
 
 
-def texto_das_preferencias():
+def texto_das_preferencias(escopo="global"):
     """Texto editavel: areas '## CATEGORIA' e, dentro, '### TITULO - dd/mm/aaaa'."""
     blocos = []
-    for categoria, itens in preferencias.areas_por_categoria():
+    for categoria, itens in preferencias.areas_por_categoria(preferencias.carregar(escopo)["itens"]):
         linhas = [f"## {categoria}"]
         for item in itens:
             corpo = (item.get("texto") or "").strip()
@@ -414,9 +397,9 @@ def _ler_preferencias_do_texto(texto):
     return itens
 
 
-def gravar_preferencias_do_texto(texto):
+def gravar_preferencias_do_texto(texto, escopo="global"):
     novos = _ler_preferencias_do_texto(texto)
-    antigos = preferencias.carregar()["itens"]
+    antigos = preferencias.carregar(escopo)["itens"]
     por_titulo = {preferencias.titulo_de(i).lower(): i for i in antigos}
     por_area = {(i.get("area") or "").strip().lower(): i for i in antigos}
     agora = time.strftime("%Y-%m-%d %H:%M:%S")
@@ -449,15 +432,15 @@ def gravar_preferencias_do_texto(texto):
             saida.append({"area": area, "titulo": titulo.upper(), "categoria": categoria or "OUTROS",
                           "texto": corpo, "atualizado": agora})
         usadas.add(area)
-    preferencias.substituir(saida)
+    preferencias.substituir(saida, escopo)
     return len(saida)
 
 
-def texto_do_glossario(chave_area=None):
+def texto_do_glossario():
     """Texto editavel por areas: '## AREA' e, em cada uma, '### TERMO n: nome - dd/mm/aaaa' (n reinicia na area)."""
     from src.backend.memory.glossary import load_glossary, areas_do_glossario
     blocos = []
-    for categoria, termos in areas_do_glossario(load_glossary(chave_area).get("termos", [])):
+    for categoria, termos in areas_do_glossario(load_glossary().get("termos", [])):
         linhas_da_area = [f"## {categoria}"]
         for numero, entrada in enumerate(termos, 1):
             local = entrada.get("localizacao")
@@ -572,10 +555,10 @@ def _ler_glossario_do_texto(texto):
     return saida
 
 
-def gravar_glossario_do_texto(texto, chave_area=None):
+def gravar_glossario_do_texto(texto):
     from src.backend.memory.glossary import load_glossary, save_glossary, categoria_do_termo
     novos = _ler_glossario_do_texto(texto)
-    atual = load_glossary(chave_area)
+    atual = load_glossary()
     anteriores = {}
     agora = time.strftime("%Y-%m-%d %H:%M:%S")
     for entrada in atual.get("termos", []):
@@ -603,13 +586,15 @@ def gravar_glossario_do_texto(texto, chave_area=None):
         saida.append(entrada)
     dados = dict(atual) if isinstance(atual, dict) else {}
     dados["termos"] = saida
-    save_glossary(dados, chave_area)
+    save_glossary(dados)
     return len(saida)
 
 
 def texto_editavel(qual):
     if qual == "preferencias":
-        return texto_das_preferencias()
+        return texto_das_preferencias("global")
+    if qual == "preferencias_projeto":
+        return texto_das_preferencias("projeto")
     if qual == "glossario":
         return texto_do_glossario()
     raise ValueError("texto desconhecido")
@@ -617,7 +602,9 @@ def texto_editavel(qual):
 
 def gravar_texto_editavel(qual, texto):
     if qual == "preferencias":
-        return gravar_preferencias_do_texto(texto)
+        return gravar_preferencias_do_texto(texto, "global")
+    if qual == "preferencias_projeto":
+        return gravar_preferencias_do_texto(texto, "projeto")
     if qual == "glossario":
         return gravar_glossario_do_texto(texto)
     raise ValueError("texto desconhecido")

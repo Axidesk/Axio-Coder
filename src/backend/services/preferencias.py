@@ -13,22 +13,34 @@ que eu consigo aplicar e o utilizador consegue confirmar a olhar.
 """
 
 import json
+import os
 import time
 import unicodedata
 
-from src.backend.config import caminho_data
+from src.backend.config import APP_ROOT, caminho_data
 from src.backend.services.persistencia import gravar_json_atomico
 
 NOME_ARQUIVO = "preferencias.json"
 
 
-def _caminho():
+def _escopo(escopo):
+    return "projeto" if str(escopo or "").strip().lower() == "projeto" else "global"
+
+
+def _caminho(escopo="global"):
+    if _escopo(escopo) == "projeto":
+        from src.backend.state import caminho_estado_projeto
+        return caminho_estado_projeto(NOME_ARQUIVO) or os.path.join(APP_ROOT, ".axio", NOME_ARQUIVO)
     return caminho_data(NOME_ARQUIVO)
 
 
-def carregar():
+def caminho(escopo="global"):
+    return _caminho(escopo)
+
+
+def carregar(escopo="global"):
     try:
-        with open(_caminho(), "r", encoding="utf-8") as f:
+        with open(_caminho(escopo), "r", encoding="utf-8") as f:
             dados = json.load(f)
     except (FileNotFoundError, json.JSONDecodeError, OSError):
         dados = {}
@@ -36,8 +48,10 @@ def carregar():
     return {"itens": itens if isinstance(itens, list) else []}
 
 
-def _gravar(itens):
-    gravar_json_atomico(_caminho(), {"itens": itens})
+def _gravar(itens, escopo="global"):
+    destino = _caminho(escopo)
+    os.makedirs(os.path.dirname(destino), exist_ok=True)
+    gravar_json_atomico(destino, {"itens": itens})
     return {"itens": itens}
 
 
@@ -87,21 +101,23 @@ def data_de(item):
     return ""
 
 
-def escrever(area, texto, titulo="", categoria=""):
+def escrever(area, texto, titulo="", categoria="", escopo="global"):
     """Cria ou atualiza UMA preferencia, identificada pela 'area'.
 
     A area e a chave: escrever na mesma area SUBSTITUI o texto em vez de o
     acumular. 'titulo' e a frase curta em maiusculas; 'categoria' agrupa a
-    preferencia no indice (INTERFACE, METODO, ...).
+    preferencia no indice (INTERFACE, METODO, ...). 'escopo'='projeto' grava no
+    .axio do projeto aberto (so carrega quando esse projeto esta aberto).
     """
     chave = _chave(area)
     texto = (texto or "").strip()
     categoria = str(categoria or "").strip().upper()
+    escopo = _escopo(escopo)
     if not chave:
         raise ValueError("a preferencia precisa de uma 'area' curta (ex: 'bordas')")
     if not texto:
         raise ValueError("a preferencia precisa de 'texto'")
-    itens = carregar()["itens"]
+    itens = carregar(escopo)["itens"]
     agora = time.strftime("%Y-%m-%d %H:%M:%S")
     item = next((i for i in itens if _chave(i.get("area")) == chave), None)
     if item is None:
@@ -114,19 +130,20 @@ def escrever(area, texto, titulo="", categoria=""):
         if categoria:
             item["categoria"] = categoria
     item.update({"texto": texto, "atualizado": agora})
-    _gravar(itens)
+    _gravar(itens, escopo)
     return item
 
 
-def acrescentar(area, texto):
+def acrescentar(area, texto, escopo="global"):
     """Acrescenta um paragrafo ao texto de uma area, sem o redigitar."""
     chave = _chave(area)
     texto = (texto or "").strip()
+    escopo = _escopo(escopo)
     if not chave:
         raise ValueError("a preferencia precisa de uma 'area' curta (ex: 'bordas')")
     if not texto:
         raise ValueError("a preferencia precisa de 'texto'")
-    itens = carregar()["itens"]
+    itens = carregar(escopo)["itens"]
     agora = time.strftime("%Y-%m-%d %H:%M:%S")
     item = next((i for i in itens if _chave(i.get("area")) == chave), None)
     if item is None:
@@ -138,23 +155,24 @@ def acrescentar(area, texto):
             return item
         item["texto"] = (atual + "\n\n" + texto).strip() if atual else texto
         item["atualizado"] = agora
-    _gravar(itens)
+    _gravar(itens, escopo)
     return item
 
 
-def remover(area):
+def remover(area, escopo="global"):
     chave = _chave(area)
-    itens = carregar()["itens"]
+    escopo = _escopo(escopo)
+    itens = carregar(escopo)["itens"]
     restantes = [i for i in itens if _chave(i.get("area")) != chave]
     if len(restantes) == len(itens):
         return False
-    _gravar(restantes)
+    _gravar(restantes, escopo)
     return True
 
 
-def substituir(itens):
-    """Substitui a lista inteira de preferencias (edicao manual na aba Uso de dados)."""
-    return _gravar(itens)
+def substituir(itens, escopo="global"):
+    """Substitui a lista inteira de preferencias (edicao manual na aba Memorias)."""
+    return _gravar(itens, _escopo(escopo))
 
 
 def _sem_acentos(texto):
@@ -183,45 +201,66 @@ def _areas_mencionadas(itens, mensagem, limite=6):
     return achadas[:limite]
 
 
-def bloco(mensagem=""):
-    """Indice das preferencias para o prompt; o texto de cada area vai por ferramenta.
-
-    O indice custa uma linha por area: o texto completo (dezenas de milhares de
-    caracteres) ficaria em todas as chamadas. Quando a mensagem cita o assunto de
-    uma area, o texto dela entra em DETALHE no fim do bloco.
-    """
-    itens = carregar()["itens"]
-    if not itens:
-        return ""
+def _linhas_do_indice(itens):
     linhas = []
     for categoria, lista in areas_por_categoria(itens):
         linhas.append(f"[{categoria}]")
         for item in lista:
             linhas.append(f"- {item.get('area')} · {titulo_de(item)}")
+    return linhas
+
+
+def _detalhe_de(itens, mensagem):
     detalhe = []
     for item in _areas_mencionadas(itens, mensagem):
         texto = str(item.get("texto") or "").strip()
         if len(texto) > 900:
             texto = texto[:900].rstrip() + "..."
         detalhe.append(f"- {item.get('area')}: {texto}")
-    saida = [
-        "=== PREFERENCIAS DO USUARIO (indice; so o que vale em qualquer projeto) ===",
-        "Aplique-as SEM esperar que ele as repita. Regra que so vale num dominio ou "
-        "projeto (jogo, site, publicacao, ferramenta) vive numa SKILL, nunca aqui. "
-        "Texto de uma area: tool_gerenciar_preferencias(acao='ler', area='<area>').",
-        *linhas,
-    ]
+    return detalhe
+
+
+def bloco(mensagem=""):
+    """Indice das preferencias para o prompt; o texto de cada area vai por ferramenta.
+
+    O indice custa uma linha por area: o texto completo (dezenas de milhares de
+    caracteres) ficaria em todas as chamadas. Quando a mensagem cita o assunto de
+    uma area, o texto dela entra em DETALHE no fim do bloco. As globais entram
+    sempre; as do projeto entram quando ha projeto aberto e tem item.
+    """
+    globais = carregar("global")["itens"]
+    do_projeto = carregar("projeto")["itens"]
+    if not globais and not do_projeto:
+        return ""
+    saida = []
+    if globais:
+        saida += [
+            "=== PREFERENCIAS DO USUARIO (indice; so o que vale em qualquer projeto) ===",
+            "Aplique-as SEM esperar que ele as repita. Regra que so vale num dominio ou "
+            "projeto (jogo, site, publicacao, ferramenta) vive numa SKILL, nunca aqui. "
+            "Texto de uma area: tool_gerenciar_preferencias(acao='ler', area='<area>').",
+            *_linhas_do_indice(globais),
+        ]
+    if do_projeto:
+        if saida:
+            saida.append("")
+        saida += [
+            "=== PREFERENCIAS DO PROJETO (indice; so valem neste projeto aberto) ===",
+            *_linhas_do_indice(do_projeto),
+        ]
+    detalhe = _detalhe_de(globais, mensagem) + _detalhe_de(do_projeto, mensagem)
     if detalhe:
         saida.append("")
         saida.append("DETALHE (areas que esta mensagem menciona):")
         saida.extend(detalhe)
     saida.append("(Ao perceber uma preferencia nova - ou quando ele corrigir o que fiz - "
-                 "registe-a na mesma rodada com tool_gerenciar_preferencias(acao='escrever').)")
+                 "registe-a na mesma rodada com tool_gerenciar_preferencias(acao='escrever'); "
+                 "use escopo='projeto' para o que so vale neste projeto.)")
     return "\n".join(saida) + "\n"
 
 
-def tamanho():
-    itens = carregar()["itens"]
+def tamanho(escopo="global"):
+    itens = carregar(escopo)["itens"]
     completo = "\n".join(str(i.get("texto") or "") for i in itens)
     return {"areas": len(itens), "chars_completos": len(completo),
-            "chars_compactos": len(bloco())}
+            "chars_compactos": len("\n".join(_linhas_do_indice(itens)))}
