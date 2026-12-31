@@ -258,11 +258,9 @@ function pintar(dados) {
     _ultimo = dados;
     const contexto = document.getElementById('dados-contexto');
     const caches = document.getElementById('dados-caches');
-    const cachesGlobais = document.getElementById('dados-caches-globais');
     if (!contexto || !caches) return;
     contexto.innerHTML = '';
     caches.innerHTML = '';
-    if (cachesGlobais) cachesGlobais.innerHTML = '';
     if (!dados || !dados.ok) {
         const vazio = document.createElement('div');
         vazio.className = 'dados-vazio';
@@ -271,20 +269,17 @@ function pintar(dados) {
         return;
     }
     contexto.appendChild(cartaoDoHistorico(dados.historico, dados.modelos));
-    for (const p of (dados.pastas || [])) {
+    for (const p of [...(dados.pastas || []), ...(dados.pastas_globais || [])]) {
         caches.appendChild(linhaDaPasta(p));
-    }
-    if (cachesGlobais) {
-        for (const p of (dados.pastas_globais || [])) cachesGlobais.appendChild(linhaDaPasta(p));
     }
 }
 
 function mostrarAbaDeDados(alvo) {
-    const escolhida = ['projeto', 'global'].includes(alvo) ? alvo : 'projeto';
+    const escolhida = ['historico', 'cache'].includes(alvo) ? alvo : 'historico';
     document.querySelectorAll('[data-dados-aba]').forEach((botao) => {
         botao.classList.toggle('ativa', botao.dataset.dadosAba === escolhida);
     });
-    const vistas = ['projeto', 'global'].map((nome) => document.getElementById('dados-vista-' + nome));
+    const vistas = ['historico', 'cache'].map((nome) => document.getElementById('dados-vista-' + nome));
     trocarVista(vistas, document.getElementById('dados-vista-' + escolhida));
 }
 

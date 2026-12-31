@@ -176,12 +176,18 @@ export function pintarConhecimento(bloco) {
     editar.className = 'conectores-botao dados-editar-cartao';
     editar.textContent = 'Editar';
     editar.title = 'Editar a nota selecionada';
-    editar.addEventListener('click', (e) => {
+    editar.addEventListener('click', async (e) => {
         e.stopPropagation();
         if (_editandoNota) return;
         if (!_notaAberta) {
-            showAlert('Abra uma nota da lista para editar.');
-            return;
+            if (!_notas) await carregarNotas();
+            const primeira = (_notas || [])[0];
+            if (!primeira) {
+                showAlert('Nenhuma nota para editar.');
+                return;
+            }
+            await abrirNota(primeira.titulo);
+            if (!_notaAberta) return;
         }
         entrarEmEdicaoDaNota();
     });

@@ -362,12 +362,8 @@ function ajustarAlturaDoEditor() {
         if (!vista || vista.offsetParent === null) return;
         const padraoDaColuna = parseFloat(getComputedStyle(coluna).paddingBottom) || 0;
         const altura = Math.max(240, Math.floor(fundo - padraoDoPainel - padraoDaColuna - vista.getBoundingClientRect().top));
-        if (coluna.dataset.qual === 'glossario') {
-            vista.style.height = altura + 'px';
-            vista.style.maxHeight = 'none';
-        } else {
-            vista.style.maxHeight = altura + 'px';
-        }
+        vista.style.height = altura + 'px';
+        vista.style.maxHeight = 'none';
     });
 }
 

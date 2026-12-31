@@ -2037,7 +2037,8 @@ a.mcp-menu-item.hidden,
 
 .dados-coluna.editando .dados-editar-cartao,
 .dados-cartao.editando .dados-editar-cartao {
-    display: none;
+    visibility: hidden;
+    pointer-events: none;
 }
 
 @media (hover: none) {
@@ -2355,7 +2356,7 @@ a.mcp-menu-item.hidden,
     text-overflow: ellipsis;
     white-space: nowrap;
     font-size: 0.73rem;
-    color: var(--text-branco);
+    color: var(--text-suave);
 }
 
 .dados-nota-meta {
