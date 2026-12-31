@@ -246,9 +246,7 @@ const CORES_DO_MAPA = {
     conhecimento: '#f472b6',
     skills: '#fb923c',
     mcps: '#94a3b8',
-    estrutura: '#2dd4bf',
-    ambiente: '#eab308',
-    sessao: '#64748b',
+    sistema: '#2dd4bf',
 };
 
 function formatarNumero(n) {
@@ -385,6 +383,36 @@ function _pizza(itens, total, opcoes) {
     return svg;
 }
 
+function _fita(itens, total, opcoes) {
+    const conf = opcoes || {};
+    const caixa = document.createElement('div');
+    caixa.className = 'dados-fita';
+    const barra = document.createElement('div');
+    barra.className = 'dados-fita-barra';
+    const soma = Number(total) || itens.reduce((a, i) => a + (Number(i.tokens) || 0), 0) || 1;
+    itens.forEach((item) => {
+        const fracao = Math.max(0, Number(item.tokens) || 0) / soma;
+        if (fracao <= 0) return;
+        const parte = document.createElement('span');
+        parte.className = 'dados-fita-parte';
+        parte.style.flex = '0 0 ' + (fracao * 100).toFixed(3) + '%';
+        parte.style.background = item.cor || '#94a3b8';
+        if (conf.dica) {
+            parte.addEventListener('mouseenter', () => {
+                parte.classList.add('acesa');
+                mostrarIconTooltip(parte, conf.dica(item), true);
+            });
+            parte.addEventListener('mouseleave', () => {
+                parte.classList.remove('acesa');
+                esconderIconTooltip();
+            });
+        }
+        barra.appendChild(parte);
+    });
+    caixa.appendChild(barra);
+    return caixa;
+}
+
 function _agruparDetalhes(categoria) {
     const base = CORES_DO_MAPA[categoria.chave] || '#94a3b8';
     const partes = (categoria.detalhes || [])
@@ -393,10 +421,10 @@ function _agruparDetalhes(categoria) {
         .sort((a, b) => b.tokens - a.tokens);
     if (!partes.length) return [];
     let lista = partes;
-    if (partes.length > 8) {
-        const resto = partes.slice(7).reduce((a, d) => a + d.tokens, 0);
-        lista = partes.slice(0, 7);
-        lista.push({ nome: `Outras ${partes.length - 7}`, tokens: resto });
+    if (partes.length > 16) {
+        const resto = partes.slice(15).reduce((a, d) => a + d.tokens, 0);
+        lista = partes.slice(0, 15);
+        lista.push({ nome: `Outras ${partes.length - 15}`, tokens: resto });
     }
     return lista.map((d, i) => ({ ...d, cor: tomDaCor(base, i, lista.length) }));
 }
@@ -474,10 +502,8 @@ function cartaoDoMapa(mapa) {
         }
         const totalCat = Number(categoria.tokens) || partes.reduce((a, p) => a + p.tokens, 0) || 1;
         const corpoDetalhe = document.createElement('div');
-        corpoDetalhe.className = 'dados-mapa-corpo';
-        corpoDetalhe.appendChild(_pizza(partes, totalCat, {
-            tamanho: 168,
-            rotulos: true,
+        corpoDetalhe.className = 'dados-mapa-detalhe-corpo';
+        corpoDetalhe.appendChild(_fita(partes, totalCat, {
             dica: (i) => i.nome + ': ' + formatarNumero(i.tokens) + ' tokens (' + _pctDe(i.tokens, totalCat) + ')',
         }));
         const legendaDetalhe = document.createElement('div');
@@ -519,7 +545,7 @@ function cartaoDoMapa(mapa) {
     const corpo = document.createElement('div');
     corpo.className = 'dados-mapa-corpo';
     corpo.appendChild(_pizza(categorias, totalGeral, {
-        tamanho: 196,
+        tamanho: 240,
         rotulos: true,
         aoClicar: abrirDetalhe,
         dica: (c) => c.nome + ': ' + formatarNumero(c.tokens) + ' tokens (' + numeroComVirgula(c.pct) + '%)',

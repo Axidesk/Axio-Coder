@@ -17,9 +17,7 @@ _NOMES = (
     ("conhecimento", "Conhecimento"),
     ("skills", "Skills"),
     ("mcps", "MCPs"),
-    ("estrutura", "Estrutura do projeto"),
-    ("ambiente", "Ambiente de trabalho"),
-    ("sessao", "Contexto da sessão"),
+    ("sistema", "Sistema"),
 )
 
 _FAMILIAS = (
@@ -29,9 +27,9 @@ _FAMILIAS = (
     ("skills", ("SKILLS",)),
     ("mcps", ("MCPS",)),
     ("conhecimento", ("CONTEXTO DE MEMÓRIAS", "ÍNDICE DE MEMÓRIAS")),
-    ("estrutura", ("ESTRUTURA DO PROJETO",)),
-    ("ambiente", ("TERMINAL ATIVO", "MODO AUTOMATICO DE GIT", "AMBIENTE PYTHON", "MAQUINA")),
-    ("sessao", (
+    ("sistema", ("ESTRUTURA DO PROJETO",)),
+    ("sistema", ("TERMINAL ATIVO", "MODO AUTOMATICO DE GIT", "AMBIENTE PYTHON", "MAQUINA")),
+    ("sistema", (
         "CONTEXTO DESTA RODADA", "MODO AXIO", "MODO OUTRO PROJETO", "MODO PROJETO",
         "SESSAO DO PROGRAMA", "PENDENCIAS", "ARRUMAR A PASTA", "ANEXOS",
         "PLANO EM ANDAMENTO", "MODO PERSISTENTE", "DEPENDENCIAS ATRAS", "ATRITO",
@@ -210,8 +208,11 @@ def _pares_do_bloco(chave, segmentos):
                     continue
                 nome = linha[2:].split(" [")[0].split(" —")[0].split(" (")[0].strip()
                 pares.append((nome[:60], linha))
-        elif chave == "estrutura":
-            pares.extend(_pares_da_estrutura(texto))
+        elif chave == "sistema":
+            if titulo.upper().startswith("ESTRUTURA DO PROJETO"):
+                pares.extend(_pares_da_estrutura(texto))
+            else:
+                pares.append((_titulo_legivel(titulo), texto))
         else:
             pares.append((_titulo_legivel(titulo), texto))
     return pares
