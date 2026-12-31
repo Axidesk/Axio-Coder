@@ -102,12 +102,19 @@ def _preservar_segredos_no_checkpoint_atual(pasta_logs, pasta_raiz):
 
 
 def _commits_ja_gravados(pay_dia):
-    """Hash que o log ja tem por turno, para uma regravacao nao perder o ponto ja atribuido."""
+    """Ponto ja atribuido a cada turno no log (por id e por turnId), para uma regravacao nao o perder."""
     mapa = {}
     for grupo in (pay_dia or {}).get("logs") or []:
-        chave = str((grupo or {}).get("id") or "")
-        if chave and grupo.get("commit"):
-            mapa[chave] = grupo["commit"]
+        if not isinstance(grupo, dict) or not grupo.get("commit"):
+            continue
+        registo = {
+            "commit": grupo.get("commit") or "",
+            "commit_nome": grupo.get("commit_nome") or "",
+            "commits": grupo.get("commits") or [],
+        }
+        for chave in (str(grupo.get("id") or ""), str(grupo.get("turnId") or "")):
+            if chave:
+                mapa[chave] = registo
     return mapa
 
 
@@ -116,18 +123,40 @@ def _marcar_commit_do_agente(logs):
 
     O commit feito no painel marca o proprio turno; o que o agente faz com
     tool_publicar_git nao tem como saber o turno, por isso deixa o hash aqui e a
-    gravacao do log consome-o. E de uso unico: consumido ou nao, sai do estado,
-    para um rastro velho nunca dar ponto a um turno de outra rodada."""
-    pendente = estado.pop("commit_do_agente", None)
+    gravacao do log consome-o. Escolhe o grupo do turno em curso (turno_turn_id)
+    e, sem ele, o grupo mais recente ainda sem commit. So consome o pendente
+    quando o aplica, ou quando ele ja nao serve a este turno."""
+    pendente = estado.get("commit_do_agente")
     if not pendente or not logs:
         return False
-    grupo = logs[-1]
-    if grupo.get("commit"):
+    logs_validos = [g for g in logs if isinstance(g, dict)]
+    if not logs_validos:
         return False
-    if epoch_de_id_grupo(grupo.get("id")) > int(pendente.get("quando") or 0):
+    alvo = None
+    turno = str(estado.get("turno_turn_id") or "")
+    if turno:
+        alvo = next((g for g in logs_validos if str(g.get("turnId") or "") == turno), None)
+    if alvo is None:
+        livres = [g for g in logs_validos if not g.get("commit")]
+        if not livres:
+            estado.pop("commit_do_agente", None)
+            return False
+        alvo = max(livres, key=lambda g: epoch_de_id_grupo(g.get("turnId") or g.get("id")))
+    if alvo.get("commit"):
+        estado.pop("commit_do_agente", None)
         return False
-    grupo["commit"] = pendente.get("hash") or ""
-    grupo["commit_nome"] = (pendente.get("mensagem") or "").strip()
+    if epoch_de_id_grupo(alvo.get("id")) > int(pendente.get("quando") or 0):
+        estado.pop("commit_do_agente", None)
+        return False
+    alvo["commit"] = pendente.get("hash") or ""
+    alvo["commit_nome"] = (pendente.get("mensagem") or "").strip()
+    registos = alvo.get("commits")
+    if not isinstance(registos, list):
+        registos = []
+    if alvo["commit"] and not any(isinstance(r, dict) and r.get("hash") == alvo["commit"] for r in registos):
+        registos.append({"hash": alvo["commit"], "nome": alvo["commit_nome"]})
+    alvo["commits"] = registos
+    estado.pop("commit_do_agente", None)
     return True
 
 
@@ -197,6 +226,7 @@ def session_log_save():
     estado["snapshot_sessao"] = snapshot_cumulativo
 
     filenames = []
+    ultimo_grupo = {}
     for dia, grupos_dia in grupos_por_dia.items():
         sid = estado.get("session_id_atual") or ""
         caminho_dia = os.path.join(pasta_logs, f"sessionlog_{sid}.json") if sid else ""
@@ -230,10 +260,17 @@ def session_log_save():
 
         ja_gravados = _commits_ja_gravados(pay_dia)
         for grupo in grupos_dia:
-            if not grupo.get("commit"):
-                anterior = ja_gravados.get(str(grupo.get("id") or ""))
-                if anterior:
-                    grupo["commit"] = anterior
+            if grupo.get("commit"):
+                continue
+            anterior = (ja_gravados.get(str(grupo.get("id") or ""))
+                        or ja_gravados.get(str(grupo.get("turnId") or "")))
+            if not anterior:
+                continue
+            grupo["commit"] = anterior["commit"]
+            if anterior.get("commit_nome"):
+                grupo["commit_nome"] = anterior["commit_nome"]
+            if anterior.get("commits"):
+                grupo["commits"] = anterior["commits"]
         pay_dia["logs"] = sem_snapshot_nos_grupos(fundir_grupos_de_log(pay_dia["logs"], grupos_dia))
         pay_dia["summary"] = summary_de_logs(pay_dia["logs"]) or (data.get("summary") or "").strip()[:160]
         pay_dia["snapshot"] = snapshot_cumulativo
@@ -242,7 +279,9 @@ def session_log_save():
         erro = _gravar_payload(caminho_dia, pay_dia)
         if erro:
             return erro
+        atualizar_indice_de_payload(caminho_dia, pay_dia)
         filenames.append(f"sessionlog_{sid}.json")
+        ultimo_grupo = (pay_dia.get("logs") or [{}])[-1] or {}
 
     descartados = prune_session_logs(pasta_logs, manter_dias=3)
     if descartados:
@@ -255,6 +294,8 @@ def session_log_save():
         "status": "ok",
         "filename": filenames[-1] if filenames else "",
         "bytes": bytes_gravados,
+        "commit": ultimo_grupo.get("commit") or "",
+        "commit_nome": ultimo_grupo.get("commit_nome") or "",
     })
 
 def _etag_dos_logs(pasta_logs, arquivos, extra=""):

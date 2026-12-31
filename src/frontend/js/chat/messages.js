@@ -3,7 +3,7 @@ import * as dom from './dom.js';
 import { renderImagePreviews } from './attach.js';
 import { atualizarBotoesUndoRedo, createChildBalloon, gerarSnippetHtml, restaurarPastaSelecionada, sincronizarArquivosEmTempoReal } from './files.js';
 import { repintarCol3Aberta } from './historico/acoes.js';
-import { createLogGroupCard, rebuildGroupFromSaved, roundMetaHtml, hidratarGroup, hidratarGruposRestaurados, sincronizarLogsComHistorico, atualizarMetaDosCardsDoHistorico } from './historico/cards.js';
+import { createLogGroupCard, rebuildGroupFromSaved, roundMetaHtml, hidratarGroup, hidratarGruposRestaurados, sincronizarLogsComHistorico, atualizarMetaDosCardsDoHistorico, registarSalvoLocal } from './historico/cards.js';
 import { epochDeId } from './historico/checkpoint.js';
 import { fetchSessionHistoryData, saveCurrentTurnSession, agendarAutosaveDoTurno, pararAutosaveDoTurno, serializeGroupLeve } from './historico/estado.js';
 import { prefetchSessionDetails, preloadSessionHistory } from './historico/painel.js';
@@ -1340,9 +1340,15 @@ async function tratar_done(data) {
     if (currentGroupBalloon && currentGroupBalloon.__hidratando) {
         try { await currentGroupBalloon.__hidratando; } catch (e) { /* a gravacao segue com o que houver */ }
     }
-    await saveCurrentTurnSession(areaDoTurno);
+    const salvoDoTurno = await saveCurrentTurnSession(areaDoTurno);
+    if (currentGroupBalloon) {
+        if (salvoDoTurno && salvoDoTurno.commit && !currentGroupBalloon.commit) currentGroupBalloon.commit = salvoDoTurno.commit;
+        if (salvoDoTurno && salvoDoTurno.commit_nome && !currentGroupBalloon.commitNome) currentGroupBalloon.commitNome = salvoDoTurno.commit_nome;
+        registarSalvoLocal(currentGroupBalloon);
+        if (currentGroupBalloon.titleSpan) currentGroupBalloon.titleSpan.innerHTML = roundMetaHtml(currentGroupBalloon);
+    }
     atualizarMetaDosCardsDoHistorico();
-    setTimeout(() => { sincronizarLogsComHistorico(); }, 60);
+    sincronizarLogsComHistorico();
     if (window.pendingContextClear) {
         window.pendingContextClear = false;
         try {

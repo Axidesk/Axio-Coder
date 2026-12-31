@@ -67,6 +67,7 @@ function guardarEtagDoHistorico(area, etag) {
             aiResponse: g.aiResponse || '',
             salvo: !!g.salvo,
             commit: g.commit || (state.commitsDosTurnos || {})[g.id] || '',
+            commit_nome: g.commitNome || g.commit_nome || '',
             duration: g.duration || 0,
             tools: g.tools || [],
             thoughts: g.thoughts || [],
@@ -109,6 +110,7 @@ function guardarEtagDoHistorico(area, etag) {
                 state.currentTurnLogs.forEach(g => { g.__session = state.sessionLogArquivo; });
             }
             _autosaveIntervalo = _intervaloDoAutosave(dados && dados.bytes);
+            return dados || {};
         } catch (e) {
             console.error('Erro ao salvar log da sessão:', e);
             return {};

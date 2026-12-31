@@ -269,10 +269,61 @@ let cacheDoUltimoEnviadoValida = false;
             meta.classList.toggle('italic', emCurso);
         });
     }
+    let _mapaDeSalvos = { cache: null, mapa: null };
+    function _invalidarMapaDeSalvos() {
+        _mapaDeSalvos = { cache: null, mapa: null };
+    }
+    function _salvosPorID() {
+        const cache = state.sessionDetailCache || {};
+        if (_mapaDeSalvos.cache === cache && _mapaDeSalvos.mapa) return _mapaDeSalvos.mapa;
+        const mapa = new Map();
+        Object.keys(cache).forEach((nome) => (cache[nome] || []).forEach((r) => {
+            if (!r) return;
+            if (r.id) mapa.set('i:' + String(r.id), r);
+            if (r.turnId) mapa.set('t:' + String(r.turnId), r);
+        }));
+        _mapaDeSalvos = { cache, mapa };
+        return mapa;
+    }
+    function _salvoDoTurno(group) {
+        if (!group) return null;
+        const mapa = _salvosPorID();
+        const id = String(group.id || '');
+        const turno = String(group.turnId || '');
+        return (id && mapa.get('i:' + id)) || (turno && mapa.get('t:' + turno)) || null;
+    }
+    function registarSalvoLocal(group) {
+        if (!group || !group.id) return null;
+        const salvo = {
+            id: group.id,
+            turnId: group.turnId || '',
+            timestamp: group.timestamp || '',
+            duration: group.duration || 0,
+            nFerramentas: (group.tools || []).length || group.nFerramentas || 0,
+            commit: group.commit || '',
+            commit_nome: group.commitNome || group.commit_nome || '',
+            files: (group.files || []).map((f) => ({ name: f.name, deleted: !!f.deleted })),
+            questions: group.questions || [],
+            aiResponse: group.aiResponse || '',
+            __session: group.__session || '',
+            __leve: true
+        };
+        const cache = state.sessionDetailCache || (state.sessionDetailCache = {});
+        const chave = salvo.__session || '';
+        const lista = cache[chave] || (cache[chave] = []);
+        const i = lista.findIndex((r) => r && String(r.id) === String(salvo.id));
+        if (i >= 0) lista[i] = salvo; else lista.push(salvo);
+        _invalidarMapaDeSalvos();
+        return salvo;
+    }
     function roundMetaHtml(group) {
-        const fileCount = (group.files || []).length;
-        const toolCount = (group.tools || []).length || group.nFerramentas || 0;
-        const duracao = _turnoEmCurso(group) ? 'Analisando...' : formatRoundDuration(group.duration);
+        const emCurso = _turnoEmCurso(group);
+        const salvo = emCurso ? null : _salvoDoTurno(group);
+        const base = salvo || group || {};
+        const fileCount = (base.files || []).length;
+        const toolCount = (base.tools || []).length || base.nFerramentas || 0;
+        const duracaoMs = salvo ? (salvo.duration || (group && group.duration)) : (group && group.duration);
+        const duracao = emCurso ? 'Analisando...' : formatRoundDuration(duracaoMs);
         const textoArquivos = fileCount === 1 ? '1 arquivo' : `${fileCount} arquivos`;
         const textoFerramentas = toolCount === 1 ? '1 ferramenta' : `${toolCount} ferramentas`;
         return `${textoArquivos} - ${textoFerramentas} - ${duracao}`;
@@ -731,6 +782,7 @@ let cacheDoUltimoEnviadoValida = false;
             (data.sessions || []).forEach(s => {
                 state.sessionDetailCache[s.filename] = (s.rounds || []).map(r => ({ ...r, __session: s.filename, __leve: true, __area: area }));
             });
+            _invalidarMapaDeSalvos();
         } catch (e) {
             console.error('Erro ao carregar o índice de sessões:', e);
         }
@@ -988,6 +1040,7 @@ let cacheDoUltimoEnviadoValida = false;
 export {
     createLogGroupCard,
     roundMetaHtml,
+    registarSalvoLocal,
     loadDayRoundCards,
     mountCollapsibleCard,
     sincronizarEtiquetasNosCards,
