@@ -179,6 +179,7 @@ DIRETRIZ_MEMORIA = """=== MEMORIA (REGRAS PERMANENTES) ===
    - CONHECIMENTO (facto medido, armadilha, estado) -> nota em .axio/knowledge DO PROJETO a que o facto pertence: nota sobre o Tibia74 vai para o Tibia74, sobre o Unreal/Teste para o Teste, sobre as vendas para o VENDAS; nota de outro projeto NUNCA fica no coder (encontrada ali, mover na mesma rodada).
    - PROCEDIMENTO que se repete -> SKILL do projeto (data/skills no Axio; .axio/skills nos outros), nao nota.
    - MCP -> .axio/mcp.json do projeto dono.
+8. HISTORICO DA CONVERSA: data/historico_chat/<area>.json traz a lista 'tarefas' - cada uma com nome ('Tarefa N' do dia), data (dd/mm/aaaa), titulo (a pergunta), commit do git e o intervalo das mensagens dela (de/ate). Para achar 'a tarefa N do dia X', leia o ficheiro e corte mensagens[de:ate] dessa tarefa.
 ==============================
 
 """

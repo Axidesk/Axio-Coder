@@ -3,7 +3,8 @@ import os
 import threading
 import time
 
-from src.backend.services.session import ler_log_sessao, ler_rodada_de_log, pasta_session_logs, ts_de_arquivo_log
+from src.backend.services.session import (epoch_de_id_grupo, ler_log_sessao, ler_rodada_de_log,
+                                          pasta_session_logs, ts_de_arquivo_log)
 
 CAMPOS_LEVES = ("id", "turnId", "name", "title", "timestamp", "duration", "salvo", "commit", "commit_nome", "commits", "questions", "aiResponse")
 VERSAO_INDICE = 4
@@ -107,6 +108,54 @@ def indice_de_log(caminho_log):
             return construir_indice_de_log(caminho_log)
         except (OSError, ValueError):
             return None
+
+
+_dias_em_cache = {}
+_DIA_VALIDADE = 15.0
+
+
+def turnos_do_dia(dia, validade=_DIA_VALIDADE):
+    """Epochs (ms) das rodadas de um dia, pelos indices leves dos logs da sessao."""
+    agora = time.time()
+    guardado = _dias_em_cache.get(dia)
+    if guardado and agora - guardado[0] < validade:
+        return guardado[1]
+    pasta_logs = pasta_session_logs()
+    epochs = set()
+    if pasta_logs and os.path.isdir(pasta_logs):
+        for nome in os.listdir(pasta_logs):
+            if not (nome.startswith("sessionlog_") and nome.endswith(".json")):
+                continue
+            indice = _indice_valido(os.path.join(pasta_logs, nome))
+            if not indice or not str(indice.get("datetime") or "").startswith(dia):
+                continue
+            for rodada in indice.get("rounds") or []:
+                epoca = epoch_de_id_grupo((rodada or {}).get("turnId") or (rodada or {}).get("id") or "")
+                if epoca:
+                    epochs.add(epoca)
+    lista = sorted(epochs)
+    _dias_em_cache[dia] = (agora, lista)
+    return lista
+
+
+def rodadas_dos_indices():
+    """[(epoca, rodada, dia)] de todas as rodadas, pelos indices leves validos dos logs."""
+    pasta_logs = pasta_session_logs()
+    saida = []
+    if not pasta_logs or not os.path.isdir(pasta_logs):
+        return saida
+    for nome in os.listdir(pasta_logs):
+        if not (nome.startswith("sessionlog_") and nome.endswith(".json")):
+            continue
+        indice = _indice_valido(os.path.join(pasta_logs, nome))
+        if not indice:
+            continue
+        dia = str(indice.get("datetime") or "")[:10]
+        for rodada in indice.get("rounds") or []:
+            epoca = epoch_de_id_grupo((rodada or {}).get("turnId") or (rodada or {}).get("id") or "")
+            if epoca:
+                saida.append((epoca, rodada, dia))
+    return saida
 
 
 def atualizar_indice_de_payload(caminho_log, dados):

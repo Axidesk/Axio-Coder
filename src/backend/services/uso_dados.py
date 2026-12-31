@@ -322,27 +322,15 @@ def vista_do_modelo(chave_modelo, area_chave=None, cfg=None, medido=None, conver
     }
 
 
-_CONTAGEM_DO_HISTORICO = {}
+_ARQUIVOS_DO_HISTORICO = {}
 
 
-def _contar_mensagens_do_arquivo(caminho, mtime_ns, tamanho):
-    chave = (caminho, mtime_ns, tamanho)
-    guardado = _CONTAGEM_DO_HISTORICO.get(caminho)
-    if guardado and guardado[0] == chave:
-        return guardado[1]
-    try:
-        with open(caminho, "r", encoding="utf-8") as fh:
-            dados = json.load(fh) or {}
-        numero = len(dados.get("mensagens") or [])
-    except Exception:
-        numero = 0
-    _CONTAGEM_DO_HISTORICO[caminho] = (chave, numero)
-    return numero
+def _kb_do_intervalo(mensagens, de, ate):
+    return round(sum(len(str((m or {}).get("text") or "")) for m in mensagens[de:ate]) / 1024, 1)
 
 
 def arquivos_do_historico(area_chave=None):
-    from src.backend.services.historico_chat import caminho_do_historico
-    from src.backend.state import ler_workspaces_guardados
+    from src.backend.services.historico_chat import caminho_do_historico, preencher_tarefas
 
     chave = _area_das_opcoes(area_chave)
     caminho = caminho_do_historico(chave)
@@ -350,21 +338,68 @@ def arquivos_do_historico(area_chave=None):
         info = os.stat(caminho)
     except OSError:
         return []
-    nomes = {}
+    marca = (caminho, info.st_mtime_ns, info.st_size)
+    guardado = _ARQUIVOS_DO_HISTORICO.get(caminho)
+    if guardado is not None and guardado[0] == marca:
+        return guardado[1]
     try:
-        for area in (ler_workspaces_guardados() or {}).get("areas") or []:
-            if isinstance(area, dict) and area.get("chave"):
-                nomes[str(area["chave"])] = str(area.get("nome") or area["chave"])
+        with open(caminho, "r", encoding="utf-8") as fh:
+            dados = json.load(fh) or {}
     except Exception:
-        nomes = {}
-    return [{
-        "chave": chave,
-        "nome": nomes.get(chave) or chave,
-        "mensagens": _contar_mensagens_do_arquivo(caminho, info.st_mtime_ns, info.st_size),
-        "kb": round(info.st_size / 1024, 1),
-        "data": time.strftime("%d/%m/%Y", time.localtime(info.st_mtime)),
-        "atual": True,
-    }]
+        return []
+    if not dados.get("tarefas_retroativas") and dados.get("mensagens"):
+        preencher_tarefas(chave)
+        try:
+            with open(caminho, "r", encoding="utf-8") as fh:
+                dados = json.load(fh) or {}
+            info = os.stat(caminho)
+            marca = (caminho, info.st_mtime_ns, info.st_size)
+        except Exception:
+            pass
+    mensagens = dados.get("mensagens") or []
+    total = len(mensagens)
+    tarefas = [t for t in (dados.get("tarefas") or []) if isinstance(t, dict)]
+    tarefas.sort(key=lambda t: int(t.get("ate") or 0))
+    lista = []
+    for tarefa in tarefas:
+        de = max(0, min(total, int(tarefa.get("de") or 0)))
+        ate = max(de, min(total, int(tarefa.get("ate") or 0)))
+        if ate <= de:
+            continue
+        commit = str(tarefa.get("commit") or "")
+        data = str(tarefa.get("data") or "")
+        nome = str(tarefa.get("nome") or "Tarefa")
+        lista.append({
+            "chave": str(tarefa.get("id") or f"tarefa-{ate}"),
+            "nome": nome + (" - " + data if data else ""),
+            "titulo": str(tarefa.get("titulo") or ""),
+            "data": data,
+            "mensagens": ate - de,
+            "kb": _kb_do_intervalo(mensagens, de, ate),
+            "commit": commit[:7] if commit else "",
+            "commit_nome": str(tarefa.get("commit_nome") or ""),
+            "de": de,
+            "ate": ate,
+            "atual": ate >= total,
+        })
+    lista.reverse()
+    primeiro = min([f["de"] for f in lista], default=total)
+    if primeiro > 0:
+        lista.append({
+            "chave": "anterior",
+            "nome": "Conversa anterior",
+            "titulo": "",
+            "data": "",
+            "mensagens": primeiro,
+            "kb": _kb_do_intervalo(mensagens, 0, primeiro),
+            "commit": "",
+            "commit_nome": "",
+            "de": 0,
+            "ate": primeiro,
+            "atual": False,
+        })
+    _ARQUIVOS_DO_HISTORICO[caminho] = (marca, lista)
+    return lista
 
 
 def retrato():
@@ -743,7 +778,7 @@ def _mensagens_do_historico_editado(texto):
             raise ValueError(f"A mensagem {indice} tem um role desconhecido: {papel}.")
         if not isinstance(item.get("text"), str):
             raise ValueError(f"A mensagem {indice} não tem texto.")
-    return mensagens
+    return {"mensagens": mensagens, "tarefas": dados.get("tarefas")}
 
 
 def _gravar_historico_do_texto(texto):
@@ -754,9 +789,10 @@ def _gravar_historico_do_texto(texto):
     ws = workspace_atual()
     if ws is not None and ws.turno_esta_ocupado():
         raise ValueError("Há uma rodada a correr: edite o histórico quando ela terminar.")
-    mensagens = _mensagens_do_historico_editado(texto)
+    editado = _mensagens_do_historico_editado(texto)
+    mensagens = editado["mensagens"]
     chave = _area_das_opcoes()
-    total = substituir(chave, estado.get("pasta_raiz") or "", mensagens)
+    total = substituir(chave, estado.get("pasta_raiz") or "", mensagens, editado.get("tarefas"))
     _CACHE_TEXTOS.pop(("historico", chave), None)
     if ws is not None:
         ws.dados["historico_chat"] = [

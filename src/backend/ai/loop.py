@@ -1143,8 +1143,21 @@ def loop_raciocinio_ia(prompt_usuario, modo="auto", imagens_b64=None, use_deepse
             emit_event("done")
             break
 
+    _turno_da_conversa = str(turn_id_atual() or "")
+    _commit_da_conversa = estado.get("commit_do_agente") or {}
+    try:
+        from src.backend.services.session import epoch_de_id_grupo
+        _epoca_da_conversa = epoch_de_id_grupo(_turno_da_conversa)
+        if _epoca_da_conversa and int(_commit_da_conversa.get("quando") or 0) < _epoca_da_conversa:
+            _commit_da_conversa = {}
+    except Exception:
+        _commit_da_conversa = {}
     guardar_conversa_da_area(chave_do_workspace(), estado.get("pasta_raiz", ""),
-                             estado.get("historico_chat") or [])
+                             estado.get("historico_chat") or [],
+                             turno_id=_turno_da_conversa,
+                             titulo=prompt_usuario,
+                             commit=str(_commit_da_conversa.get("hash") or ""),
+                             commit_nome=str(_commit_da_conversa.get("mensagem") or ""))
     fechar_rodada(texto_da_rodada)
     # O turno NAO fecha por cima de quem ainda trabalha: com levas de subagentes vivas o
     # resumo delas chega depois desta rodada, e o aviso prepara o utilizador para a

@@ -737,7 +737,7 @@ function pintarArquivosDoHistorico(alvo, arquivos) {
     const contador = document.querySelector('[data-contador="arquivos_historico"]');
     const todosKb = arquivos.reduce((a, f) => a + (Number(f.kb) || 0), 0);
     if (contador) contador.textContent = arquivos.length
-        ? contar(arquivos.length, 'arquivo', 'arquivos') + ' · ' + formatarTamanhoEmKb(todosKb)
+        ? contar(arquivos.length, 'tarefa', 'tarefas') + ' · ' + formatarTamanhoEmKb(todosKb)
         : '';
     if (!arquivos.length) {
         const vazio = document.createElement('div');
@@ -746,7 +746,7 @@ function pintarArquivosDoHistorico(alvo, arquivos) {
         alvo.appendChild(vazio);
         return;
     }
-    const assinatura = arquivos.map((f) => [f.chave, f.mensagens, f.kb].join(':')).join(',');
+    const assinatura = arquivos.map((f) => [f.chave, f.de, f.ate, f.kb, f.commit, f.titulo].join(':')).join(',');
     if (assinatura !== _historicoAssinatura) {
         _historicoAssinatura = assinatura;
         _historicoCorpo = null;
@@ -757,10 +757,19 @@ function pintarArquivosDoHistorico(alvo, arquivos) {
     const lista = document.createElement('div');
     lista.className = 'dados-notas';
     lista.innerHTML = arquivos.map((f) => {
-        const meta = escapeHtml(String(f.data || '')) + ' · '
-            + contar(Number(f.mensagens) || 0, 'mensagem', 'mensagens') + ' · '
-            + formatarTamanhoEmKb(f.kb);
-        return '<div class="dados-nota-caixa" data-chave="' + escapeHtml(String(f.chave || '')) + '">'
+        const partes = [];
+        if (f.titulo) partes.push(String(f.titulo));
+        partes.push(contar(Number(f.mensagens) || 0, 'mensagem', 'mensagens'));
+        if (f.commit) partes.push('commit ' + String(f.commit));
+        if (Number(f.kb) > 0) partes.push(formatarTamanhoEmKb(f.kb));
+        const meta = escapeHtml(partes.join(' · '));
+        return '<div class="dados-nota-caixa" data-chave="' + escapeHtml(String(f.chave || '')) + '"'
+            + ' data-de="' + escapeHtml(String(f.de ?? '')) + '"'
+            + ' data-ate="' + escapeHtml(String(f.ate ?? '')) + '"'
+            + ' data-nome="' + escapeHtml(String(f.nome || '')) + '"'
+            + ' data-titulo="' + escapeHtml(String(f.titulo || '')) + '"'
+            + ' data-commit="' + escapeHtml(String(f.commit || '')) + '"'
+            + (f.atual ? ' data-atual="1"' : '') + '>'
             + '<div class="dados-nota">'
             + '<div class="dados-nota-nome">' + escapeHtml(String(f.nome || f.chave || '')) + '</div>'
             + '<div class="dados-nota-meta">' + meta + '</div>'
@@ -802,17 +811,7 @@ function fecharHistoricoNaCaixa(caixa) {
     caixa.classList.remove('aberta');
 }
 
-function dataDoHistorico(segundos) {
-    const quando = Number(segundos) || 0;
-    if (!quando) return '';
-    const d = new Date(quando * 1000);
-    if (Number.isNaN(d.getTime())) return '';
-    const dois = (n) => String(n).padStart(2, '0');
-    return dois(d.getDate()) + '/' + dois(d.getMonth() + 1) + '/' + d.getFullYear()
-        + ' ' + dois(d.getHours()) + ':' + dois(d.getMinutes());
-}
-
-function montarVisualizadorDoHistorico(texto) {
+function montarVisualizadorDoHistorico(texto, tarefa) {
     const bloco = document.createElement('div');
     bloco.className = 'dados-historico';
     let dados = null;
@@ -828,13 +827,19 @@ function montarVisualizadorDoHistorico(texto) {
         bloco.appendChild(aviso);
         return bloco;
     }
-    const mensagens = dados.mensagens;
+    const todas = dados.mensagens;
+    const de = tarefa && Number.isFinite(tarefa.de) ? Math.max(0, tarefa.de) : 0;
+    const ate = tarefa && Number.isFinite(tarefa.ate) && tarefa.ate > de
+        ? Math.min(todas.length, tarefa.ate) : todas.length;
+    const mensagens = todas.slice(de, ate);
     const info = document.createElement('div');
     info.className = 'dados-historico-info';
-    const quando = dataDoHistorico(dados.atualizado);
-    info.textContent = contar(mensagens.length, 'mensagem', 'mensagens')
-        + (quando ? ' · atualizado ' + quando : '')
-        + (dados.pasta ? ' · ' + dados.pasta : '');
+    const partes = [];
+    if (tarefa && tarefa.nome) partes.push(tarefa.nome);
+    partes.push(contar(mensagens.length, 'mensagem', 'mensagens'));
+    if (tarefa && tarefa.commit) partes.push('commit ' + tarefa.commit);
+    if (tarefa && tarefa.titulo) partes.push(tarefa.titulo);
+    info.textContent = partes.join(' · ');
     bloco.appendChild(info);
 
     const lista = document.createElement('div');
@@ -898,7 +903,13 @@ async function abrirHistoricoNaCaixa(caixa) {
         const r = await resp.json();
         if (!resp.ok || !r.ok) throw new Error((r && r.erro) || 'falha ao ler');
         if (_historicoAberto !== chave || _historicoEmEdicao) return;
-        _historicoCorpo = montarVisualizadorDoHistorico(r.texto || '');
+        _historicoCorpo = montarVisualizadorDoHistorico(r.texto || '', {
+            de: Number(caixa.dataset.de),
+            ate: Number(caixa.dataset.ate),
+            nome: caixa.dataset.nome || '',
+            titulo: caixa.dataset.titulo || '',
+            commit: caixa.dataset.commit || '',
+        });
         _historicoCorpoDe = marca;
         corpo.innerHTML = '';
         corpo.appendChild(_historicoCorpo);

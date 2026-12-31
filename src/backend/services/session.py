@@ -759,6 +759,11 @@ def registar_rodada_de_fundo(grupo):
     except Exception as e:
         print(f"[sessao] falhou a gravar a rodada de fundo: {e}")
         return False
+    try:
+        from src.backend.services.session_index import atualizar_indice_de_payload
+        atualizar_indice_de_payload(caminho, payload)
+    except Exception:
+        pass
     return True
 
 def sem_snapshot_nos_grupos(grupos):
@@ -1267,6 +1272,11 @@ def marcar_commit_no_log(nome_log, turn_id, hash_commit, mensagem=""):
             gravar_log_sessao(caminho, payload)
         except OSError:
             return False
+        try:
+            from src.backend.services.historico_chat import anotar_commit
+            anotar_commit(grupo.get("turnId") or grupo.get("id"), hash_commit, mensagem)
+        except Exception:
+            pass
         return True
     return False
 

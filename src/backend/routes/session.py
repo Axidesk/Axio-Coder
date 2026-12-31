@@ -157,6 +157,11 @@ def _marcar_commit_do_agente(logs):
         registos.append({"hash": alvo["commit"], "nome": alvo["commit_nome"]})
     alvo["commits"] = registos
     estado.pop("commit_do_agente", None)
+    try:
+        from src.backend.services.historico_chat import anotar_commit
+        anotar_commit(alvo.get("turnId") or alvo.get("id"), alvo["commit"], alvo["commit_nome"])
+    except Exception:
+        pass
     return True
 
 
