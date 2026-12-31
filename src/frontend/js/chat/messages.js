@@ -3,7 +3,7 @@ import * as dom from './dom.js';
 import { renderImagePreviews } from './attach.js';
 import { atualizarBotoesUndoRedo, createChildBalloon, gerarSnippetHtml, restaurarPastaSelecionada, sincronizarArquivosEmTempoReal } from './files.js';
 import { repintarCol3Aberta } from './historico/acoes.js';
-import { createLogGroupCard, rebuildGroupFromSaved, roundMetaHtml, hidratarGruposRestaurados, sincronizarLogsComHistorico } from './historico/cards.js';
+import { createLogGroupCard, rebuildGroupFromSaved, roundMetaHtml, hidratarGroup, hidratarGruposRestaurados, sincronizarLogsComHistorico } from './historico/cards.js';
 import { epochDeId } from './historico/checkpoint.js';
 import { fetchSessionHistoryData, saveCurrentTurnSession, agendarAutosaveDoTurno, pararAutosaveDoTurno, serializeGroupLeve } from './historico/estado.js';
 import { prefetchSessionDetails, preloadSessionHistory } from './historico/painel.js';
@@ -651,6 +651,15 @@ function _initCurrentGroupBalloon(titleText, isAnalysis) {
             window.currentActiveLogGroup = currentGroupBalloon;
             window.currentGroupBalloon = currentGroupBalloon;
             if (!(state.currentTurnLogs || []).includes(currentGroupBalloon)) state.currentTurnLogs.push(currentGroupBalloon);
+            if (currentGroupBalloon.domElement && currentLogsWrapper) {
+                currentLogsWrapper.querySelectorAll('.log-card').forEach(el => el.classList.remove('log-card-active'));
+                currentGroupBalloon.domElement.classList.add('log-card-active');
+            }
+            if (!currentGroupBalloon.__hidratando && currentGroupBalloon.__saved && !currentGroupBalloon.__hidratado) {
+                currentGroupBalloon.__hidratando = hidratarGroup(currentGroupBalloon)
+                    .then(() => { currentGroupBalloon.__hidratado = true; })
+                    .catch(() => {});
+            }
             setLogsLoading(true);
             return;
         }
@@ -1290,6 +1299,9 @@ async function tratar_done(data) {
             if (mesmaVolta >= 0) state.currentTurnLogs[mesmaVolta] = currentGroupBalloon;
             else state.currentTurnLogs.push(currentGroupBalloon);
         }
+    }
+    if (currentGroupBalloon && currentGroupBalloon.__hidratando) {
+        try { await currentGroupBalloon.__hidratando; } catch (e) { /* a gravacao segue com o que houver */ }
     }
     await saveCurrentTurnSession(areaDoTurno);
     setTimeout(() => { sincronizarLogsComHistorico(); }, 60);

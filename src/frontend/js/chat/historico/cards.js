@@ -66,7 +66,7 @@ let cacheDoUltimoEnviadoValida = false;
         card.className = 'log-card relative flex flex-col gap-1 w-full text-left px-3.5 py-2.5 rounded-[10px] cursor-pointer text-sm';
         cabeca.className = 'flex items-baseline gap-2 min-w-0';
         timeSpan.className = 'text-[13px] font-semibold text-[var(--text-code-dark)] leading-tight shrink-0';
-        nameSpan.className = 'text-[11px] text-[var(--text-code-dark)] truncate leading-tight min-w-0 flex-1';
+        nameSpan.className = 'text-[13px] font-semibold text-[var(--text-code-dark)] truncate leading-tight min-w-0 flex-1';
         titleSpan.className = 'text-[11px] text-[var(--text-usuario)] truncate leading-tight pr-6';
         spinner.className = 'hidden logs-spinner absolute top-2.5 right-3';
         spinner.title = 'Editando...';
@@ -124,6 +124,7 @@ let cacheDoUltimoEnviadoValida = false;
         group.name = salvo.name || '';
         group.duration = salvo.duration || 0;
         group.nFerramentas = salvo.nFerramentas || group.nFerramentas;
+        group.turnId = group.turnId || salvo.turnId || '';
         group.commit = group.commit || salvo.commit || '';
         group.commitNome = group.commitNome || salvo.commit_nome || '';
         group.__session = group.__session || salvo.__session || '';
@@ -170,14 +171,26 @@ let cacheDoUltimoEnviadoValida = false;
             lista.splice(i, 1);
         }
         const presentes = new Set(lista.map((g) => String((g && g.id) || '')));
-        const emFalta = logsDeHoje.filter((r) => !presentes.has(String(r.id)));
-        emFalta.sort((a, b) => epochDeId(a.id) - epochDeId(b.id));
+        const emFalta = [];
+        logsDeHoje.forEach((r) => {
+            if (presentes.has(String(r.id))) return;
+            const gemeo = r.turnId ? lista.find((g) => g && g.turnId === r.turnId) : null;
+            if (gemeo) {
+                _aplicarSalvoNoLog(gemeo, r);
+                return;
+            }
+            emFalta.push(r);
+        });
+        emFalta.sort(_ordemDaRodada);
         emFalta.forEach((salvo) => {
             const grupo = rebuildGroupFromSaved(salvo);
-            const card = createLogGroupCard(grupo);
+            createLogGroupCard(grupo);
             _pintarCardDoLog(grupo);
-            wrapper.insertBefore(card, wrapper.firstChild);
             lista.push(grupo);
+        });
+        lista.sort(_ordemDaRodada);
+        lista.slice().reverse().forEach((grupo) => {
+            if (grupo && grupo.domElement) wrapper.appendChild(grupo.domElement);
         });
         lista.forEach(_pintarCardDoLog);
     }
