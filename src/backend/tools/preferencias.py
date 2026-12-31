@@ -12,22 +12,22 @@ from src.backend.tools.registry import register
 
 @register(
     "tool_gerenciar_preferencias",
-    "Le, grava e remove as preferencias PERMANENTES de layout e estilo do utilizador (o bloco entra em todas as rodadas e vale em qualquer projeto). 'listar' mostra (com 'area' filtra; texto longo sai em previa curta); 'escrever' grava (a 'area' e a chave - substitui, nao acumula); 'acrescentar' junta um paragrafo ao texto da area sem o redigitar; 'remover' apaga. 'titulo' e a frase curta em MAIUSCULAS que o utilizador le (ex.: 'SEM BORDAS: SEPARAR POR COR E FUNDO') e o texto e ENXUTO: uma frase acionavel. LEIA O MANUAL: tool_manual('tool_gerenciar_preferencias').",
+    "Le, grava e remove as preferencias PERMANENTES de layout e estilo do utilizador (valem em qualquer projeto). 'listar' da o indice por categoria; 'ler' devolve o texto de uma area (area=...) ou de uma categoria (categoria=...); 'escrever' grava (a 'area' e a chave - substitui; 'titulo' MAIUSCULAS; 'categoria' agrupa); 'acrescentar' junta um paragrafo; 'remover' apaga. O texto e em TOPICOS ('- regra'), curto e acionavel. LEIA O MANUAL: tool_manual('tool_gerenciar_preferencias').",
     {
         "acao": {
             "tipo": "STRING",
-            "desc": "listar | escrever | acrescentar | remover",
-            "enum": ["listar", "escrever", "acrescentar", "remover"],
+            "desc": "listar | ler | escrever | acrescentar | remover",
+            "enum": ["listar", "ler", "escrever", "acrescentar", "remover"],
             "obrig": True,
         },
         "area": {
             "tipo": "STRING",
-            "desc": "Assunto curto que identifica a preferencia (ex: 'bordas', 'transicoes', 'scrollbar'). E a chave: escrever na mesma area substitui. No 'listar', filtra por essa area.",
+            "desc": "Assunto curto que identifica a preferencia (ex: 'bordas', 'transicoes', 'scrollbar'). E a chave: escrever na mesma area substitui. Em 'listar' filtra por ela; em 'ler' le essa area.",
             "padrao": "",
         },
         "texto": {
             "tipo": "STRING",
-            "desc": "A preferencia em si, ENXUTA e acionavel: uma frase conferivel no codigo (ex: 'Sem bordas em botoes, icones, inputs e cards: separar por cor e por fundo suave no hover.').",
+            "desc": "A preferencia em TOPICOS ('- regra' por linha), curta e conferivel no codigo (ex: '- Sem bordas em botoes, icones e cards.').",
             "padrao": "",
         },
         "titulo": {
@@ -35,18 +35,26 @@ from src.backend.tools.registry import register
             "desc": "Frase curta em MAIUSCULAS que o utilizador le no editor (ex: 'SEM BORDAS: SEPARAR POR COR E FUNDO'). A data entra sozinha.",
             "padrao": "",
         },
+        "categoria": {
+            "tipo": "STRING",
+            "desc": "Categoria no indice (INTERFACE, TEXTO E IDIOMA, METODO, MEMORIA E PLANOS, CONFIGURACOES, PREVIEW E FERRAMENTAS, JOGOS E UNREAL, PUBLICACAO E VIDEO, ARQUIVOS E PASTAS, SITES E LANDING). Em 'ler', le a categoria inteira.",
+            "padrao": "",
+        },
     },
 )
-def tool_gerenciar_preferencias(acao, area="", texto="", titulo=""):
+def tool_gerenciar_preferencias(acao, area="", texto="", titulo="", categoria=""):
     acao = (acao or "").strip().lower()
     if acao == "listar":
         return _listar_preferencias(area)
+    if acao == "ler":
+        return _ler_preferencia(area, categoria)
     if acao == "escrever":
         try:
-            item = preferencias.escrever(area, texto, titulo)
+            item = preferencias.escrever(area, texto, titulo, categoria)
         except ValueError as e:
             return f"ERRO: {e}"
-        return f"Preferencia registada: [{item['area']}] {preferencias.titulo_de(item)} - {item['texto']}"
+        return (f"Preferencia registada: [{item['area']}] {preferencias.titulo_de(item)} "
+                f"({preferencias.categoria_de(item)}) - {item['texto']}")
     if acao == "acrescentar":
         try:
             item = preferencias.acrescentar(area, texto)
@@ -57,7 +65,7 @@ def tool_gerenciar_preferencias(acao, area="", texto="", titulo=""):
         if not preferencias.remover(area):
             return f"ERRO: nao ha preferencia na area '{area}'."
         return f"Preferencia '{area}' removida."
-    return f"ERRO: acao desconhecida '{acao}'. Use listar, escrever, acrescentar ou remover."
+    return f"ERRO: acao desconhecida '{acao}'. Use listar, ler, escrever, acrescentar ou remover."
 
 
 def _listar_preferencias(filtro=""):
@@ -66,9 +74,13 @@ def _listar_preferencias(filtro=""):
     if not itens:
         return "Nenhuma preferencia registada."
     if not agulha:
-        linhas = [f"- [{item.get('area')}] {preferencias.titulo_de(item)} - {preferencias.data_de(item)}"
-                  f" ({len(str(item.get('texto') or ''))} chars)" for item in itens]
-        return "PREFERENCIAS REGISTADAS (passe area=... para ver o texto):\n" + "\n".join(linhas)
+        linhas = ["PREFERENCIAS REGISTADAS (indice por categoria; 'ler' com area=... devolve o texto):"]
+        for categoria, lista in preferencias.areas_por_categoria(itens):
+            linhas.append(f"[{categoria}]")
+            for item in lista:
+                linhas.append(f"- [{item.get('area')}] {preferencias.titulo_de(item)} - {preferencias.data_de(item)}"
+                              f" ({len(str(item.get('texto') or ''))} chars)")
+        return "\n".join(linhas)
     escolhidos = [item for item in itens if str(item.get("area", "")).lower() == agulha]
     if not escolhidos:
         return f"ERRO: nao ha preferencia na area '{filtro}'."
@@ -80,3 +92,30 @@ def _listar_preferencias(filtro=""):
         linhas.append(f"- [{item.get('area')}] {preferencias.titulo_de(item)} - "
                       f"{preferencias.data_de(item)}: {texto}")
     return "PREFERENCIAS REGISTADAS:\n" + "\n".join(linhas)
+
+
+def _ler_preferencia(area="", categoria=""):
+    itens = preferencias.carregar()["itens"]
+    if not itens:
+        return "Nenhuma preferencia registada."
+    nome = (area or "").strip().lower()
+    if nome:
+        achados = [i for i in itens if str(i.get("area", "")).lower() == nome]
+        if not achados:
+            achados = [i for i in itens if nome in str(i.get("area", "")).lower()]
+        if not achados:
+            return f"ERRO: nao ha preferencia na area '{area}' (use listar para ver o indice)."
+        return "\n\n".join(
+            f"[{i.get('area')}] {preferencias.titulo_de(i)} - {preferencias.data_de(i)}\n{i.get('texto') or ''}"
+            for i in achados)
+    alvo = (categoria or "").strip().upper()
+    if alvo:
+        lista = [i for i in itens if preferencias.categoria_de(i) == alvo]
+        if not lista:
+            nomes = ", ".join(c for c, _ in preferencias.areas_por_categoria(itens))
+            return f"ERRO: nao ha preferencias na categoria '{categoria}'. Categorias: {nomes}."
+        linhas = [f"AREA {alvo} ({len(lista)} preferencia(s)):"]
+        linhas += [f"[{i.get('area')}] {preferencias.titulo_de(i)} - {preferencias.data_de(i)}\n{i.get('texto') or ''}"
+                   for i in lista]
+        return "\n\n".join(linhas)
+    return "ERRO: passe 'area' ou 'categoria' para ler."

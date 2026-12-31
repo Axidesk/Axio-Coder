@@ -14,6 +14,7 @@ que eu consigo aplicar e o utilizador consegue confirmar a olhar.
 
 import json
 import time
+import unicodedata
 
 from src.backend.config import caminho_data
 from src.backend.services.persistencia import gravar_json_atomico
@@ -44,6 +45,37 @@ def _chave(area):
     return (area or "").strip().lower()
 
 
+CATEGORIAS = (
+    "INTERFACE",
+    "TEXTO E IDIOMA",
+    "METODO",
+    "MEMORIA E PLANOS",
+    "CONFIGURACOES",
+    "PREVIEW E FERRAMENTAS",
+    "JOGOS E UNREAL",
+    "PUBLICACAO E VIDEO",
+    "ARQUIVOS E PASTAS",
+    "SITES E LANDING",
+    "OUTROS",
+)
+
+
+def categoria_de(item):
+    bruto = str((item or {}).get("categoria") or "").strip().upper()
+    return bruto or "OUTROS"
+
+
+def areas_por_categoria(itens=None):
+    """Agrupa as preferencias pela categoria, na ordem fixa de CATEGORIAS."""
+    itens = carregar()["itens"] if itens is None else itens
+    grupos = {}
+    for item in itens:
+        grupos.setdefault(categoria_de(item), []).append(item)
+    ordem = [c for c in CATEGORIAS if c in grupos]
+    ordem += sorted(c for c in grupos if c not in CATEGORIAS)
+    return [(c, grupos[c]) for c in ordem]
+
+
 def _titulo_padrao(area):
     return str(area or "").strip().replace("-", " ").upper()
 
@@ -59,16 +91,16 @@ def data_de(item):
     return ""
 
 
-def escrever(area, texto, titulo=""):
+def escrever(area, texto, titulo="", categoria=""):
     """Cria ou atualiza UMA preferencia, identificada pela 'area'.
 
     A area e a chave: escrever na mesma area SUBSTITUI o texto em vez de o
-    acumular. Duas linhas a dizer o mesmo com palavras diferentes sao ruido
-    injetado em todas as rodadas seguintes. 'titulo' e a frase curta que o
-    utilizador le no editor (ex: 'SEM BORDAS: SEPARAR POR COR E FUNDO').
+    acumular. 'titulo' e a frase curta em maiusculas; 'categoria' agrupa a
+    preferencia no indice (INTERFACE, METODO, ...).
     """
     chave = _chave(area)
     texto = (texto or "").strip()
+    categoria = str(categoria or "").strip().upper()
     if not chave:
         raise ValueError("a preferencia precisa de uma 'area' curta (ex: 'bordas')")
     if not texto:
@@ -77,10 +109,14 @@ def escrever(area, texto, titulo=""):
     agora = time.strftime("%Y-%m-%d %H:%M:%S")
     item = next((i for i in itens if _chave(i.get("area")) == chave), None)
     if item is None:
-        item = {"area": chave, "titulo": (titulo or _titulo_padrao(chave)).strip().upper()}
+        item = {"area": chave, "titulo": (titulo or _titulo_padrao(chave)).strip().upper(),
+                "categoria": categoria or "OUTROS"}
         itens.append(item)
-    elif titulo:
-        item["titulo"] = titulo.strip().upper()
+    else:
+        if titulo:
+            item["titulo"] = titulo.strip().upper()
+        if categoria:
+            item["categoria"] = categoria
     item.update({"texto": texto, "atualizado": agora})
     _gravar(itens)
     return item
@@ -125,56 +161,70 @@ def substituir(itens):
     return _gravar(itens)
 
 
-RESUMO_TETO = 420
+def _sem_acentos(texto):
+    return "".join(c for c in unicodedata.normalize("NFKD", str(texto or ""))
+                   if not unicodedata.combining(c)).lower()
 
 
-def resumir_texto(texto, teto=RESUMO_TETO):
-    """Corta um texto longo preservando o inicio (as regras escritas primeiro)."""
-    t = str(texto or "").strip()
-    if len(t) <= teto:
-        return t
-    partes = []
-    usado = 0
-    for linha in (l.strip() for l in t.splitlines() if l.strip()):
-        if usado + len(linha) <= teto:
-            partes.append(linha)
-            usado += len(linha) + 1
+def _areas_mencionadas(itens, mensagem, limite=6):
+    """Areas cujo assunto a mensagem da rodada menciona pelo nome."""
+    texto = _sem_acentos(mensagem)
+    if not texto.strip():
+        return []
+    achadas = []
+    for item in itens:
+        frase = _sem_acentos(str(item.get("area") or "").replace("-", " "))
+        palavras = [p for p in frase.split() if len(p) >= 4]
+        if not palavras:
             continue
-        sobra = teto - usado
-        if sobra > 60:
-            partes.append(linha[:sobra].rsplit(" ", 1)[0] + "…")
-        break
-    return " ".join(partes).strip() or t[:teto]
+        casa = frase in texto
+        if not casa and len(palavras) == 1:
+            casa = len(palavras[0]) >= 5 and palavras[0] in texto
+        if not casa and len(palavras) > 1:
+            casa = all(p in texto for p in palavras)
+        if casa:
+            achadas.append(item)
+    return achadas[:limite]
 
 
-def bloco(compacto=True):
-    """Bloco pronto a injetar no prompt. Vazio quando nao ha nada registado.
+def bloco(mensagem=""):
+    """Indice das preferencias para o prompt; o texto de cada area vai por ferramenta.
 
-    O titulo vem DENTRO do bloco de proposito: assim um cofre sem preferencias
-    nao deixa um cabecalho orfao no prompt. Em modo 'compacto' cada area entra
-    resumida (texto completo em data/preferencias.json) para o prompt caber no
-    limite de tokens por minuto dos modelos gratuitos.
+    O indice custa uma linha por area: o texto completo (dezenas de milhares de
+    caracteres) ficaria em todas as chamadas. Quando a mensagem cita o assunto de
+    uma area, o texto dela entra em DETALHE no fim do bloco.
     """
     itens = carregar()["itens"]
     if not itens:
         return ""
     linhas = []
-    for item in itens:
-        texto = item.get('texto')
-        if compacto:
-            texto = resumir_texto(texto)
-        linhas.append(f"- {item.get('area')} · {titulo_de(item)}: {texto}")
-    nota = (" (resumo; o texto completo de cada area esta em data/preferencias.json -"
-            " leia-o com tool_ler_arquivo quando precisar do detalhe)") if compacto else ""
-    return (
-        "=== PREFERENCIAS DE LAYOUT DO USUARIO (permanentes, valem em qualquer projeto) ===\n"
-        + "\n".join(linhas)
-        + f"\n(Aplique-as SEM esperar que ele as repita. Ao perceber uma nova - ou quando ele corrigir "
-        f"o que fiz - registe-a na mesma rodada com tool_gerenciar_preferencias(acao='escrever').){nota}\n"
-    )
+    for categoria, lista in areas_por_categoria(itens):
+        linhas.append(f"[{categoria}]")
+        for item in lista:
+            linhas.append(f"- {item.get('area')} · {titulo_de(item)}")
+    detalhe = []
+    for item in _areas_mencionadas(itens, mensagem):
+        texto = str(item.get("texto") or "").strip()
+        if len(texto) > 900:
+            texto = texto[:900].rstrip() + "..."
+        detalhe.append(f"- {item.get('area')}: {texto}")
+    saida = [
+        "=== PREFERENCIAS DE LAYOUT DO USUARIO (indice; valem em qualquer projeto) ===",
+        "Aplique-as SEM esperar que ele as repita. Texto de uma area: "
+        "tool_gerenciar_preferencias(acao='ler', area='<area>').",
+        *linhas,
+    ]
+    if detalhe:
+        saida.append("")
+        saida.append("DETALHE (areas que esta mensagem menciona):")
+        saida.extend(detalhe)
+    saida.append("(Ao perceber uma preferencia nova - ou quando ele corrigir o que fiz - "
+                 "registe-a na mesma rodada com tool_gerenciar_preferencias(acao='escrever').)")
+    return "\n".join(saida) + "\n"
 
 
 def tamanho():
     itens = carregar()["itens"]
-    return {"areas": len(itens), "chars_completos": len(bloco(compacto=False)),
-            "chars_compactos": len(bloco(compacto=True))}
+    completo = "\n".join(str(i.get("texto") or "") for i in itens)
+    return {"areas": len(itens), "chars_completos": len(completo),
+            "chars_compactos": len(bloco())}

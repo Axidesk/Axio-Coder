@@ -28,6 +28,56 @@ def caminho_do_glossario(chave_area=None):
     return _glossary_path(chave_area)
 
 
+ORDEM_DAS_CATEGORIAS = (
+    "EDITOR", "PAINEL", "ESTILO", "TELA", "VISUALIZADOR", "FERRAMENTAS",
+    "SERVICOS", "MEMORIA", "IA", "ROTAS", "GEOMETRIA", "BACKEND", "JANELA",
+    "GERADOS", "DADOS", "OUTROS",
+)
+
+_CATEGORIAS_POR_PREFIXO = (
+    ("src/frontend/js/editor/", "EDITOR"),
+    ("src/frontend/js/chat/", "PAINEL"),
+    ("src/frontend/js/viewer/", "VISUALIZADOR"),
+    ("src/frontend/css/", "ESTILO"),
+    ("src/frontend/", "TELA"),
+    ("src/backend/tools/", "FERRAMENTAS"),
+    ("src/backend/services/", "SERVICOS"),
+    ("src/backend/memory/", "MEMORIA"),
+    ("src/backend/ai/", "IA"),
+    ("src/backend/routes/", "ROTAS"),
+    ("src/backend/geometry/", "GEOMETRIA"),
+    ("src/backend/", "BACKEND"),
+    ("src/preview-cdp.js", "JANELA"),
+    ("src/main.js", "JANELA"),
+    ("src/overlay.js", "JANELA"),
+    ("gerados/", "GERADOS"),
+    ("data/", "DADOS"),
+)
+
+
+def categoria_do_termo(entrada):
+    """Area do termo: o campo 'categoria' quando existe, senao o prefixo do arquivo."""
+    categoria = str((entrada or {}).get("categoria") or "").strip().upper()
+    if categoria:
+        return categoria
+    local = (entrada or {}).get("localizacao")
+    arquivo = str(local.get("arquivo") or "").replace("\\", "/") if isinstance(local, dict) else ""
+    for prefixo, nome in _CATEGORIAS_POR_PREFIXO:
+        if arquivo.startswith(prefixo):
+            return nome
+    return "OUTROS"
+
+
+def areas_do_glossario(termos):
+    """Agrupa os termos pela area, na ordem fixa de ORDEM_DAS_CATEGORIAS."""
+    grupos = {}
+    for entrada in termos or []:
+        grupos.setdefault(categoria_do_termo(entrada), []).append(entrada)
+    ordem = [c for c in ORDEM_DAS_CATEGORIAS if c in grupos]
+    ordem += sorted(c for c in grupos if c not in ORDEM_DAS_CATEGORIAS)
+    return [(c, grupos[c]) for c in ordem]
+
+
 def load_glossary(chave_area=None):
     caminho = _glossary_path(chave_area)
     if not os.path.exists(caminho):

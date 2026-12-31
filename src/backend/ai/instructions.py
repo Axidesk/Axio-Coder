@@ -321,32 +321,33 @@ def _chave_casa(chave, texto):
 
 
 def _indice_do_glossario(termos):
-    """Uma linha curta por termo, sem a descricao - o mapa inteiro num formato barato.
+    """Indice por area: so o nome de cada termo, agrupado pela area do codigo.
 
-    A linha leva no maximo GLOSSARIO_TETO_LINHA caracteres e dois aliases curtos:
-    com os aliases todos, 355 termos davam 79 mil caracteres em TODAS as rodadas
-    (23 mil tokens), o que sozinho estourava o limite de tokens por minuto do
-    nivel gratuito do Gemini. As entradas cujo alvo ja nao existe saem daqui.
+    O indice pesado (nome + aliases + identificador + arquivo:linha) custava ~30
+    mil caracteres em TODAS as chamadas. Aqui entra a lista de nomes por area; o
+    identificador e o arquivo vao em DETALHE quando a mensagem menciona o termo,
+    ou por tool_gerenciar_glossario(acao='listar', termo=...). As entradas cujo
+    alvo ja nao existe saem daqui.
     """
+    from src.backend.memory.glossary import areas_do_glossario
+    visiveis = [e for e in termos if not (e.get("localizacao") or {}).get("ausente")]
     linhas = []
-    for entrada in termos:
-        loc = entrada.get("localizacao", {}) or {}
-        if loc.get("ausente"):
-            continue
-        termo = entrada.get("termo", "")
-        aliases = [a for a in (entrada.get("aliases", []) or []) if a and a.lower() != str(termo).lower()]
-        aliases = sorted(set(aliases), key=len)[:GLOSSARIO_MAX_ALIASES]
-        ident = entrada.get("identificador", "")
-        arquivo = loc.get("arquivo", "")
-        partes = [f'"{termo}"']
-        if aliases:
-            partes.append("[" + ", ".join(a[:GLOSSARIO_TETO_ALIAS] for a in aliases) + "]")
-        if ident:
-            partes.append(f"-> {ident}")
-        if arquivo:
-            partes.append(f"({arquivo}:{loc.get('linha', '')})")
-        linhas.append(" ".join(partes)[:GLOSSARIO_TETO_LINHA])
+    for categoria, lista in areas_do_glossario(visiveis):
+        nomes = ", ".join(f'"{e.get("termo", "")}"' for e in lista)
+        linhas.append(f"[{categoria}] {nomes}")
     return linhas
+
+
+def _alvo_do_termo(entrada):
+    local = entrada.get("localizacao") or {}
+    partes = []
+    ident = entrada.get("identificador") or ""
+    if ident:
+        partes.append(f"-> {ident}")
+    arquivo = local.get("arquivo") or ""
+    if arquivo:
+        partes.append(f"({arquivo}:{local.get('linha', '')})")
+    return (" " + " ".join(partes)) if partes else ""
 
 
 def _termos_relevantes(termos, mensagem):
@@ -379,19 +380,20 @@ def _formatar_glossario(mensagem=""):
     if not termos:
         return ""
     linhas = [
-        "(indice: como o utilizador chama cada coisa, por onde mais lhe chama, e onde ela vive no",
-        "codigo. A descricao de um termo entra em DETALHE quando a mensagem da rodada o menciona.",
-        "Quando o termo nao estiver em DETALHE, o identificador aqui ja diz onde mexer.)",
+        "(indice por area: o que o utilizador chama a cada coisa. O identificador, o arquivo e a",
+        "descricao entram em DETALHE quando a mensagem da rodada menciona o termo; para outro,",
+        "use tool_gerenciar_glossario(acao='listar', termo='<palavra>').)",
     ]
     linhas.extend(_indice_do_glossario(termos))
     detalhes = []
     for entrada in _termos_relevantes(termos, mensagem):
         descricao = str(entrada.get("descricao") or "").strip()
-        if not descricao:
+        alvo = _alvo_do_termo(entrada)
+        if not descricao and not alvo:
             continue
         if len(descricao) > GLOSSARIO_TETO_DESCRICAO:
             descricao = descricao[:GLOSSARIO_TETO_DESCRICAO].rstrip() + "..."
-        detalhes.append(f'- "{entrada.get("termo", "")}": {descricao}')
+        detalhes.append(f'- "{entrada.get("termo", "")}": {descricao}{alvo}')
     if detalhes:
         linhas.append("")
         linhas.append("DETALHE (termos que esta mensagem menciona):")
@@ -699,7 +701,7 @@ AUTONOMIA TECNOLOGICA:
     glossario = _formatar_glossario(mensagem_usuario) if usar_glossario else ""
     bloco_glossario = (f"=== GLOSSÁRIO (termo leigo → código) ===\n{glossario}\n"
                        if usar_glossario and glossario else "")
-    bloco_preferencias = preferencias.bloco() if usar_preferencias else ""
+    bloco_preferencias = preferencias.bloco(mensagem_usuario) if usar_preferencias else ""
     bloco_pendencias = _bloco_pendencias()
     bloco_arrumacao = _bloco_arrumacao()
     bloco_anexos = _bloco_anexos()

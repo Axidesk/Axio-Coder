@@ -23,7 +23,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "janela dos ficheiros",
@@ -44,7 +45,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "janela do log da sessao",
@@ -64,7 +66,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "dock das janelas",
@@ -83,7 +86,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "janela de arquivos",
@@ -103,7 +107,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "janela de codigo",
@@ -125,7 +130,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "menu lateral do historico",
@@ -145,7 +151,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "terminal",
@@ -165,7 +172,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "campo de mensagem",
@@ -187,7 +195,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "lista da lixeira",
@@ -207,7 +216,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "mover dock",
@@ -235,7 +245,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "editor de codigo",
@@ -255,7 +266,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "modo inspecionar",
@@ -278,7 +290,8 @@
           79737
         ]
       },
-      "atualizado": "2026-12-30 14:22:05"
+      "atualizado": "2026-12-30 14:22:05",
+      "categoria": "JANELA"
     },
     {
       "termo": "janela do monaco",
@@ -299,7 +312,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "busca nas conversas",
@@ -321,7 +335,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "status",
@@ -342,7 +357,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "botão de enviar",
@@ -366,7 +382,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "olhinho",
@@ -387,7 +404,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "card do contexto",
@@ -408,7 +426,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "card de informação das configurações",
@@ -424,11 +443,12 @@
         "arquivo": "src/frontend/css/geral.css",
         "linha": 351,
         "conferido": [
-          1798681975.956,
-          54353
+          1798683024.572,
+          54372
         ]
       },
-      "atualizado": "2026-12-31 01:39:50"
+      "atualizado": "2026-12-31 01:39:50",
+      "categoria": "ESTILO"
     },
     {
       "termo": "chain of thought",
@@ -448,7 +468,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "reiniciar o back (backend)",
@@ -471,7 +492,8 @@
           79737
         ]
       },
-      "atualizado": "2026-12-30 14:22:05"
+      "atualizado": "2026-12-30 14:22:05",
+      "categoria": "JANELA"
     },
     {
       "termo": "checklist estrutural",
@@ -492,7 +514,8 @@
           22513
         ]
       },
-      "atualizado": "2026-12-01 16:15:37"
+      "atualizado": "2026-12-01 16:15:37",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "janela do chat",
@@ -513,7 +536,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "input do terminal",
@@ -535,7 +559,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "tracinho do terminal",
@@ -556,7 +581,8 @@
           6297
         ]
       },
-      "atualizado": "2026-09-17 00:33:29"
+      "atualizado": "2026-09-17 00:33:29",
+      "categoria": "EDITOR"
     },
     {
       "termo": "barra de rolagem do terminal",
@@ -576,7 +602,8 @@
           19531
         ]
       },
-      "atualizado": "2026-12-29 19:26:45"
+      "atualizado": "2026-12-29 19:26:45",
+      "categoria": "ESTILO"
     },
     {
       "termo": "rolagem suave do terminal",
@@ -597,7 +624,8 @@
           6297
         ]
       },
-      "atualizado": "2026-09-17 00:33:29"
+      "atualizado": "2026-09-17 00:33:29",
+      "categoria": "EDITOR"
     },
     {
       "termo": "copiar texto do terminal",
@@ -618,7 +646,8 @@
           20589
         ]
       },
-      "atualizado": "2026-12-29 19:30:53"
+      "atualizado": "2026-12-29 19:30:53",
+      "categoria": "EDITOR"
     },
     {
       "termo": "tipo do terminal",
@@ -639,7 +668,8 @@
           13898
         ]
       },
-      "atualizado": "2026-12-08 20:40:10"
+      "atualizado": "2026-12-08 20:40:10",
+      "categoria": "SERVICOS"
     },
     {
       "termo": "redimensionar o explorer",
@@ -661,7 +691,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "restrição de não digitar no terminal",
@@ -681,7 +712,8 @@
           6297
         ]
       },
-      "atualizado": "2026-09-17 00:33:29"
+      "atualizado": "2026-09-17 00:33:29",
+      "categoria": "EDITOR"
     },
     {
       "termo": "olhinho do modo foco",
@@ -702,7 +734,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "x de fechar os arquivos",
@@ -721,7 +754,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "limpar lixeira",
@@ -741,7 +775,8 @@
           38489
         ]
       },
-      "atualizado": "2026-12-29 20:12:38"
+      "atualizado": "2026-12-29 20:12:38",
+      "categoria": "EDITOR"
     },
     {
       "termo": "barra da memoria da sessao",
@@ -762,7 +797,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "anel do contexto",
@@ -783,7 +819,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "botao de pergunta e resposta",
@@ -803,7 +840,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "escadinha do terminal",
@@ -825,7 +863,8 @@
           6297
         ]
       },
-      "atualizado": "2026-09-17 00:33:29"
+      "atualizado": "2026-09-17 00:33:29",
+      "categoria": "EDITOR"
     },
     {
       "termo": "allowlist de processos",
@@ -849,7 +888,8 @@
           72448
         ]
       },
-      "atualizado": "2026-12-27 08:15:56"
+      "atualizado": "2026-12-27 08:15:56",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "trava de import",
@@ -870,7 +910,8 @@
           22513
         ]
       },
-      "atualizado": "2026-12-01 16:15:37"
+      "atualizado": "2026-12-01 16:15:37",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "compactar o banco",
@@ -891,7 +932,8 @@
           41219
         ]
       },
-      "atualizado": "2026-11-27 21:52:19"
+      "atualizado": "2026-11-27 21:52:19",
+      "categoria": "MEMORIA"
     },
     {
       "termo": "barra de progresso do vetor",
@@ -906,7 +948,8 @@
           41219
         ]
       },
-      "atualizado": "2026-11-27 21:52:19"
+      "atualizado": "2026-11-27 21:52:19",
+      "categoria": "MEMORIA"
     },
     {
       "termo": "lixo na memoria",
@@ -928,7 +971,8 @@
           51532
         ]
       },
-      "atualizado": "2026-12-27 07:38:47"
+      "atualizado": "2026-12-27 07:38:47",
+      "categoria": "MEMORIA"
     },
     {
       "termo": "raio-x da memoria",
@@ -948,7 +992,8 @@
           51532
         ]
       },
-      "atualizado": "2026-12-27 07:38:47"
+      "atualizado": "2026-12-27 07:38:47",
+      "categoria": "MEMORIA"
     },
     {
       "termo": "auditor de comentarios",
@@ -969,7 +1014,8 @@
           19036
         ]
       },
-      "atualizado": "2026-11-29 04:17:10"
+      "atualizado": "2026-11-29 04:17:10",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "modo outro projeto",
@@ -994,7 +1040,8 @@
           21183
         ]
       },
-      "atualizado": "2026-12-29 18:20:51"
+      "atualizado": "2026-12-29 18:20:51",
+      "categoria": "BACKEND"
     },
     {
       "termo": "recuperar um ficheiro apagado",
@@ -1014,7 +1061,8 @@
           38719
         ]
       },
-      "atualizado": "2026-12-29 20:12:19"
+      "atualizado": "2026-12-29 20:12:19",
+      "categoria": "SERVICOS"
     },
     {
       "termo": "icone de informacoes do projeto",
@@ -1034,7 +1082,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "janela de informacoes do projeto",
@@ -1056,7 +1105,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "bolinha com i",
@@ -1079,7 +1129,8 @@
           15246
         ]
       },
-      "atualizado": "2026-12-28 18:52:51"
+      "atualizado": "2026-12-28 18:52:51",
+      "categoria": "ESTILO"
     },
     {
       "termo": "bolinha amarela",
@@ -1100,7 +1151,8 @@
           15246
         ]
       },
-      "atualizado": "2026-12-28 18:52:51"
+      "atualizado": "2026-12-28 18:52:51",
+      "categoria": "ESTILO"
     },
     {
       "termo": "mãozinha nas dependências",
@@ -1123,7 +1175,8 @@
           15246
         ]
       },
-      "atualizado": "2026-12-28 18:52:51"
+      "atualizado": "2026-12-28 18:52:51",
+      "categoria": "ESTILO"
     },
     {
       "termo": "última pasta aberta",
@@ -1146,7 +1199,8 @@
           22983
         ]
       },
-      "atualizado": "2026-12-28 03:42:44"
+      "atualizado": "2026-12-28 03:42:44",
+      "categoria": "ROTAS"
     },
     {
       "termo": "trava da memoria",
@@ -1165,7 +1219,8 @@
           41219
         ]
       },
-      "atualizado": "2026-11-27 21:52:19"
+      "atualizado": "2026-11-27 21:52:19",
+      "categoria": "MEMORIA"
     },
     {
       "termo": "aviso do embedder sem identidade",
@@ -1186,7 +1241,8 @@
           23785
         ]
       },
-      "atualizado": "2026-12-07 23:53:22"
+      "atualizado": "2026-12-07 23:53:22",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "memorias recuperadas",
@@ -1209,7 +1265,8 @@
           18035
         ]
       },
-      "atualizado": "2026-12-01 15:37:02"
+      "atualizado": "2026-12-01 15:37:02",
+      "categoria": "IA"
     },
     {
       "termo": "script de teste que o agente criava na raiz",
@@ -1236,7 +1293,8 @@
           23075
         ]
       },
-      "atualizado": "2026-12-27 06:38:03"
+      "atualizado": "2026-12-27 06:38:03",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "etiquetas da arvore",
@@ -1256,7 +1314,8 @@
           15246
         ]
       },
-      "atualizado": "2026-12-28 18:52:51"
+      "atualizado": "2026-12-28 18:52:51",
+      "categoria": "ESTILO"
     },
     {
       "termo": "olhinho das etiquetas",
@@ -1278,7 +1337,8 @@
           9159
         ]
       },
-      "atualizado": "2026-09-26 14:44:04"
+      "atualizado": "2026-09-26 14:44:04",
+      "categoria": "PAINEL"
     },
     {
       "termo": "icone de atualizar as etiquetas",
@@ -1299,7 +1359,8 @@
           9159
         ]
       },
-      "atualizado": "2026-09-26 14:44:04"
+      "atualizado": "2026-09-26 14:44:04",
+      "categoria": "PAINEL"
     },
     {
       "termo": "linha do separador da etiqueta",
@@ -1321,7 +1382,8 @@
           15246
         ]
       },
-      "atualizado": "2026-12-28 18:52:51"
+      "atualizado": "2026-12-28 18:52:51",
+      "categoria": "ESTILO"
     },
     {
       "termo": "linha horizontal da arvore",
@@ -1343,7 +1405,8 @@
           15246
         ]
       },
-      "atualizado": "2026-12-28 18:52:51"
+      "atualizado": "2026-12-28 18:52:51",
+      "categoria": "ESTILO"
     },
     {
       "termo": "linha vertical da arvore",
@@ -1363,7 +1426,8 @@
           15246
         ]
       },
-      "atualizado": "2026-12-28 18:52:51"
+      "atualizado": "2026-12-28 18:52:51",
+      "categoria": "ESTILO"
     },
     {
       "termo": "linhas de indentação da árvore",
@@ -1383,7 +1447,8 @@
           15246
         ]
       },
-      "atualizado": "2026-12-28 18:52:51"
+      "atualizado": "2026-12-28 18:52:51",
+      "categoria": "ESTILO"
     },
     {
       "termo": "cotovelo da arvore",
@@ -1406,7 +1471,8 @@
           15246
         ]
       },
-      "atualizado": "2026-12-28 18:52:51"
+      "atualizado": "2026-12-28 18:52:51",
+      "categoria": "ESTILO"
     },
     {
       "termo": "card riscado do historico",
@@ -1427,7 +1493,8 @@
           1816
         ]
       },
-      "atualizado": "2026-12-29 19:43:33"
+      "atualizado": "2026-12-29 19:43:33",
+      "categoria": "PAINEL"
     },
     {
       "termo": "doc",
@@ -1448,7 +1515,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "botao do terminal",
@@ -1469,7 +1537,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "tooltip do glossario",
@@ -1490,7 +1559,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "coluna de arquivos do historico",
@@ -1511,7 +1581,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "camada de codigo do historico",
@@ -1534,7 +1605,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "input de pesquisar do historico",
@@ -1557,7 +1629,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "interface muda",
@@ -1580,7 +1653,8 @@
           11007
         ]
       },
-      "atualizado": "2026-12-08 22:25:11"
+      "atualizado": "2026-12-08 22:25:11",
+      "categoria": "TELA"
     },
     {
       "termo": "aviso de import quebrado",
@@ -1601,7 +1675,8 @@
           11568
         ]
       },
-      "atualizado": "2026-12-29 20:12:11"
+      "atualizado": "2026-12-29 20:12:11",
+      "categoria": "ROTAS"
     },
     {
       "termo": "menu ferramentas",
@@ -1623,7 +1698,8 @@
           79737
         ]
       },
-      "atualizado": "2026-12-30 14:22:05"
+      "atualizado": "2026-12-30 14:22:05",
+      "categoria": "JANELA"
     },
     {
       "termo": "rolagem automatica do monaco",
@@ -1646,7 +1722,8 @@
           10037
         ]
       },
-      "atualizado": "2026-11-27 22:18:54"
+      "atualizado": "2026-11-27 22:18:54",
+      "categoria": "EDITOR"
     },
     {
       "termo": "recolher as tabs",
@@ -1674,7 +1751,8 @@
           9866
         ]
       },
-      "atualizado": "2026-12-06 21:43:06"
+      "atualizado": "2026-12-06 21:43:06",
+      "categoria": "PAINEL"
     },
     {
       "termo": "virar o monaco",
@@ -1702,7 +1780,8 @@
           43376
         ]
       },
-      "atualizado": "2026-12-28 04:47:17"
+      "atualizado": "2026-12-28 04:47:17",
+      "categoria": "PAINEL"
     },
     {
       "termo": "texto do code view grudado",
@@ -1725,7 +1804,8 @@
           43376
         ]
       },
-      "atualizado": "2026-12-28 04:47:17"
+      "atualizado": "2026-12-28 04:47:17",
+      "categoria": "PAINEL"
     },
     {
       "termo": "recuo do monaco",
@@ -1753,7 +1833,8 @@
           774
         ]
       },
-      "atualizado": "2026-09-15 20:00:55"
+      "atualizado": "2026-09-15 20:00:55",
+      "categoria": "EDITOR"
     },
     {
       "termo": "barra de rolagem horizontal do diff",
@@ -1773,7 +1854,8 @@
           16717
         ]
       },
-      "atualizado": "2026-12-30 23:21:51"
+      "atualizado": "2026-12-30 23:21:51",
+      "categoria": "TELA"
     },
     {
       "termo": "nome da função grudado",
@@ -1795,7 +1877,8 @@
           774
         ]
       },
-      "atualizado": "2026-09-15 20:00:55"
+      "atualizado": "2026-09-15 20:00:55",
+      "categoria": "EDITOR"
     },
     {
       "termo": "barra de rolagem do code view",
@@ -1819,7 +1902,8 @@
           24802
         ]
       },
-      "atualizado": "2026-12-28 23:25:16"
+      "atualizado": "2026-12-28 23:25:16",
+      "categoria": "ESTILO"
     },
     {
       "termo": "abriu a aba errada",
@@ -1840,7 +1924,8 @@
           43376
         ]
       },
-      "atualizado": "2026-12-28 04:47:17"
+      "atualizado": "2026-12-28 04:47:17",
+      "categoria": "PAINEL"
     },
     {
       "termo": "icone de notas",
@@ -1862,7 +1947,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "campo de notas",
@@ -1884,7 +1970,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "varinha das notas",
@@ -1906,7 +1993,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "aba das notas",
@@ -1929,7 +2017,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "barra das notas",
@@ -1950,7 +2039,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "bloco da raiz da arvore",
@@ -1970,7 +2060,8 @@
           15246
         ]
       },
-      "atualizado": "2026-12-28 18:52:51"
+      "atualizado": "2026-12-28 18:52:51",
+      "categoria": "ESTILO"
     },
     {
       "termo": "icone de copiar do historico",
@@ -1994,7 +2085,8 @@
           9866
         ]
       },
-      "atualizado": "2026-12-06 21:43:06"
+      "atualizado": "2026-12-06 21:43:06",
+      "categoria": "PAINEL"
     },
     {
       "termo": "camada de notas",
@@ -2015,7 +2107,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "menu da nota fechada",
@@ -2036,7 +2129,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "arrastar as abas",
@@ -2063,7 +2157,8 @@
           5149
         ]
       },
-      "atualizado": "2026-12-28 15:30:28"
+      "atualizado": "2026-12-28 15:30:28",
+      "categoria": "EDITOR"
     },
     {
       "termo": "barra de busca do editor",
@@ -2087,7 +2182,8 @@
           20117
         ]
       },
-      "atualizado": "2026-09-16 20:15:52"
+      "atualizado": "2026-09-16 20:15:52",
+      "categoria": "EDITOR"
     },
     {
       "termo": "cards do terminal",
@@ -2109,7 +2205,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "bolinha do card",
@@ -2133,7 +2230,8 @@
           27995
         ]
       },
-      "atualizado": "2026-12-03 02:40:02"
+      "atualizado": "2026-12-03 02:40:02",
+      "categoria": "EDITOR"
     },
     {
       "termo": "borrachinha",
@@ -2154,7 +2252,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "card selecionado",
@@ -2176,7 +2275,8 @@
           27995
         ]
       },
-      "atualizado": "2026-12-03 02:40:02"
+      "atualizado": "2026-12-03 02:40:02",
+      "categoria": "EDITOR"
     },
     {
       "termo": "cards de sugestoes",
@@ -2199,7 +2299,8 @@
           27995
         ]
       },
-      "atualizado": "2026-12-03 02:40:02"
+      "atualizado": "2026-12-03 02:40:02",
+      "categoria": "EDITOR"
     },
     {
       "termo": "sugestoes de arranque da pasta",
@@ -2219,7 +2320,8 @@
           7471
         ]
       },
-      "atualizado": "2026-10-01 23:54:50"
+      "atualizado": "2026-10-01 23:54:50",
+      "categoria": "SERVICOS"
     },
     {
       "termo": "modo shell",
@@ -2247,7 +2349,8 @@
           20589
         ]
       },
-      "atualizado": "2026-12-29 19:30:53"
+      "atualizado": "2026-12-29 19:30:53",
+      "categoria": "EDITOR"
     },
     {
       "termo": "banner do shell",
@@ -2270,7 +2373,8 @@
           13898
         ]
       },
-      "atualizado": "2026-12-08 20:40:10"
+      "atualizado": "2026-12-08 20:40:10",
+      "categoria": "SERVICOS"
     },
     {
       "termo": "janela do shell",
@@ -2290,7 +2394,8 @@
           19531
         ]
       },
-      "atualizado": "2026-12-29 19:26:45"
+      "atualizado": "2026-12-29 19:26:45",
+      "categoria": "ESTILO"
     },
     {
       "termo": "replay do terminal",
@@ -2315,7 +2420,8 @@
           13898
         ]
       },
-      "atualizado": "2026-12-08 20:40:10"
+      "atualizado": "2026-12-08 20:40:10",
+      "categoria": "SERVICOS"
     },
     {
       "termo": "botao cards",
@@ -2335,7 +2441,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "dom falso",
@@ -2359,7 +2466,8 @@
           23075
         ]
       },
-      "atualizado": "2026-12-27 06:38:03"
+      "atualizado": "2026-12-27 06:38:03",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "pilha do card",
@@ -2380,7 +2488,8 @@
           27995
         ]
       },
-      "atualizado": "2026-12-03 02:40:02"
+      "atualizado": "2026-12-03 02:40:02",
+      "categoria": "EDITOR"
     },
     {
       "termo": "cards piscando",
@@ -2402,7 +2511,8 @@
           27995
         ]
       },
-      "atualizado": "2026-12-03 02:40:02"
+      "atualizado": "2026-12-03 02:40:02",
+      "categoria": "EDITOR"
     },
     {
       "termo": "busca do explorer",
@@ -2424,7 +2534,8 @@
           6757
         ]
       },
-      "atualizado": "2026-10-13 00:54:11"
+      "atualizado": "2026-10-13 00:54:11",
+      "categoria": "SERVICOS"
     },
     {
       "termo": "acentos tortos no terminal",
@@ -2446,7 +2557,8 @@
           72448
         ]
       },
-      "atualizado": "2026-12-27 08:15:56"
+      "atualizado": "2026-12-27 08:15:56",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "cinzento do find",
@@ -2468,7 +2580,8 @@
           20117
         ]
       },
-      "atualizado": "2026-09-16 20:15:52"
+      "atualizado": "2026-09-16 20:15:52",
+      "categoria": "EDITOR"
     },
     {
       "termo": "print",
@@ -2493,7 +2606,8 @@
           34268
         ]
       },
-      "atualizado": "2026-12-27 06:38:04"
+      "atualizado": "2026-12-27 06:38:04",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "imagem que te envio",
@@ -2519,7 +2633,8 @@
           13908
         ]
       },
-      "atualizado": "2026-10-17 02:13:55"
+      "atualizado": "2026-10-17 02:13:55",
+      "categoria": "SERVICOS"
     },
     {
       "termo": "imagem do projeto",
@@ -2540,7 +2655,8 @@
           34268
         ]
       },
-      "atualizado": "2026-12-27 06:38:04"
+      "atualizado": "2026-12-27 06:38:04",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "pedacos do print",
@@ -2562,7 +2678,8 @@
           13908
         ]
       },
-      "atualizado": "2026-10-17 02:13:55"
+      "atualizado": "2026-10-17 02:13:55",
+      "categoria": "SERVICOS"
     },
     {
       "termo": "janela do preview",
@@ -2585,7 +2702,8 @@
         ],
         "ausente": true
       },
-      "atualizado": "2026-12-30 14:22:05"
+      "atualizado": "2026-12-30 14:22:05",
+      "categoria": "JANELA"
     },
     {
       "termo": "barra de endereco do preview",
@@ -2607,7 +2725,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "motor do preview",
@@ -2629,7 +2748,8 @@
         ],
         "ausente": true
       },
-      "atualizado": "2026-12-30 14:22:05"
+      "atualizado": "2026-12-30 14:22:05",
+      "categoria": "JANELA"
     },
     {
       "termo": "pagina nua no preview",
@@ -2649,7 +2769,8 @@
           11568
         ]
       },
-      "atualizado": "2026-12-29 20:12:11"
+      "atualizado": "2026-12-29 20:12:11",
+      "categoria": "ROTAS"
     },
     {
       "termo": "play abre no preview",
@@ -2670,7 +2791,8 @@
           27995
         ]
       },
-      "atualizado": "2026-12-03 02:40:02"
+      "atualizado": "2026-12-03 02:40:02",
+      "categoria": "EDITOR"
     },
     {
       "termo": "ponte do preview",
@@ -2691,7 +2813,8 @@
           127364
         ]
       },
-      "atualizado": "2026-12-29 23:51:58"
+      "atualizado": "2026-12-29 23:51:58",
+      "categoria": "JANELA"
     },
     {
       "termo": "consola do preview",
@@ -2712,7 +2835,8 @@
           127364
         ]
       },
-      "atualizado": "2026-12-29 23:51:58"
+      "atualizado": "2026-12-29 23:51:58",
+      "categoria": "JANELA"
     },
     {
       "termo": "clique no preview",
@@ -2727,7 +2851,8 @@
           127364
         ]
       },
-      "atualizado": "2026-12-29 23:51:58"
+      "atualizado": "2026-12-29 23:51:58",
+      "categoria": "JANELA"
     },
     {
       "termo": "rede do preview",
@@ -2749,7 +2874,8 @@
           127364
         ]
       },
-      "atualizado": "2026-12-29 23:51:58"
+      "atualizado": "2026-12-29 23:51:58",
+      "categoria": "JANELA"
     },
     {
       "termo": "cursinho do preview",
@@ -2770,7 +2896,8 @@
           127364
         ]
       },
-      "atualizado": "2026-12-29 23:51:58"
+      "atualizado": "2026-12-29 23:51:58",
+      "categoria": "JANELA"
     },
     {
       "termo": "botão flutuante do preview",
@@ -2792,7 +2919,8 @@
           29017
         ]
       },
-      "atualizado": "2026-12-29 23:24:09"
+      "atualizado": "2026-12-29 23:24:09",
+      "categoria": "EDITOR"
     },
     {
       "termo": "recarregar o preview sem cache",
@@ -2812,7 +2940,8 @@
           127364
         ]
       },
-      "atualizado": "2026-12-29 23:51:58"
+      "atualizado": "2026-12-29 23:51:58",
+      "categoria": "JANELA"
     },
     {
       "termo": "barra do chromium",
@@ -2831,7 +2960,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "mapa do preview",
@@ -2853,7 +2983,8 @@
           91684
         ]
       },
-      "atualizado": "2026-12-29 23:21:42"
+      "atualizado": "2026-12-29 23:21:42",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "roteiro de gestos",
@@ -2875,7 +3006,8 @@
           91684
         ]
       },
-      "atualizado": "2026-12-29 23:21:42"
+      "atualizado": "2026-12-29 23:21:42",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "alternar as janelas",
@@ -2901,7 +3033,8 @@
           35716
         ]
       },
-      "atualizado": "2026-12-29 19:30:56"
+      "atualizado": "2026-12-29 19:30:56",
+      "categoria": "EDITOR"
     },
     {
       "termo": "botao verde do editor",
@@ -2922,7 +3055,8 @@
           35716
         ]
       },
-      "atualizado": "2026-12-29 19:30:56"
+      "atualizado": "2026-12-29 19:30:56",
+      "categoria": "EDITOR"
     },
     {
       "termo": "janelas nativas",
@@ -2943,7 +3077,8 @@
           114687
         ]
       },
-      "atualizado": "2026-12-29 22:50:26"
+      "atualizado": "2026-12-29 22:50:26",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "abrir qualquer programa",
@@ -2965,7 +3100,8 @@
           114687
         ]
       },
-      "atualizado": "2026-12-29 22:50:26"
+      "atualizado": "2026-12-29 22:50:26",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "desenhar na tela do programa",
@@ -2988,7 +3124,8 @@
           114687
         ]
       },
-      "atualizado": "2026-12-29 22:50:26"
+      "atualizado": "2026-12-29 22:50:26",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "abas do visualizador",
@@ -3009,7 +3146,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "gerar modelo de engenharia",
@@ -3033,7 +3171,8 @@
           10894
         ]
       },
-      "atualizado": "2026-11-29 04:17:31"
+      "atualizado": "2026-11-29 04:17:31",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "olho ifc",
@@ -3056,7 +3195,8 @@
           13500
         ]
       },
-      "atualizado": "2026-09-22 01:05:18"
+      "atualizado": "2026-09-22 01:05:18",
+      "categoria": "GEOMETRIA"
     },
     {
       "termo": "flocos",
@@ -3073,7 +3213,8 @@
         "arquivo": "gerados/arvore/flocos.py",
         "linha": 70,
         "ausente": true
-      }
+      },
+      "categoria": "GERADOS"
     },
     {
       "termo": "estrela do topo",
@@ -3090,7 +3231,8 @@
         "arquivo": "gerados/arvore/estrela.py",
         "linha": 6,
         "ausente": true
-      }
+      },
+      "categoria": "GERADOS"
     },
     {
       "termo": "placa recortada",
@@ -3112,7 +3254,8 @@
           16284
         ]
       },
-      "atualizado": "2026-09-19 15:34:59"
+      "atualizado": "2026-09-19 15:34:59",
+      "categoria": "GEOMETRIA"
     },
     {
       "termo": "teto de contexto",
@@ -3134,7 +3277,8 @@
           20542
         ]
       },
-      "atualizado": "2026-12-29 19:21:57"
+      "atualizado": "2026-12-29 19:21:57",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "comparar com a referencia",
@@ -3154,7 +3298,8 @@
           34268
         ]
       },
-      "atualizado": "2026-12-27 06:38:04"
+      "atualizado": "2026-12-27 06:38:04",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "casca",
@@ -3175,7 +3320,8 @@
           4202
         ]
       },
-      "atualizado": "2026-09-18 13:33:27"
+      "atualizado": "2026-09-18 13:33:27",
+      "categoria": "GEOMETRIA"
     },
     {
       "termo": "estrela da base",
@@ -3190,7 +3336,8 @@
         "arquivo": "gerados/arvore/conjuntos.py",
         "linha": 22,
         "ausente": true
-      }
+      },
+      "categoria": "GERADOS"
     },
     {
       "termo": "entalhe da casca",
@@ -3207,7 +3354,8 @@
         "arquivo": "gerados/arvore/chapas.py",
         "linha": 52,
         "ausente": true
-      }
+      },
+      "categoria": "GERADOS"
     },
     {
       "termo": "perfil do relevo",
@@ -3224,7 +3372,8 @@
         "arquivo": "gerados/arvore/desenho.py",
         "linha": 62,
         "ausente": true
-      }
+      },
+      "categoria": "GERADOS"
     },
     {
       "termo": "compute use",
@@ -3246,7 +3395,8 @@
           40919
         ]
       },
-      "atualizado": "2026-12-20 20:27:45"
+      "atualizado": "2026-12-20 20:27:45",
+      "categoria": "IA"
     },
     {
       "termo": "api de uma dependencia",
@@ -3266,7 +3416,8 @@
           55034
         ]
       },
-      "atualizado": "2026-11-29 04:18:07"
+      "atualizado": "2026-11-29 04:18:07",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "indentação",
@@ -3288,7 +3439,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "duplo clique no scroll do mouse",
@@ -3309,7 +3461,8 @@
           605
         ]
       },
-      "atualizado": "2026-09-18 23:22:47"
+      "atualizado": "2026-09-18 23:22:47",
+      "categoria": "VISUALIZADOR"
     },
     {
       "termo": "zoom da roda do desenho",
@@ -3331,7 +3484,8 @@
           6918
         ]
       },
-      "atualizado": "2026-09-18 23:23:04"
+      "atualizado": "2026-09-18 23:23:04",
+      "categoria": "VISUALIZADOR"
     },
     {
       "termo": "barra de rolagem do preview",
@@ -3352,7 +3506,8 @@
           11192
         ]
       },
-      "atualizado": "2026-12-29 19:46:00"
+      "atualizado": "2026-12-29 19:46:00",
+      "categoria": "TELA"
     },
     {
       "termo": "imagens que voltam ao cancelar",
@@ -3373,7 +3528,8 @@
           74753
         ]
       },
-      "atualizado": "2026-12-31 00:44:58"
+      "atualizado": "2026-12-31 00:44:58",
+      "categoria": "PAINEL"
     },
     {
       "termo": "barra de titulo",
@@ -3394,7 +3550,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "menu do topo",
@@ -3414,7 +3571,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "lupa do pdf",
@@ -3434,7 +3592,8 @@
           5193
         ]
       },
-      "atualizado": "2026-09-19 00:23:15"
+      "atualizado": "2026-09-19 00:23:15",
+      "categoria": "VISUALIZADOR"
     },
     {
       "termo": "zoom da interface",
@@ -3457,7 +3616,8 @@
           79737
         ]
       },
-      "atualizado": "2026-12-30 14:22:05"
+      "atualizado": "2026-12-30 14:22:05",
+      "categoria": "JANELA"
     },
     {
       "termo": "aba do ficheiro apagado",
@@ -3479,7 +3639,8 @@
           38489
         ]
       },
-      "atualizado": "2026-12-29 20:12:38"
+      "atualizado": "2026-12-29 20:12:38",
+      "categoria": "EDITOR"
     },
     {
       "termo": "barra de zoom da interface",
@@ -3500,7 +3661,8 @@
           11789
         ]
       },
-      "atualizado": "2026-09-27 03:17:13"
+      "atualizado": "2026-09-27 03:17:13",
+      "categoria": "TELA"
     },
     {
       "termo": "leitores abertos do preview",
@@ -3521,7 +3683,8 @@
           6366
         ]
       },
-      "atualizado": "2026-12-29 20:12:46"
+      "atualizado": "2026-12-29 20:12:46",
+      "categoria": "VISUALIZADOR"
     },
     {
       "termo": "pagina presa do preview",
@@ -3542,7 +3705,8 @@
           79737
         ]
       },
-      "atualizado": "2026-12-30 14:22:05"
+      "atualizado": "2026-12-30 14:22:05",
+      "categoria": "JANELA"
     },
     {
       "termo": "transicao entre abas do preview",
@@ -3563,7 +3727,8 @@
           11192
         ]
       },
-      "atualizado": "2026-12-29 19:46:00"
+      "atualizado": "2026-12-29 19:46:00",
+      "categoria": "TELA"
     },
     {
       "termo": "arvore de ficheiros nao atualiza",
@@ -3589,7 +3754,8 @@
           13034
         ]
       },
-      "atualizado": "2026-12-20 17:44:28"
+      "atualizado": "2026-12-20 17:44:28",
+      "categoria": "SERVICOS"
     },
     {
       "termo": "icones do leitor no preview",
@@ -3616,7 +3782,8 @@
           11192
         ]
       },
-      "atualizado": "2026-12-29 19:46:00"
+      "atualizado": "2026-12-29 19:46:00",
+      "categoria": "TELA"
     },
     {
       "termo": "ifc que nao precisa converter de novo",
@@ -3640,7 +3807,8 @@
           4347
         ]
       },
-      "atualizado": "2026-11-29 05:48:50"
+      "atualizado": "2026-11-29 05:48:50",
+      "categoria": "SERVICOS"
     },
     {
       "termo": "icone de 3 pontinhos do preview",
@@ -3665,7 +3833,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "ifc que carrega em segundo plano",
@@ -3687,7 +3856,8 @@
           8546
         ]
       },
-      "atualizado": "2026-09-19 01:41:28"
+      "atualizado": "2026-09-19 01:41:28",
+      "categoria": "VISUALIZADOR"
     },
     {
       "termo": "aba do preview que ja nao recarrega",
@@ -3709,7 +3879,8 @@
           79737
         ]
       },
-      "atualizado": "2026-12-30 14:22:05"
+      "atualizado": "2026-12-30 14:22:05",
+      "categoria": "JANELA"
     },
     {
       "termo": "aba do preview que nao acompanha a pagina",
@@ -3731,7 +3902,8 @@
           33694
         ]
       },
-      "atualizado": "2026-12-29 23:26:54"
+      "atualizado": "2026-12-29 23:26:54",
+      "categoria": "EDITOR"
     },
     {
       "termo": "separador sob os botoes da janela",
@@ -3751,7 +3923,8 @@
           4530
         ]
       },
-      "atualizado": "2026-11-29 16:29:11"
+      "atualizado": "2026-11-29 16:29:11",
+      "categoria": "ESTILO"
     },
     {
       "termo": "print de uma janela especifica",
@@ -3772,7 +3945,8 @@
           114687
         ]
       },
-      "atualizado": "2026-12-29 22:50:26"
+      "atualizado": "2026-12-29 22:50:26",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "arvore giratoria",
@@ -3789,7 +3963,8 @@
         "arquivo": "gerados/arvore/modelo.py",
         "linha": 49,
         "ausente": true
-      }
+      },
+      "categoria": "GERADOS"
     },
     {
       "termo": "pasta dos modelos gerados",
@@ -3811,7 +3986,8 @@
           5932
         ]
       },
-      "atualizado": "2026-12-27 07:38:48"
+      "atualizado": "2026-12-27 07:38:48",
+      "categoria": "SERVICOS"
     },
     {
       "termo": "fonte confiavel da pesquisa",
@@ -3835,7 +4011,8 @@
           39402
         ]
       },
-      "atualizado": "2026-12-27 08:16:42"
+      "atualizado": "2026-12-27 08:16:42",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "cofre",
@@ -3859,7 +4036,8 @@
           10858
         ]
       },
-      "atualizado": "2026-12-30 02:51:58"
+      "atualizado": "2026-12-30 02:51:58",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "olhinho do cofre",
@@ -3874,7 +4052,8 @@
           31225
         ]
       },
-      "atualizado": "2026-12-30 20:57:18"
+      "atualizado": "2026-12-30 20:57:18",
+      "categoria": "PAINEL"
     },
     {
       "termo": "preferencias de estilo",
@@ -3883,13 +4062,14 @@
       "descricao": "Bloco de preferencias permanentes de layout e estilo do utilizador (bordas, transicoes, scrollbar, cards, pills, indentacao), guardado no DATA_DIR do Axio e injetado em TODAS as rodadas e em qualquer projeto. area e a chave: escrever na mesma area substitui.",
       "localizacao": {
         "arquivo": "src/backend/services/preferencias.py",
-        "linha": 173,
+        "linha": 214,
         "conferido": [
-          1798682001.593,
-          6497
+          1798682955.578,
+          8088
         ]
       },
-      "atualizado": "2026-12-31 01:38:36"
+      "atualizado": "2026-12-31 01:38:36",
+      "categoria": "SERVICOS"
     },
     {
       "termo": "raio-x do desenho",
@@ -3910,7 +4090,8 @@
           127364
         ]
       },
-      "atualizado": "2026-12-29 23:51:58"
+      "atualizado": "2026-12-29 23:51:58",
+      "categoria": "JANELA"
     },
     {
       "termo": "inspecionar no preview",
@@ -3930,7 +4111,8 @@
           127364
         ]
       },
-      "atualizado": "2026-12-29 23:51:58"
+      "atualizado": "2026-12-29 23:51:58",
+      "categoria": "JANELA"
     },
     {
       "termo": "campo e-mail ou usuario do cofre",
@@ -3950,7 +4132,8 @@
           24063
         ]
       },
-      "atualizado": "2026-12-30 21:13:09"
+      "atualizado": "2026-12-30 21:13:09",
+      "categoria": "SERVICOS"
     },
     {
       "termo": "arvore de ficheiros lenta ao entrar na pasta",
@@ -3972,7 +4155,8 @@
           35716
         ]
       },
-      "atualizado": "2026-12-29 19:30:56"
+      "atualizado": "2026-12-29 19:30:56",
+      "categoria": "EDITOR"
     },
     {
       "termo": "manda pro git",
@@ -3995,7 +4179,8 @@
           42158
         ]
       },
-      "atualizado": "2026-12-27 08:16:37"
+      "atualizado": "2026-12-27 08:16:37",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "estado do git",
@@ -4016,7 +4201,8 @@
           42158
         ]
       },
-      "atualizado": "2026-12-27 08:16:37"
+      "atualizado": "2026-12-27 08:16:37",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "deixar a imagem pronta pro git",
@@ -4037,7 +4223,8 @@
           34268
         ]
       },
-      "atualizado": "2026-12-27 06:38:04"
+      "atualizado": "2026-12-27 06:38:04",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "janela de opções",
@@ -4058,7 +4245,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "limpar a conversa",
@@ -4078,7 +4266,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "conferir o que esta publicado",
@@ -4100,7 +4289,8 @@
           42158
         ]
       },
-      "atualizado": "2026-12-27 08:16:37"
+      "atualizado": "2026-12-27 08:16:37",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "vitrine do repositorio",
@@ -4121,7 +4311,8 @@
           42158
         ]
       },
-      "atualizado": "2026-12-27 08:16:37"
+      "atualizado": "2026-12-27 08:16:37",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "publicar o release",
@@ -4142,7 +4333,8 @@
           42158
         ]
       },
-      "atualizado": "2026-12-27 08:16:37"
+      "atualizado": "2026-12-27 08:16:37",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "divulgar",
@@ -4166,7 +4358,8 @@
           6648
         ]
       },
-      "atualizado": "2026-12-04 22:33:01"
+      "atualizado": "2026-12-04 22:33:01",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "lupa do chat",
@@ -4190,7 +4383,8 @@
           3249
         ]
       },
-      "atualizado": "2026-09-20 20:50:34"
+      "atualizado": "2026-09-20 20:50:34",
+      "categoria": "PAINEL"
     },
     {
       "termo": "logos do axidesk",
@@ -4213,7 +4407,8 @@
           4386
         ]
       },
-      "atualizado": "2026-12-02 22:48:14"
+      "atualizado": "2026-12-02 22:48:14",
+      "categoria": "DADOS"
     },
     {
       "termo": "menu da aba do preview",
@@ -4236,7 +4431,8 @@
           33694
         ]
       },
-      "atualizado": "2026-12-29 23:26:54"
+      "atualizado": "2026-12-29 23:26:54",
+      "categoria": "EDITOR"
     },
     {
       "termo": "colocar um ficheiro na pagina",
@@ -4258,7 +4454,8 @@
           127364
         ]
       },
-      "atualizado": "2026-12-29 23:51:58"
+      "atualizado": "2026-12-29 23:51:58",
+      "categoria": "JANELA"
     },
     {
       "termo": "janela flutuante do raciocinio",
@@ -4287,7 +4484,8 @@
           79737
         ]
       },
-      "atualizado": "2026-12-30 14:22:05"
+      "atualizado": "2026-12-30 14:22:05",
+      "categoria": "JANELA"
     },
     {
       "termo": "separador das perguntas e respostas",
@@ -4310,7 +4508,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "traço no canvas do preview",
@@ -4332,7 +4531,8 @@
           127364
         ]
       },
-      "atualizado": "2026-12-29 23:51:58"
+      "atualizado": "2026-12-29 23:51:58",
+      "categoria": "JANELA"
     },
     {
       "termo": "roda do rato no preview",
@@ -4353,7 +4553,8 @@
           127364
         ]
       },
-      "atualizado": "2026-12-29 23:51:58"
+      "atualizado": "2026-12-29 23:51:58",
+      "categoria": "JANELA"
     },
     {
       "termo": "o que esta a correr",
@@ -4376,7 +4577,8 @@
           15078
         ]
       },
-      "atualizado": "2026-12-27 08:16:30"
+      "atualizado": "2026-12-27 08:16:30",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "vai descendo sozinho",
@@ -4402,7 +4604,8 @@
           9012
         ]
       },
-      "atualizado": "2026-12-08 15:38:52"
+      "atualizado": "2026-12-08 15:38:52",
+      "categoria": "TELA"
     },
     {
       "termo": "quadradinho do raciocinio",
@@ -4424,7 +4627,8 @@
           1080
         ]
       },
-      "atualizado": "2026-09-20 19:21:41"
+      "atualizado": "2026-09-20 19:21:41",
+      "categoria": "TELA"
     },
     {
       "termo": "esmaecer durante a animação",
@@ -4447,7 +4651,8 @@
           3424
         ]
       },
-      "atualizado": "2026-09-20 20:50:28"
+      "atualizado": "2026-09-20 20:50:28",
+      "categoria": "PAINEL"
     },
     {
       "termo": "icone do git",
@@ -4470,7 +4675,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "commit da tarefa",
@@ -4491,7 +4697,8 @@
           9806
         ]
       },
-      "atualizado": "2026-09-27 02:05:37"
+      "atualizado": "2026-09-27 02:05:37",
+      "categoria": "ROTAS"
     },
     {
       "termo": "chip da etiqueta no card",
@@ -4512,7 +4719,8 @@
           37340
         ]
       },
-      "atualizado": "2026-12-29 19:43:33"
+      "atualizado": "2026-12-29 19:43:33",
+      "categoria": "PAINEL"
     },
     {
       "termo": "nada por commitar",
@@ -4533,7 +4741,8 @@
           9806
         ]
       },
-      "atualizado": "2026-09-27 02:05:37"
+      "atualizado": "2026-09-27 02:05:37",
+      "categoria": "ROTAS"
     },
     {
       "termo": "coluna 3 recolhe quando clico",
@@ -4554,7 +4763,8 @@
           43376
         ]
       },
-      "atualizado": "2026-12-28 04:47:17"
+      "atualizado": "2026-12-28 04:47:17",
+      "categoria": "PAINEL"
     },
     {
       "termo": "icone de restaurar do git",
@@ -4576,7 +4786,8 @@
           37340
         ]
       },
-      "atualizado": "2026-12-29 19:43:33"
+      "atualizado": "2026-12-29 19:43:33",
+      "categoria": "PAINEL"
     },
     {
       "termo": "por subir",
@@ -4597,7 +4808,8 @@
           36153
         ]
       },
-      "atualizado": "2026-11-28 23:42:37"
+      "atualizado": "2026-11-28 23:42:37",
+      "categoria": "PAINEL"
     },
     {
       "termo": "etiquetas do painel de git",
@@ -4612,7 +4824,8 @@
           36153
         ]
       },
-      "atualizado": "2026-11-28 23:42:37"
+      "atualizado": "2026-11-28 23:42:37",
+      "categoria": "PAINEL"
     },
     {
       "termo": "separador da coluna",
@@ -4634,7 +4847,8 @@
           24802
         ]
       },
-      "atualizado": "2026-12-28 23:25:16"
+      "atualizado": "2026-12-28 23:25:16",
+      "categoria": "ESTILO"
     },
     {
       "termo": "medir uma malha",
@@ -4659,7 +4873,8 @@
           8409
         ]
       },
-      "atualizado": "2026-11-29 04:17:27"
+      "atualizado": "2026-11-29 04:17:27",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "modelo que aparece deitado",
@@ -4685,7 +4900,8 @@
           8165
         ]
       },
-      "atualizado": "2026-11-28 22:03:16"
+      "atualizado": "2026-11-28 22:03:16",
+      "categoria": "GEOMETRIA"
     },
     {
       "termo": "medir a referência",
@@ -4708,7 +4924,8 @@
           11343
         ]
       },
-      "atualizado": "2026-12-27 06:38:03"
+      "atualizado": "2026-12-27 06:38:03",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "comparar com a referência",
@@ -4730,7 +4947,8 @@
           11343
         ]
       },
-      "atualizado": "2026-12-27 06:38:03"
+      "atualizado": "2026-12-27 06:38:03",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "ler o texto de uma imagem",
@@ -4751,7 +4969,8 @@
           19011
         ]
       },
-      "atualizado": "2026-12-21 20:34:48"
+      "atualizado": "2026-12-21 20:34:48",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "lupa da imagem",
@@ -4773,7 +4992,8 @@
           34268
         ]
       },
-      "atualizado": "2026-12-27 06:38:04"
+      "atualizado": "2026-12-27 06:38:04",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "poder da maquina",
@@ -4800,7 +5020,8 @@
           12715
         ]
       },
-      "atualizado": "2026-09-22 03:06:54"
+      "atualizado": "2026-09-22 03:06:54",
+      "categoria": "SERVICOS"
     },
     {
       "termo": "aceleracao por gpu",
@@ -4824,7 +5045,8 @@
           11376
         ]
       },
-      "atualizado": "2026-12-07 23:53:20"
+      "atualizado": "2026-12-07 23:53:20",
+      "categoria": "SERVICOS"
     },
     {
       "termo": "logs de erro no terminal do vs code",
@@ -4846,7 +5068,8 @@
           72448
         ]
       },
-      "atualizado": "2026-12-27 08:15:56"
+      "atualizado": "2026-12-27 08:15:56",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "quadro do canvas",
@@ -4871,7 +5094,8 @@
           127364
         ]
       },
-      "atualizado": "2026-12-29 23:51:58"
+      "atualizado": "2026-12-29 23:51:58",
+      "categoria": "JANELA"
     },
     {
       "termo": "arvore de processos",
@@ -4894,7 +5118,8 @@
           3508
         ]
       },
-      "atualizado": "2026-09-22 20:13:58"
+      "atualizado": "2026-09-22 20:13:58",
+      "categoria": "SERVICOS"
     },
     {
       "termo": "cotacao de outro ativo",
@@ -4916,7 +5141,8 @@
           2659
         ]
       },
-      "atualizado": "2026-12-06 21:16:03"
+      "atualizado": "2026-12-06 21:16:03",
+      "categoria": "SERVICOS"
     },
     {
       "termo": "olhos do axio",
@@ -4936,7 +5162,8 @@
           13500
         ]
       },
-      "atualizado": "2026-09-22 01:05:18"
+      "atualizado": "2026-09-22 01:05:18",
+      "categoria": "GEOMETRIA"
     },
     {
       "termo": "largar o preview",
@@ -4958,7 +5185,8 @@
           29017
         ]
       },
-      "atualizado": "2026-12-29 23:24:09"
+      "atualizado": "2026-12-29 23:24:09",
+      "categoria": "EDITOR"
     },
     {
       "termo": "titulo do ficheiro na coluna 3",
@@ -4980,7 +5208,8 @@
           43376
         ]
       },
-      "atualizado": "2026-12-28 04:47:17"
+      "atualizado": "2026-12-28 04:47:17",
+      "categoria": "PAINEL"
     },
     {
       "termo": "aviaozinho do commit",
@@ -5003,7 +5232,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "icone de salvar da tarefa",
@@ -5023,7 +5253,8 @@
           36153
         ]
       },
-      "atualizado": "2026-11-28 23:42:37"
+      "atualizado": "2026-11-28 23:42:37",
+      "categoria": "PAINEL"
     },
     {
       "termo": "interruptor de publicacao automatica",
@@ -5043,7 +5274,8 @@
           1983
         ]
       },
-      "atualizado": "2026-09-24 22:07:21"
+      "atualizado": "2026-09-24 22:07:21",
+      "categoria": "SERVICOS"
     },
     {
       "termo": "varinha do commit",
@@ -5065,7 +5297,8 @@
           36153
         ]
       },
-      "atualizado": "2026-11-28 23:42:37"
+      "atualizado": "2026-11-28 23:42:37",
+      "categoria": "PAINEL"
     },
     {
       "termo": "tarefas absorvidas",
@@ -5087,7 +5320,8 @@
           37340
         ]
       },
-      "atualizado": "2026-12-29 19:43:33"
+      "atualizado": "2026-12-29 19:43:33",
+      "categoria": "PAINEL"
     },
     {
       "termo": "etapas no card do log da sessao",
@@ -5108,7 +5342,8 @@
           17492
         ]
       },
-      "atualizado": "2026-09-24 22:37:38"
+      "atualizado": "2026-09-24 22:37:38",
+      "categoria": "PAINEL"
     },
     {
       "termo": "lapis do commit",
@@ -5125,7 +5360,8 @@
           36153
         ]
       },
-      "atualizado": "2026-11-28 23:42:37"
+      "atualizado": "2026-11-28 23:42:37",
+      "categoria": "PAINEL"
     },
     {
       "termo": "aviao do ponto no card",
@@ -5145,7 +5381,8 @@
           37340
         ]
       },
-      "atualizado": "2026-12-29 19:43:33"
+      "atualizado": "2026-12-29 19:43:33",
+      "categoria": "PAINEL"
     },
     {
       "termo": "popup de confirmacao",
@@ -5166,7 +5403,8 @@
           25292
         ]
       },
-      "atualizado": "2026-12-28 23:16:15"
+      "atualizado": "2026-12-28 23:16:15",
+      "categoria": "PAINEL"
     },
     {
       "termo": "historico mais antigo",
@@ -5188,7 +5426,8 @@
           13430
         ]
       },
-      "atualizado": "2026-12-28 19:08:35"
+      "atualizado": "2026-12-28 19:08:35",
+      "categoria": "PAINEL"
     },
     {
       "termo": "marcas de envio",
@@ -5209,7 +5448,8 @@
           3586
         ]
       },
-      "atualizado": "2026-09-25 00:49:34"
+      "atualizado": "2026-09-25 00:49:34",
+      "categoria": "PAINEL"
     },
     {
       "termo": "ja enviada para o github",
@@ -5232,7 +5472,8 @@
           36153
         ]
       },
-      "atualizado": "2026-11-28 23:42:37"
+      "atualizado": "2026-11-28 23:42:37",
+      "categoria": "PAINEL"
     },
     {
       "termo": "esta tarefa do painel de git",
@@ -5253,7 +5494,8 @@
           36153
         ]
       },
-      "atualizado": "2026-11-28 23:42:37"
+      "atualizado": "2026-11-28 23:42:37",
+      "categoria": "PAINEL"
     },
     {
       "termo": "auditar o projeto c++",
@@ -5273,7 +5515,8 @@
           10280
         ]
       },
-      "atualizado": "2026-11-29 04:17:12"
+      "atualizado": "2026-11-29 04:17:12",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "stack do projeto",
@@ -5294,7 +5537,8 @@
           23490
         ]
       },
-      "atualizado": "2026-12-29 18:11:37"
+      "atualizado": "2026-12-29 18:11:37",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "arvore agrupada do projeto",
@@ -5319,7 +5563,8 @@
           16243
         ]
       },
-      "atualizado": "2026-12-08 21:25:39"
+      "atualizado": "2026-12-08 21:25:39",
+      "categoria": "BACKEND"
     },
     {
       "termo": "ficheiro de projeto",
@@ -5350,7 +5595,8 @@
           16243
         ]
       },
-      "atualizado": "2026-12-08 21:25:39"
+      "atualizado": "2026-12-08 21:25:39",
+      "categoria": "BACKEND"
     },
     {
       "termo": "doc ja abre na vertical",
@@ -5372,7 +5618,8 @@
           45341
         ]
       },
-      "atualizado": "2026-12-29 19:31:00"
+      "atualizado": "2026-12-29 19:31:00",
+      "categoria": "EDITOR"
     },
     {
       "termo": "arvore em colunas",
@@ -5393,7 +5640,8 @@
           31861
         ]
       },
-      "atualizado": "2026-12-08 19:27:22"
+      "atualizado": "2026-12-08 19:27:22",
+      "categoria": "ESTILO"
     },
     {
       "termo": "titulo da coluna da arvore",
@@ -5413,7 +5661,8 @@
           31861
         ]
       },
-      "atualizado": "2026-12-08 19:27:22"
+      "atualizado": "2026-12-08 19:27:22",
+      "categoria": "ESTILO"
     },
     {
       "termo": "pasta preenchida da arvore",
@@ -5433,7 +5682,8 @@
           19531
         ]
       },
-      "atualizado": "2026-12-29 19:26:45"
+      "atualizado": "2026-12-29 19:26:45",
+      "categoria": "ESTILO"
     },
     {
       "termo": "pasta azul da arvore",
@@ -5453,7 +5703,8 @@
           31861
         ]
       },
-      "atualizado": "2026-12-08 19:27:22"
+      "atualizado": "2026-12-08 19:27:22",
+      "categoria": "ESTILO"
     },
     {
       "termo": "nome da pasta que acompanha a rolagem",
@@ -5476,7 +5727,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "caminho da pasta no topo do explorer",
@@ -5504,7 +5756,8 @@
           35716
         ]
       },
-      "atualizado": "2026-12-29 19:30:56"
+      "atualizado": "2026-12-29 19:30:56",
+      "categoria": "EDITOR"
     },
     {
       "termo": "commit riscado no por subir",
@@ -5525,7 +5778,8 @@
           36153
         ]
       },
-      "atualizado": "2026-11-28 23:42:37"
+      "atualizado": "2026-11-28 23:42:37",
+      "categoria": "PAINEL"
     },
     {
       "termo": "prefixo da tarefa",
@@ -5545,7 +5799,8 @@
           37340
         ]
       },
-      "atualizado": "2026-12-29 19:43:33"
+      "atualizado": "2026-12-29 19:43:33",
+      "categoria": "PAINEL"
     },
     {
       "termo": "olhinho dos ficheiros ocultos",
@@ -5562,7 +5817,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "quebra de linha dos ficheiros",
@@ -5584,7 +5840,8 @@
           31861
         ]
       },
-      "atualizado": "2026-12-08 19:27:22"
+      "atualizado": "2026-12-08 19:27:22",
+      "categoria": "ESTILO"
     },
     {
       "termo": "janela que muda sozinha pra o editor",
@@ -5605,7 +5862,8 @@
           3503
         ]
       },
-      "atualizado": "2026-09-26 14:56:28"
+      "atualizado": "2026-09-26 14:56:28",
+      "categoria": "PAINEL"
     },
     {
       "termo": "medir os frames da própria janela",
@@ -5628,7 +5886,8 @@
           91684
         ]
       },
-      "atualizado": "2026-12-29 23:21:42"
+      "atualizado": "2026-12-29 23:21:42",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "erro clicável no terminal",
@@ -5652,7 +5911,8 @@
           6799
         ]
       },
-      "atualizado": "2026-09-26 16:59:26"
+      "atualizado": "2026-09-26 16:59:26",
+      "categoria": "EDITOR"
     },
     {
       "termo": "depurador",
@@ -5682,7 +5942,8 @@
           43781
         ]
       },
-      "atualizado": "2026-12-27 08:15:56"
+      "atualizado": "2026-12-27 08:15:56",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "bolinha vermelha do editor",
@@ -5704,7 +5965,8 @@
           3944
         ]
       },
-      "atualizado": "2026-09-26 16:17:46"
+      "atualizado": "2026-09-26 16:17:46",
+      "categoria": "EDITOR"
     },
     {
       "termo": "aviso de chamada errada",
@@ -5724,7 +5986,8 @@
           22513
         ]
       },
-      "atualizado": "2026-12-01 16:15:37"
+      "atualizado": "2026-12-01 16:15:37",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "linha acesa do erro no editor",
@@ -5741,7 +6004,8 @@
           2349
         ]
       },
-      "atualizado": "2026-09-26 19:29:45"
+      "atualizado": "2026-09-26 19:29:45",
+      "categoria": "EDITOR"
     },
     {
       "termo": "auditoria do depurador",
@@ -5758,7 +6022,8 @@
           7532
         ]
       },
-      "atualizado": "2026-09-26 23:28:08"
+      "atualizado": "2026-09-26 23:28:08",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "janela do depurador",
@@ -5781,7 +6046,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "asan",
@@ -5802,7 +6068,8 @@
           10569
         ]
       },
-      "atualizado": "2026-12-27 08:02:31"
+      "atualizado": "2026-12-27 08:02:31",
+      "categoria": "SERVICOS"
     },
     {
       "termo": "menu c++",
@@ -5841,7 +6108,8 @@
           11789
         ]
       },
-      "atualizado": "2026-09-27 03:17:13"
+      "atualizado": "2026-09-27 03:17:13",
+      "categoria": "TELA"
     },
     {
       "termo": "barra de progresso do terminal",
@@ -5867,7 +6135,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "censo de avisos",
@@ -5893,7 +6162,8 @@
           43781
         ]
       },
-      "atualizado": "2026-12-27 08:15:56"
+      "atualizado": "2026-12-27 08:15:56",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "copiar, mover, recortar (ficheiros e pastas)",
@@ -5917,7 +6187,8 @@
           12539
         ]
       },
-      "atualizado": "2026-12-27 08:15:57"
+      "atualizado": "2026-12-27 08:15:57",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "inicializacao do axio",
@@ -5942,7 +6213,8 @@
           4725
         ]
       },
-      "atualizado": "2026-12-30 03:24:32"
+      "atualizado": "2026-12-30 03:24:32",
+      "categoria": "OUTROS"
     },
     {
       "termo": "aviso de reinicio",
@@ -5967,7 +6239,8 @@
           5186
         ]
       },
-      "atualizado": "2026-10-02 00:07:43"
+      "atualizado": "2026-10-02 00:07:43",
+      "categoria": "SERVICOS"
     },
     {
       "termo": "tela de carregamento do Axio",
@@ -5989,7 +6262,8 @@
           79737
         ]
       },
-      "atualizado": "2026-12-30 14:22:05"
+      "atualizado": "2026-12-30 14:22:05",
+      "categoria": "JANELA"
     },
     {
       "termo": "caminho do ficheiro",
@@ -6014,7 +6288,8 @@
           20589
         ]
       },
-      "atualizado": "2026-12-29 19:30:53"
+      "atualizado": "2026-12-29 19:30:53",
+      "categoria": "EDITOR"
     },
     {
       "termo": "janela do lado direito do painel",
@@ -6029,7 +6304,8 @@
           35716
         ]
       },
-      "atualizado": "2026-12-29 19:30:56"
+      "atualizado": "2026-12-29 19:30:56",
+      "categoria": "EDITOR"
     },
     {
       "termo": "medir o fps de uma janela de fora",
@@ -6053,7 +6329,8 @@
           33698
         ]
       },
-      "atualizado": "2026-11-29 04:03:42"
+      "atualizado": "2026-11-29 04:03:42",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "id orfao",
@@ -6070,7 +6347,8 @@
           12408
         ]
       },
-      "atualizado": "2026-12-27 08:16:38"
+      "atualizado": "2026-12-27 08:16:38",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "card de compilacao",
@@ -6091,7 +6369,8 @@
           43781
         ]
       },
-      "atualizado": "2026-12-27 08:15:56"
+      "atualizado": "2026-12-27 08:15:56",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "ipchanger",
@@ -6113,7 +6392,8 @@
           147968
         ]
       },
-      "atualizado": "2025-08-15 02:53:09"
+      "atualizado": "2025-08-15 02:53:09",
+      "categoria": "OUTROS"
     },
     {
       "termo": "testar em jogo",
@@ -6136,7 +6416,8 @@
           114687
         ]
       },
-      "atualizado": "2026-12-29 22:50:26"
+      "atualizado": "2026-12-29 22:50:26",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "bibliotecas que o programa precisa",
@@ -6158,7 +6439,8 @@
           17464
         ]
       },
-      "atualizado": "2026-11-29 04:17:08"
+      "atualizado": "2026-11-29 04:17:08",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "tibia com o ip 127",
@@ -6181,7 +6463,8 @@
           5065
         ]
       },
-      "atualizado": "2026-11-30 23:39:43"
+      "atualizado": "2026-11-30 23:39:43",
+      "categoria": "JANELA"
     },
     {
       "termo": "achar um arquivo pelo nome",
@@ -6202,7 +6485,8 @@
           29313
         ]
       },
-      "atualizado": "2026-12-29 20:42:04"
+      "atualizado": "2026-12-29 20:42:04",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "resumo da rodada",
@@ -6222,7 +6506,8 @@
           55943
         ]
       },
-      "atualizado": "2026-12-30 00:29:38"
+      "atualizado": "2026-12-30 00:29:38",
+      "categoria": "IA"
     },
     {
       "termo": "reiniciar a interface sozinho",
@@ -6244,7 +6529,8 @@
           15078
         ]
       },
-      "atualizado": "2026-12-27 08:16:30"
+      "atualizado": "2026-12-27 08:16:30",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "cards do log",
@@ -6264,7 +6550,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "ver a pagina no celular",
@@ -6288,7 +6575,8 @@
           91684
         ]
       },
-      "atualizado": "2026-12-29 23:21:42"
+      "atualizado": "2026-12-29 23:21:42",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "ler a gravação do tibia",
@@ -6311,7 +6599,8 @@
           99458
         ]
       },
-      "atualizado": "2026-12-27 08:16:06"
+      "atualizado": "2026-12-27 08:16:06",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "workspace",
@@ -6337,7 +6626,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "mcp",
@@ -6363,7 +6653,8 @@
           6309
         ]
       },
-      "atualizado": "2026-11-29 15:06:17"
+      "atualizado": "2026-11-29 15:06:17",
+      "categoria": "ROTAS"
     },
     {
       "termo": "catálogo de skills",
@@ -6378,7 +6669,8 @@
           11324
         ]
       },
-      "atualizado": "2026-12-27 07:36:53"
+      "atualizado": "2026-12-27 07:36:53",
+      "categoria": "MEMORIA"
     },
     {
       "termo": "lápis da skill",
@@ -6399,7 +6691,8 @@
           66530
         ]
       },
-      "atualizado": "2026-12-31 00:52:40"
+      "atualizado": "2026-12-31 00:52:40",
+      "categoria": "PAINEL"
     },
     {
       "termo": "tomada da skill",
@@ -6422,7 +6715,8 @@
         ],
         "ausente": true
       },
-      "atualizado": "2026-12-30 21:00:20"
+      "atualizado": "2026-12-30 21:00:20",
+      "categoria": "PAINEL"
     },
     {
       "termo": "olho do filtro das skills",
@@ -6444,7 +6738,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "onde cada agente esta na cena",
@@ -6466,7 +6761,8 @@
           38636
         ]
       },
-      "atualizado": "2026-12-01 03:19:54"
+      "atualizado": "2026-12-01 03:19:54",
+      "categoria": "SERVICOS"
     },
     {
       "termo": "contador de agentes do anel",
@@ -6487,7 +6783,8 @@
           74753
         ]
       },
-      "atualizado": "2026-12-31 00:44:58"
+      "atualizado": "2026-12-31 00:44:58",
+      "categoria": "PAINEL"
     },
     {
       "termo": "lista de agentes do contexto",
@@ -6508,7 +6805,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "vasculhar o projeto antes de criar",
@@ -6531,7 +6829,8 @@
           22513
         ]
       },
-      "atualizado": "2026-12-01 16:15:37"
+      "atualizado": "2026-12-01 16:15:37",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "gerar imagem",
@@ -6554,7 +6853,8 @@
           9978
         ]
       },
-      "atualizado": "2026-12-20 21:23:14"
+      "atualizado": "2026-12-20 21:23:14",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "imagem sem sentido no site",
@@ -6576,7 +6876,8 @@
           9978
         ]
       },
-      "atualizado": "2026-12-20 21:23:14"
+      "atualizado": "2026-12-20 21:23:14",
+      "categoria": "FERRAMENTAS"
     },
     {
       "termo": "icone do despertador",
@@ -6593,7 +6894,8 @@
           134010
         ]
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     },
     {
       "termo": "pill do despertador",
@@ -6610,7 +6912,8 @@
           24387
         ]
       },
-      "atualizado": "2026-12-29 01:00:47"
+      "atualizado": "2026-12-29 01:00:47",
+      "categoria": "PAINEL"
     },
     {
       "termo": "anexar diretorio",
@@ -6629,7 +6932,8 @@
           45341
         ]
       },
-      "atualizado": "2026-12-29 19:31:00"
+      "atualizado": "2026-12-29 19:31:00",
+      "categoria": "EDITOR"
     },
     {
       "termo": "pastas anexadas",
@@ -6647,7 +6951,8 @@
           2728
         ]
       },
-      "atualizado": "2026-12-29 19:30:49"
+      "atualizado": "2026-12-29 19:30:49",
+      "categoria": "SERVICOS"
     },
     {
       "termo": "desanexar a pasta do projeto",
@@ -6671,7 +6976,8 @@
           43175
         ]
       },
-      "atualizado": "2026-12-29 19:58:28"
+      "atualizado": "2026-12-29 19:58:28",
+      "categoria": "EDITOR"
     },
     {
       "termo": "desanexar diretorio",
@@ -6690,7 +6996,8 @@
           45341
         ]
       },
-      "atualizado": "2026-12-29 19:31:00"
+      "atualizado": "2026-12-29 19:31:00",
+      "categoria": "EDITOR"
     },
     {
       "termo": "aba anonima",
@@ -6712,7 +7019,8 @@
           33694
         ]
       },
-      "atualizado": "2026-12-29 23:26:54"
+      "atualizado": "2026-12-29 23:26:54",
+      "categoria": "EDITOR"
     },
     {
       "termo": "conectores",
@@ -6734,7 +7042,8 @@
         ],
         "ausente": true
       },
-      "atualizado": "2026-12-31 01:39:27"
+      "atualizado": "2026-12-31 01:39:27",
+      "categoria": "TELA"
     }
   ]
 }

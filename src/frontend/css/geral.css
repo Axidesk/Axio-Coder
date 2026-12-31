@@ -2029,8 +2029,8 @@ a.mcp-menu-item.hidden,
     background: transparent;
 }
 
-.dados-coluna.editando {
-    grid-column: 1 / -1;
+.dados-globais:has(.dados-coluna.editando) {
+    align-items: start;
 }
 
 .dados-editor-clip {

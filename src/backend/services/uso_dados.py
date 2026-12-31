@@ -340,14 +340,17 @@ CAMPOS_DO_GLOSSARIO = ("termo", "identificador", "arquivo", "aliases", "descrica
 
 
 def texto_das_preferencias():
-    """Texto editavel das preferencias: um bloco por preferencia, cabecalho '## TITULO - dd/mm/aaaa'."""
+    """Texto editavel: areas '#### CATEGORIA ####' e, dentro, '## TITULO - dd/mm/aaaa'."""
     blocos = []
-    for item in preferencias.carregar()["itens"]:
-        corpo = (item.get("texto") or "").strip()
-        titulo = preferencias.titulo_de(item)
-        data = preferencias.data_de(item)
-        cabeca = f"{titulo} - {data}" if data else titulo
-        blocos.append(f"## {cabeca}\n{corpo}")
+    for categoria, itens in preferencias.areas_por_categoria():
+        linhas = [f"#### {categoria} ####"]
+        for item in itens:
+            corpo = (item.get("texto") or "").strip()
+            titulo = preferencias.titulo_de(item)
+            data = preferencias.data_de(item)
+            cabeca = f"{titulo} - {data}" if data else titulo
+            linhas.append(f"## {cabeca}\n{corpo}")
+        blocos.append("\n\n".join(linhas))
     return "\n\n".join(blocos)
 
 
@@ -359,6 +362,7 @@ def _slug_do_titulo(titulo):
 
 def _ler_preferencias_do_texto(texto):
     itens = []
+    categoria = ""
     titulo = None
     linhas = []
 
@@ -368,9 +372,16 @@ def _ler_preferencias_do_texto(texto):
         corpo = "\n".join(linhas).strip()
         if not corpo:
             raise ValueError(f"a preferencia '{titulo}' esta sem texto")
-        itens.append((titulo.strip(), corpo))
+        itens.append((categoria, titulo.strip(), corpo))
 
     for bruta in (texto or "").replace("\r\n", "\n").replace("\r", "\n").split("\n"):
+        grupo = re.match(r"^####\s+(.*?\S)\s*####\s*$", bruta)
+        if grupo:
+            fechar()
+            titulo = None
+            linhas = []
+            categoria = grupo.group(1).strip().upper()
+            continue
         achado = re.match(r"^##\s+(.*\S)\s*$", bruta)
         if achado:
             fechar()
@@ -380,14 +391,14 @@ def _ler_preferencias_do_texto(texto):
             continue
         if titulo is None:
             if bruta.strip():
-                raise ValueError("cada preferencia comeca por uma linha '## TITULO - dd/mm/aaaa'")
+                raise ValueError("cada preferencia comeca por uma linha '## TITULO - dd/mm/aaaa' (a area vai numa linha '#### NOME ####' acima)")
             continue
         linhas.append(bruta)
     fechar()
     if not itens:
         raise ValueError("nenhuma preferencia encontrada: cada uma comeca por uma linha '## TITULO - dd/mm/aaaa'")
     vistas = set()
-    for nome, _corpo in itens:
+    for _cat, nome, _corpo in itens:
         if nome.lower() in vistas:
             raise ValueError(f"a preferencia '{nome}' aparece duas vezes")
         vistas.add(nome.lower())
@@ -402,17 +413,20 @@ def gravar_preferencias_do_texto(texto):
     agora = time.strftime("%Y-%m-%d %H:%M:%S")
     usadas = set()
     saida = []
-    for titulo, corpo in novos:
+    for categoria, titulo, corpo in novos:
         antigo = por_titulo.get(titulo.lower()) or por_area.get(titulo.lower())
         if antigo:
             area = (antigo.get("area") or "").strip().lower()
+            cat = categoria or preferencias.categoria_de(antigo)
             igual = ((antigo.get("texto") or "").strip() == corpo
-                     and preferencias.titulo_de(antigo) == titulo.upper())
+                     and preferencias.titulo_de(antigo) == titulo.upper()
+                     and preferencias.categoria_de(antigo) == cat)
             if igual:
                 saida.append(antigo)
             else:
                 novo = dict(antigo)
                 novo["titulo"] = titulo.upper()
+                novo["categoria"] = cat
                 novo["texto"] = corpo
                 novo["atualizado"] = agora
                 saida.append(novo)
@@ -423,33 +437,37 @@ def gravar_preferencias_do_texto(texto):
             while area in usadas or area in por_area:
                 area = f"{base}-{n}"
                 n += 1
-            saida.append({"area": area, "titulo": titulo.upper(), "texto": corpo, "atualizado": agora})
+            saida.append({"area": area, "titulo": titulo.upper(), "categoria": categoria or "OUTROS",
+                          "texto": corpo, "atualizado": agora})
         usadas.add(area)
     preferencias.substituir(saida)
     return len(saida)
 
 
 def texto_do_glossario(chave_area=None):
-    """Texto editavel do glossario: 'TERMO n: nome - dd/mm/aaaa' e os campos 'campo: valor'."""
-    from src.backend.memory.glossary import load_glossary
+    """Texto editavel por areas: '#### AREA ####' e, em cada uma, 'TERMO n: nome - dd/mm/aaaa' (n reinicia na area)."""
+    from src.backend.memory.glossary import load_glossary, areas_do_glossario
     blocos = []
-    for numero, entrada in enumerate(load_glossary(chave_area).get("termos", []), 1):
-        local = entrada.get("localizacao")
-        arquivo = local.get("arquivo") if isinstance(local, dict) else ""
-        cabeca = f"TERMO {numero}: {entrada.get('termo') or ''}"
-        data = _data_do_glossario(entrada)
-        if data:
-            cabeca += f" - {data}"
-        linhas = [cabeca, f"identificador: {entrada.get('identificador') or ''}"]
-        if arquivo:
-            linhas.append(f"arquivo: {arquivo}")
-        aliases = entrada.get("aliases") or []
-        if aliases:
-            linhas.append("aliases: " + ", ".join(str(a) for a in aliases))
-        descricao = " ".join(str(entrada.get("descricao") or "").split())
-        if descricao:
-            linhas.append(f"descricao: {descricao}")
-        blocos.append("\n".join(linhas))
+    for categoria, termos in areas_do_glossario(load_glossary(chave_area).get("termos", [])):
+        linhas_da_area = [f"#### {categoria} ####"]
+        for numero, entrada in enumerate(termos, 1):
+            local = entrada.get("localizacao")
+            arquivo = local.get("arquivo") if isinstance(local, dict) else ""
+            cabeca = f"TERMO {numero}: {entrada.get('termo') or ''}"
+            data = _data_do_glossario(entrada)
+            if data:
+                cabeca += f" - {data}"
+            linhas = [cabeca, f"identificador: {entrada.get('identificador') or ''}"]
+            if arquivo:
+                linhas.append(f"arquivo: {arquivo}")
+            aliases = entrada.get("aliases") or []
+            if aliases:
+                linhas.append("aliases: " + ", ".join(str(a) for a in aliases))
+            descricao = " ".join(str(entrada.get("descricao") or "").split())
+            if descricao:
+                linhas.append(f"descricao: {descricao}")
+            linhas_da_area.append("\n".join(linhas))
+        blocos.append("\n\n".join(linhas_da_area))
     return "\n\n".join(blocos)
 
 
@@ -478,6 +496,7 @@ def _ler_glossario_do_texto(texto):
     registos = []
     atual = {}
     ultimo = None
+    categoria = ""
     for bruta in (texto or "").replace("\r\n", "\n").replace("\r", "\n").split("\n"):
         if not bruta.strip():
             if atual:
@@ -485,11 +504,21 @@ def _ler_glossario_do_texto(texto):
                 atual = {}
                 ultimo = None
             continue
+        grupo = re.match(r"^####\s+(.*?\S)\s*####\s*$", bruta)
+        if grupo:
+            if atual:
+                registos.append(atual)
+                atual = {}
+                ultimo = None
+            categoria = grupo.group(1).strip().upper()
+            continue
         cabeca = re.match(r"^termo\s*\d*\s*:\s*(.*)$", bruta, re.IGNORECASE)
         if cabeca:
             if "termo" in atual:
                 raise ValueError("o campo 'termo' repete-se num termo")
             atual["termo"] = re.sub(r"\s+-\s+\d{2}/\d{2}/\d{4}\s*$", "", cabeca.group(1).strip()).strip()
+            if categoria:
+                atual["categoria"] = categoria
             ultimo = "termo"
             continue
         par = re.match(r"^([A-Za-z_]+)\s*:\s*(.*)$", bruta)
@@ -521,6 +550,8 @@ def _ler_glossario_do_texto(texto):
         aliases = [a.strip() for a in (registo.get("aliases") or "").split(",") if a.strip()]
         entrada = {"termo": termo, "aliases": aliases, "identificador": ident,
                    "descricao": (registo.get("descricao") or "").strip()}
+        if registo.get("categoria"):
+            entrada["categoria"] = registo["categoria"]
         arquivo = (registo.get("arquivo") or "").strip()
         if arquivo:
             entrada["localizacao"] = {"arquivo": arquivo}
@@ -529,7 +560,7 @@ def _ler_glossario_do_texto(texto):
 
 
 def gravar_glossario_do_texto(texto, chave_area=None):
-    from src.backend.memory.glossary import load_glossary, save_glossary
+    from src.backend.memory.glossary import load_glossary, save_glossary, categoria_do_termo
     novos = _ler_glossario_do_texto(texto)
     atual = load_glossary(chave_area)
     anteriores = {}
@@ -539,6 +570,8 @@ def gravar_glossario_do_texto(texto, chave_area=None):
     saida = []
     for entrada in novos:
         antigo = anteriores.get(entrada["termo"].lower())
+        if not entrada.get("categoria"):
+            entrada["categoria"] = (antigo or {}).get("categoria") or categoria_do_termo(antigo or entrada)
         if antigo and antigo.get("identificador") == entrada["identificador"]:
             local = antigo.get("localizacao")
             if isinstance(local, dict):
@@ -548,7 +581,8 @@ def gravar_glossario_do_texto(texto, chave_area=None):
                 else:
                     entrada["localizacao"] = local
             igual = ((antigo.get("descricao") or "").strip() == entrada.get("descricao", "")
-                     and (antigo.get("aliases") or []) == entrada.get("aliases", []))
+                     and (antigo.get("aliases") or []) == entrada.get("aliases", [])
+                     and categoria_do_termo(antigo) == entrada["categoria"])
             entrada["atualizado"] = _atualizado_do_glossario(antigo) if igual else agora
             if not entrada["atualizado"]:
                 entrada["atualizado"] = agora

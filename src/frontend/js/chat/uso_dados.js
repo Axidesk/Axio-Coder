@@ -156,8 +156,8 @@ function colunaDeOpcao(dados, chave, nome) {
     const dica = document.createElement('span');
     dica.className = 'dados-editor-dica';
     dica.textContent = qual === 'preferencias'
-        ? "Cada preferência começa por '## TÍTULO - dd/mm/aaaa' e o texto vem por baixo."
-        : 'Cada termo começa por TERMO n: nome - dd/mm/aaaa e traz identificador:, arquivo:, aliases: e descricao:.';
+        ? "Área: #### NOME ####. Preferência: '## TÍTULO - dd/mm/aaaa' e os tópicos por baixo."
+        : 'Área: #### NOME ####. Em cada uma: TERMO n: nome - dd/mm/aaaa, com identificador:, arquivo:, aliases: e descricao:.';
     const cancelar = document.createElement('button');
     cancelar.type = 'button';
     cancelar.className = 'conectores-botao';
