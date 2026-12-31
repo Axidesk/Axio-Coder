@@ -1,7 +1,7 @@
 import { showAlert } from './ui.js';
 import { contar } from './texto.js';
 import { trocarVista } from './troca_suave.js';
-import { pintarConhecimento, conhecimentoOcupado, abrirConhecimento, fecharEdicaoDaNota, editarNotaSelecionada } from './uso_dados_conhecimento.js';
+import { pintarConhecimento, conhecimentoOcupado, abrirConhecimento, fecharEdicaoDaNota, editarNotaSelecionada, alternarConhecimento } from './uso_dados_conhecimento.js';
 import { escapeHtml } from './escape.js';
 
 let _assinatura = '';
@@ -85,11 +85,12 @@ async function gravarOpcaoDeMemorias(chave, valor) {
     return r;
 }
 
-export function contadorDeOpcao(dados, chave) {
-    const contador = document.createElement('div');
-    contador.className = 'memorias-contador';
-    contador.textContent = detalheDeOpcao(dados, chave);
-    if (dados.descricao) contador.title = dados.descricao;
+export function preencherContador(qual, dados, chave, dica) {
+    const contador = document.querySelector('[data-contador="' + qual + '"]');
+    if (!contador) return null;
+    contador.textContent = dados ? detalheDeOpcao(dados, chave) : '';
+    contador.title = (dados && dados.descricao) || dica || '';
+    contador.classList.add('dados-clicavel');
     return contador;
 }
 
@@ -548,11 +549,8 @@ function pintar(dados) {
     }
     pintarConhecimento(dados.projeto ? dados.projeto.conhecimento : null);
     const montarOpcao = (alvo, bloco, qual, nome, chave) => {
-        const contador = contadorDeOpcao(bloco, chave);
-        contador.classList.add('dados-clicavel');
-        contador.title = bloco.descricao || 'Ver o texto';
-        contador.addEventListener('click', () => alternarVista(qual));
-        alvo.append(contador, colunaDeOpcao(qual, nome));
+        preencherContador(qual, bloco, chave);
+        alvo.append(colunaDeOpcao(qual, nome));
     };
     if (dados.global && dados.global.preferencias) {
         montarOpcao(globais, dados.global.preferencias, 'preferencias', 'Preferências globais', 'usar_preferencias');
@@ -595,6 +593,14 @@ function editarDaAba(aba) {
 document.querySelectorAll('[data-memorias-aba]').forEach((botao) => {
     botao.addEventListener('click', () => {
         mostrarAbaDeMemorias(botao.dataset.memoriasAba);
+    });
+});
+
+document.querySelectorAll('[data-contador]').forEach((contador) => {
+    contador.addEventListener('click', () => {
+        const qual = contador.dataset.contador;
+        if (qual === 'conhecimento') alternarConhecimento();
+        else alternarVista(qual);
     });
 });
 const botaoEditarDeMemorias = document.getElementById('memorias-editar');

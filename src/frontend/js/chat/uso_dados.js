@@ -217,15 +217,15 @@ function textoDoHistoricoDoModelo(alvo, m, hist) {
 
     const info = document.createElement('div');
     info.className = 'dados-modelo-info';
-    const linhaDosTokens = document.createElement('div');
-    linhaDosTokens.textContent = formatarTokens(tokensTotal) + ' no total'
+    const linhaDoTotal = document.createElement('div');
+    linhaDoTotal.textContent = (conversas > 0
+        ? 'total de ' + contar(conversas, 'conversa guardada', 'conversas guardadas') + ' - '
+        : '') + formatarTokens(tokensTotal);
+    info.appendChild(linhaDoTotal);
+    const linhaDasMensagens = document.createElement('div');
+    linhaDasMensagens.textContent = contar(total, 'mensagem guardada', 'mensagens guardadas')
         + (tokensResumo > 0 ? ' · ' + formatarTokens(tokensResumo) + ' em resumo' : '');
-    info.appendChild(linhaDosTokens);
-    if (conversas > 0) {
-        const linhaDasConversas = document.createElement('div');
-        linhaDasConversas.textContent = contar(conversas, 'conversa', 'conversas');
-        info.appendChild(linhaDasConversas);
-    }
+    info.appendChild(linhaDasMensagens);
     alvo.appendChild(info);
 }
 

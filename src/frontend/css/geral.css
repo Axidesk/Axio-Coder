@@ -1021,12 +1021,18 @@ a.mcp-menu-item.hidden,
     font-weight: 600;
 }
 
+.memorias-cabecalho {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+}
+
 .memorias-contador {
-    margin: 0 2px;
     font-size: 0.76rem;
     line-height: 1.35;
     text-align: right;
-    color: var(--text-suave);
+    color: var(--cfg-secao-cor);
 }
 
 .mcp-busca {
@@ -2461,6 +2467,12 @@ a.mcp-menu-item.hidden,
     flex: 1 1 auto;
 }
 
+.dados-modelo .skills-nome {
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: var(--text-branco);
+}
+
 .dados-modelo-info {
     margin-top: 4px;
     display: flex;
@@ -2521,18 +2533,6 @@ a.mcp-menu-item.hidden,
     line-height: 1.25;
 }
 
-.dados-secao {
-    margin-top: 22px;
-    font-size: 0.67rem;
-    font-weight: 600;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--text-mutado);
-}
-
-.dados-secao-inicio {
-    margin-top: 18px;
-}
 
 .dados-vazio {
     font-size: 0.78rem;

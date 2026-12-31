@@ -1,5 +1,5 @@
 import { showAlert } from './ui.js';
-import { contadorDeOpcao } from './memorias.js';
+import { preencherContador } from './memorias.js';
 import { lerDoCache, pedirEmCache } from './precarga.js';
 import { escapeHtml } from './escape.js';
 
@@ -161,12 +161,8 @@ export function pintarConhecimento(bloco) {
     const alvo = document.getElementById('dados-conhecimento');
     if (!alvo) return;
     alvo.innerHTML = '';
+    preencherContador('conhecimento', bloco, 'usar_conhecimento', 'Ver as notas do conhecimento');
     if (!bloco) return;
-    const contador = contadorDeOpcao(bloco, 'usar_conhecimento');
-    contador.classList.add('dados-clicavel');
-    contador.title = 'Ver as notas do conhecimento';
-    contador.addEventListener('click', () => alternar());
-    alvo.appendChild(contador);
     const cartao = document.createElement('div');
     cartao.className = 'dados-cartao dados-cartao-conhecimento';
     const clip = document.createElement('div');
@@ -191,6 +187,10 @@ function alternar() {
     }
     _notaAberta = null;
     abrirConhecimento();
+}
+
+export function alternarConhecimento() {
+    alternar();
 }
 
 async function carregarNotas(forcar = false) {
