@@ -427,6 +427,48 @@ const inputCloudChave = document.getElementById('input-cloud-chave');
         }
     }
     
+    export async function temChaveConfigurada() {
+        if (!_cacheSettings) {
+            try {
+                const resp = await fetch('/api/settings');
+                if (resp.ok) {
+                    const dados = await resp.json();
+                    _cacheSettings = { dados, assinatura: JSON.stringify(dados) };
+                }
+            } catch (e) {
+                return true;
+            }
+        }
+        const dados = (_cacheSettings && _cacheSettings.dados) || {};
+        const ds = (dados.deepseek || {}).api_key || '';
+        const gem = dados.gemini || {};
+        return !!(ds.trim() || (gem.studio_api_key || '').trim() || gem.vertex_json);
+    }
+
+    export async function ativarChaveDoBoasVindas(provedor, valor) {
+        const chave = (valor || '').trim();
+        if (provedor === 'google') {
+            if (!validarChaveStudio(chave)) return false;
+        } else if (!validarChaveDeepseek(normalizarChaveDeepseek(chave))) {
+            return false;
+        }
+        await loadSettingsData();
+        if (provedor === 'google') {
+            state.settingsVertexMode = false;
+            if (dom.inputGeminiKey) dom.inputGeminiKey.value = chave;
+            limparErroGemini();
+            aplicarEstadoToggleGemini(true);
+        } else {
+            if (dom.inputDeepseekKey) dom.inputDeepseekKey.value = normalizarChaveDeepseek(chave);
+            limparErroDeepseek();
+            aplicarEstadoToggleDeepseek(true);
+        }
+        pintarBaloes();
+        const ok = await salvarConfiguracoes({ alertar: false });
+        if (ok) _cacheSettings = null;
+        return ok;
+    }
+
     export function atualizarBloqueioGemini() {
         if (dom.inputGeminiKey) {
             dom.inputGeminiKey.readOnly = state.settingsGeminiEnabled;
@@ -568,6 +610,7 @@ function ajustarAlturaDoTopoDasApis() {
     });
     painel.offsetHeight;
     let maior = 0;
+    let maiorBalao = 0;
     ['deepseek', 'google'].forEach((nome) => {
         const vista = document.getElementById('api-vista-' + nome);
         if (!vista) return;
@@ -583,6 +626,13 @@ function ajustarAlturaDoTopoDasApis() {
             maior = Math.max(maior, topo.getBoundingClientRect().height);
             topo.style.minHeight = antes;
         }
+        const balao = vista.querySelector('.settings-balao-api');
+        if (balao) {
+            const antesBalao = balao.style.minHeight;
+            balao.style.minHeight = '0px';
+            maiorBalao = Math.max(maiorBalao, balao.getBoundingClientRect().height);
+            balao.style.minHeight = antesBalao;
+        }
         if (eraEscondida) {
             vista.classList.add('hidden');
             vista.style.visibility = '';
@@ -592,7 +642,20 @@ function ajustarAlturaDoTopoDasApis() {
         el.classList.add(classe);
         el.style.transition = transicao;
     });
-    if (maior > 0) document.documentElement.style.setProperty('--cfg-api-topo', Math.round(maior * 100) / 100 + 'px');
+    if (maiorBalao > 0) {
+        document.documentElement.style.setProperty('--cfg-api-balao', Math.ceil(maiorBalao * 100) / 100 + 'px');
+    }
+    if (maior > 0) {
+        const novo = Math.ceil(maior * 100) / 100 + 'px';
+        const atual = document.documentElement.style.getPropertyValue('--cfg-api-topo');
+        document.documentElement.style.setProperty('--cfg-api-topo', novo);
+        if (novo !== atual && !ajustarAlturaDoTopoDasApis._reagendar) {
+            ajustarAlturaDoTopoDasApis._reagendar = setTimeout(() => {
+                ajustarAlturaDoTopoDasApis._reagendar = 0;
+                ajustarAlturaDoTopoDasApis();
+            }, 300);
+        }
+    }
 }
 
 function cartaoDeSkill(skill) {
@@ -1444,6 +1507,7 @@ function alternarOpcionais() {
     if (!blocoOpcionais || !btnOpcionais) return;
     const aberto = !blocoOpcionais.classList.contains('aberto');
     blocoOpcionais.classList.toggle('aberto', aberto);
+    btnOpcionais.classList.toggle('on', aberto);
     btnOpcionais.setAttribute('aria-expanded', aberto ? 'true' : 'false');
     btnOpcionais.title = aberto ? 'Ocultar as APIs opcionais' : 'Mostrar as APIs opcionais';
     if (aberto) {

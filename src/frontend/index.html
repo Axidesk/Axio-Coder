@@ -869,6 +869,46 @@
         <div id="debug-panel-corpo" class="depurador-corpo"></div>
     </div>
 
+    <div id="boas-vindas" class="boas-vindas" role="dialog" aria-modal="true" aria-labelledby="bv-titulo">
+        <div class="boas-vindas-caixa">
+            <button type="button" id="bv-fechar" class="conectores-modal-x boas-vindas-x" title="Fechar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+            <div class="boas-vindas-topo">
+                <span class="boas-vindas-bolha" aria-hidden="true"></span>
+                <h2 id="bv-titulo" class="boas-vindas-titulo">Bem-vindo ao Axio</h2>
+                <p class="boas-vindas-sub">Para começar a conversar, conecte a sua chave de API. Leva menos de dois minutos.</p>
+            </div>
+            <div class="boas-vindas-passos">
+                <div class="boas-vindas-passo" data-bv-passo="0">
+                    <span class="boas-vindas-passo-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 7.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z"/><path d="M12 3v2M12 15v2M3 12h2M19 12h2"/></svg></span>
+                    <div class="boas-vindas-passo-corpo"><span class="boas-vindas-passo-titulo"></span><span class="boas-vindas-passo-texto"></span></div>
+                </div>
+                <div class="boas-vindas-passo" data-bv-passo="1">
+                    <span class="boas-vindas-passo-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><circle cx="17" cy="14.5" r="1"/></svg></span>
+                    <div class="boas-vindas-passo-corpo"><span class="boas-vindas-passo-titulo"></span><span class="boas-vindas-passo-texto"></span></div>
+                </div>
+                <div class="boas-vindas-passo" data-bv-passo="2">
+                    <span class="boas-vindas-passo-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 3l4 4M14 6l3 3"/></svg></span>
+                    <div class="boas-vindas-passo-corpo"><span class="boas-vindas-passo-titulo"></span><span class="boas-vindas-passo-texto"></span></div>
+                </div>
+            </div>
+            <div class="boas-vindas-form">
+                <div class="conectores-abas boas-vindas-abas">
+                    <button type="button" class="conectores-aba ativa" data-bv-provedor="deepseek">DeepSeek</button>
+                    <button type="button" class="conectores-aba" data-bv-provedor="google">Google</button>
+                </div>
+                <div class="settings-input-wrap"><input id="bv-chave" type="password" placeholder="sk-..." autocomplete="off" class="settings-input" /></div>
+                <div id="bv-erro" class="boas-vindas-erro hidden"></div>
+                <div class="boas-vindas-acoes">
+                    <a id="bv-obter" class="conectores-botao" href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener">Obter chave</a>
+                    <button type="button" id="bv-ativar" class="boas-vindas-ativar">Ativar e começar</button>
+                </div>
+            </div>
+            <p class="boas-vindas-nota">A chave fica guardada em Configurações → API's, onde pode ser trocada a qualquer momento.</p>
+        </div>
+    </div>
+
     <div id="settings-modal" class="opacity-0 pointer-events-none transition-opacity duration-[var(--dur-7)] fixed inset-0 bg-[var(--overlay)] backdrop-blur-sm z-[55] flex justify-center items-center p-6">
         <div id="settings-modal-content" class="bg-[var(--bg-panel)] rounded-2xl shadow-[var(--sombra-card)] flex overflow-hidden transform scale-95 transition-transform duration-[var(--dur-7)]">
             <aside class="w-56 shrink-0 bg-[var(--bg-panel-2)] flex flex-col">

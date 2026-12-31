@@ -17,6 +17,7 @@ import { alimentarRaciocinioDoChat, esconderRaciocinioDoChat } from './raciocini
 import { aoRestaurar, esquecerConversa, guardarConversa, reiniciarAInterface, registrarBloco } from './conversa_viva.js';
 import { atualizarTravaDoEnvio, cancelarDespertador, destravarEnvio, envioTravado, iniciarDespertador, tratarDespertador } from './despertador.js';
 import { iniciarPersistente, tratarPersistente, limparPersistenteDaRodada } from './persistente.js';
+import { garantirChaveDeApi } from './boas_vindas.js';
 
 const { alertPopup, alertPopupContent, btnSend, chatContainerLeft, chatContainerRight, chatInnerLeft, chatInnerRight, contextSessaoFill, contextUsage, contextUsageAtual, contextUsageFill, contextUsageLabel, contextUsageTotal, currentLogsList, currentLogsWrapper, inputText, lblExecuting, lblFolder, lblMetrics, lblStatus, terminalMode } = dom;
 
@@ -151,6 +152,8 @@ async function sendMessage() {
             alertPopupContent.classList.add('scale-100');
             return;
         }
+
+        if (!(await garantirChaveDeApi(() => sendMessage()))) return;
 
         state.isGenerating = true;
         window.currentRoundStartedAt = Date.now();
