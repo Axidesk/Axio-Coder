@@ -12,6 +12,7 @@ from src.backend.tools.pacotes import bloco_dependencias
 from src.backend.tools.process import bloco_processos
 
 GLOSSARIO_TETO_DESCRICAO = 320
+GLOSSARIO_TETO_DETALHE = 700
 GLOSSARIO_MAX_DETALHES = 8
 GLOSSARIO_MAX_ALIASES = 2
 GLOSSARIO_TETO_ALIAS = 26
@@ -380,20 +381,26 @@ def _formatar_glossario(mensagem=""):
     if not termos:
         return ""
     linhas = [
-        "(indice por area: o que o utilizador chama a cada coisa. O identificador, o arquivo e a",
-        "descricao entram em DETALHE quando a mensagem da rodada menciona o termo; para outro,",
-        "use tool_gerenciar_glossario(acao='listar', termo='<palavra>').)",
+        "(indice por area: o que o utilizador chama a cada coisa. O identificador, o arquivo, a",
+        "descricao (do utilizador) e o detalhe (tecnico) entram em DETALHE quando a mensagem",
+        "menciona o termo; para outro, use tool_gerenciar_glossario(acao='listar', termo='<palavra>').)",
     ]
     linhas.extend(_indice_do_glossario(termos))
     detalhes = []
     for entrada in _termos_relevantes(termos, mensagem):
         descricao = str(entrada.get("descricao") or "").strip()
+        detalhe = str(entrada.get("detalhe") or "").strip()
         alvo = _alvo_do_termo(entrada)
-        if not descricao and not alvo:
+        if not descricao and not detalhe and not alvo:
             continue
-        if len(descricao) > GLOSSARIO_TETO_DESCRICAO:
-            descricao = descricao[:GLOSSARIO_TETO_DESCRICAO].rstrip() + "..."
-        detalhes.append(f'- "{entrada.get("termo", "")}": {descricao}{alvo}')
+        partes = []
+        if descricao:
+            partes.append(descricao)
+        if detalhe:
+            if len(detalhe) > GLOSSARIO_TETO_DETALHE:
+                detalhe = detalhe[:GLOSSARIO_TETO_DETALHE].rstrip() + "..."
+            partes.append(detalhe)
+        detalhes.append(f'- "{entrada.get("termo", "")}": {" ".join(partes)}{alvo}')
     if detalhes:
         linhas.append("")
         linhas.append("DETALHE (termos que esta mensagem menciona):")

@@ -222,18 +222,19 @@ def _termos_que_casam(termos, alvos):
 
 @register(
     "tool_gerenciar_glossario",
-    "Glossario termo leigo -> codigo: 'escrever' (termo, identificador, localizacao), 'listar', 'verificar' (remede a linha e segue o simbolo) e 'remover'. A 'descricao' e UMA frase curta e objetiva dizendo o que a coisa E; a data entra sozinha. LEIA O MANUAL: tool_manual('tool_gerenciar_glossario').",
+    "Glossario termo leigo -> codigo: 'escrever' (termo, identificador, localizacao), 'listar', 'verificar' (remede a linha e segue o simbolo) e 'remover'. A 'descricao' e UMA frase curta para o utilizador leigo (vai no tooltip); o 'detalhe' guarda a informacao tecnica para o agente. A data entra sozinha. LEIA O MANUAL: tool_manual('tool_gerenciar_glossario').",
     {
         'acao': {"tipo": "STRING", "enum": ['listar', 'escrever', 'verificar', 'remover'], "obrig": True},
         'termo': {"tipo": "STRING", "desc": "Termo leigo do usuario (ex: 'icone do editor'). Em acao='listar', filtra por termo, alias e identificador - aceita varios, um por linha"},
         'aliases': {"tipo": "STRING", "desc": 'Sinonimos separados por virgula'},
         'identificador': {"tipo": "STRING", "desc": "Identificador real no codigo (ex: '#btn-editor', '#editor-host', nome de funcao)"},
-        'descricao': {"tipo": "STRING", "desc": "Uma frase curta dizendo o que a coisa E, sem historia nem passo-a-passo"},
+        'descricao': {"tipo": "STRING", "desc": "UMA frase curta dizendo o que a coisa E, para o utilizador leigo (vai no tooltip). Sem nomes tecnicos nem historia"},
+        'detalhe': {"tipo": "STRING", "desc": "Informacao tecnica para o agente (nao aparece ao utilizador): mecanismo, ficheiro, armadilhas, historico util"},
         'localizacao_arquivo': {"tipo": "STRING", "desc": 'Arquivo onde o identificador vive'},
         'localizacao_linha': {"tipo": "INTEGER", "desc": 'Linha aproximada'},
     },
 )
-def tool_gerenciar_glossario(acao, termo=None, aliases=None, identificador=None, descricao=None, localizacao_arquivo=None, localizacao_linha=None):
+def tool_gerenciar_glossario(acao, termo=None, aliases=None, identificador=None, descricao=None, detalhe=None, localizacao_arquivo=None, localizacao_linha=None):
     """Gerencia o glossario de termos leigos -> codigo com filtro critico + dedup.
 
     FILTRO CRITICO (aplicado no backend, deterministico):
@@ -342,6 +343,7 @@ def tool_gerenciar_glossario(acao, termo=None, aliases=None, identificador=None,
         "aliases": alias_lista,
         "identificador": identificador_limpo,
         "descricao": str(descricao).strip() if descricao else "",
+        "detalhe": str(detalhe).strip() if detalhe else "",
         "atualizado": time.strftime("%Y-%m-%d %H:%M:%S"),
         "localizacao": {
             "arquivo": arquivo_limpo,
@@ -360,6 +362,8 @@ def tool_gerenciar_glossario(acao, termo=None, aliases=None, identificador=None,
             alvo["aliases"] = aliases_atuais
             if descricao:
                 alvo["descricao"] = str(descricao).strip()
+            if detalhe:
+                alvo["detalhe"] = str(detalhe).strip()
             if localizacao_arquivo or localizacao_linha is not None:
                 alvo["localizacao"] = entrada["localizacao"]
             alvo["atualizado"] = entrada["atualizado"]
@@ -370,6 +374,10 @@ def tool_gerenciar_glossario(acao, termo=None, aliases=None, identificador=None,
                         f"({alvo.get('identificador', '')}) e o identificador pedido e outro. "
                         f"Nao sobrescrevi nada: para atualizar aquela entrada use o termo exato dela; "
                         f"para uma entrada nova escolha um 'termo' que nao seja alias de outra.")
+            if not entrada["descricao"]:
+                entrada["descricao"] = alvo.get("descricao", "")
+            if not entrada["detalhe"]:
+                entrada["detalhe"] = alvo.get("detalhe", "")
             alvo.update(entrada)
             acao_feita = "ATUALIZADO"
     else:

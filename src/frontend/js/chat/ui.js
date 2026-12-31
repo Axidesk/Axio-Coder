@@ -121,8 +121,18 @@ export const INSTRUCAO_LIMPAR_CONTEXTO = 'Salve na memória de longo prazo o que
         if (!match) { esconderChip(); return; }
         state.glossaryMatchCurrent = match;
         if (glossaryChip) {
-            const desc = match.entrada.descricao || match.termoOriginal;
-            glossaryChip.textContent = 'quer dizer ' + match.entrada.identificador + ' (' + desc + ')? [Tab]';
+            const desc = (match.entrada.descricao || match.termoOriginal || '').trim();
+            const alvo = document.createElement('span');
+            alvo.className = 'glossary-chip-id';
+            alvo.textContent = 'quer dizer ' + (match.entrada.identificador || '') + '? [Tab]';
+            if (desc) {
+                const texto = document.createElement('span');
+                texto.className = 'glossary-chip-desc';
+                texto.textContent = desc;
+                glossaryChip.replaceChildren(texto, alvo);
+            } else {
+                glossaryChip.replaceChildren(alvo);
+            }
             glossaryChip.classList.add('balao-visible');
         }
         if (contextUsageLabel) contextUsageLabel.classList.remove('balao-visible');

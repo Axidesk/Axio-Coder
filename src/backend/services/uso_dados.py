@@ -336,7 +336,7 @@ def limpar(chave):
     raise ValueError("pasta desconhecida")
 
 
-CAMPOS_DO_GLOSSARIO = ("termo", "identificador", "arquivo", "aliases", "descricao")
+CAMPOS_DO_GLOSSARIO = ("termo", "identificador", "arquivo", "aliases", "descricao", "detalhe")
 
 
 def texto_das_preferencias():
@@ -466,6 +466,9 @@ def texto_do_glossario(chave_area=None):
             descricao = " ".join(str(entrada.get("descricao") or "").split())
             if descricao:
                 linhas.append(f"descricao: {descricao}")
+            detalhe = " ".join(str(entrada.get("detalhe") or "").split())
+            if detalhe:
+                linhas.append(f"detalhe: {detalhe}")
             linhas_da_area.append("\n".join(linhas))
         blocos.append("\n\n".join(linhas_da_area))
     return "\n\n".join(blocos)
@@ -549,7 +552,8 @@ def _ler_glossario_do_texto(texto):
         vistas.add(chave)
         aliases = [a.strip() for a in (registo.get("aliases") or "").split(",") if a.strip()]
         entrada = {"termo": termo, "aliases": aliases, "identificador": ident,
-                   "descricao": (registo.get("descricao") or "").strip()}
+                   "descricao": (registo.get("descricao") or "").strip(),
+                   "detalhe": (registo.get("detalhe") or "").strip()}
         if registo.get("categoria"):
             entrada["categoria"] = registo["categoria"]
         arquivo = (registo.get("arquivo") or "").strip()
@@ -581,6 +585,7 @@ def gravar_glossario_do_texto(texto, chave_area=None):
                 else:
                     entrada["localizacao"] = local
             igual = (" ".join((antigo.get("descricao") or "").split()) == entrada.get("descricao", "")
+                     and " ".join((antigo.get("detalhe") or "").split()) == entrada.get("detalhe", "")
                      and (antigo.get("aliases") or []) == entrada.get("aliases", [])
                      and categoria_do_termo(antigo) == entrada["categoria"])
             entrada["atualizado"] = _atualizado_do_glossario(antigo) if igual else agora

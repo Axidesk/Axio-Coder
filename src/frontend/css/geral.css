@@ -63,6 +63,27 @@
 #glossary-chip:hover,
 #git-lembrete-chip:hover { background: var(--cinza-escuro); }
 
+#glossary-chip {
+    max-width: min(520px, 100%);
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.4;
+}
+
+.glossary-chip-desc {
+    display: block;
+    color: var(--text-claro);
+}
+
+.glossary-chip-id {
+    display: block;
+    margin-top: 2px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.8em;
+    color: var(--text-mutado);
+}
+
 #git-lembrete-chip {
     white-space: normal;
     line-height: 1.45;
@@ -2231,6 +2252,37 @@ a.mcp-menu-item.hidden,
     min-width: 0;
 }
 
+.md-termo-desc {
+    margin-top: 3px;
+    font-size: 0.73rem;
+    line-height: 1.45;
+    color: var(--text-suave);
+}
+
+.md-termo-id {
+    margin-top: 2px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.67rem;
+    color: var(--text-mutado);
+    word-break: break-word;
+}
+
+.md-termo-detalhe {
+    margin-top: 4px;
+    font-size: 0.68rem;
+    line-height: 1.4;
+    color: var(--text-mutado);
+    word-break: break-word;
+}
+
+.md-termo-detalhe-rotulo {
+    margin-right: 5px;
+    font-size: 0.9em;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    opacity: 0.8;
+}
+
 .md-campo {
     display: grid;
     grid-template-columns: 76px minmax(0, 1fr);
@@ -2248,12 +2300,6 @@ a.mcp-menu-item.hidden,
     min-width: 0;
     color: var(--text-suave);
     word-break: break-word;
-}
-
-.md-campo-valor.md-codigo {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 0.68rem;
-    color: var(--text-claro);
 }
 
 .dados-cartao {

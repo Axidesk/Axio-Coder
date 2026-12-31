@@ -173,7 +173,7 @@ function colunaDeOpcao(dados, chave, nome) {
     dica.className = 'dados-editor-dica';
     dica.textContent = qual === 'preferencias'
         ? "Área: '## NOME'. Preferência: '### TÍTULO - dd/mm/aaaa' e os tópicos por baixo."
-        : "Área: '## NOME'. Em cada uma: '### TERMO n: nome - dd/mm/aaaa', com identificador:, arquivo:, aliases: e descricao:.";
+        : "Área: '## NOME'. Em cada uma: '### TERMO n: nome - dd/mm/aaaa', com identificador:, arquivo:, aliases:, descricao: e detalhe:.";
     const cancelar = document.createElement('button');
     cancelar.type = 'button';
     cancelar.className = 'conectores-botao';
@@ -206,6 +206,11 @@ function blocoDeArea(nome) {
     bloco.append(cabeca, recorte);
     cabeca.addEventListener('click', () => bloco.classList.toggle('aberto'));
     return { bloco, corpo };
+}
+
+function nomeDeAreaDaLinha(linha) {
+    const grupo = linha.match(/^####\s+(.*?\S)\s*####\s*$/) || linha.match(/^##(?!#)\s+(.*\S)\s*$/);
+    return grupo ? (grupo[1] || grupo[2]).toUpperCase() : '';
 }
 
 function separarData(cabeca) {
@@ -241,10 +246,10 @@ function renderizarPreferencias(texto, vista) {
     };
     for (const bruta of (texto || '').split('\n')) {
         const linha = bruta.replace(/\r/g, '');
-        const grupo = linha.match(/^####\s+(.*?\S)\s*####\s*$/) || linha.match(/^##(?!#)\s+(.*\S)\s*$/);
-        if (grupo) {
+        const nomeArea = nomeDeAreaDaLinha(linha);
+        if (nomeArea) {
             fecharItem();
-            area = blocoDeArea((grupo[1] || grupo[2]).toUpperCase());
+            area = blocoDeArea(nomeArea);
             vista.appendChild(area.bloco);
             continue;
         }
@@ -277,18 +282,70 @@ function renderizarPreferencias(texto, vista) {
 function renderizarGlossario(texto, vista) {
     let area = null;
     let termo = null;
+    let campos = [];
+    const fecharTermo = () => {
+        if (termo) {
+            const valor = (nome) => {
+                const achado = campos.find((c) => c.nome === nome);
+                return achado ? achado.valor : '';
+            };
+            const descricao = valor('descricao');
+            if (descricao) {
+                const p = document.createElement('div');
+                p.className = 'md-termo-desc';
+                p.textContent = descricao;
+                termo.appendChild(p);
+            }
+            const identificador = valor('identificador');
+            if (identificador) {
+                const p = document.createElement('div');
+                p.className = 'md-termo-id';
+                p.textContent = identificador;
+                termo.appendChild(p);
+            }
+            const detalhe = valor('detalhe');
+            if (detalhe) {
+                const p = document.createElement('div');
+                p.className = 'md-termo-detalhe';
+                const rotulo = document.createElement('span');
+                rotulo.className = 'md-termo-detalhe-rotulo';
+                rotulo.textContent = 'detalhe';
+                const txt = document.createElement('span');
+                txt.textContent = detalhe;
+                p.append(rotulo, txt);
+                termo.appendChild(p);
+            }
+            ['aliases', 'arquivo'].forEach((nome) => {
+                const v = valor(nome);
+                if (!v) return;
+                const fila = document.createElement('div');
+                fila.className = 'md-campo';
+                const rot = document.createElement('span');
+                rot.className = 'md-campo-nome';
+                rot.textContent = nome;
+                const val = document.createElement('span');
+                val.className = 'md-campo-valor';
+                val.textContent = v;
+                fila.append(rot, val);
+                termo.appendChild(fila);
+            });
+        }
+        termo = null;
+        campos = [];
+    };
     for (const bruta of (texto || '').split('\n')) {
         const linha = bruta.replace(/\r/g, '');
-        const grupo = linha.match(/^####\s+(.*?\S)\s*####\s*$/) || linha.match(/^##(?!#)\s+(.*\S)\s*$/);
-        if (grupo) {
-            termo = null;
-            area = blocoDeArea((grupo[1] || grupo[2]).toUpperCase());
+        const nomeArea = nomeDeAreaDaLinha(linha);
+        if (nomeArea) {
+            fecharTermo();
+            area = blocoDeArea(nomeArea);
             vista.appendChild(area.bloco);
             continue;
         }
         if (!area) continue;
         const achado = linha.match(/^(?:###\s*)?termo\s*(\d*)\s*:\s*(.*)$/i);
         if (achado) {
+            fecharTermo();
             const partes = separarData(achado[2]);
             termo = document.createElement('div');
             termo.className = 'md-termo';
@@ -306,24 +363,14 @@ function renderizarGlossario(texto, vista) {
         if (!termo) continue;
         const campo = linha.match(/^([A-Za-z_]+)\s*:\s*(.*)$/);
         if (campo) {
-            const fila = document.createElement('div');
-            fila.className = 'md-campo';
-            const rotulo = document.createElement('span');
-            rotulo.className = 'md-campo-nome';
-            rotulo.textContent = campo[1].toLowerCase();
-            const valor = document.createElement('span');
-            valor.className = 'md-campo-valor' + (campo[1].toLowerCase() === 'identificador' ? ' md-codigo' : '');
-            valor.textContent = campo[2].trim();
-            fila.append(rotulo, valor);
-            termo.appendChild(fila);
+            campos.push({ nome: campo[1].toLowerCase(), valor: campo[2].trim() });
             continue;
         }
         const resto = linha.trim();
         if (!resto) continue;
-        const valores = termo.querySelectorAll('.md-campo-valor');
-        const ultimo = valores[valores.length - 1];
-        if (ultimo) ultimo.textContent += ' ' + resto;
+        if (campos.length) campos[campos.length - 1].valor = (campos[campos.length - 1].valor + ' ' + resto).trim();
     }
+    fecharTermo();
 }
 
 function colunasGlobais() {
