@@ -264,52 +264,69 @@ def _retrato_das_pastas(lista):
     return saida
 
 
+def vista_do_modelo(chave_modelo, area_chave=None, cfg=None, medido=None, conversas=None):
+    """O historico que este modelo recebe e quanto do teto fica reservado."""
+    from src.backend.ai.context import alvo_do_historico, espaco_das_recentes, recentes_que_cabem
+
+    info = MODELOS[chave_modelo]
+    if cfg is None:
+        cfg = opcoes()
+    if area_chave is None:
+        from src.backend.state import chave_do_workspace
+        area_chave = chave_do_workspace()
+    if medido is None:
+        medido = _medir_historico(area_chave)
+    if conversas is None:
+        conversas = _contar_conversas()
+    mensagens_hist, tokens_hist, por_mensagem = medido
+    teto = cfg.get(info["chave"], info["padrao"])
+    no_teto = tokens_hist > teto
+    tokens_resumo = 0
+    if no_teto:
+        mensagens_vista, tokens_recentes, tokens_resumo = _vista_do_modelo(
+            chave_modelo, area_chave, mensagens_hist, por_mensagem,
+            recentes_que_cabem(por_mensagem, espaco_das_recentes(teto)), alvo_do_historico(teto))
+        tokens_vista = tokens_recentes + tokens_resumo
+    else:
+        mensagens_vista = mensagens_hist
+        tokens_recentes = tokens_hist
+        tokens_vista = tokens_hist
+    reservado = max(0, teto - tokens_vista)
+    return {
+        "id": chave_modelo,
+        "nome": info["nome"],
+        "chave": info["chave"],
+        "teto": teto,
+        "min": info["min"],
+        "max": info["max"],
+        "padrao": info["padrao"],
+        "reservado": reservado,
+        "historico": {
+            "mensagens": mensagens_vista,
+            "mensagens_total": mensagens_hist,
+            "tokens": tokens_vista,
+            "tokens_recentes": tokens_recentes,
+            "tokens_resumo": tokens_resumo,
+            "total": tokens_hist,
+            "no_teto": no_teto,
+            "conversas": conversas,
+        },
+    }
+
+
 def retrato():
-    from src.backend.ai.context import alvo_do_historico, contar_tokens, espaco_das_recentes, recentes_que_cabem
     from src.backend.services.historico_chat import caminho_do_historico
+    from src.backend.services.mapa_contexto import mapa_do_contexto
     from src.backend.state import chave_do_workspace, workspace_atual
 
     area_chave = chave_do_workspace()
-    mensagens_hist, tokens_hist, por_mensagem = _medir_historico(area_chave)
+    medido = _medir_historico(area_chave)
     pastas = _retrato_das_pastas(PASTAS)
     pastas_globais = _retrato_das_pastas(PASTAS_GLOBAIS)
     conversas = _contar_conversas()
     cfg = opcoes()
-    modelos = []
-    for chave_modelo, info in MODELOS.items():
-        teto = cfg.get(info["chave"], info["padrao"])
-        no_teto = tokens_hist > teto
-        tokens_resumo = 0
-        if no_teto:
-            mensagens_vista, tokens_recentes, tokens_resumo = _vista_do_modelo(
-                chave_modelo, area_chave, mensagens_hist, por_mensagem,
-                recentes_que_cabem(por_mensagem, espaco_das_recentes(teto)), alvo_do_historico(teto))
-            tokens_vista = tokens_recentes + tokens_resumo
-        else:
-            mensagens_vista = mensagens_hist
-            tokens_recentes = tokens_hist
-            tokens_vista = tokens_hist
-        reservado = max(0, teto - tokens_vista)
-        modelos.append({
-            "id": chave_modelo,
-            "nome": info["nome"],
-            "chave": info["chave"],
-            "teto": teto,
-            "min": info["min"],
-            "max": info["max"],
-            "padrao": info["padrao"],
-            "reservado": reservado,
-            "historico": {
-                "mensagens": mensagens_vista,
-                "mensagens_total": mensagens_hist,
-                "tokens": tokens_vista,
-                "tokens_recentes": tokens_recentes,
-                "tokens_resumo": tokens_resumo,
-                "total": tokens_hist,
-                "no_teto": no_teto,
-                "conversas": conversas,
-            },
-        })
+    modelos = [vista_do_modelo(chave_modelo, area_chave, cfg, medido, conversas) for chave_modelo in MODELOS]
+    mensagens_hist, tokens_hist, _por_mensagem = medido
     area = workspace_atual()
     arquivo_hist = caminho_do_historico(area_chave)
     if os.path.isfile(arquivo_hist):
@@ -326,6 +343,7 @@ def retrato():
                       "selecionar": hist_selecionar},
         "pastas": pastas,
         "pastas_globais": pastas_globais,
+        "mapa": mapa_do_contexto(),
     }
 
 

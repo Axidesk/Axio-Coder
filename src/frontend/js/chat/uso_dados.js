@@ -236,6 +236,95 @@ function baloesDosModelos(hist, modelos) {
     return lado;
 }
 
+const CORES_DO_MAPA = {
+    historico: '#90a015',
+    ferramentas: '#a78bfa',
+    instrucoes: '#60a5fa',
+    glossario: '#f59e0b',
+    preferencias_globais: '#34d399',
+    preferencias_projeto: '#22d3ee',
+    conhecimento: '#f472b6',
+    skills: '#fb923c',
+    mcps: '#94a3b8',
+    estrutura: '#2dd4bf',
+    ambiente: '#eab308',
+    sessao: '#64748b',
+};
+
+function formatarNumero(n) {
+    return Math.round(Number(n) || 0).toLocaleString('pt-BR');
+}
+
+function numeroComVirgula(n) {
+    return String(n == null ? 0 : n).replace('.', ',');
+}
+
+function cartaoDoMapa(mapa) {
+    const bloco = document.createElement('div');
+    bloco.className = 'dados-mapa';
+    if (!mapa || !mapa.pronto) {
+        const espera = document.createElement('div');
+        espera.className = 'dados-vazio';
+        espera.textContent = 'A medir a memória de contexto...';
+        bloco.appendChild(espera);
+        return bloco;
+    }
+    const nomeDoModelo = (mapa.modelo && mapa.modelo.nome) || '';
+    const cabecalho = document.createElement('div');
+    cabecalho.className = 'dados-mapa-cabecalho';
+    const titulo = document.createElement('div');
+    titulo.className = 'settings-secao';
+    titulo.textContent = 'Memória de contexto';
+    const total = document.createElement('div');
+    total.className = 'dados-mapa-total';
+    total.textContent = emMil(mapa.total) + ' tokens por chamada' + (nomeDoModelo ? ' · ' + nomeDoModelo : '');
+    total.title = formatarNumero(mapa.total) + ' tokens em cada chamada (instruções + ferramentas + histórico da conversa).';
+    cabecalho.append(titulo, total);
+    bloco.appendChild(cabecalho);
+
+    const fita = document.createElement('div');
+    fita.className = 'dados-mapa-fita';
+    const legenda = document.createElement('div');
+    legenda.className = 'dados-mapa-legenda';
+    for (const c of (mapa.categorias || [])) {
+        const cor = CORES_DO_MAPA[c.chave] || '#94a3b8';
+        const fatia = document.createElement('span');
+        fatia.className = 'dados-mapa-fatia';
+        fatia.style.width = Math.max(0, Number(c.pct) || 0) + '%';
+        fatia.style.background = cor;
+        fatia.title = c.nome + ': ' + formatarNumero(c.tokens) + ' tokens (' + numeroComVirgula(c.pct) + '%)';
+        fita.appendChild(fatia);
+
+        const item = document.createElement('div');
+        item.className = 'dados-mapa-item';
+        const ponto = document.createElement('span');
+        ponto.className = 'dados-mapa-ponto';
+        ponto.style.background = cor;
+        const nome = document.createElement('span');
+        nome.className = 'dados-mapa-nome';
+        nome.textContent = c.nome;
+        const valor = document.createElement('span');
+        valor.className = 'dados-mapa-valor';
+        valor.textContent = emMil(c.tokens) + ' · ' + numeroComVirgula(c.pct) + '%';
+        valor.title = formatarNumero(c.tokens) + ' tokens';
+        item.append(ponto, nome, valor);
+        legenda.appendChild(item);
+    }
+    bloco.appendChild(fita);
+    bloco.appendChild(legenda);
+
+    const hist = mapa.historico || {};
+    const reserva = document.createElement('div');
+    reserva.className = 'dados-mapa-reserva';
+    reserva.textContent = 'Teto do histórico' + (nomeDoModelo ? ' (' + nomeDoModelo + ')' : '')
+        + ': ' + formatarNumero(mapa.teto_do_historico) + ' tokens · '
+        + formatarNumero(hist.usado) + ' usados · '
+        + formatarNumero(hist.reservado) + ' reservados pelo sistema ('
+        + numeroComVirgula(hist.reservado_pct) + '%)';
+    bloco.appendChild(reserva);
+    return bloco;
+}
+
 function linhaDaPasta(p) {
     const linha = linhaBase();
     const detalhe = p.ficheiros
@@ -285,6 +374,7 @@ function pintar(dados) {
         return;
     }
     contexto.appendChild(baloesDosModelos(dados.historico, dados.modelos));
+    if (dados.mapa) contexto.appendChild(cartaoDoMapa(dados.mapa));
     for (const p of [...(dados.pastas || []), ...(dados.pastas_globais || [])]) {
         caches.appendChild(linhaDaPasta(p));
     }
