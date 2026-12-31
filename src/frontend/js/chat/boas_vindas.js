@@ -28,6 +28,7 @@ export function abrirBoasVindas() {
     const campo = document.getElementById('bv-chave');
     if (campo) {
         campo.value = '';
+        atualizarBotaoDeAtivar();
         setTimeout(() => campo.focus(), 80);
     }
 }
@@ -76,6 +77,13 @@ async function ativar() {
     if (typeof seguir === 'function') seguir();
 }
 
+function atualizarBotaoDeAtivar() {
+    const campo = document.getElementById('bv-chave');
+    const botao = document.getElementById('bv-ativar');
+    if (!campo || !botao) return;
+    botao.classList.toggle('hidden', !campo.value.trim());
+}
+
 (function ligar() {
     const caixa = modal();
     if (!caixa) return;
@@ -96,10 +104,13 @@ async function ativar() {
         campo.addEventListener('keydown', (evento) => {
             if (evento.key === 'Enter') {
                 evento.preventDefault();
-                ativar();
+                if (campo.value.trim()) ativar();
             }
         });
-        campo.addEventListener('input', () => mostrarErro(''));
+        campo.addEventListener('input', () => {
+            mostrarErro('');
+            atualizarBotaoDeAtivar();
+        });
     }
     caixa.addEventListener('click', (evento) => {
         if (evento.target === caixa) fecharBoasVindas();
