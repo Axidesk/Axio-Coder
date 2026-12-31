@@ -53,6 +53,7 @@ import {
     contextUsage,
     contextUsageLabel,
     contextUsagePopup,
+    contextSessaoFill,
     confirmClearContextPopup,
     btnCancelClearContext,
     btnClearContextSemSalvar,
@@ -98,7 +99,7 @@ import { closeCol3, closeHistory, closeHistoryPanel, closeLogDock, closePanelCol
 import { renderThoughts, renderTools, sendMessage, showQuestionPanel, sortToolArgsKeys, startSSE } from './messages.js';
 import { atenderPedido, pedidoPendente } from './pills.js';
 import { restaurarConversa } from './conversa_viva.js';
-import { aplicarEstadoReveal, aplicarEstadoToggleDeepseek, aplicarEstadoToggleGemini, aplicarEstadoToggleVertex, atualizarBotaoLimparVertex, closeSettingsModal, limparErroDeepseek, limparErroGemini, mostrarErroDeepseek, mostrarErroGemini, openSettingsModal, salvarConfiguracoes, validarChaveDeepseek, validarChaveStudio } from './settings.js';
+import { abrirMemoriaDeContexto, aplicarEstadoReveal, aplicarEstadoToggleDeepseek, aplicarEstadoToggleGemini, aplicarEstadoToggleVertex, atualizarBotaoLimparVertex, closeSettingsModal, limparErroDeepseek, limparErroGemini, mostrarErroDeepseek, mostrarErroGemini, openSettingsModal, salvarConfiguracoes, validarChaveDeepseek, validarChaveStudio } from './settings.js';
 import { apagarContextoSemSalvar, applyGlossaryChip, clearContextMemory, closeClearContextPopup, confirmarEscolha, contextPopupVisivel, esconderChip, esconderIconTooltip, fecharConfirmPopup, loadGlossary, mostrarIconTooltip, posicionarContextUsageUI, posicionarIconTooltip, recolherContextPopup, renderCurrentSessionLogs, resizeChatInput, showAlert, showGlossaryChip, syncMenuIcons, syncWorkspaceTopBar, toggleWorkspaceView } from './ui.js';
 import { abrirCamada, camadaSuspensa, fecharCamada, houveRestauracaoRecente, registrarCamada } from './camadas.js';
 import { copiarTexto } from './clipboard.js';
@@ -688,6 +689,24 @@ import './busca_chat.js';
     if (contextUsage && contextUsageLabel && contextUsagePopup) {
         document.body.appendChild(contextUsageLabel);
         document.body.appendChild(contextUsagePopup);
+
+        const tituloDoContexto = contextUsagePopup.querySelector('.context-popup-label');
+        if (tituloDoContexto) {
+            tituloDoContexto.classList.add('context-popup-label-clicavel');
+            tituloDoContexto.addEventListener('click', (e) => {
+                e.stopPropagation();
+                recolherContextPopup();
+                abrirMemoriaDeContexto();
+            });
+        }
+        if (contextSessaoFill) {
+            contextSessaoFill.addEventListener('mouseenter', () => {
+                const uso = state.ultimoUsoContexto;
+                if (!uso) return;
+                mostrarIconTooltip(contextSessaoFill, Math.round(Number(uso.percent) || 0) + '%', true);
+            });
+            contextSessaoFill.addEventListener('mouseleave', esconderIconTooltip);
+        }
 
         registrarCamada('contexto', {
             aberta: () => !!state.contextPopupExpanded,

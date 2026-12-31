@@ -6,7 +6,7 @@ import { contar } from './texto.js';
 import { carregarCofre, ligarEventosCofre, precarregarCofre } from './cofre.js';
 import { carregarMcp, precarregarMcp, fecharMenus, ajustarRecuoDasAcoes } from './mcp.js';
 import { carregarUsoDados, precarregarUsoDados } from './uso_dados.js';
-import { carregarMemorias, fecharVistaDeMemorias, abrirAbaDeMemorias, precarregarMemorias, precarregarTextosDeMemorias } from './memorias.js';
+import { carregarMemorias, fecharVistaDeMemorias, abrirAbaDeMemorias, mostrarAbaDeMemorias, precarregarMemorias, precarregarTextosDeMemorias } from './memorias.js';
 import { precarregarConhecimento } from './uso_dados_conhecimento.js';
 import { carregarConectores, precarregarConectores } from './conectores.js';
 import { carregarCatalogoSkills, precarregarCatalogoSkills } from './skills_catalogo.js';
@@ -594,6 +594,12 @@ export function mostrarAbaSettings(nome) {
         _pintarCreditos();
         ajustarAlturaDoTopoDasApis();
     }
+}
+
+export function abrirMemoriaDeContexto() {
+    openSettingsModal();
+    mostrarAbaSettings('memorias');
+    mostrarAbaDeMemorias('contexto');
 }
 
 let _abaDeApis = 'deepseek';

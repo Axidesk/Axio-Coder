@@ -321,6 +321,67 @@ def vista_do_modelo(chave_modelo, area_chave=None, cfg=None, medido=None, conver
     }
 
 
+_CONTAGEM_DO_HISTORICO = {}
+
+
+def _contar_mensagens_do_arquivo(caminho, mtime_ns, tamanho):
+    chave = (caminho, mtime_ns, tamanho)
+    guardado = _CONTAGEM_DO_HISTORICO.get(caminho)
+    if guardado and guardado[0] == chave:
+        return guardado[1]
+    try:
+        with open(caminho, "r", encoding="utf-8") as fh:
+            dados = json.load(fh) or {}
+        numero = len(dados.get("mensagens") or [])
+    except Exception:
+        numero = 0
+    _CONTAGEM_DO_HISTORICO[caminho] = (chave, numero)
+    return numero
+
+
+def arquivos_do_historico(area_chave=None):
+    from src.backend.services.historico_chat import PASTA_DO_HISTORICO
+    from src.backend.state import ler_workspaces_guardados
+
+    nomes = {}
+    try:
+        for area in (ler_workspaces_guardados() or {}).get("areas") or []:
+            if isinstance(area, dict) and area.get("chave"):
+                nomes[str(area["chave"])] = str(area.get("nome") or area["chave"])
+    except Exception:
+        nomes = {}
+    try:
+        entradas = list(os.scandir(PASTA_DO_HISTORICO))
+    except OSError:
+        return []
+    achados = []
+    for entrada in entradas:
+        if not entrada.name.endswith(".json"):
+            continue
+        try:
+            if not entrada.is_file():
+                continue
+            info = entrada.stat()
+        except OSError:
+            continue
+        chave = entrada.name[:-5]
+        achados.append({
+            "chave": chave,
+            "nome": nomes.get(chave) or chave,
+            "mensagens": _contar_mensagens_do_arquivo(entrada.path, info.st_mtime_ns, info.st_size),
+            "kb": round(info.st_size / 1024, 1),
+            "data": time.strftime("%d/%m/%Y", time.localtime(info.st_mtime)),
+            "caminho": entrada.path,
+            "selecionar": True,
+            "atual": bool(area_chave) and chave == area_chave,
+            "_quando": info.st_mtime,
+        })
+    achados.sort(key=lambda a: -a["_quando"])
+    for item in achados:
+        item.pop("_quando", None)
+    return achados
+
+
 def retrato():
     from src.backend.services.historico_chat import caminho_do_historico
     from src.backend.services.mapa_contexto import mapa_do_contexto
@@ -350,6 +411,7 @@ def retrato():
                       "selecionar": hist_selecionar},
         "pastas": pastas,
         "pastas_globais": pastas_globais,
+        "arquivos_do_historico": arquivos_do_historico(area_chave),
         "mapa": mapa_do_contexto(),
     }
 

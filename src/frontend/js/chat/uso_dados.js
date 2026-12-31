@@ -1,6 +1,7 @@
 import { esconderIconTooltip, mostrarIconTooltip, openClearContextPopup, showAlert, showConfirm } from './ui.js';
-import { contar } from './texto.js';
+import { contar, formatarTamanhoEmKb } from './texto.js';
 import { svgDaLixeira } from './icones.js';
+import { escapeHtml } from './escape.js';
 
 const ICONE_DO_MODELO = {
     deepseek: '/icons/deepseek.png',
@@ -473,9 +474,23 @@ function _agruparDetalhes(categoria, limite) {
     }));
 }
 
+function preencherContadorDoMapa(mapa) {
+    const contador = document.querySelector('[data-contador="contexto"]');
+    if (!contador) return;
+    if (!mapa || !mapa.pronto) {
+        contador.textContent = '';
+        contador.removeAttribute('title');
+        return;
+    }
+    const nomeDoModelo = (mapa.modelo && mapa.modelo.nome) || '';
+    contador.textContent = emMil(mapa.total) + ' tokens por chamada' + (nomeDoModelo ? ' · ' + nomeDoModelo : '');
+    contador.title = formatarNumero(mapa.total) + ' tokens em cada chamada (instruções + ferramentas + histórico da conversa).';
+}
+
 function cartaoDoMapa(mapa) {
     const bloco = document.createElement('div');
     bloco.className = 'dados-mapa';
+    preencherContadorDoMapa(mapa);
     if (!mapa || !mapa.pronto) {
         const espera = document.createElement('div');
         espera.className = 'dados-vazio';
@@ -484,17 +499,6 @@ function cartaoDoMapa(mapa) {
         return bloco;
     }
     const nomeDoModelo = (mapa.modelo && mapa.modelo.nome) || '';
-    const cabecalho = document.createElement('div');
-    cabecalho.className = 'dados-mapa-cabecalho';
-    const titulo = document.createElement('div');
-    titulo.className = 'settings-secao';
-    titulo.textContent = 'Memória de contexto';
-    const total = document.createElement('div');
-    total.className = 'dados-mapa-total';
-    total.textContent = emMil(mapa.total) + ' tokens por chamada' + (nomeDoModelo ? ' · ' + nomeDoModelo : '');
-    total.title = formatarNumero(mapa.total) + ' tokens em cada chamada (instruções + ferramentas + histórico da conversa).';
-    cabecalho.append(titulo, total);
-    bloco.appendChild(cabecalho);
 
     const usadas = new Set();
     const categorias = (mapa.categorias || []).map((c) => ({ ...c, cor: corDaCategoria(c.chave, usadas) }));
@@ -620,7 +624,9 @@ function cartaoDoMapa(mapa) {
 
     function ajustarDetalheAoPainel() {
         if (detalhe.hidden || !_categoriaDoMapaAberta) return;
-        const painel = document.querySelector('[data-settings-panel="dados"]');
+        const painel = ['memorias', 'dados']
+            .map((nome) => document.querySelector('[data-settings-panel="' + nome + '"]'))
+            .find((el) => el && !el.classList.contains('hidden') && el.getBoundingClientRect().height > 0);
         if (!painel) return;
         const caixa = painel.getBoundingClientRect();
         if (!caixa.height) return;
@@ -714,15 +720,56 @@ function linhaDaPasta(p) {
     return linha;
 }
 
+function pintarArquivosDoHistorico(alvo, arquivos) {
+    const contador = document.querySelector('[data-contador="arquivos_historico"]');
+    const todosKb = arquivos.reduce((a, f) => a + (Number(f.kb) || 0), 0);
+    if (contador) contador.textContent = arquivos.length
+        ? contar(arquivos.length, 'arquivo', 'arquivos') + ' · ' + formatarTamanhoEmKb(todosKb)
+        : '';
+    if (!arquivos.length) {
+        const vazio = document.createElement('div');
+        vazio.className = 'dados-vazio';
+        vazio.textContent = 'Nenhuma conversa guardada.';
+        alvo.appendChild(vazio);
+        return;
+    }
+    const cartao = document.createElement('div');
+    cartao.className = 'dados-cartao';
+    const lista = document.createElement('div');
+    lista.className = 'dados-notas';
+    lista.innerHTML = arquivos.map((f) => {
+        const meta = escapeHtml(String(f.data || '')) + ' · '
+            + contar(Number(f.mensagens) || 0, 'mensagem', 'mensagens') + ' · '
+            + formatarTamanhoEmKb(f.kb);
+        return '<div class="dados-nota-caixa" data-chave="' + escapeHtml(String(f.chave || '')) + '">'
+            + '<div class="dados-nota">'
+            + '<div class="dados-nota-nome">' + escapeHtml(String(f.nome || f.chave || '')) + '</div>'
+            + '<div class="dados-nota-meta">' + meta + '</div>'
+            + '</div></div>';
+    }).join('');
+    lista.addEventListener('click', (e) => {
+        const caixa = e.target.closest('.dados-nota-caixa');
+        if (!caixa) return;
+        const f = arquivos.find((x) => String(x.chave) === caixa.dataset.chave);
+        if (f) abrirLocal(f.caminho, true);
+    });
+    cartao.appendChild(lista);
+    alvo.appendChild(cartao);
+}
+
 function pintar(dados) {
     _assinatura = JSON.stringify(dados);
     _ultimo = dados;
     if (dados && dados.ok) guardarCacheLocal(dados);
     const contexto = document.getElementById('dados-contexto');
+    const mapaAlvo = document.getElementById('dados-mapa');
+    const arquivos = document.getElementById('dados-historico-arquivos');
     const caches = document.getElementById('dados-caches');
     if (!contexto || !caches) return;
     contexto.innerHTML = '';
     caches.innerHTML = '';
+    if (mapaAlvo) mapaAlvo.innerHTML = '';
+    if (arquivos) arquivos.innerHTML = '';
     if (!dados || !dados.ok) {
         const vazio = document.createElement('div');
         vazio.className = 'dados-vazio';
@@ -731,11 +778,12 @@ function pintar(dados) {
         return;
     }
     contexto.appendChild(baloesDosModelos(dados.historico, dados.modelos));
-    if (dados.mapa) {
+    if (mapaAlvo && dados.mapa) {
         const cartao = cartaoDoMapa(dados.mapa);
-        contexto.appendChild(cartao);
+        mapaAlvo.appendChild(cartao);
         requestAnimationFrame(() => { if (cartao.ajustarDetalhe) cartao.ajustarDetalhe(); });
     }
+    if (arquivos) pintarArquivosDoHistorico(arquivos, dados.arquivos_do_historico || []);
     for (const p of [...(dados.pastas || []), ...(dados.pastas_globais || [])]) {
         caches.appendChild(linhaDaPasta(p));
     }
@@ -755,7 +803,8 @@ function painelVisivel() {
         return caixa.width > 0 && caixa.height > 0;
     };
     if (visivel('[data-settings-panel="dados"]')) return true;
-    return visivel('[data-settings-panel="memorias"]') && visivel('#memorias-vista-historico');
+    return visivel('[data-settings-panel="memorias"]')
+        && (visivel('#memorias-vista-historico') || visivel('#memorias-vista-contexto'));
 }
 
 function campoEmEdicao() {

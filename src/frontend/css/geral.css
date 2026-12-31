@@ -1042,6 +1042,10 @@ a.mcp-menu-item.hidden,
     margin-left: auto;
 }
 
+.memorias-cabecalho-arquivos {
+    margin-top: 22px;
+}
+
 .mcp-busca {
     flex: 1 1 auto;
     min-width: 0;
@@ -2495,20 +2499,6 @@ a.mcp-menu-item.hidden,
 
 .dados-mapa .settings-secao {
     margin-top: 0;
-}
-
-.dados-mapa-cabecalho {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 12px;
-}
-
-.dados-mapa-total {
-    font-size: 0.72rem;
-    color: var(--text-mutado);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
 }
 
 .dados-mapa-corpo {

@@ -109,6 +109,13 @@
     font-size: 12px;
     white-space: nowrap;
 }
+.context-popup-label-clicavel {
+    cursor: pointer;
+    transition: color var(--dur-3) var(--ease-fluid);
+}
+.context-popup-label-clicavel:hover {
+    color: var(--text-branco);
+}
 .context-popup-usage {
     font-weight: 600;
     color: var(--text-label);

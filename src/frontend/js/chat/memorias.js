@@ -1,5 +1,5 @@
 import { showAlert } from './ui.js';
-import { contar } from './texto.js';
+import { contar, formatarTamanhoEmKb } from './texto.js';
 import { trocarVista } from './troca_suave.js';
 import { pintarConhecimento, conhecimentoOcupado, abrirConhecimento, fecharEdicaoDaNota, editarNotaSelecionada, alternarConhecimento } from './uso_dados_conhecimento.js';
 import { carregarUsoDados } from './uso_dados.js';
@@ -46,12 +46,6 @@ function emMil(n) {
 
 function formatarTokens(n) {
     return emMil(n) + ' tokens';
-}
-
-function formatarTamanhoEmKb(kb) {
-    const v = Number(kb) || 0;
-    if (v >= 1024) return (v / 1024).toFixed(1).replace('.', ',') + ' MB';
-    return String(Math.round(v * 10) / 10).replace('.', ',') + ' KB';
 }
 
 function detalheDeOpcao(dados, chave) {
@@ -479,7 +473,7 @@ async function salvarEditor(qual) {
     }
 }
 
-const ABAS_DE_MEMORIA = ['historico', 'preferencias_projeto', 'preferencias', 'conhecimento', 'glossario'];
+const ABAS_DE_MEMORIA = ['contexto', 'historico', 'preferencias_projeto', 'preferencias', 'conhecimento', 'glossario'];
 
 const CHAVE_DA_ABA = {
     historico: 'usar_historico',
@@ -526,7 +520,7 @@ function abrirCartaoDaAba(aba) {
         abrirConhecimento();
         return;
     }
-    if (aba === 'historico') {
+    if (aba === 'historico' || aba === 'contexto') {
         carregarUsoDados();
         return;
     }
@@ -584,14 +578,22 @@ export function mostrarAbaDeMemorias(alvo) {
     });
     const vistas = ABAS_DE_MEMORIA.map((nome) => document.getElementById('memorias-vista-' + nome));
     trocarVista(vistas, document.getElementById('memorias-vista-' + escolhida));
-    const botaoEditar = document.getElementById('memorias-editar');
-    if (botaoEditar) botaoEditar.classList.toggle('hidden', escolhida === 'historico');
+    ajustarBotoesDaAba(escolhida);
     pintarBotaoAtivar();
     abrirCartaoDaAba(escolhida);
 }
 
+function ajustarBotoesDaAba(aba) {
+    const botaoEditar = document.getElementById('memorias-editar');
+    if (botaoEditar) botaoEditar.classList.toggle('hidden', aba === 'historico' || aba === 'contexto');
+    const botaoAtivar = document.getElementById('memorias-ativar');
+    if (botaoAtivar) botaoAtivar.classList.toggle('hidden', aba === 'contexto');
+}
+
 export function abrirAbaDeMemorias() {
-    abrirCartaoDaAba(abaAtivaDeMemorias());
+    const aba = abaAtivaDeMemorias();
+    ajustarBotoesDaAba(aba);
+    abrirCartaoDaAba(aba);
 }
 
 function editarDaAba(aba) {
